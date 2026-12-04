@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,37 +19,43 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true,
-      body: navigationShell,
-      bottomNavigationBar: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: Color(0xB8FFFFFF),
-              border: Border(top: BorderSide(color: AppColors.line)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: SizedBox(
-                height: 56,
-                child: Row(
-                  children: [
-                    for (var index = 0; index < _destinations.length; index++)
-                      Expanded(
-                        child: _NavigationItem(
-                          label: _destinations[index].label,
-                          icon: _destinations[index].icon,
-                          selected: navigationShell.currentIndex == index,
-                          onTap: () => navigationShell.goBranch(
-                            index,
-                            initialLocation:
-                                index == navigationShell.currentIndex,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        extendBody: true,
+        body: navigationShell,
+        bottomNavigationBar: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Color(0xB8FFFFFF),
+                border: Border(top: BorderSide(color: AppColors.line)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SizedBox(
+                  height:
+                      (MediaQuery.textScalerOf(context).scale(12) * 1.25 + 30)
+                          .clamp(56.0, double.infinity),
+                  child: Row(
+                    children: [
+                      for (var index = 0; index < _destinations.length; index++)
+                        Expanded(
+                          child: _NavigationItem(
+                            key: ValueKey('main-navigation-$index'),
+                            label: _destinations[index].label,
+                            icon: _destinations[index].icon,
+                            selected: navigationShell.currentIndex == index,
+                            onTap: () => navigationShell.goBranch(
+                              index,
+                              initialLocation:
+                                  index == navigationShell.currentIndex,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -61,6 +68,7 @@ class AppShell extends StatelessWidget {
 
 class _NavigationItem extends StatelessWidget {
   const _NavigationItem({
+    super.key,
     required this.label,
     required this.icon,
     required this.selected,
@@ -91,7 +99,7 @@ class _NavigationItem extends StatelessWidget {
             excludeFromSemantics: true,
             child: ExcludeSemantics(
               child: SizedBox(
-                height: 56,
+                height: double.infinity,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -103,8 +111,9 @@ class _NavigationItem extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w400,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                         height: 1.25,
                         color: color,
                       ),

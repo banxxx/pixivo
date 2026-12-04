@@ -1,0 +1,36 @@
+{
+  "illust": {
+    "id": 100000001,
+    "title": "合成示例 · 夜色",
+    "type": "illust",
+    "caption": "<p>第一段 &amp; 星光<br>第二行</p><p>另一段 <a href=\"https://example.invalid\">说明</a></p><script>ignored()</script><style>.hidden { color: red; }</style>",
+    "image_urls": {
+      "square_medium": "https://images.example.invalid/night-square.webp",
+      "medium": "https://images.example.invalid/night-medium.webp",
+      "large": "https://images.example.invalid/night-large.webp"
+    },
+    "width": 1200,
+    "height": 1800,
+    "page_count": 1,
+    "create_date": "2026-01-02T03:04:05+09:00",
+    "user": {
+      "id": 200000001,
+      "name": "示例画师",
+      "profile_image_urls": {"medium": "https://images.example.invalid/avatar.webp"},
+      "is_followed": false
+    },
+    "tags": [
+      {"name": "夜景", "translated_name": null},
+      {"name": "空", "translated_name": "天空"}
+    ],
+    "meta_single_page": {
+      "original_image_url": "https://images.example.invalid/night-original.png"
+    },
+    "meta_pages": [],
+    "is_bookmarked": false,
+    "total_bookmarks": 0,
+    "total_view": 0,
+    "total_comments": 0,
+    "visible": true
+  }
+}

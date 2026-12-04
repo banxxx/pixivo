@@ -1,0 +1,25 @@
+{
+  "illusts": [
+    {"id": 100000003, "title": "有效条目", "type": "illust"},
+    {"id": null, "title": "缺失标识"},
+    "invalid item",
+    {
+      "id": "demo-missing-fields",
+      "title": 42,
+      "type": "future-type",
+      "width": "1200",
+      "height": -5,
+      "page_count": 0,
+      "image_urls": {"medium": true, "large": "http://images.example.invalid/not-secure.jpg"},
+      "user": {"id": false, "name": null, "is_followed": "false"},
+      "tags": [{"name": ""}, {"name": "有效标签", "translated_name": 3}, null],
+      "meta_pages": "invalid",
+      "is_bookmarked": "false",
+      "total_bookmarks": -1,
+      "total_view": "0",
+      "total_comments": false,
+      "create_date": "not-a-date"
+    }
+  ],
+  "next_url": "https://api.example.invalid/v1/illust/recommended?offset=2&viewed%5B%5D=100000003&seed=synthetic"
+}

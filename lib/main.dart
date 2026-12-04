@@ -2,7 +2,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/providers.dart';
 
 void main() {
-  runApp(const ProviderScope(child: PixivoApp()));
+  const mode = String.fromEnvironment('PIXIVO_DATA_MODE', defaultValue: 'demo');
+  if (mode != 'demo' && mode != 'online') {
+    throw StateError('PIXIVO_DATA_MODE must be demo or online.');
+  }
+  runApp(
+    ProviderScope(
+      overrides: [
+        if (mode == 'online')
+          ...onlineAppOverrides
+        else ...[
+          artworkRepositoryOverride,
+          discoveryRepositoryOverride,
+        ],
+        imageCacheOverride,
+        viewingPreferencesOverride,
+      ],
+      child: const PixivoApp(),
+    ),
+  );
 }

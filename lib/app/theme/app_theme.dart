@@ -13,21 +13,22 @@ abstract final class AppColors {
 
 abstract final class AppTheme {
   static ThemeData get light {
-    final colors = ColorScheme.fromSeed(
-      seedColor: AppColors.accent,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: AppColors.accent,
-      onPrimary: Colors.white,
-      primaryContainer: AppColors.accentSoft,
-      onPrimaryContainer: AppColors.accent,
-      surface: AppColors.background,
-      onSurface: AppColors.ink,
-      onSurfaceVariant: AppColors.secondary,
-      outline: AppColors.secondary,
-      outlineVariant: AppColors.line,
-      error: const Color(0xFFFF4D4F),
-    );
+    final colors =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.accent,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: AppColors.accent,
+          onPrimary: Colors.white,
+          primaryContainer: AppColors.accentSoft,
+          onPrimaryContainer: AppColors.accent,
+          surface: AppColors.background,
+          onSurface: AppColors.ink,
+          onSurfaceVariant: AppColors.secondary,
+          outline: AppColors.secondary,
+          outlineVariant: AppColors.line,
+          error: const Color(0xFFFF4D4F),
+        );
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: colors,

@@ -1,11 +1,10 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/app_theme.dart';
-import '../../features/artworks/application/artwork_providers.dart';
-import '../../features/artworks/domain/artwork.dart';
+import '../../../../app/theme/app_theme.dart';
+import '../../domain/artwork.dart';
+import 'artwork_bookmark_control.dart';
 import 'artwork_image.dart';
 
 class ArtworkGrid extends StatelessWidget {
@@ -33,16 +32,17 @@ class ArtworkGrid extends StatelessWidget {
   }
 }
 
-class ArtworkCard extends ConsumerWidget {
+class ArtworkCard extends StatelessWidget {
   const ArtworkCard({required this.artwork, super.key});
 
   final Artwork artwork;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final saved = ref.watch(
-      savedArtworkIdsProvider.select((ids) => ids.contains(artwork.id)),
-    );
+  Widget build(BuildContext context) {
+    final title = artwork.title.isEmpty ? '未命名作品' : artwork.title;
+    final artistName = artwork.artist.name.isEmpty
+        ? '未知作者'
+        : artwork.artist.name;
     return Material(
       color: AppColors.background,
       clipBehavior: Clip.antiAlias,
@@ -56,19 +56,22 @@ class ArtworkCard extends ConsumerWidget {
           InkWell(
             onTap: () => context.push('/artworks/${artwork.id}'),
             child: Semantics(
-              label: '${artwork.title}，${artwork.author}',
+              label: '$title，$artistName',
               button: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AspectRatio(
-                    aspectRatio: artwork.aspectRatio.clamp(0.72, 1.5),
+                    aspectRatio: (artwork.size?.aspectRatio ?? 1.0).clamp(
+                      0.72,
+                      1.5,
+                    ),
                     child: ArtworkImage(artwork: artwork),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                     child: Text(
-                      artwork.title,
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelLarge,
@@ -84,25 +87,13 @@ class ArtworkCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    artwork.author,
+                    artistName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
-                IconButton(
-                  tooltip: saved ? '取消收藏 ${artwork.title}' : '收藏 ${artwork.title}',
-                  isSelected: saved,
-                  icon: const Icon(Icons.bookmark_border_rounded, size: 18),
-                  selectedIcon: const Icon(
-                    Icons.bookmark_rounded,
-                    size: 18,
-                    color: AppColors.accent,
-                  ),
-                  onPressed: () => ref
-                      .read(savedArtworkIdsProvider.notifier)
-                      .toggle(artwork.id),
-                ),
+                ArtworkBookmarkControl(artwork: artwork),
               ],
             ),
           ),

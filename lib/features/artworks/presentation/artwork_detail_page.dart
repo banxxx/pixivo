@@ -4,12 +4,18 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
-import '../../../shared/widgets/artwork_grid.dart';
-import '../../../shared/widgets/artwork_image.dart';
+import '../../../core/errors/app_failure.dart';
+import 'widgets/artwork_image.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../settings/application/viewing_preferences.dart';
+import '../application/artwork_account_scope.dart';
+import '../application/artwork_feed_controller.dart';
 import '../application/artwork_providers.dart';
-import '../domain/artwork.dart';
+import '../domain/artwork_detail.dart';
+import '../domain/feed_query.dart';
+import 'widgets/artwork_feed_view.dart';
+import 'widgets/artwork_bookmark_control.dart';
+import 'widgets/artwork_login_message.dart';
 
 class ArtworkDetailPage extends ConsumerWidget {
   const ArtworkDetailPage({required this.artworkId, super.key});
@@ -24,18 +30,14 @@ class ArtworkDetailPage extends ConsumerWidget {
         appBar: AppBar(title: const Text('作品详情')),
         body: const Center(child: CircularProgressIndicator()),
       ),
-      error: (error, stackTrace) => Scaffold(
-        appBar: AppBar(title: const Text('作品详情')),
-        body: PageMessage(
-          title: '作品加载失败',
-          action: TextButton(
-            onPressed: () => ref.invalidate(artworkProvider(artworkId)),
-            child: const Text('重试'),
-          ),
-        ),
-      ),
-      data: (item) {
-        if (item == null) {
+      error: (error, stackTrace) {
+        if (requiresArtworkLogin(error)) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('作品详情')),
+            body: const ArtworkLoginMessage(),
+          );
+        }
+        if (error is AppFailure && error.kind == AppFailureKind.notFound) {
           return Scaffold(
             appBar: AppBar(title: const Text('作品详情')),
             body: PageMessage(
@@ -47,45 +49,78 @@ class ArtworkDetailPage extends ConsumerWidget {
             ),
           );
         }
-        return _ArtworkContent(artwork: item);
+        return Scaffold(
+          appBar: AppBar(title: const Text('作品详情')),
+          body: PageMessage(
+            title: '作品加载失败',
+            action: TextButton(
+              onPressed: () => ref.invalidate(artworkProvider(artworkId)),
+              child: const Text('重试'),
+            ),
+          ),
+        );
       },
+      data: (item) => _ArtworkContent(detail: item),
     );
   }
 }
 
 class _ArtworkContent extends ConsumerWidget {
-  const _ArtworkContent({required this.artwork});
+  const _ArtworkContent({required this.detail});
 
-  final Artwork artwork;
+  final ArtworkDetail detail;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final artwork = detail.artwork;
+    final firstPage = detail.pages.where((page) => page.index == 0).firstOrNull;
+    final title = artwork.title.isEmpty ? '未命名作品' : artwork.title;
+    final artistName = artwork.artist.name.isEmpty
+        ? '未知作者'
+        : artwork.artist.name;
     final immersive = ref.watch(immersiveArtworkProvider);
-    final saved = ref.watch(
-      savedArtworkIdsProvider.select((ids) => ids.contains(artwork.id)),
+    final scope = ref.watch(artworkAccountScopeProvider);
+    final relatedQuery = FeedQuery.related(artwork.id);
+    final related = ref.watch(artworkFeedProvider(relatedQuery));
+    final relatedController = ref.read(
+      artworkFeedProvider(relatedQuery).notifier,
     );
-    final related = ref.watch(artworksProvider);
     final topInset = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: immersive
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      value: immersive ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: Stack(
           children: [
             SafeArea(
               top: !immersive,
               bottom: false,
-              child: CustomScrollView(
-                key: PageStorageKey('artwork-${artwork.id}'),
+              child: ArtworkFeedView(
+                state: related,
+                onRefresh: relatedController.refresh,
+                onLoadMore: relatedController.loadMore,
+                scrollKey: PageStorageKey('artwork-${artwork.id}'),
+                scrollIdentity: (artwork.id, relatedController, scope),
                 slivers: [
                   SliverToBoxAdapter(
                     child: Semantics(
                       image: true,
-                      label: artwork.title,
-                      child: AspectRatio(
-                        aspectRatio: artwork.aspectRatio,
-                        child: ArtworkImage(artwork: artwork, fit: BoxFit.contain),
+                      button: true,
+                      label: title,
+                      child: GestureDetector(
+                        onTap: () => context.push(
+                          '/artworks/${Uri.encodeComponent(artwork.id)}/view?page=0',
+                        ),
+                        child: AspectRatio(
+                          aspectRatio:
+                              (firstPage?.size ?? artwork.size)?.aspectRatio ??
+                              1.0,
+                          child: ArtworkImage(
+                            artwork: artwork,
+                            page: firstPage,
+                            usage: ArtworkImageUsage.detail,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -96,34 +131,45 @@ class _ArtworkContent extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            artwork.title,
+                            title,
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            artwork.author,
+                            artistName,
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            artwork.tags.map((tag) => '#$tag').join('  '),
-                            style: const TextStyle(
-                              color: AppColors.accent,
-                              fontSize: 13,
-                            ),
+                          Wrap(
+                            spacing: 4,
+                            children: [
+                              for (final tag in artwork.tags)
+                                TextButton(
+                                  onPressed: () => context.push(
+                                    Uri(
+                                      path: '/search',
+                                      queryParameters: {
+                                        'word': tag.name,
+                                        'target':
+                                            SearchTarget.exactMatchForTags.name,
+                                      },
+                                    ).toString(),
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.accent,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                  ),
+                                  child: Text('#${tag.name}'),
+                                ),
+                            ],
                           ),
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              onPressed: () => ref
-                                  .read(savedArtworkIdsProvider.notifier)
-                                  .toggle(artwork.id),
-                              icon: Icon(
-                                saved
-                                    ? Icons.bookmark_rounded
-                                    : Icons.bookmark_border_rounded,
-                              ),
-                              label: Text(saved ? '已收藏' : '收藏作品'),
+                            child: ArtworkBookmarkControl(
+                              artwork: artwork,
+                              compact: false,
                             ),
                           ),
                         ],
@@ -140,21 +186,14 @@ class _ArtworkContent extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  related.when(
-                    data: (items) => ArtworkGrid(
-                      artworks: items
-                          .where((item) => item.id != artwork.id)
-                          .toList(),
-                    ),
-                    loading: () => const SliverToBoxAdapter(
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                    error: (error, stackTrace) => SliverToBoxAdapter(
-                      child: TextButton(
-                        onPressed: () => ref.invalidate(artworksProvider),
-                        child: const Text('重新加载推荐作品'),
-                      ),
-                    ),
+                  ArtworkFeedSliver(
+                    state: related,
+                    onRefresh: relatedController.refresh,
+                    onLoadMore: relatedController.loadMore,
+                    retryLabel: '重新加载推荐作品',
+                    initialErrorTitle: '推荐作品加载失败',
+                    emptyTitle: '暂时没有推荐作品',
+                    fillRemaining: false,
                   ),
                   SliverToBoxAdapter(
                     child: SizedBox(
@@ -184,8 +223,8 @@ class _ArtworkContent extends ConsumerWidget {
               ),
             Positioned(
               top: topInset,
-              left: 8,
-              right: 8,
+              left: MediaQuery.paddingOf(context).left + 8,
+              right: MediaQuery.paddingOf(context).right + 8,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

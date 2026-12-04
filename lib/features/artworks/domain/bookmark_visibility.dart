@@ -1,0 +1,1 @@
+enum BookmarkVisibility { public, private }

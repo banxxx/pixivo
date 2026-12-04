@@ -1,0 +1,26 @@
+{
+  "illust": {
+    "id": "100000002",
+    "title": "合成示例 · 三页",
+    "type": "manga",
+    "image_urls": {"medium": "https://images.example.invalid/comic-cover.webp"},
+    "width": 1000,
+    "height": 1500,
+    "page_count": 3,
+    "user": {},
+    "meta_single_page": {},
+    "meta_pages": [
+      {
+        "image_urls": {
+          "medium": "https://images.example.invalid/comic-0.webp",
+          "original": "https://images.example.invalid/comic-0.png"
+        }
+      },
+      null,
+      {
+        "image_urls": {"original": "https://images.example.invalid/comic-2.png"}
+      }
+    ],
+    "is_bookmarked": true
+  }
+}

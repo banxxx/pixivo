@@ -33,6 +33,9 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Local credential configuration is created and managed by the app owner.
+/.private/
+
 # Symbolication related
 app.*.symbols
 
