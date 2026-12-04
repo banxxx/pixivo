@@ -32,6 +32,7 @@ void main() {
     await Future.wait([manager.initialize(), manager.initialize()]);
     expect(store.readCount, 1);
     expect(manager.state.phase, AuthPhase.signedOut);
+    expect(manager.state.userId, isNull);
     expect(manager.current, isNull);
     await expectLater(
       manager.ensureSession(),
@@ -52,7 +53,67 @@ void main() {
     expect(store.writes, isEmpty);
     expect(manager.state.accountScope, manager.current!.accountScope);
     expect(manager.state.accountEpoch, manager.current!.accountEpoch);
+    expect(manager.state.userId, 'synthetic-account');
   });
+
+  test(
+    'the current user survives refresh and clears before logout completes',
+    () async {
+      final refresh = Completer<SessionRecord>();
+      final clear = Completer<void>();
+      final store = MemorySessionStore(value: syntheticSessionRecord());
+      final repository = SyntheticAuthRepository(
+        onRefresh: (_, _) => refresh.future,
+      );
+      final manager = managerFor(store: store, repository: repository);
+      expect(manager.state.userId, isNull);
+      await manager.initialize();
+      final session = manager.current!;
+      final rotating = manager.refresh(session, rejectedRevision: 0);
+      await _flush();
+      expect(manager.state.phase, AuthPhase.refreshing);
+      expect(manager.state.userId, 'synthetic-account');
+      refresh.complete(syntheticSessionRecord());
+      await rotating;
+      expect(manager.state.userId, 'synthetic-account');
+
+      store.onClear = () => clear.future;
+      final loggingOut = manager.signOut();
+      await _flush();
+      expect(manager.state.phase, AuthPhase.signingOut);
+      expect(manager.state.userId, isNull);
+      clear.complete();
+      await loggingOut;
+      expect(manager.state.userId, isNull);
+    },
+  );
+
+  test(
+    'a replacement login hides the previous user until it succeeds',
+    () async {
+      final authorization = Completer<SessionRecord?>();
+      final manager = managerFor(
+        store: MemorySessionStore(value: syntheticSessionRecord()),
+        repository: SyntheticAuthRepository(
+          onAuthorize: (_) => authorization.future,
+        ),
+      );
+      await manager.initialize();
+      final loggingIn = manager.signIn();
+      await _flush();
+      expect(manager.state.phase, AuthPhase.authorizing);
+      expect(manager.state.userId, isNull);
+      authorization.complete(
+        syntheticSessionRecord(accountId: 'synthetic-other'),
+      );
+      await loggingIn;
+      expect(manager.state.userId, 'synthetic-other');
+      final session = manager.current!;
+      await manager.reject(session, rejectedRevision: 0);
+      expect(manager.state.phase, AuthPhase.requiresLogin);
+      expect(manager.state.userId, isNull);
+    },
+  );
 
   for (final kind in [AppFailureKind.invalidData, AppFailureKind.unknown]) {
     test(

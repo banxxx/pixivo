@@ -1,0 +1,327 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/errors/app_failure.dart';
+import '../../../core/network/cancellation_signal.dart';
+import '../../artworks/application/artwork_account_scope.dart';
+import '../../artworks/application/artwork_feed_controller.dart';
+import '../../artworks/application/artwork_providers.dart';
+import '../../artworks/domain/artist.dart';
+import '../../artworks/domain/artwork.dart';
+import '../domain/history_entry.dart';
+import '../domain/history_repository.dart';
+
+/// App composition supplies storage. Isolated previews keep data in memory.
+final historyRepositoryProvider = Provider<HistoryRepository?>((ref) => null);
+
+final historyClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
+final historyControllerProvider =
+    NotifierProvider<HistoryController, HistoryState>(HistoryController.new);
+
+final class HistoryState {
+  HistoryState({
+    List<HistoryEntry> browsing = const [],
+    List<SearchHistoryEntry> searches = const [],
+    this.preferences = const HistoryPreferences(),
+    this.isLoading = false,
+    this.isSaving = false,
+    this.error,
+  }) : browsing = List.unmodifiable(browsing),
+       searches = List.unmodifiable(searches);
+
+  final List<HistoryEntry> browsing;
+  final List<SearchHistoryEntry> searches;
+  final HistoryPreferences preferences;
+  final bool isLoading;
+  final bool isSaving;
+  final AppFailure? error;
+
+  HistoryState copyWith({
+    List<HistoryEntry>? browsing,
+    List<SearchHistoryEntry>? searches,
+    HistoryPreferences? preferences,
+    bool? isLoading,
+    bool? isSaving,
+    AppFailure? error,
+    bool clearError = false,
+  }) => HistoryState(
+    browsing: browsing ?? this.browsing,
+    searches: searches ?? this.searches,
+    preferences: preferences ?? this.preferences,
+    isLoading: isLoading ?? this.isLoading,
+    isSaving: isSaving ?? this.isSaving,
+    error: clearError ? null : error ?? this.error,
+  );
+}
+
+final class HistoryController extends Notifier<HistoryState> {
+  late HistoryRepository _repository;
+  HistoryRepository? _injectedRepository;
+  late ArtworkAccountScope _scope;
+  Future<void> _tail = Future.value();
+  final Set<Completer<void>> _pending = {};
+  int _generation = 0;
+
+  @override
+  HistoryState build() {
+    final repository = ref.watch(historyRepositoryProvider);
+    _injectedRepository = repository;
+    _scope = ref.watch(artworkAccountScopeProvider);
+    _repository = repository ?? _MemoryHistoryRepository();
+    final generation = ++_generation;
+    _releasePending();
+    _tail = Future.value();
+    ref.onDispose(() {
+      _generation++;
+      _releasePending();
+    });
+    if (repository != null) {
+      final scope = _scope;
+      _tail = _tail.then((_) async {
+        if (!_isCurrent(generation, scope)) return;
+        try {
+          await _read(repository, generation, scope);
+        } on RequestCancelled {
+          // The owning account or storage session has been replaced.
+        } catch (error) {
+          if (_isCurrent(generation, scope)) {
+            state = state.copyWith(error: _failure(error));
+          }
+        } finally {
+          if (_isCurrent(generation, scope)) {
+            state = state.copyWith(isLoading: false);
+          }
+        }
+      });
+    }
+    return HistoryState(isLoading: repository != null);
+  }
+
+  Future<void> reload() => _enqueue((_) async {}, loading: true);
+
+  Future<void> recordArtwork(Artwork artwork) {
+    final entry = HistoryEntry(
+      artwork: artwork,
+      visitedAt: ref.read(historyClockProvider)(),
+    );
+    return _enqueue((repository) => repository.recordArtwork(entry));
+  }
+
+  Future<void> recordSearch(
+    String word, {
+    SearchHistoryKind kind = SearchHistoryKind.artworks,
+  }) {
+    final normalized = word.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (normalized.isEmpty) return Future.value();
+    final entry = SearchHistoryEntry(
+      word: normalized,
+      kind: kind,
+      searchedAt: ref.read(historyClockProvider)(),
+    );
+    return _enqueue((repository) => repository.recordSearch(entry));
+  }
+
+  Future<void> removeArtwork(String artworkId) =>
+      _enqueue((repository) => repository.removeArtwork(artworkId));
+
+  Future<void> removeSearch(SearchHistoryEntry entry) =>
+      _enqueue((repository) => repository.removeSearch(entry));
+
+  Future<void> clearBrowsing() =>
+      _enqueue((repository) => repository.clearBrowsing());
+
+  Future<void> clearSearches() =>
+      _enqueue((repository) => repository.clearSearches());
+
+  Future<void> clearSnapshots() {
+    final generation = _generation;
+    final scope = _scope;
+    return _enqueue((repository) async {
+      await repository.clearSnapshots();
+      if (!_isCurrent(generation, scope)) return;
+      ref.invalidate(artworkProvider);
+      ref.invalidate(artworkFeedProvider);
+    });
+  }
+
+  Future<void> setRecording({bool? browsing, bool? search}) {
+    final generation = _generation;
+    final scope = _scope;
+    return _enqueue((repository) async {
+      final current = await repository.readPreferences();
+      if (!_isCurrent(generation, scope)) return;
+      await repository.writePreferences(
+        HistoryPreferences(
+          browsingEnabled: browsing ?? current.browsingEnabled,
+          searchEnabled: search ?? current.searchEnabled,
+        ),
+      );
+    });
+  }
+
+  Future<void> _enqueue(
+    Future<void> Function(HistoryRepository) operation, {
+    bool loading = false,
+  }) {
+    final generation = _generation;
+    final scope = _scope;
+    final repository = _repository;
+    if (!_isCurrent(generation, scope)) return Future.value();
+    final completion = Completer<void>();
+    _pending.add(completion);
+    state = state.copyWith(
+      isLoading: loading || state.isLoading,
+      isSaving: true,
+      clearError: true,
+    );
+    _tail = _tail.then((_) async {
+      try {
+        if (!_isCurrent(generation, scope)) return;
+        state = state.copyWith(clearError: true);
+        await operation(repository);
+        if (!_isCurrent(generation, scope)) return;
+        await _read(repository, generation, scope);
+      } on RequestCancelled {
+        // Cancellation never becomes a storage failure in the new account.
+      } catch (error) {
+        if (_isCurrent(generation, scope)) {
+          state = state.copyWith(error: _failure(error));
+        }
+      } finally {
+        if (_isCurrent(generation, scope)) {
+          _pending.remove(completion);
+          state = state.copyWith(
+            isLoading: false,
+            isSaving: _pending.isNotEmpty,
+          );
+        }
+        if (!completion.isCompleted) completion.complete();
+      }
+    });
+    return completion.future;
+  }
+
+  Future<void> _read(
+    HistoryRepository repository,
+    int generation,
+    ArtworkAccountScope scope,
+  ) async {
+    final preferences = await repository.readPreferences();
+    if (!_isCurrent(generation, scope)) return;
+    final browsing = await repository.readBrowsingHistory();
+    if (!_isCurrent(generation, scope)) return;
+    final searches = await repository.readSearchHistory();
+    if (!_isCurrent(generation, scope)) return;
+    state = state.copyWith(
+      preferences: preferences,
+      browsing: browsing,
+      searches: searches,
+      clearError: true,
+    );
+  }
+
+  bool _isCurrent(int generation, ArtworkAccountScope scope) =>
+      ref.mounted &&
+      generation == _generation &&
+      scope == ref.read(artworkAccountScopeProvider) &&
+      identical(_injectedRepository, ref.read(historyRepositoryProvider));
+
+  AppFailure _failure(Object error) =>
+      error is AppFailure ? error : const AppFailure(AppFailureKind.storage);
+
+  void _releasePending() {
+    for (final completion in _pending) {
+      if (!completion.isCompleted) completion.complete();
+    }
+    _pending.clear();
+  }
+}
+
+final class _MemoryHistoryRepository implements HistoryRepository {
+  HistoryPreferences _preferences = const HistoryPreferences();
+  final List<HistoryEntry> _browsing = [];
+  final List<SearchHistoryEntry> _searches = [];
+
+  @override
+  Future<HistoryPreferences> readPreferences() async => _preferences;
+
+  @override
+  Future<void> writePreferences(HistoryPreferences preferences) async {
+    _preferences = preferences;
+  }
+
+  @override
+  Future<List<HistoryEntry>> readBrowsingHistory() async =>
+      List.unmodifiable(_browsing);
+
+  @override
+  Future<void> recordArtwork(HistoryEntry entry) async {
+    if (!_preferences.browsingEnabled) return;
+    _browsing.removeWhere((item) => item.artwork.id == entry.artwork.id);
+    final artwork = entry.artwork;
+    _browsing.insert(
+      0,
+      HistoryEntry(
+        artwork: Artwork(
+          id: artwork.id,
+          title: artwork.title,
+          artist: Artist(
+            id: artwork.artist.id,
+            name: artwork.artist.name,
+            avatarUrl: artwork.artist.avatarUrl,
+          ),
+          images: artwork.images,
+          kind: artwork.kind,
+          size: artwork.size,
+          pageCount: artwork.pageCount,
+          tags: artwork.tags,
+          createdAt: artwork.createdAt,
+          bookmarkCount: artwork.bookmarkCount,
+          viewCount: artwork.viewCount,
+          commentCount: artwork.commentCount,
+        ),
+        visitedAt: entry.visitedAt,
+      ),
+    );
+    if (_browsing.length > 500) _browsing.removeLast();
+  }
+
+  @override
+  Future<void> removeArtwork(String artworkId) async {
+    _browsing.removeWhere((entry) => entry.artwork.id == artworkId);
+  }
+
+  @override
+  Future<void> clearBrowsing() async => _browsing.clear();
+
+  @override
+  Future<List<SearchHistoryEntry>> readSearchHistory() async =>
+      List.unmodifiable(_searches);
+
+  @override
+  Future<void> recordSearch(SearchHistoryEntry entry) async {
+    if (!_preferences.searchEnabled) return;
+    _searches.removeWhere(
+      (item) => item.word == entry.word && item.kind == entry.kind,
+    );
+    _searches.insert(0, entry);
+    if (_searches.length > 50) _searches.removeLast();
+  }
+
+  @override
+  Future<void> removeSearch(SearchHistoryEntry entry) async {
+    _searches.removeWhere(
+      (item) => item.word == entry.word && item.kind == entry.kind,
+    );
+  }
+
+  @override
+  Future<void> clearSearches() async => _searches.clear();
+
+  @override
+  Future<void> clearSnapshots() async {}
+}

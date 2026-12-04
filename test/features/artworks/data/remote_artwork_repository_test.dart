@@ -326,7 +326,7 @@ void main() {
     });
   });
 
-  test('omits absent tags and uses a separate delete endpoint', () async {
+  test('sends an empty tag set and uses a separate delete endpoint', () async {
     adapter.respond = (_, _) => _jsonResponse(<String, Object?>{});
     await repository.addBookmark(
       '100000001',
@@ -335,6 +335,7 @@ void main() {
     expect(Uri.splitQueryString(adapter.requests.last.body), {
       'illust_id': '100000001',
       'restrict': 'public',
+      'tags[]': '',
     });
 
     await repository.removeBookmark('100000001');

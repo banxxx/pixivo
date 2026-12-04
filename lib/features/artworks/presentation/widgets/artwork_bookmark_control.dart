@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/config/app_data_mode.dart';
-import '../../application/artwork_providers.dart';
+import '../../../auth/application/auth_providers.dart';
+import '../../../settings/application/bookmark_preferences.dart';
+import '../../application/artwork_account_scope.dart';
+import '../../application/bookmark_controller.dart';
 import '../../domain/artwork.dart';
+import 'bookmark_edit_sheet.dart';
 
-/// Online reads display the server snapshot until S12 adds coordinated writes.
 class ArtworkBookmarkControl extends ConsumerWidget {
   const ArtworkBookmarkControl({
     required this.artwork,
@@ -17,57 +21,149 @@ class ArtworkBookmarkControl extends ConsumerWidget {
   final Artwork artwork;
   final bool compact;
 
+  Future<void> _toggle(BuildContext context, WidgetRef ref) async {
+    final online = ref.read(appDataModeProvider) == AppDataMode.online;
+    if (online && !ref.read(authStateProvider).hasSession) {
+      context.push('/settings/account');
+      return;
+    }
+    final controller = ref.read(bookmarkControllerProvider.notifier);
+    final scope = ref.read(artworkAccountScopeProvider);
+    controller.seed(artwork);
+    final state = ref.read(bookmarkProvider(artwork.id));
+    if (state.needsConfirmation || state.isBookmarked == null) {
+      await controller.reconcile(artwork.id);
+      if (!context.mounted) return;
+      _reportFailure(context, ref, scope);
+      return;
+    }
+    if (state.isBookmarked == true) {
+      await controller.setBookmarked(artwork.id, false);
+      if (!context.mounted) return;
+      _reportFailure(context, ref, scope);
+      return;
+    }
+    final preferences = ref.read(bookmarkPreferencesProvider);
+    if (preferences.isRestoring) return;
+    final visibility = preferences.visibility;
+    if (visibility == null) {
+      await showBookmarkEditor(context, artwork: artwork, editing: false);
+      return;
+    }
+    await controller.setBookmarked(
+      artwork.id,
+      true,
+      visibility: visibility,
+      tags: const [],
+    );
+    if (!context.mounted) return;
+    _reportFailure(context, ref, scope);
+  }
+
+  void _reportFailure(
+    BuildContext context,
+    WidgetRef ref,
+    ArtworkAccountScope scope,
+  ) {
+    if (!context.mounted || scope != ref.read(artworkAccountScopeProvider)) {
+      return;
+    }
+    final result = ref.read(bookmarkProvider(artwork.id));
+    if (result.error != null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(bookmarkFailureText(result.error))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final online = ref.watch(appDataModeProvider) == AppDataMode.online;
-    final saved = online
-        ? artwork.isBookmarked
-        : ref.watch(
-            savedArtworkIdsProvider.select((ids) => ids.contains(artwork.id)),
-          );
+    final signedOut = online && !ref.watch(authStateProvider).hasSession;
+    final state = ref.watch(bookmarkProvider(artwork.id));
+    final preferences = ref.watch(bookmarkPreferencesProvider);
+    final saved = state.hasSnapshot ? state.isBookmarked : artwork.isBookmarked;
+    final bookmarkCount = state.hasSnapshot
+        ? state.bookmarkCount
+        : artwork.bookmarkCount;
+    final busy =
+        state.isSaving || state.isReconciling || preferences.isRestoring;
+    final needsConfirmation = state.needsConfirmation || saved == null;
     final title = artwork.title.isEmpty ? '未命名作品' : artwork.title;
-    final status = switch (saved) {
-      true => '已收藏',
-      false => '未收藏',
-      null => '收藏状态未知',
-    };
-    final tooltip = online
-        ? '$status $title，收藏操作准备中'
+    final tooltip = signedOut
+        ? '登录后收藏 $title'
+        : needsConfirmation
+        ? '确认收藏状态 $title'
         : saved == true
         ? '取消收藏 $title'
         : '收藏 $title';
-    final VoidCallback? onPressed = online
-        ? null
-        : () => ref.read(savedArtworkIdsProvider.notifier).toggle(artwork.id);
-    final icon = saved == null
+    final VoidCallback? onPressed = busy ? null : () => _toggle(context, ref);
+    final icon = needsConfirmation
         ? Icons.help_outline_rounded
         : Icons.favorite_border_rounded;
+    final Widget image = busy
+        ? const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Icon(
+            saved == true ? Icons.favorite_rounded : icon,
+            size: compact ? 18 : 20,
+            color: saved == true ? AppColors.accent : null,
+          );
     if (compact) {
       return IconButton(
+        key: ValueKey('bookmark-${artwork.id}'),
         tooltip: tooltip,
         isSelected: saved,
-        icon: Icon(icon, size: 18),
-        selectedIcon: const Icon(
-          Icons.favorite_rounded,
-          size: 18,
-          color: AppColors.accent,
-        ),
+        icon: image,
         onPressed: onPressed,
       );
     }
-    return Tooltip(
-      message: tooltip,
-      child: TextButton.icon(
-        onPressed: onPressed,
-        icon: Icon(saved == true ? Icons.favorite_rounded : icon),
-        label: Text(
-          online
-              ? status
-              : saved == true
-              ? '已收藏'
-              : '收藏作品',
+    return Wrap(
+      spacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Tooltip(
+          message: tooltip,
+          child: TextButton.icon(
+            key: ValueKey('bookmark-${artwork.id}'),
+            onPressed: onPressed,
+            icon: image,
+            label: Text(
+              signedOut
+                  ? '登录后收藏'
+                  : needsConfirmation
+                  ? '确认收藏状态'
+                  : saved == true
+                  ? '已收藏'
+                  : '收藏作品',
+            ),
+          ),
         ),
-      ),
+        if (!signedOut && saved == true)
+          IconButton(
+            key: ValueKey('bookmark-edit-${artwork.id}'),
+            tooltip: '编辑收藏',
+            onPressed: busy
+                ? null
+                : () => showBookmarkEditor(
+                    context,
+                    artwork: artwork,
+                    editing: true,
+                  ),
+            icon: const Icon(Icons.tune_rounded, size: 20),
+          ),
+        if (bookmarkCount != null)
+          Text('$bookmarkCount', style: Theme.of(context).textTheme.bodySmall),
+        if (state.error != null && !busy)
+          TextButton(
+            onPressed: () => ref
+                .read(bookmarkControllerProvider.notifier)
+                .reconcile(artwork.id),
+            child: const Text('重试确认'),
+          ),
+      ],
     );
   }
 }

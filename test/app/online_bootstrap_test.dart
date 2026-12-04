@@ -10,7 +10,7 @@ import 'package:pixivo/app/providers.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/core/network/pixiv_api_client.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
-import 'package:pixivo/features/artworks/data/remote_artwork_repository.dart';
+import 'package:pixivo/features/artworks/data/snapshot_artwork_repository.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/auth/application/auth_state.dart';
 import 'package:pixivo/features/auth/data/pixiv_auth_configuration.dart';
@@ -68,6 +68,14 @@ void main() {
           },
           '/v1/illust/detail' => {'illust': artwork},
           '/v2/illust/related' => {'illusts': [], 'next_url': null},
+          '/v1/user/detail' => {
+            'user': {'id': 200000001, 'name': '合成观看者', 'is_followed': false},
+            'profile': {
+              'total_illusts': 0,
+              'total_manga': 0,
+              'total_illust_bookmarks_public': 0,
+            },
+          },
           _ => throw StateError('Unexpected synthetic API endpoint.'),
         };
       });
@@ -116,7 +124,7 @@ void main() {
       );
       expect(
         container.read(artworkRepositoryProvider),
-        isA<RemoteArtworkRepository>(),
+        isA<SnapshotArtworkRepository>(),
       );
 
       await tester.tap(find.text('登录 Pixiv'));
@@ -165,7 +173,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('main-navigation-2')));
       await tester.pumpAndSettle();
-      expect(find.text('在线浏览模式'), findsOneWidget);
+      expect(find.text('合成观看者'), findsOneWidget);
       await tester.tap(find.text('账号与安全'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('退出登录'));

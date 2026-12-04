@@ -8,9 +8,18 @@ import 'artwork_bookmark_control.dart';
 import 'artwork_image.dart';
 
 class ArtworkGrid extends StatelessWidget {
-  const ArtworkGrid({required this.artworks, super.key});
+  const ArtworkGrid({
+    required this.artworks,
+    this.selectedIds,
+    this.onSelectionChanged,
+    this.selectionEnabled = true,
+    super.key,
+  });
 
   final List<Artwork> artworks;
+  final Set<String>? selectedIds;
+  final ValueChanged<String>? onSelectionChanged;
+  final bool selectionEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +34,10 @@ class ArtworkGrid extends StatelessWidget {
           itemBuilder: (context, index) => ArtworkCard(
             key: ValueKey(artworks[index].id),
             artwork: artworks[index],
+            selected: selectedIds?.contains(artworks[index].id),
+            onSelectionChanged: selectionEnabled
+                ? () => onSelectionChanged?.call(artworks[index].id)
+                : null,
           ),
         ),
       ),
@@ -33,9 +46,16 @@ class ArtworkGrid extends StatelessWidget {
 }
 
 class ArtworkCard extends StatelessWidget {
-  const ArtworkCard({required this.artwork, super.key});
+  const ArtworkCard({
+    required this.artwork,
+    this.selected,
+    this.onSelectionChanged,
+    super.key,
+  });
 
   final Artwork artwork;
+  final bool? selected;
+  final VoidCallback? onSelectionChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +63,8 @@ class ArtworkCard extends StatelessWidget {
     final artistName = artwork.artist.name.isEmpty
         ? '未知作者'
         : artwork.artist.name;
+    final artistId = artwork.artist.id;
+    final selecting = selected != null;
     return Material(
       color: AppColors.background,
       clipBehavior: Clip.antiAlias,
@@ -54,19 +76,49 @@ class ArtworkCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
-            onTap: () => context.push('/artworks/${artwork.id}'),
+            key: selecting ? ValueKey('bookmark-select-${artwork.id}') : null,
+            onTap: selecting
+                ? onSelectionChanged
+                : () => context.push('/artworks/${artwork.id}'),
             child: Semantics(
               label: '$title，$artistName',
               button: true,
+              selected: selected,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AspectRatio(
-                    aspectRatio: (artwork.size?.aspectRatio ?? 1.0).clamp(
-                      0.72,
-                      1.5,
-                    ),
-                    child: ArtworkImage(artwork: artwork),
+                  Stack(
+                    children: [
+                      AspectRatio(
+                        aspectRatio: (artwork.size?.aspectRatio ?? 1.0).clamp(
+                          0.72,
+                          1.5,
+                        ),
+                        child: ArtworkImage(artwork: artwork),
+                      ),
+                      if (selecting)
+                        Positioned(
+                          top: 6,
+                          left: 6,
+                          child: IgnorePointer(
+                            child: Material(
+                              color: Theme.of(context).colorScheme.surface,
+                              shape: const CircleBorder(),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(
+                                  selected!
+                                      ? Icons.check_circle
+                                      : Icons.circle_outlined,
+                                  color: selected!
+                                      ? AppColors.accent
+                                      : AppColors.secondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
@@ -86,14 +138,30 @@ class ArtworkCard extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    artistName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
+                  child: InkWell(
+                    key: ValueKey('artwork-artist-${artwork.id}'),
+                    onTap: selecting
+                        ? onSelectionChanged
+                        : artistId == null || artistId.trim().isEmpty
+                        ? null
+                        : () => context.push(
+                            '/artists/${Uri.encodeComponent(artistId)}',
+                          ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          artistName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                ArtworkBookmarkControl(artwork: artwork),
+                if (!selecting) ArtworkBookmarkControl(artwork: artwork),
               ],
             ),
           ),

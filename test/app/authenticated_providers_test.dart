@@ -16,6 +16,7 @@ import 'package:pixivo/features/artworks/application/artwork_account_scope.dart'
 import 'package:pixivo/features/artworks/application/artwork_feed_controller.dart';
 import 'package:pixivo/features/artworks/application/artwork_feed_state.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/auth/application/auth_state.dart';
@@ -114,7 +115,7 @@ void main() {
   );
 
   test(
-    'refresh preserves the feed, saved IDs, scope and image cache',
+    'refresh preserves the feed, bookmark state, scope and image cache',
     () async {
       final feed = container.listen(artworkFeedProvider(query), (_, _) {});
       addTearDown(feed.close);
@@ -130,7 +131,11 @@ void main() {
       final cache = container.read(imageCacheServiceProvider)!;
       final cursor = first.nextCursor;
       final session = manager.current!;
-      container.read(savedArtworkIdsProvider.notifier).toggle('100000001');
+      final bookmarks = container.read(bookmarkControllerProvider.notifier);
+      bookmarks.acceptSnapshot(
+        first.items.single.withBookmark(true),
+        requestRevision: bookmarks.snapshotRevision,
+      );
       final refreshing = Completer<void>();
       final rotated = Completer<SessionRecord>();
       authRepository.onRefresh = (record, _) {
@@ -148,7 +153,10 @@ void main() {
         container.read(artworkFeedProvider(query)).nextCursor,
         same(cursor),
       );
-      expect(container.read(savedArtworkIdsProvider), {'100000001'});
+      expect(
+        container.read(bookmarkProvider('100000001')).isBookmarked,
+        isTrue,
+      );
       expect(adapter.requests, hasLength(1));
 
       rotated.complete(_record(accessToken: 'synthetic-rotated'));
@@ -159,7 +167,10 @@ void main() {
       expect(container.read(imageCacheServiceProvider), same(cache));
       expect(cache.isClosed, isFalse);
       expect(manager.current, same(session));
-      expect(container.read(savedArtworkIdsProvider), {'100000001'});
+      expect(
+        container.read(bookmarkProvider('100000001')).isBookmarked,
+        isTrue,
+      );
       expect(adapter.requests, hasLength(1));
 
       await container.read(artworkFeedProvider(query).notifier).loadMore();
@@ -292,7 +303,11 @@ void main() {
       final imageCache = container.listen(imageCacheServiceProvider, (_, _) {});
       addTearDown(imageCache.close);
       final oldCache = container.read(imageCacheServiceProvider)!;
-      container.read(savedArtworkIdsProvider.notifier).toggle('100000001');
+      final bookmarks = container.read(bookmarkControllerProvider.notifier);
+      bookmarks.acceptSnapshot(
+        initial.items.single.withBookmark(true),
+        requestRevision: bookmarks.snapshotRevision,
+      );
 
       final appendStarted = Completer<void>();
       final detailStarted = Completer<void>();
@@ -332,7 +347,10 @@ void main() {
       expect(manager.current, isNull);
       expect(oldSession.cancellation.isCancelled, isTrue);
       expect(loggedOutScope, isNot(oldScope));
-      expect(container.read(savedArtworkIdsProvider), isEmpty);
+      expect(
+        container.read(bookmarkProvider('100000001')).isBookmarked,
+        isNull,
+      );
       expect(container.read(artworkFeedProvider(query)).items, isEmpty);
       expect(oldCache.isClosed, isTrue);
       expect(container.read(imageCacheServiceProvider), isNot(same(oldCache)));
@@ -355,7 +373,10 @@ void main() {
       expect(newScope.accountScope, isNot(oldScope.accountScope));
       expect(newFeed.items.single.id, '200000001');
       expect(newDetail.artwork.title, '新账号详情');
-      expect(container.read(savedArtworkIdsProvider), isEmpty);
+      expect(
+        container.read(bookmarkProvider('100000001')).isBookmarked,
+        isNull,
+      );
 
       lateAppend.complete(
         _response({

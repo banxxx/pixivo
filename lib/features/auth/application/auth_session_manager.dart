@@ -450,6 +450,9 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
       phase: phase,
       accountScope: _session?.accountScope ?? 'signed-out',
       accountEpoch: _epoch,
+      userId: phase == AuthPhase.signedIn || phase == AuthPhase.refreshing
+          ? _record?.accountId
+          : null,
       authorizationAvailable: _repository.authorizationAvailable,
       issue: issue,
       failure: failure,

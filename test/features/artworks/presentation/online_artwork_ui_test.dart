@@ -11,6 +11,9 @@ import 'package:pixivo/core/pagination/page_cursor.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
 import 'package:pixivo/features/artworks/application/artwork_feed_state.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
@@ -34,6 +37,12 @@ void main() {
         appDataModeProvider.overrideWithValue(AppDataMode.online),
         artworkRepositoryProvider.overrideWithValue(
           repository ?? _SyntheticRepository(),
+        ),
+        artistRepositoryProvider.overrideWithValue(
+          DemoArtistRepository(
+            accountScope: 'synthetic',
+            artworks: [_artwork()],
+          ),
         ),
         authStateProvider.overrideWith(() => _AccountState(phase)),
       ],
@@ -139,15 +148,9 @@ void main() {
 
   for (final saved in [true, false, null]) {
     testWidgets(
-      'online card displays the server bookmark value $saved as read-only',
+      'online card displays bookmark value $saved and provides its action',
       (tester) async {
-        final container = createContainer();
-        container.read(savedArtworkIdsProvider.notifier).toggle('synthetic');
-        final status = switch (saved) {
-          true => '已收藏',
-          false => '未收藏',
-          null => '收藏状态未知',
-        };
+        final container = createContainer(phase: AuthPhase.signedIn);
         await _mount(
           tester,
           container,
@@ -155,23 +158,20 @@ void main() {
             SizedBox(width: 180, child: ArtworkCard(artwork: _artwork(saved))),
           ),
         );
-        final bookmark = find.byTooltip('$status 在线合成作品，收藏操作准备中');
+        final bookmark = find.byKey(const ValueKey('bookmark-synthetic'));
         expect(bookmark, findsOneWidget);
-        final button = tester.widget<IconButton>(
-          find.ancestor(of: bookmark, matching: find.byType(IconButton)).first,
-        );
-        expect(button.onPressed, isNull);
+        final button = tester.widget<IconButton>(bookmark);
+        expect(button.onPressed, isNotNull);
         expect(button.isSelected, saved);
         if (saved == null) {
           expect(find.byIcon(Icons.help_outline_rounded), findsOneWidget);
         }
-        expect(container.read(savedArtworkIdsProvider), {'synthetic'});
       },
     );
   }
 
   testWidgets(
-    'online detail uses the remote bookmark state without a local write',
+    'online detail can cancel its known bookmark through the repository',
     (tester) async {
       final container = createContainer(
         repository: _SyntheticRepository(saved: true),
@@ -183,34 +183,40 @@ void main() {
       final button = tester.widget<TextButton>(
         find.ancestor(of: find.text('已收藏'), matching: find.byType(TextButton)),
       );
-      expect(button.onPressed, isNull);
-      expect(container.read(savedArtworkIdsProvider), isEmpty);
+      expect(button.onPressed, isNotNull);
+      await tester.tap(find.text('已收藏'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(bookmarkProvider('synthetic')).isBookmarked,
+        isFalse,
+      );
     },
   );
 
   testWidgets(
-    'online profile describes its mode without inventing an empty account collection',
+    'online profile shows account collection entries without inventing a total',
     (tester) async {
       final repository = _SyntheticRepository();
       final container = createContainer(
         repository: repository,
         phase: AuthPhase.signedIn,
       );
-      container.read(savedArtworkIdsProvider.notifier).toggle('synthetic');
       await _mount(tester, container, _testApp(const ProfilePage()));
-      expect(find.text('在线浏览模式'), findsOneWidget);
+      expect(find.text('演示用户'), findsOneWidget);
       expect(find.text('本地预览模式\n收藏仅保留在本次会话'), findsNothing);
       expect(find.textContaining('件作品'), findsNothing);
       expect(find.text('把喜欢的画留在这里'), findsNothing);
-      expect(find.text('收藏功能准备中'), findsOneWidget);
+      expect(find.text('我的收藏'), findsOneWidget);
+      expect(find.text('私密收藏'), findsOneWidget);
       expect(repository.detailCalls, 0);
     },
   );
 
-  testWidgets('online home omits the local-only saved filter', (tester) async {
+  testWidgets('online home provides its collection entry', (tester) async {
     final container = createContainer(phase: AuthPhase.signedIn);
     await _mount(tester, container, const PixivoApp());
     expect(find.byTooltip('只看收藏'), findsNothing);
+    expect(find.byTooltip('我的收藏'), findsOneWidget);
     expect(find.text('在线合成作品'), findsOneWidget);
   });
 
@@ -266,12 +272,19 @@ class _AccountState extends AuthController {
   final AuthPhase phase;
 
   @override
-  AuthState build() => AuthState(phase: phase, authorizationAvailable: true);
+  AuthState build() => AuthState(
+    phase: phase,
+    userId: phase == AuthPhase.signedIn ? 'synthetic' : null,
+    authorizationAvailable: true,
+  );
 }
 
 class _SyntheticRepository extends DemoArtworkRepository {
   _SyntheticRepository({this.failure, bool? saved})
-    : super(details: [ArtworkDetail(artwork: _artwork(saved))]);
+    : super(
+        accountScope: 'synthetic',
+        details: [ArtworkDetail(artwork: _artwork(saved))],
+      );
 
   AppFailureKind? failure;
   int feedCalls = 0;

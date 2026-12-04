@@ -10,6 +10,7 @@ import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/core/pagination/page_cursor.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
@@ -20,6 +21,7 @@ import 'package:pixivo/features/settings/application/viewing_preferences.dart';
 import 'package:pixivo/features/artworks/presentation/widgets/artwork_image.dart';
 
 import 'support/image_loading.dart';
+import 'support/bookmark_actions.dart';
 
 Future<void> mountApp(WidgetTester tester, ProviderContainer container) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -33,11 +35,40 @@ Future<void> mountApp(WidgetTester tester, ProviderContainer container) async {
 }
 
 void main() {
+  testWidgets('retrieval routes opened directly can return to discovery', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        artworkRepositoryOverride,
+        discoveryRepositoryOverride,
+        artistRepositoryOverride,
+        demoCurrentUserIdOverride,
+      ],
+    );
+    addTearDown(container.dispose);
+    await mountApp(tester, container);
+    for (final path in ['/rankings', '/latest']) {
+      container.read(appRouterProvider).go(path);
+      await settleImageWidgets(tester);
+      await tester.tap(find.byTooltip('返回'));
+      await settleImageWidgets(tester);
+      expect(find.text('热门标签'), findsOneWidget);
+      expect(find.byKey(const ValueKey('main-navigation-1')), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('navigation supports enlarged labels in a landscape viewport', (
     tester,
   ) async {
     final container = ProviderContainer(
-      overrides: [artworkRepositoryOverride, discoveryRepositoryOverride],
+      overrides: [
+        artworkRepositoryOverride,
+        discoveryRepositoryOverride,
+        artistRepositoryOverride,
+        demoCurrentUserIdOverride,
+      ],
     );
     addTearDown(container.dispose);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -58,12 +89,18 @@ void main() {
     tester,
   ) async {
     final container = ProviderContainer(
-      overrides: [artworkRepositoryOverride, discoveryRepositoryOverride],
+      overrides: [
+        artworkRepositoryOverride,
+        discoveryRepositoryOverride,
+        artistRepositoryOverride,
+        demoCurrentUserIdOverride,
+      ],
     );
     addTearDown(container.dispose);
     await mountApp(tester, container);
 
     await tester.tap(find.byTooltip('收藏 夜行电车'));
+    await confirmBookmarkVisibility(tester);
     await tester.drag(
       find.byKey(const PageStorageKey('home-scroll')),
       const Offset(0, -300),
@@ -86,8 +123,11 @@ void main() {
     expect(find.text('热门标签'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('main-navigation-2')));
     await settleImageWidgets(tester);
-    expect(find.text('1 件作品'), findsOneWidget);
+    await tester.tap(find.text('我的收藏'));
+    await settleImageWidgets(tester);
     expect(find.text('夜行电车'), findsOneWidget);
+    await tester.tap(find.byTooltip('返回'));
+    await settleImageWidgets(tester);
     await tester.tap(find.byKey(const ValueKey('main-navigation-0')));
     await settleImageWidgets(tester);
 
@@ -108,7 +148,12 @@ void main() {
 
   testWidgets('detail uses route id and returns to the feed', (tester) async {
     final container = ProviderContainer(
-      overrides: [artworkRepositoryOverride, discoveryRepositoryOverride],
+      overrides: [
+        artworkRepositoryOverride,
+        discoveryRepositoryOverride,
+        artistRepositoryOverride,
+        demoCurrentUserIdOverride,
+      ],
     );
     addTearDown(container.dispose);
     await mountApp(tester, container);
@@ -129,8 +174,9 @@ void main() {
     );
     await settleImageWidgets(tester);
     await tester.tap(find.text('收藏作品'));
+    await confirmBookmarkVisibility(tester);
     await settleImageWidgets(tester);
-    expect(container.read(savedArtworkIdsProvider), contains('night'));
+    expect(container.read(bookmarkProvider('night')).isBookmarked, isTrue);
     await tester.tap(find.byTooltip('返回'));
     await settleImageWidgets(tester);
     expect(find.byTooltip('取消收藏 夜行电车'), findsOneWidget);
@@ -148,7 +194,12 @@ void main() {
     tester,
   ) async {
     final container = ProviderContainer(
-      overrides: [artworkRepositoryOverride, discoveryRepositoryOverride],
+      overrides: [
+        artworkRepositoryOverride,
+        discoveryRepositoryOverride,
+        artistRepositoryOverride,
+        demoCurrentUserIdOverride,
+      ],
     );
     addTearDown(container.dispose);
     tester.view.padding = const FakeViewPadding(top: 24);
@@ -185,7 +236,7 @@ void main() {
     repository.fail = false;
     await tester.tap(find.text('重试'));
     await settleImageWidgets(tester);
-    expect(find.text('没有找到作品'), findsOneWidget);
+    expect(find.text('暂时没有推荐作品'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

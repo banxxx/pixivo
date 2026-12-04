@@ -243,8 +243,8 @@ void main() {
       }
       final query = FeedQuery.bookmarks(userId: 'demo');
       final first = await repository.fetchFeed(query);
-      expect(first.items.single.id, 'night');
-      await repository.removeBookmark('night');
+      expect(first.items.single.id, 'silver');
+      await repository.removeBookmark('silver');
       await expectLater(
         repository.fetchFeed(query, cursor: first.nextCursor),
         throwsA(_failure(AppFailureKind.invalidData)),
@@ -255,7 +255,7 @@ void main() {
         query,
         cursor: refreshed.nextCursor,
       );
-      expect(last.items.single.id, 'silver');
+      expect(last.items.single.id, 'night');
     },
   );
 

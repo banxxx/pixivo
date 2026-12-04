@@ -11,6 +11,9 @@ import 'package:pixivo/core/pagination/page_cursor.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
 import 'package:pixivo/features/artworks/application/artwork_feed_controller.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
+import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
@@ -243,7 +246,7 @@ void main() {
   });
 
   testWidgets(
-    'a saved search result appears in profile outside loaded recommendation',
+    'a saved search result appears in bookmarks outside loaded recommendation',
     (tester) async {
       final original = _work('original', '推荐首屏作品');
       final searched = _work('search-only', '搜索独有作品');
@@ -259,14 +262,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('收藏 搜索独有作品'));
       await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('bookmark-visibility-public')),
+      );
+      await tester.tap(find.byKey(const ValueKey('bookmark-save')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('main-navigation-2')));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('我的收藏'));
+      await tester.pumpAndSettle();
 
       expect(find.text('搜索独有作品'), findsOneWidget);
-      expect(find.text('1 件作品'), findsOneWidget);
-      expect(repository.detailIds, ['search-only']);
+      expect(find.text('推荐首屏作品'), findsNothing);
       expect(
         container.read(artworkFeedProvider(_recommended)).items.single.id,
         'original',
@@ -324,6 +333,8 @@ Future<ProviderContainer> _mount(
   final container = ProviderContainer(
     overrides: [
       artworkRepositoryProvider.overrideWithValue(repository),
+      artistRepositoryProvider.overrideWithValue(DemoArtistRepository()),
+      currentUserIdProvider.overrideWithValue('demo'),
       discoveryRepositoryProvider.overrideWithValue(
         const _SyntheticDiscoveryRepository(),
       ),
@@ -361,6 +372,7 @@ Artwork _work(String id, String title, {String? tag}) => Artwork(
   title: title,
   artist: const Artist(id: 'synthetic-artist', name: '合成作者'),
   images: const ImageVariants(),
+  isBookmarked: false,
   kind: ArtworkKind.illustration,
   size: ImageSize(width: 800, height: 600),
   tags: [if (tag != null) ArtworkTag(name: tag)],
@@ -404,6 +416,9 @@ final class _SyntheticRepository extends DemoArtworkRepository {
   }) async {
     final call = _FeedCall(query, cursor, cancellation);
     calls.add(call);
+    if (query is BookmarksFeedQuery) {
+      return super.fetchFeed(query, cursor: cursor, cancellation: cancellation);
+    }
     return respond(call);
   }
 

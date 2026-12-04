@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/app_data_mode.dart';
 import '../application/viewing_preferences.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -11,6 +12,7 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final immersive = ref.watch(immersiveArtworkProvider);
     final preferences = ref.watch(viewingPreferencesProvider);
+    final demo = ref.watch(appDataModeProvider) == AppDataMode.demo;
     return Scaffold(
       appBar: AppBar(title: const Text('设置')),
       body: ListView(
@@ -20,6 +22,12 @@ class SettingsPage extends ConsumerWidget {
             title: const Text('账号与安全'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/account'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.history),
+            title: const Text('历史与离线数据'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/history'),
           ),
           SwitchListTile(
             title: const Text('图片延伸至状态栏'),
@@ -42,12 +50,14 @@ class SettingsPage extends ConsumerWidget {
               title: Text('设置保存失败，已恢复上次设置'),
               subtitle: Text('请重新调整开关重试。'),
             ),
-          const Divider(),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('本地预览'),
-            subtitle: Text('使用设计稿中的示例作品。收藏仅保留在本次会话。'),
-          ),
+          if (demo) ...[
+            const Divider(),
+            const ListTile(
+              leading: Icon(Icons.info_outline),
+              title: Text('本地预览'),
+              subtitle: Text('使用示例作品，收藏仅保留在本次会话。'),
+            ),
+          ],
         ],
       ),
     );

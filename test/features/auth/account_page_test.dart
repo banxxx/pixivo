@@ -262,7 +262,7 @@ void main() {
       UncontrolledProviderScope(container: container, child: const PixivoApp()),
     );
     await tester.pumpAndSettle();
-    expect(find.text('本地预览模式\n收藏仅保留在本次会话'), findsOneWidget);
+    expect(find.text('本地预览模式'), findsOneWidget);
     await tester.tap(find.text('登录功能准备中'));
     await tester.pumpAndSettle();
     expect(find.byType(AccountPage), findsOneWidget);

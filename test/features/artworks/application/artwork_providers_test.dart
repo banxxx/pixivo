@@ -6,6 +6,7 @@ import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/features/artworks/application/artwork_account_scope.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
@@ -26,30 +27,49 @@ void main() {
     addTearDown(container.dispose);
   });
 
-  test('retrying a saved list refetches failed details', () async {
-    container.read(savedArtworkIdsProvider.notifier).toggle('saved');
-    final subscription = container.listen(savedArtworksProvider, (_, _) {});
+  test('retrying a detail refetches and seeds shared bookmark state', () async {
+    final provider = artworkProvider('saved');
+    final subscription = container.listen(provider, (_, _) {});
     addTearDown(subscription.close);
     final failed = expectLater(
-      container.read(savedArtworksProvider.future),
+      container.read(provider.future),
       throwsA(isA<AppFailure>()),
     );
     repository.requests.single.result.completeError(
       const AppFailure(AppFailureKind.network),
     );
     await failed;
-    container.invalidate(savedArtworksProvider);
-    final retried = container.read(savedArtworksProvider.future);
+    container.invalidate(provider);
+    final retried = container.read(provider.future);
     expect(repository.requests, hasLength(2));
     repository.requests.last.result.complete(_detail('saved'));
-    expect((await retried).single.id, 'saved');
+    expect((await retried).artwork.id, 'saved');
+    expect(container.read(bookmarkProvider('saved')).isBookmarked, isTrue);
+  });
+
+  test('offline detail does not seed shared bookmark state', () async {
+    final provider = artworkProvider('cached');
+    final subscription = container.listen(provider, (_, _) {});
+    addTearDown(subscription.close);
+    final result = container.read(provider.future);
+    repository.requests.single.result.complete(
+      ArtworkDetail(
+        artwork: _detail('cached').artwork,
+        snapshotSavedAt: DateTime.utc(2026, 12, 4),
+      ),
+    );
+    expect((await result).snapshotSavedAt, isNotNull);
+    expect(container.read(bookmarkProvider('cached')).hasSnapshot, isFalse);
   });
 
   test(
-    'account changes clear saved IDs and cancel their outstanding reads',
+    'account changes clear bookmark state and cancel outstanding details',
     () async {
-      container.read(savedArtworkIdsProvider.notifier).toggle('saved');
-      final subscription = container.listen(savedArtworksProvider, (_, _) {});
+      container
+          .read(bookmarkControllerProvider.notifier)
+          .seed(_detail('old').artwork);
+      final provider = artworkProvider('saved');
+      final subscription = container.listen(provider, (_, _) {});
       addTearDown(subscription.close);
       final old = repository.requests.single;
       container.updateOverrides([
@@ -58,11 +78,13 @@ void main() {
       ]);
       await container.pump();
       expect(old.cancellation.isCancelled, isTrue);
-      expect(container.read(savedArtworkIdsProvider), isEmpty);
-      expect(await container.read(savedArtworksProvider.future), isEmpty);
+      expect(container.read(bookmarkProvider('old')).hasSnapshot, isFalse);
       old.result.complete(_detail('saved'));
       await container.pump();
-      expect(container.read(savedArtworksProvider).requireValue, isEmpty);
+      expect(container.read(bookmarkProvider('saved')).hasSnapshot, isFalse);
+      repository.requests.last.result.complete(_detail('saved'));
+      await container.read(provider.future);
+      expect(container.read(bookmarkProvider('saved')).isBookmarked, isTrue);
     },
   );
 
@@ -88,6 +110,7 @@ ArtworkDetail _detail(String id) => ArtworkDetail(
     title: '合成作品',
     artist: const Artist(),
     images: const ImageVariants(),
+    isBookmarked: true,
   ),
 );
 

@@ -56,13 +56,26 @@ class DiscoverPage extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: () => context.push('/latest'),
-                    icon: const Icon(Icons.auto_awesome_outlined),
-                    label: const Text('新作广场'),
-                  ),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/latest'),
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: const Text('新作广场'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/following'),
+                      icon: const Icon(Icons.people_outline_rounded),
+                      label: const Text('关注动态'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/artists/recommended'),
+                      icon: const Icon(Icons.person_add_alt_rounded),
+                      label: const Text('推荐作者'),
+                    ),
+                  ],
                 ),
               ),
             ),

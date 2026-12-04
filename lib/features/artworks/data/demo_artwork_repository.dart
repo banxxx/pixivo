@@ -5,6 +5,9 @@ import '../../../core/pagination/page_result.dart';
 import '../domain/artwork.dart';
 import '../domain/artwork_detail.dart';
 import '../domain/artwork_repository.dart';
+import '../domain/bookmark_detail.dart';
+import '../domain/bookmark_tag.dart';
+import '../domain/bookmark_tags_query.dart';
 import '../domain/bookmark_visibility.dart';
 import '../domain/feed_query.dart';
 import 'demo_artworks.dart';
@@ -16,6 +19,7 @@ class DemoArtworkRepository implements ArtworkRepository {
     List<ArtworkDetail>? details,
     this.accountScope = 'demo',
     this.accountEpoch = 0,
+    this.follows,
   }) : _details = List.unmodifiable(details ?? demoArtworkDetails) {
     if (pageSize < 1) {
       throw ArgumentError.value(pageSize, 'pageSize', 'Must be positive.');
@@ -41,11 +45,19 @@ class DemoArtworkRepository implements ArtworkRepository {
   final int pageSize;
   final String accountScope;
   final int accountEpoch;
+  final bool Function(String artistId, BookmarkVisibility visibility)? follows;
   final List<ArtworkDetail> _details;
   final Map<String, ArtworkDetail> _byId = {};
   final Map<String, _DemoBookmark> _bookmarks = {};
   final Object _cursorOwner = Object();
   int _revision = 0;
+
+  int get publicBookmarkCount => _bookmarks.values
+      .where((bookmark) => bookmark.visibility == BookmarkVisibility.public)
+      .length;
+
+  int _cursorRevision(FeedQuery query) =>
+      query is BookmarksFeedQuery ? _revision : 0;
 
   @override
   Future<PageResult<Artwork>> fetchFeed(
@@ -61,7 +73,7 @@ class DemoArtworkRepository implements ArtworkRepository {
           cursor.query != query ||
           cursor.accountScope != accountScope ||
           cursor.accountEpoch != accountEpoch ||
-          cursor.revision != _revision) {
+          cursor.revision != _cursorRevision(query)) {
         throw const AppFailure(
           AppFailureKind.invalidData,
           endpoint: 'demoFeed',
@@ -84,7 +96,7 @@ class DemoArtworkRepository implements ArtworkRepository {
               query: query,
               accountScope: accountScope,
               accountEpoch: accountEpoch,
-              revision: _revision,
+              revision: _cursorRevision(query),
               offset: nextOffset,
             )
           : null,
@@ -106,6 +118,79 @@ class DemoArtworkRepository implements ArtworkRepository {
   }
 
   @override
+  Future<BookmarkDetail> getBookmarkDetail(
+    String artworkId, {
+    CancellationSignal? cancellation,
+  }) async {
+    cancellation?.throwIfCancelled();
+    final artwork = _findDetail(artworkId).artwork;
+    final bookmark = _bookmarks[artworkId];
+    return BookmarkDetail(
+      isBookmarked: bookmark != null,
+      visibility: bookmark?.visibility,
+      tags: bookmark?.tags ?? const [],
+      suggestedTags: artwork.tags
+          .map((tag) => tag.name)
+          .where((name) => !(bookmark?.tags.contains(name) ?? false))
+          .toSet()
+          .toList(),
+    );
+  }
+
+  @override
+  Future<PageResult<BookmarkTag>> fetchBookmarkTags(
+    BookmarkTagsQuery query, {
+    PageCursor? cursor,
+    CancellationSignal? cancellation,
+  }) async {
+    cancellation?.throwIfCancelled();
+    if (query.visibility == BookmarkVisibility.private &&
+        query.userId != accountScope) {
+      throw const AppFailure(AppFailureKind.permissionDenied);
+    }
+    var offset = 0;
+    if (cursor != null) {
+      if (cursor is! _DemoBookmarkTagsCursor ||
+          !identical(cursor.owner, _cursorOwner) ||
+          cursor.query != query ||
+          cursor.accountScope != accountScope ||
+          cursor.accountEpoch != accountEpoch ||
+          cursor.revision != _revision) {
+        throw const AppFailure(AppFailureKind.invalidData);
+      }
+      offset = cursor.offset;
+    }
+    final counts = <String, int>{};
+    if (query.userId == accountScope) {
+      for (final bookmark in _bookmarks.values) {
+        if (bookmark.visibility != query.visibility) continue;
+        for (final tag in bookmark.tags.toSet()) {
+          counts.update(tag, (count) => count + 1, ifAbsent: () => 1);
+        }
+      }
+    }
+    final page = counts.entries
+        .skip(offset)
+        .take(pageSize)
+        .map((entry) => BookmarkTag(name: entry.key, count: entry.value))
+        .toList();
+    final nextOffset = offset + page.length;
+    return PageResult(
+      items: page,
+      nextCursor: nextOffset < counts.length
+          ? _DemoBookmarkTagsCursor(
+              owner: _cursorOwner,
+              query: query,
+              accountScope: accountScope,
+              accountEpoch: accountEpoch,
+              revision: _revision,
+              offset: nextOffset,
+            )
+          : null,
+    );
+  }
+
+  @override
   Future<void> addBookmark(
     String artworkId, {
     required BookmarkVisibility visibility,
@@ -114,7 +199,14 @@ class DemoArtworkRepository implements ArtworkRepository {
   }) async {
     cancellation?.throwIfCancelled();
     _findDetail(artworkId);
-    _bookmarks[artworkId] = _DemoBookmark(visibility: visibility, tags: tags);
+    if (tags.length > 10 ||
+        tags.any((tag) => tag.isEmpty || RegExp(r'\s').hasMatch(tag))) {
+      throw const AppFailure(AppFailureKind.invalidData);
+    }
+    _bookmarks[artworkId] = _DemoBookmark(
+      visibility: visibility,
+      tags: tags.toSet().toList(),
+    );
     _revision++;
   }
 
@@ -136,8 +228,16 @@ class DemoArtworkRepository implements ArtworkRepository {
     return detail;
   }
 
-  Artwork _withBookmark(Artwork artwork) =>
-      artwork.withBookmark(_bookmarks.containsKey(artwork.id));
+  Artwork _withBookmark(Artwork artwork) {
+    final bookmarked = _bookmarks.containsKey(artwork.id);
+    final previous = artwork.isBookmarked == true;
+    final count = artwork.bookmarkCount;
+    final delta = (bookmarked ? 1 : 0) - (previous ? 1 : 0);
+    return artwork.withBookmark(
+      bookmarked,
+      bookmarkCount: count == null ? null : (count + delta).clamp(0, count + 1),
+    );
+  }
 
   List<Artwork> _select(FeedQuery query) {
     final all = _details.map((detail) => detail.artwork);
@@ -152,17 +252,24 @@ class DemoArtworkRepository implements ArtworkRepository {
       SearchFeedQuery() => all.where(
         (artwork) => _matchesSearch(artwork, query),
       ),
-      FollowingFeedQuery() => all.where(
-        (artwork) => artwork.artist.isFollowed == true,
-      ),
+      FollowingFeedQuery(:final visibility) => all.where((artwork) {
+        final id = artwork.artist.id;
+        return follows == null
+            ? artwork.artist.isFollowed == true
+            : id != null && follows!(id, visibility);
+      }),
       BookmarksFeedQuery(:final userId, :final visibility, :final tag) =>
         userId == accountScope
-            ? all.where((artwork) {
-                final bookmark = _bookmarks[artwork.id];
-                return bookmark != null &&
-                    bookmark.visibility == visibility &&
-                    (tag == null || bookmark.tags.contains(tag));
-              })
+            ? _bookmarks.keys
+                  .toList()
+                  .reversed
+                  .map((id) => _byId[id]!.artwork)
+                  .where((artwork) {
+                    final bookmark = _bookmarks[artwork.id];
+                    return bookmark != null &&
+                        bookmark.visibility == visibility &&
+                        (tag == null || bookmark.tags.contains(tag));
+                  })
             : const [],
       ArtistWorksFeedQuery(:final artistId, :final contentType) => all.where(
         (artwork) =>
@@ -263,4 +370,36 @@ class _DemoBookmark {
 
   final BookmarkVisibility visibility;
   final List<String> tags;
+}
+
+final class _DemoBookmarkTagsCursor implements PageCursor {
+  const _DemoBookmarkTagsCursor({
+    required this.owner,
+    required this.query,
+    required this.accountScope,
+    required this.accountEpoch,
+    required this.revision,
+    required this.offset,
+  });
+
+  final Object owner;
+  final BookmarkTagsQuery query;
+  final String accountScope;
+  final int accountEpoch;
+  final int revision;
+  final int offset;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _DemoBookmarkTagsCursor &&
+      identical(owner, other.owner) &&
+      query == other.query &&
+      accountScope == other.accountScope &&
+      accountEpoch == other.accountEpoch &&
+      revision == other.revision &&
+      offset == other.offset;
+
+  @override
+  int get hashCode =>
+      Object.hash(owner, query, accountScope, accountEpoch, revision, offset);
 }

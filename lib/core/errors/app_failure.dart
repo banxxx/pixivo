@@ -7,6 +7,7 @@ enum AppFailureKind {
   rateLimited,
   serviceUnavailable,
   invalidData,
+  storage,
   unknown,
 }
 

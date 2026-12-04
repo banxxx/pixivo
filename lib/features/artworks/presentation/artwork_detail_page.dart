@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +9,9 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_failure.dart';
 import 'widgets/artwork_image.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../artists/presentation/artist_avatar.dart';
 import '../../settings/application/viewing_preferences.dart';
+import '../../history/application/history_controller.dart';
 import '../application/artwork_account_scope.dart';
 import '../application/artwork_feed_controller.dart';
 import '../application/artwork_providers.dart';
@@ -16,14 +20,46 @@ import '../domain/feed_query.dart';
 import 'widgets/artwork_feed_view.dart';
 import 'widgets/artwork_bookmark_control.dart';
 import 'widgets/artwork_login_message.dart';
+import 'widgets/artwork_snapshot_notice.dart';
 
-class ArtworkDetailPage extends ConsumerWidget {
+class ArtworkDetailPage extends ConsumerStatefulWidget {
   const ArtworkDetailPage({required this.artworkId, super.key});
 
   final String artworkId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ArtworkDetailPage> createState() => _ArtworkDetailPageState();
+}
+
+class _ArtworkDetailPageState extends ConsumerState<ArtworkDetailPage> {
+  (ArtworkAccountScope, String)? _recordedVisit;
+
+  void _recordDisplayedArtwork(ArtworkDetail detail) {
+    final scope = ref.read(artworkAccountScopeProvider);
+    final visit = (scope, detail.artwork.id);
+    if (ModalRoute.of(context)?.isCurrent == false || _recordedVisit == visit) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          ModalRoute.of(context)?.isCurrent == false ||
+          _recordedVisit == visit ||
+          scope != ref.read(artworkAccountScopeProvider) ||
+          widget.artworkId != detail.artwork.id) {
+        return;
+      }
+      _recordedVisit = visit;
+      unawaited(
+        ref
+            .read(historyControllerProvider.notifier)
+            .recordArtwork(detail.artwork),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final artworkId = widget.artworkId;
     final artwork = ref.watch(artworkProvider(artworkId));
     return artwork.when(
       loading: () => Scaffold(
@@ -60,7 +96,10 @@ class ArtworkDetailPage extends ConsumerWidget {
           ),
         );
       },
-      data: (item) => _ArtworkContent(detail: item),
+      data: (item) {
+        _recordDisplayedArtwork(item);
+        return _ArtworkContent(detail: item);
+      },
     );
   }
 }
@@ -124,6 +163,14 @@ class _ArtworkContent extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (detail.snapshotSavedAt case final savedAt?)
+                    SliverToBoxAdapter(
+                      child: ArtworkSnapshotNotice(
+                        savedAt: savedAt,
+                        onRefresh: () =>
+                            ref.invalidate(artworkProvider(artwork.id)),
+                      ),
+                    ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -135,9 +182,40 @@ class _ArtworkContent extends ConsumerWidget {
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            artistName,
-                            style: Theme.of(context).textTheme.titleSmall,
+                          InkWell(
+                            key: ValueKey('detail-artist-${artwork.id}'),
+                            onTap:
+                                artwork.artist.id == null ||
+                                    artwork.artist.id!.trim().isEmpty
+                                ? null
+                                : () => context.push(
+                                    '/artists/${Uri.encodeComponent(artwork.artist.id!)}',
+                                  ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                children: [
+                                  ArtistAvatar(
+                                    artist: artwork.artist,
+                                    size: 36,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      artistName,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall,
+                                    ),
+                                  ),
+                                  if (artwork.artist.id != null &&
+                                      artwork.artist.id!.trim().isNotEmpty)
+                                    const Icon(Icons.chevron_right, size: 20),
+                                ],
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Wrap(

@@ -6,6 +6,10 @@ import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pixivo/app/app.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
+import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
@@ -22,6 +26,7 @@ import 'package:pixivo/features/settings/application/viewing_preferences.dart';
 import 'package:pixivo/features/settings/domain/viewing_preferences_repository.dart';
 
 import 'image_loading.dart';
+import 'bookmark_actions.dart';
 
 /// Runs the same synthetic app flow under WidgetTester and device bindings.
 void registerBrowseFlowTests() {
@@ -76,10 +81,11 @@ void registerBrowseFlowTests() {
     }
     expect(saveButton, findsOneWidget);
     await tester.tap(saveButton);
+    await confirmBookmarkVisibility(tester);
     await _settle(tester);
     expect(
-      container.read(savedArtworkIdsProvider),
-      contains('synthetic-multi'),
+      container.read(bookmarkProvider('synthetic-multi')).isBookmarked,
+      isTrue,
     );
     await tester.tap(find.byTooltip('返回'));
     await _settle(tester);
@@ -90,8 +96,11 @@ void registerBrowseFlowTests() {
     expect(find.text('热门标签'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('main-navigation-2')));
     await _settle(tester);
-    expect(find.text('1 件作品'), findsOneWidget);
+    await tester.tap(find.text('我的收藏'));
+    await _settle(tester);
     expect(find.text('合成双页作品'), findsOneWidget);
+    await tester.tap(find.byTooltip('返回'));
+    await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('main-navigation-0')));
     await _settle(tester);
     expect(find.text('合成单页作品'), findsOneWidget);
@@ -145,6 +154,12 @@ Future<ProviderContainer> _mount(
       artworkRepositoryProvider.overrideWithValue(
         DemoArtworkRepository(pageSize: 1, details: _details()),
       ),
+      artistRepositoryProvider.overrideWithValue(
+        DemoArtistRepository(
+          artworks: _details().map((detail) => detail.artwork).toList(),
+        ),
+      ),
+      currentUserIdProvider.overrideWithValue('demo'),
       viewingPreferencesRepositoryProvider.overrideWithValue(preferences),
       discoveryRepositoryProvider.overrideWithValue(
         const _SyntheticDiscoveryRepository(),

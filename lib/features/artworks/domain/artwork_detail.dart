@@ -6,9 +6,11 @@ final class ArtworkDetail {
     required this.artwork,
     List<ArtworkPage> pages = const [],
     this.caption = '',
+    this.snapshotSavedAt,
   }) : pages = List<ArtworkPage>.unmodifiable(pages);
 
   final Artwork artwork;
   final List<ArtworkPage> pages;
   final String caption;
+  final DateTime? snapshotSavedAt;
 }

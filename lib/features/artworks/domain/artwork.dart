@@ -49,7 +49,7 @@ final class Artwork {
   final int? viewCount;
   final int? commentCount;
 
-  Artwork withBookmark(bool? value) => Artwork(
+  Artwork withBookmark(bool? value, {int? bookmarkCount}) => Artwork(
     id: id,
     title: title,
     artist: artist,
@@ -60,7 +60,7 @@ final class Artwork {
     tags: tags,
     isBookmarked: value,
     createdAt: createdAt,
-    bookmarkCount: bookmarkCount,
+    bookmarkCount: bookmarkCount ?? this.bookmarkCount,
     viewCount: viewCount,
     commentCount: commentCount,
   );

@@ -3,6 +3,9 @@ import '../../../core/pagination/page_cursor.dart';
 import '../../../core/pagination/page_result.dart';
 import 'artwork.dart';
 import 'artwork_detail.dart';
+import 'bookmark_detail.dart';
+import 'bookmark_tag.dart';
+import 'bookmark_tags_query.dart';
 import 'bookmark_visibility.dart';
 import 'feed_query.dart';
 
@@ -22,6 +25,17 @@ abstract interface class ArtworkRepository {
     String artworkId, {
     required BookmarkVisibility visibility,
     List<String> tags = const [],
+    CancellationSignal? cancellation,
+  });
+
+  Future<BookmarkDetail> getBookmarkDetail(
+    String artworkId, {
+    CancellationSignal? cancellation,
+  });
+
+  Future<PageResult<BookmarkTag>> fetchBookmarkTags(
+    BookmarkTagsQuery query, {
+    PageCursor? cursor,
     CancellationSignal? cancellation,
   });
 

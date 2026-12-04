@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'artwork_grid.dart';
 import 'artwork_login_message.dart';
+import 'artwork_snapshot_notice.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../application/artwork_feed_state.dart';
 
@@ -74,6 +75,7 @@ class ArtworkFeedSliver extends StatelessWidget {
     this.initialErrorTitle = '作品加载失败',
     this.retryLabel = '重试',
     this.fillRemaining = true,
+    this.artworkSliver,
     super.key,
   });
 
@@ -85,6 +87,7 @@ class ArtworkFeedSliver extends StatelessWidget {
   final String initialErrorTitle;
   final String retryLabel;
   final bool fillRemaining;
+  final Widget? artworkSliver;
 
   Widget _message(Widget child) => fillRemaining && state.nextCursor == null
       ? SliverFillRemaining(hasScrollBody: false, child: child)
@@ -114,6 +117,13 @@ class ArtworkFeedSliver extends StatelessWidget {
     final visible = state.items;
     return SliverMainAxisGroup(
       slivers: [
+        if (state.snapshotSavedAt case final savedAt?)
+          SliverToBoxAdapter(
+            child: ArtworkSnapshotNotice(
+              savedAt: savedAt,
+              onRefresh: onRefresh,
+            ),
+          ),
         if (state.isRefreshing)
           const SliverToBoxAdapter(
             child: LinearProgressIndicator(semanticsLabel: '正在刷新作品'),
@@ -141,7 +151,7 @@ class ArtworkFeedSliver extends StatelessWidget {
         if (visible.isEmpty)
           _message(PageMessage(title: emptyTitle, message: emptyMessage))
         else
-          ArtworkGrid(artworks: visible),
+          artworkSliver ?? ArtworkGrid(artworks: visible),
         SliverToBoxAdapter(
           child: _ArtworkFeedFooter(
             state: state,

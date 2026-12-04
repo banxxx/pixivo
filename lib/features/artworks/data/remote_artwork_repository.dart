@@ -8,9 +8,14 @@ import '../../../core/pagination/page_result.dart';
 import '../domain/artwork.dart';
 import '../domain/artwork_detail.dart';
 import '../domain/artwork_repository.dart';
+import '../domain/bookmark_detail.dart';
+import '../domain/bookmark_tag.dart';
+import '../domain/bookmark_tags_query.dart';
 import '../domain/bookmark_visibility.dart';
 import '../domain/feed_query.dart';
 import 'mappers/artwork_mapper.dart';
+import 'mappers/bookmark_mapper.dart';
+import 'mappers/bookmark_tags_cursor.dart';
 import 'mappers/pixiv_page_cursor.dart';
 import 'pixiv_artwork_queries.dart';
 
@@ -21,10 +26,12 @@ final class RemoteArtworkRepository implements ArtworkRepository {
     this.filter,
   }) : _client = client,
        _mapper =
-           mapper ?? ArtworkMapper(allowedApiHosts: {client.baseUri.host});
+           mapper ?? ArtworkMapper(allowedApiHosts: {client.baseUri.host}),
+       _bookmarkMapper = BookmarkMapper(allowedApiHosts: {client.baseUri.host});
 
   final PixivApiClient _client;
   final ArtworkMapper _mapper;
+  final BookmarkMapper _bookmarkMapper;
 
   /// Optional protocol compatibility value, supplied by app composition.
   final String? filter;
@@ -87,6 +94,62 @@ final class RemoteArtworkRepository implements ArtworkRepository {
   }
 
   @override
+  Future<BookmarkDetail> getBookmarkDetail(
+    String artworkId, {
+    CancellationSignal? cancellation,
+  }) async {
+    _validateArtworkId(artworkId);
+    cancellation?.throwIfCancelled();
+    final session = await _client.acquireSession(cancellation: cancellation);
+    final response = await _client.get(
+      PixivEndpoint.bookmarkDetail,
+      session: session,
+      query: {'illust_id': artworkId},
+      cancellation: cancellation,
+    );
+    _ensureActive(session, cancellation);
+    return _bookmarkMapper.mapDetailResponse(response);
+  }
+
+  @override
+  Future<PageResult<BookmarkTag>> fetchBookmarkTags(
+    BookmarkTagsQuery query, {
+    PageCursor? cursor,
+    CancellationSignal? cancellation,
+  }) async {
+    cancellation?.throwIfCancelled();
+    final session = await _client.acquireSession(cancellation: cancellation);
+    Uri? pageUri;
+    if (cursor != null) {
+      if (cursor is! BookmarkTagsCursor) {
+        throw const AppFailure(AppFailureKind.invalidData);
+      }
+      cursor.ensureMatches(
+        query: query,
+        accountScope: session.accountScope,
+        accountEpoch: session.accountEpoch,
+      );
+      pageUri = cursor.uri;
+    }
+    final response = await _client.get(
+      PixivEndpoint.bookmarkTags,
+      session: session,
+      query: cursor == null
+          ? {'user_id': query.userId, 'restrict': query.visibility.name}
+          : const {},
+      pageUri: pageUri,
+      cancellation: cancellation,
+    );
+    _ensureActive(session, cancellation);
+    return _bookmarkMapper.mapTagsResponse(
+      response,
+      query: query,
+      accountScope: session.accountScope,
+      accountEpoch: session.accountEpoch,
+    );
+  }
+
+  @override
   Future<void> addBookmark(
     String artworkId, {
     required BookmarkVisibility visibility,
@@ -96,7 +159,8 @@ final class RemoteArtworkRepository implements ArtworkRepository {
     _validateArtworkId(artworkId);
     // The reference protocol joins tags with spaces. An embedded separator
     // cannot preserve a tag's identity until its wire representation is known.
-    if (tags.any((tag) => tag.isEmpty || RegExp(r'\s').hasMatch(tag))) {
+    if (tags.length > 10 ||
+        tags.any((tag) => tag.isEmpty || RegExp(r'\s').hasMatch(tag))) {
       throw const AppFailure(AppFailureKind.invalidData);
     }
     cancellation?.throwIfCancelled();
@@ -107,7 +171,7 @@ final class RemoteArtworkRepository implements ArtworkRepository {
       form: {
         'illust_id': artworkId,
         'restrict': visibility.name,
-        if (tags.isNotEmpty) 'tags[]': tags.join(' '),
+        'tags[]': tags.toSet().join(' '),
       },
       cancellation: cancellation,
     );

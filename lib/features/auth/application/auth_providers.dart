@@ -13,6 +13,11 @@ final authStateProvider = NotifierProvider<AuthController, AuthState>(
   AuthController.new,
 );
 
+final currentUserIdProvider = Provider<String?>((ref) {
+  final account = ref.watch(authStateProvider);
+  return account.hasSession ? account.userId : null;
+});
+
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {

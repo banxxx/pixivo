@@ -18,6 +18,7 @@ final class AuthState {
     required this.phase,
     this.accountScope = 'signed-out',
     this.accountEpoch = 0,
+    this.userId,
     this.authorizationAvailable = false,
     this.issue,
     this.failure,
@@ -26,6 +27,7 @@ final class AuthState {
   final AuthPhase phase;
   final String accountScope;
   final int accountEpoch;
+  final String? userId;
   final bool authorizationAvailable;
   final AuthIssue? issue;
   final AppFailure? failure;

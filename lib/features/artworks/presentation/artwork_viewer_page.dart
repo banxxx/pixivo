@@ -308,12 +308,23 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                         ),
                         Expanded(
                           child: Text(
-                            '${_page + 1} / ${widget.pageCount}',
+                            '${_page + 1} / ${widget.pageCount}'
+                            '${widget.detail.snapshotSavedAt == null ? '' : ' · 本地快照'}',
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white),
                           ),
                         ),
-                        const SizedBox(width: 48),
+                        if (widget.detail.snapshotSavedAt != null)
+                          IconButton(
+                            tooltip: '刷新作品',
+                            color: Colors.white,
+                            onPressed: () => ref.invalidate(
+                              artworkProvider(widget.detail.artwork.id),
+                            ),
+                            icon: const Icon(Icons.refresh),
+                          )
+                        else
+                          const SizedBox(width: 48),
                       ],
                     ),
                   ),

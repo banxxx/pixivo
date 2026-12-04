@@ -10,6 +10,7 @@ import 'package:pixivo/features/artworks/application/artwork_account_scope.dart'
 import 'package:pixivo/features/artworks/application/artwork_feed_controller.dart';
 import 'package:pixivo/features/artworks/application/artwork_feed_state.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
@@ -96,6 +97,53 @@ void main() {
       expect(state().canLoadMore, isFalse);
       await controller().loadMore();
       expect(repository.requests, hasLength(2));
+    },
+  );
+
+  test('offline first page carries its time and waits for a fresh pagination cursor', () async {
+    final savedAt = DateTime.utc(2026, 12, 4);
+    await _settle(container);
+    repository.requests.single.succeed([
+      _artwork('offline').withBookmark(true),
+    ], snapshotSavedAt: savedAt);
+    await _settle(container);
+    expect(_ids(state()), ['offline']);
+    expect(state().snapshotSavedAt, savedAt);
+    expect(state().canLoadMore, isFalse);
+    expect(container.read(bookmarkProvider('offline')).hasSnapshot, isFalse);
+    final refresh = controller().refresh();
+    expect(state().snapshotSavedAt, savedAt);
+    repository.requests.last.succeed([_artwork('online')], cursor: firstCursor);
+    await refresh;
+    expect(_ids(state()), ['online']);
+    expect(state().snapshotSavedAt, isNull);
+    expect(state().canLoadMore, isTrue);
+  });
+
+  test(
+    'offline refresh retains all existing pages and suspends appending',
+    () async {
+      await completeFirst(items: [_artwork('first')]);
+      final append = controller().loadMore();
+      repository.requests.last.succeed([
+        _artwork('second'),
+      ], cursor: secondCursor);
+      await append;
+      final savedAt = DateTime.utc(2026, 12, 4);
+      final refresh = controller().refresh();
+      repository.requests.last.succeed([
+        _artwork('first'),
+      ], snapshotSavedAt: savedAt);
+      await refresh;
+      expect(_ids(state()), ['first', 'second']);
+      expect(state().snapshotSavedAt, savedAt);
+      expect(state().nextCursor, isNull);
+      expect(state().canLoadMore, isFalse);
+      final failed = controller().refresh();
+      repository.requests.last.fail(const AppFailure(AppFailureKind.network));
+      await failed;
+      expect(state().snapshotSavedAt, savedAt);
+      expect(_ids(state()), ['first', 'second']);
     },
   );
 
@@ -608,8 +656,17 @@ final class _Request {
   final CancellationSignal cancellation;
   final completion = Completer<PageResult<Artwork>>();
 
-  void succeed(List<Artwork> items, {PageCursor? cursor}) =>
-      completion.complete(PageResult(items: items, nextCursor: cursor));
+  void succeed(
+    List<Artwork> items, {
+    PageCursor? cursor,
+    DateTime? snapshotSavedAt,
+  }) => completion.complete(
+    PageResult(
+      items: items,
+      nextCursor: cursor,
+      snapshotSavedAt: snapshotSavedAt,
+    ),
+  );
 
   void fail(Object error) => completion.completeError(error);
 }

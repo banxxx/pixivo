@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../artworks/application/artwork_account_scope.dart';
@@ -38,7 +39,18 @@ class _RankingPageState extends ConsumerState<RankingPage> {
     final feed = ref.watch(artworkFeedProvider(query));
     final controller = ref.read(artworkFeedProvider(query).notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('排行榜')),
+      appBar: AppBar(
+        title: const Text('排行榜'),
+        leading: BackButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/discover');
+            }
+          },
+        ),
+      ),
       body: SafeArea(
         top: false,
         child: ArtworkFeedView(
