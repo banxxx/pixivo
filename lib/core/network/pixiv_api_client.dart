@@ -132,10 +132,25 @@ final class PixivApiClient {
     Map<String, Object?> form = const {},
     CancellationSignal? cancellation,
   }) async {
+    await postForResult(
+      endpoint,
+      session: session,
+      form: form,
+      cancellation: cancellation,
+    );
+  }
+
+  /// Some writes return the created resource needed to track their outcome.
+  Future<Object?> postForResult(
+    PixivEndpoint endpoint, {
+    required ApiSession session,
+    Map<String, Object?> form = const {},
+    CancellationSignal? cancellation,
+  }) {
     if (endpoint.method != 'POST') {
       throw const AppFailure(AppFailureKind.invalidData);
     }
-    await _request(
+    return _request(
       endpoint,
       baseUri.replace(path: endpoint.path),
       session,
@@ -185,7 +200,19 @@ final class PixivApiClient {
           _ensureCurrent(session);
           final failure = _httpFailure(response, endpoint);
           if (failure != null) throw failure;
-          final data = _decode(response.data, endpoint);
+          final Object? data;
+          if (endpoint == PixivEndpoint.novelText) {
+            final html = response.data;
+            if (html == null || html.length > 4 * 1024 * 1024) {
+              throw AppFailure(
+                AppFailureKind.invalidData,
+                endpoint: endpoint.name,
+              );
+            }
+            data = html;
+          } else {
+            data = _decode(response.data, endpoint);
+          }
           _report(
             ApiDiagnostic(
               endpoint: endpoint,

@@ -23,6 +23,11 @@ class ArtworkDto {
     this.viewCount,
     this.commentCount,
     this.visible,
+    this.aiType,
+    this.ageRestriction,
+    this.sanityLevel,
+    this.isMuted,
+    this.series,
   });
 
   factory ArtworkDto.fromJson(Map<String, dynamic> json) =>
@@ -81,7 +86,25 @@ class ArtworkDto {
 
   @JsonKey(fromJson: _boolean)
   final bool? visible;
+
+  @JsonKey(name: 'illust_ai_type', fromJson: _nonNegativeInt)
+  final int? aiType;
+
+  @JsonKey(name: 'x_restrict', fromJson: _nonNegativeInt)
+  final int? ageRestriction;
+
+  @JsonKey(fromJson: _nonNegativeInt)
+  final int? sanityLevel;
+
+  @JsonKey(fromJson: _boolean)
+  final bool? isMuted;
+
+  @JsonKey(fromJson: _series)
+  final Map<String, dynamic>? series;
 }
+
+Map<String, dynamic>? _series(Object? value) =>
+    value is Map<String, dynamic> ? value : null;
 
 @JsonSerializable(createToJson: false, fieldRename: FieldRename.snake)
 class ImageUrlsDto {

@@ -356,6 +356,24 @@ StoredSnapshot _snapshot(String key) => StoredSnapshot(
 
 final class _ControlledStore implements LocalDataStore {
   final memory = MemoryLocalDataStore();
+
+  @override
+  Future<List<StoredReadingState>> readReadingStates(String scope) =>
+      memory.readReadingStates(scope);
+  @override
+  Future<void> writeReadingState(String scope, StoredReadingState value) =>
+      memory.writeReadingState(scope, value);
+  @override
+  Future<void> removeReadingState(String scope, String key) =>
+      memory.removeReadingState(scope, key);
+
+  @override
+  Future<String?> readContentControls(String scope) =>
+      memory.readContentControls(scope);
+
+  @override
+  Future<void> writeContentControls(String scope, String payload) =>
+      memory.writeContentControls(scope, payload);
   final readStarted = Completer<void>();
   final writeStarted = Completer<void>();
   Completer<void>? readGate;

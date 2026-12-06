@@ -1,8 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../features/artworks/presentation/artwork_detail_page.dart';
+import '../features/novels/presentation/novel_browse_page.dart';
+import '../features/novels/presentation/novel_bookmarks_page.dart';
+import '../features/novels/presentation/novel_detail_page.dart';
+import '../features/novels/presentation/novel_reader_page.dart';
+import '../features/novels/presentation/novel_series_page.dart';
+import '../features/artworks/application/artwork_account_scope.dart';
 import '../features/artworks/presentation/artwork_viewer_page.dart';
 import '../features/artworks/presentation/bookmarks_page.dart';
 import '../features/artworks/presentation/bookmark_tags_page.dart';
@@ -13,6 +20,7 @@ import '../features/artists/presentation/artist_page.dart';
 import '../features/artists/presentation/artist_list_page.dart';
 import '../features/artists/presentation/following_page.dart';
 import '../features/auth/presentation/account_page.dart';
+import '../features/auth/application/auth_providers.dart';
 import '../features/discover/presentation/discover_page.dart';
 import '../features/discover/presentation/latest_page.dart';
 import '../features/discover/presentation/ranking_page.dart';
@@ -20,19 +28,60 @@ import '../features/artworks/domain/feed_query.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/history/presentation/history_page.dart';
 import '../features/history/presentation/history_settings_page.dart';
+import '../features/downloads/presentation/downloads_page.dart';
+import '../features/downloads/presentation/download_settings_page.dart';
+import '../features/downloads/presentation/download_viewer_page.dart';
 import '../features/profile/presentation/profile_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/search/presentation/search_page.dart';
 import '../shared/widgets/page_header.dart';
+import '../features/comments/domain/comment.dart';
+import '../features/comments/presentation/comments_page.dart';
+import '../features/content_control/presentation/content_preferences_page.dart';
+import '../features/content_control/presentation/blocking_management_page.dart';
+import '../features/manga/presentation/manga_reader_page.dart';
+import '../features/manga/presentation/manga_series_page.dart';
+import '../features/manga/presentation/manga_shelf_page.dart';
+import '../features/ugoira/presentation/ugoira_player_page.dart';
 import 'widgets/app_shell.dart';
+import '../features/settings/presentation/appearance_page.dart';
+import '../features/settings/presentation/network_settings_page.dart';
+import '../features/settings/presentation/storage_settings_page.dart';
+import '../features/settings/presentation/about_page.dart';
+import '../features/profile/presentation/profile_edit_page.dart';
+import '../features/spotlights/presentation/spotlight_page.dart';
+import '../features/spotlights/domain/spotlight.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final navigatorKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
+    navigatorKey: navigatorKey,
     initialLocation: '/home',
     routes: [
+      GoRoute(
+        path: '/profile/edit',
+        builder: (context, state) =>
+            _NovelAccountPage(builder: () => const ProfileEditPage()),
+      ),
+      GoRoute(
+        path: '/spotlights',
+        builder: (context, state) => const SpotlightPage(),
+      ),
+      GoRoute(
+        path: '/spotlights/:id',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => SpotlightDetailPage(
+            id: state.pathParameters['id']!,
+            article: state.extra is SpotlightArticle
+                ? state.extra as SpotlightArticle
+                : null,
+          ),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) =>
-            AppShell(navigationShell: navigationShell),
+        builder: (context, state, navigationShell) => _NovelAccountPage(
+          builder: () => AppShell(navigationShell: navigationShell),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -85,6 +134,82 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const HistoryPage(),
       ),
       GoRoute(
+        path: '/reading',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => MangaShelfPage(
+            initialNovels: state.uri.queryParameters['type'] == 'novel',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/novels',
+        builder: (context, state) =>
+            _NovelAccountPage(builder: () => const NovelBrowsePage()),
+      ),
+      GoRoute(
+        path: '/novels/bookmarks',
+        builder: (context, state) =>
+            _NovelAccountPage(builder: () => const NovelBookmarksPage()),
+      ),
+      GoRoute(
+        path: '/novel-series/:id',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => NovelSeriesPage(id: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/novels/:id/read',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => NovelReaderPage(id: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/novels/:id/comments',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => NovelCommentsPage(id: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/novels/:id/comments/:commentId/replies',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => NovelCommentsPage(
+            id: state.pathParameters['id']!,
+            parentId: state.pathParameters['commentId'],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/novels/:id',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => NovelDetailPage(id: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/manga/series/:id',
+        builder: (context, state) =>
+            MangaSeriesPage(seriesId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/artworks/:id/read',
+        builder: (context, state) => MangaReaderPage(
+          artworkId: state.pathParameters['id']!,
+          initialPage: state.uri.queryParameters.containsKey('page')
+              ? int.tryParse(state.uri.queryParameters['page']!) ?? -1
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: '/downloads',
+        builder: (context, state) => const DownloadsPage(),
+        routes: [
+          GoRoute(
+            path: ':id/view',
+            builder: (context, state) =>
+                DownloadViewerPage(jobId: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(
         path: '/bookmarks',
         builder: (context, state) => BookmarksPage(
           initialVisibility: _visibility(state),
@@ -113,9 +238,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/artists/recommended',
-        builder: (context, state) => const ArtistListPage(
+        builder: (context, state) => ArtistListPage(
           query: ArtistQuery.recommended(),
-          title: '推荐作者',
+          title: context.l10n.recommendedArtists,
         ),
       ),
       GoRoute(
@@ -124,6 +249,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ArtistPage(artistId: state.pathParameters['id']!),
         routes: [
           GoRoute(
+            path: 'series',
+            builder: (context, state) =>
+                ArtistMangaSeriesPage(artistId: state.pathParameters['id']!),
+          ),
+          GoRoute(
             path: 'following',
             builder: (context, state) => ArtistListPage(
               query: ArtistQuery.following(
@@ -131,22 +261,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 visibility: _visibility(state),
               ),
               title: _visibility(state) == BookmarkVisibility.private
-                  ? '私密关注'
-                  : '关注作者',
+                  ? context.l10n.privateFollowing
+                  : context.l10n.followedArtists,
             ),
           ),
           GoRoute(
             path: 'followers',
             builder: (context, state) => ArtistListPage(
               query: ArtistQuery.followers(state.pathParameters['id']!),
-              title: '粉丝',
+              title: context.l10n.followers,
             ),
           ),
           GoRoute(
             path: 'mypixiv',
             builder: (context, state) => ArtistListPage(
               query: ArtistQuery.myPixiv(state.pathParameters['id']!),
-              title: '好 P 友',
+              title: context.l10n.friends,
             ),
           ),
         ],
@@ -165,12 +295,72 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ),
           ),
+          GoRoute(
+            path: 'ugoira',
+            builder: (context, state) =>
+                UgoiraPlayerPage(artworkId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'comments',
+            builder: (context, state) =>
+                CommentsPage(query: CommentQuery(state.pathParameters['id']!)),
+            routes: [
+              GoRoute(
+                path: ':commentId/replies',
+                builder: (context, state) => CommentsPage(
+                  query: CommentQuery(
+                    state.pathParameters['id']!,
+                    parentId: state.pathParameters['commentId']!,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsPage(),
         routes: [
+          GoRoute(
+            path: 'appearance',
+            builder: (context, state) => const AppearancePage(),
+          ),
+          GoRoute(
+            path: 'language',
+            builder: (context, state) => const LanguageSettingsPage(),
+          ),
+          GoRoute(
+            path: 'network',
+            builder: (context, state) => const NetworkSettingsPage(),
+          ),
+          GoRoute(
+            path: 'storage',
+            builder: (context, state) => const StorageSettingsPage(),
+          ),
+          GoRoute(
+            path: 'about',
+            builder: (context, state) => const AboutPage(),
+          ),
+          GoRoute(
+            path: 'update',
+            builder: (context, state) => const UpdatePage(),
+          ),
+          for (final kind in ['privacy', 'terms', 'feedback'])
+            GoRoute(
+              path: kind,
+              builder: (context, state) => InformationPage(kind: kind),
+            ),
+          GoRoute(
+            path: 'content',
+            builder: (context, state) => const ContentPreferencesPage(),
+            routes: [
+              GoRoute(
+                path: 'hidden',
+                builder: (context, state) => const BlockingManagementPage(),
+              ),
+            ],
+          ),
           GoRoute(
             path: 'account',
             builder: (context, state) => const AccountPage(),
@@ -179,18 +369,47 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: 'history',
             builder: (context, state) => const HistorySettingsPage(),
           ),
+          GoRoute(
+            path: 'downloads',
+            builder: (context, state) => const DownloadSettingsPage(),
+          ),
         ],
       ),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: PageMessage(
-        title: '页面不存在',
+        title: context.l10n.routerTitle,
         action: TextButton(
           onPressed: () => context.go('/home'),
-          child: const Text('返回推荐'),
+          child: Text(context.l10n.routerChild),
         ),
       ),
     ),
+  );
+  var resetScheduled = false;
+  ref.listen(
+    authStateProvider.select(
+      (state) => (state.accountScope, state.accountEpoch),
+    ),
+    (previous, next) {
+      if (previous == null ||
+          previous == next ||
+          (previous.$2 == 0 && next.$2 == 0)) {
+        return;
+      }
+      if (resetScheduled) return;
+      resetScheduled = true;
+      final accountPage =
+          router.routerDelegate.currentConfiguration.isNotEmpty &&
+          router.routerDelegate.currentConfiguration.last.matchedLocation ==
+              '/settings/account';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        resetScheduled = false;
+        if (!ref.mounted) return;
+        navigatorKey.currentState?.popUntil((route) => route.settings is Page);
+        router.go(accountPage ? '/settings/account' : '/home');
+      });
+    },
   );
   ref.onDispose(router.dispose);
   return router;
@@ -200,3 +419,13 @@ BookmarkVisibility _visibility(GoRouterState state) =>
     state.uri.queryParameters['visibility'] == 'private'
     ? BookmarkVisibility.private
     : BookmarkVisibility.public;
+
+class _NovelAccountPage extends ConsumerWidget {
+  const _NovelAccountPage({required this.builder});
+  final Widget Function() builder;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => KeyedSubtree(
+    key: ValueKey(ref.watch(artworkAccountScopeProvider)),
+    child: builder(),
+  );
+}

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../auth/application/auth_providers.dart';
 import '../application/artwork_account_scope.dart';
@@ -94,16 +95,18 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('取消选中的收藏？'),
-        content: Text('将取消 ${_selected.length} 件作品的 Pixiv 收藏。'),
+        title: Text(context.l10n.bookmarksPageTitle),
+        content: Text(
+          context.l10n.bookmarksPageContent((_selected.length).toString()),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('返回'),
+            child: Text(context.l10n.back),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('确认取消'),
+            child: Text(context.l10n.bookmarksPageChild),
           ),
         ],
       ),
@@ -146,7 +149,11 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
     });
     if (_selected.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${_selected.length} 件作品未取消，已保留选择，可重试')),
+        SnackBar(
+          content: Text(
+            context.l10n.bookmarksPageContent2((_selected.length).toString()),
+          ),
+        ),
       );
     }
   }
@@ -165,7 +172,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
     if (userId == null) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('我的收藏'),
+          title: Text(context.l10n.myBookmarks),
           leading: BackButton(onPressed: _back),
         ),
         body: const ArtworkLoginMessage(),
@@ -191,12 +198,18 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
         appBar: AppBar(
           leading: _selecting
               ? IconButton(
-                  tooltip: '取消选择',
+                  tooltip: context.l10n.bookmarksPageTooltip,
                   onPressed: _removing ? null : () => setState(_clearSelection),
                   icon: const Icon(Icons.close),
                 )
               : BackButton(onPressed: _back),
-          title: Text(_selecting ? '已选 ${_selected.length} 项' : '我的收藏'),
+          title: Text(
+            _selecting
+                ? context.l10n.bookmarksPageTitle2(
+                    (_selected.length).toString(),
+                  )
+                : context.l10n.myBookmarks,
+          ),
           actions: [
             TextButton(
               key: ValueKey(
@@ -211,7 +224,11 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                         _selecting = true;
                       }
                     }),
-              child: Text(_selecting ? '全选' : '选择'),
+              child: Text(
+                _selecting
+                    ? context.l10n.bookmarksPageChild2
+                    : context.l10n.bookmarksPageChild3,
+              ),
             ),
           ],
         ),
@@ -226,7 +243,11 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                         ? null
                         : () => _removeSelected(items),
                     child: Text(
-                      _removing ? '正在取消收藏' : '取消收藏 ${_selected.length} 项',
+                      _removing
+                          ? context.l10n.bookmarksPageChild4
+                          : context.l10n.bookmarksPageChild5(
+                              (_selected.length).toString(),
+                            ),
                     ),
                   ),
                 ),
@@ -258,8 +279,8 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                               visibility != BookmarkVisibility.private,
                           label: Text(
                             visibility == BookmarkVisibility.public
-                                ? '公开'
-                                : '私密',
+                                ? context.l10n.publicVisibility
+                                : context.l10n.privateVisibility,
                           ),
                           avatar: visibility == BookmarkVisibility.private
                               ? const Icon(Icons.lock_outline, size: 16)
@@ -275,12 +296,12 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                         ),
                       ActionChip(
                         key: const ValueKey('bookmark-tags-filter'),
-                        label: Text(_tag ?? '收藏标签'),
+                        label: Text(_tag ?? context.l10n.bookmarkTagsPageTitle),
                         avatar: const Icon(Icons.filter_list, size: 18),
                         onPressed: _removing ? null : () => _chooseTag(userId),
                       ),
                       Text(
-                        '按收藏时间',
+                        context.l10n.bookmarksPageChildren,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       TextButton(
@@ -289,7 +310,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                             : () => context.push(
                                 '/bookmarks/tags?visibility=${_visibility.name}',
                               ),
-                        child: const Text('管理收藏标签'),
+                        child: Text(context.l10n.bookmarksPageChild6),
                       ),
                     ],
                   ),
@@ -299,8 +320,10 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                 state: feed,
                 onRefresh: controller.refresh,
                 onLoadMore: controller.loadMore,
-                emptyTitle: _tag == null ? '暂无收藏作品' : '这个标签下暂无收藏作品',
-                emptyMessage: '在作品旁点击爱心添加收藏。',
+                emptyTitle: _tag == null
+                    ? context.l10n.bookmarksPageEmptyTitle
+                    : context.l10n.bookmarksPageEmptyTitle2,
+                emptyMessage: context.l10n.bookmarksPageEmptyMessage,
                 artworkSliver: ArtworkGrid(
                   artworks: items,
                   selectedIds: _selecting ? _selected : null,

@@ -147,8 +147,8 @@ void main() {
       expect(storage.value?.refreshToken, 'synthetic-online-refresh');
       expect(storage.value?.accountId, '200000001');
 
-      expect(find.byTooltip('返回'), findsOneWidget);
-      await tester.tap(find.byTooltip('返回'));
+      expect(find.text('浏览推荐'), findsOneWidget);
+      await tester.tap(find.text('浏览推荐'));
       await _pumpUntil(
         tester,
         () => find.text('在线装配合成作品').evaluate().isNotEmpty,
@@ -186,8 +186,8 @@ void main() {
       expect(storage.value, isNull);
       expect(container.read(authSessionManagerProvider)?.current, isNull);
       await tester.pumpAndSettle();
-      expect(find.byTooltip('返回'), findsOneWidget);
-      await tester.tap(find.byTooltip('返回'));
+      expect(find.text('浏览推荐'), findsOneWidget);
+      await tester.tap(find.text('浏览推荐'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('main-navigation-0')));
       await _pumpUntil(

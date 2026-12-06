@@ -8,6 +8,7 @@ import '../../domain/artwork.dart';
 import '../../domain/artwork_detail.dart';
 import '../../domain/artwork_page.dart';
 import '../../domain/artwork_tag.dart';
+import '../../domain/artwork_series.dart';
 import '../../domain/feed_query.dart';
 import '../../domain/image_size.dart';
 import '../../domain/image_variants.dart';
@@ -158,6 +159,11 @@ class ArtworkMapper {
       bookmarkCount: dto.bookmarkCount,
       viewCount: dto.viewCount,
       commentCount: dto.commentCount,
+      aiType: dto.aiType,
+      ageRestriction: dto.ageRestriction,
+      sanityLevel: dto.sanityLevel,
+      isMuted: dto.isMuted,
+      series: _artworkSeries(dto.series),
     );
   }
 
@@ -182,6 +188,20 @@ class ArtworkMapper {
     }
     return uri;
   }
+}
+
+ArtworkSeries? _artworkSeries(Map<String, dynamic>? value) {
+  final rawId = value?['id'];
+  final id = rawId is int && rawId > 0
+      ? rawId.toString()
+      : rawId is String && rawId.trim().isNotEmpty
+      ? rawId.trim()
+      : null;
+  if (id == null) return null;
+  return ArtworkSeries(
+    id: id,
+    title: value?['title'] is String ? value!['title'] as String : '',
+  );
 }
 
 Map<String, dynamic> _responseObject(Object? response) {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../shared/widgets/page_header.dart';
 import '../../../auth/application/auth_providers.dart';
@@ -29,7 +30,10 @@ class BookmarkTagsSheet extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('收藏标签', style: Theme.of(context).textTheme.titleLarge),
+            child: Text(
+              context.l10n.bookmarkTagsPageTitle,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
           ),
           Expanded(
             child: BookmarkTagsList(
@@ -65,7 +69,7 @@ class BookmarkTagsList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(currentUserIdProvider) != query.userId) {
-      return const PageMessage(title: '账号已变化，请重新打开收藏标签');
+      return PageMessage(title: context.l10n.bookmarkTagsSheetTitle);
     }
     final state = ref.watch(bookmarkTagsProvider(query));
     final controller = ref.read(bookmarkTagsProvider(query).notifier);
@@ -88,7 +92,7 @@ class BookmarkTagsList extends ConsumerWidget {
           children: [
             if (includeAll)
               ListTile(
-                title: const Text('全部标签'),
+                title: Text(context.l10n.bookmarkTagsSheetTitle2),
                 selected: selectedTag == null,
                 onTap: () => onSelected(null),
               ),
@@ -99,24 +103,25 @@ class BookmarkTagsList extends ConsumerWidget {
               )
             else if (state.initialError != null)
               PageMessage(
-                title: '收藏标签加载失败',
+                title: context.l10n.bookmarkTagsSheetTitle3,
                 message: bookmarkFailureText(state.initialError),
                 action: TextButton(
                   onPressed: controller.refresh,
-                  child: const Text('重试标签'),
+                  child: Text(context.l10n.bookmarkTagsSheetChild),
                 ),
               )
             else ...[
               if (state.isRefreshing) const LinearProgressIndicator(),
               if (state.refreshError != null)
                 ListTile(
-                  title: const Text('标签刷新失败'),
+                  title: Text(context.l10n.bookmarkTagsSheetTitle4),
                   trailing: TextButton(
                     onPressed: controller.refresh,
-                    child: const Text('重试刷新'),
+                    child: Text(context.l10n.retryRefresh),
                   ),
                 ),
-              if (state.items.isEmpty) const PageMessage(title: '暂无收藏标签'),
+              if (state.items.isEmpty)
+                PageMessage(title: context.l10n.bookmarkTagsSheetTitle5),
               for (final tag in state.items)
                 ListTile(
                   key: ValueKey('bookmark-filter-tag-${tag.name}'),
@@ -133,25 +138,33 @@ class BookmarkTagsList extends ConsumerWidget {
               else if (state.cursorLoopDetected)
                 TextButton(
                   onPressed: controller.refresh,
-                  child: const Text('重新刷新标签'),
+                  child: Text(context.l10n.bookmarkTagsSheetChild2),
                 )
               else if (state.loadMoreError != null)
                 TextButton(
                   onPressed: () => controller.loadMore(),
-                  child: const Text('重试更多标签'),
+                  child: Text(context.l10n.bookmarkTagsSheetChild3),
                 )
               else if (state.canLoadMore)
                 TextButton(
                   onPressed: () => controller.loadMore(),
-                  child: Text(state.requiresManualLoad ? '继续加载标签' : '加载更多标签'),
+                  child: Text(
+                    state.requiresManualLoad
+                        ? context.l10n.bookmarkTagsSheetChild4
+                        : context.l10n.bookmarkTagsSheetChild5,
+                  ),
                 ),
               if (showLoadedCount)
                 Padding(
                   padding: const EdgeInsets.all(20),
                   child: Text(
                     state.nextCursor == null
-                        ? '${state.items.length} 个标签'
-                        : '已加载 ${state.items.length} 个标签',
+                        ? context.l10n.bookmarkTagsSheetChild6(
+                            (state.items.length).toString(),
+                          )
+                        : context.l10n.bookmarkTagsSheetChild7(
+                            (state.items.length).toString(),
+                          ),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),

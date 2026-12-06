@@ -3,9 +3,12 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  connectivity_plus
   desktop_webview_window
   flutter_secure_storage_windows
+  gal
   url_launcher_windows
+  share_plus
   window_to_front
 )
 

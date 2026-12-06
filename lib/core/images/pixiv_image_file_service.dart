@@ -7,6 +7,12 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import '../errors/app_failure.dart';
 import '../network/cancellation_signal.dart';
 
+final class ImageTransferBudgetExceeded implements Exception {
+  const ImageTransferBudgetExceeded();
+  @override
+  String toString() => 'ImageTransferBudgetExceeded';
+}
+
 /// Dedicated CDN transport owned by one image-cache scope.
 final class PixivImageFileService extends FileService {
   PixivImageFileService({
@@ -55,6 +61,7 @@ final class PixivImageFileService extends FileService {
   Future<PixivImageResponse> get(
     String url, {
     Map<String, String>? headers,
+    int? maxBytes,
   }) async {
     _ensureOpen();
     var destination = Uri.tryParse(url);
@@ -107,6 +114,11 @@ final class PixivImageFileService extends FileService {
         }
 
         final metadata = _ImageResponseMetadata(response.headers, destination);
+        if (maxBytes != null && (metadata.contentLength ?? 0) > maxBytes) {
+          transfer.token.cancel();
+          await body.stream.listen((_) {}).cancel();
+          throw const ImageTransferBudgetExceeded();
+        }
         if (status == 304) {
           await _discard(body, transfer.token);
           _finish(transfer);
@@ -118,7 +130,7 @@ final class PixivImageFileService extends FileService {
           );
         }
         return PixivImageResponse._(
-          content: _trackBody(body, transfer),
+          content: _trackBody(body, transfer, maxBytes: maxBytes),
           statusCode: status,
           metadata: metadata,
           cancel: () => _cancelTransfer(transfer),
@@ -131,10 +143,15 @@ final class PixivImageFileService extends FileService {
     }
   }
 
-  Stream<List<int>> _trackBody(ResponseBody body, _ImageTransfer transfer) {
+  Stream<List<int>> _trackBody(
+    ResponseBody body,
+    _ImageTransfer transfer, {
+    int? maxBytes,
+  }) {
     late StreamSubscription<List<int>> subscription;
     final output = StreamController<List<int>>();
     var ended = false;
+    var received = 0;
 
     void finish([Object? error]) {
       if (ended) return;
@@ -149,7 +166,14 @@ final class PixivImageFileService extends FileService {
         if (_closed || transfer.token.isCancelled) {
           unawaited(subscription.cancel());
           finish(const RequestCancelled());
+        } else if (!ended &&
+            maxBytes != null &&
+            received + bytes.length > maxBytes) {
+          transfer.token.cancel();
+          unawaited(subscription.cancel());
+          finish(const ImageTransferBudgetExceeded());
         } else if (!ended) {
+          received += bytes.length;
           output.add(bytes);
         }
       },
@@ -215,7 +239,9 @@ final class PixivImageFileService extends FileService {
         (error is DioException && error.type == DioExceptionType.cancel)) {
       return const RequestCancelled();
     }
-    if (error is AppFailure) return error;
+    if (error is AppFailure || error is ImageTransferBudgetExceeded) {
+      return error;
+    }
     final kind = switch (error) {
       FormatException() => AppFailureKind.invalidData,
       SocketException() || HttpException() => AppFailureKind.network,

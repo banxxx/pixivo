@@ -1,17 +1,23 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../artworks/domain/feed_query.dart';
 import '../application/search_filters.dart';
 
 String searchTargetLabel(SearchTarget target) => switch (target) {
-  SearchTarget.partialMatchForTags => '标签部分匹配',
-  SearchTarget.exactMatchForTags => '标签精确匹配',
-  SearchTarget.titleAndCaption => '标题与说明',
+  SearchTarget.partialMatchForTags =>
+    defaultAppStrings.searchFiltersSheetSearchTargetLabel,
+  SearchTarget.exactMatchForTags =>
+    defaultAppStrings.searchFiltersSheetSearchTargetLabel2,
+  SearchTarget.titleAndCaption =>
+    defaultAppStrings.searchFiltersSheetSearchTargetLabel3,
 };
 
 String searchSortLabel(SearchSort sort) => switch (sort) {
-  SearchSort.dateDescending => '最新发布',
-  SearchSort.dateAscending => '最早发布',
+  SearchSort.dateDescending =>
+    defaultAppStrings.searchFiltersSheetSearchSortLabel,
+  SearchSort.dateAscending =>
+    defaultAppStrings.searchFiltersSheetSearchSortLabel2,
 };
 
 class SearchFiltersSheet extends StatefulWidget {
@@ -53,7 +59,7 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text) ||
         date == null ||
         date.toIso8601String().substring(0, 10) != text) {
-      return '请输入有效的 YYYY-MM-DD 日期';
+      return context.l10n.searchFiltersSheetDateError;
     }
     return null;
   }
@@ -67,7 +73,7 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
         end.isNotEmpty &&
         _dateError(start) == null &&
         start.compareTo(end) > 0) {
-      return '结束日期应晚于或等于开始日期';
+      return context.l10n.searchFiltersSheetEndDateError;
     }
     return null;
   }
@@ -102,9 +108,15 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('筛选作品', style: textTheme.titleLarge),
+                  Text(
+                    context.l10n.searchFiltersSheetChildren,
+                    style: textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 24),
-                  Text('搜索范围', style: textTheme.titleSmall),
+                  Text(
+                    context.l10n.searchFiltersSheetChildren2,
+                    style: textTheme.titleSmall,
+                  ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -119,7 +131,10 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  Text('排列顺序', style: textTheme.titleSmall),
+                  Text(
+                    context.l10n.searchFiltersSheetChildren3,
+                    style: textTheme.titleSmall,
+                  ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -137,7 +152,10 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text('投稿日期', style: textTheme.titleSmall),
+                        child: Text(
+                          context.l10n.searchFiltersSheetChild,
+                          style: textTheme.titleSmall,
+                        ),
                       ),
                       TextButton(
                         onPressed: () {
@@ -145,7 +163,7 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
                           _startDate.clear();
                           _endDate.clear();
                         },
-                        child: const Text('不限日期'),
+                        child: Text(context.l10n.searchFiltersSheetChild2),
                       ),
                     ],
                   ),
@@ -153,8 +171,8 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
                   TextFormField(
                     key: const ValueKey('search-start-date'),
                     controller: _startDate,
-                    decoration: const InputDecoration(
-                      labelText: '开始日期（可选）',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.searchFiltersSheetLabelText,
                       hintText: 'YYYY-MM-DD',
                     ),
                     keyboardType: TextInputType.datetime,
@@ -165,8 +183,8 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
                   TextFormField(
                     key: const ValueKey('search-end-date'),
                     controller: _endDate,
-                    decoration: const InputDecoration(
-                      labelText: '结束日期（可选）',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.searchFiltersSheetLabelText2,
                       hintText: 'YYYY-MM-DD',
                     ),
                     keyboardType: TextInputType.datetime,
@@ -180,14 +198,14 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
                       Expanded(
                         child: TextButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('取消'),
+                          child: Text(context.l10n.cancel),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: FilledButton(
                           onPressed: _apply,
-                          child: const Text('应用筛选'),
+                          child: Text(context.l10n.searchFiltersSheetChild3),
                         ),
                       ),
                     ],

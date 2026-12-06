@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/app_data_mode.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -36,26 +37,28 @@ class ArtistFollowButton extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  followed ? '管理关注' : '关注作者',
+                  followed
+                      ? context.l10n.artistFollowButtonChild
+                      : context.l10n.followedArtists,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.person_add_outlined),
-                title: const Text('公开关注'),
-                subtitle: const Text('其他人可以在你的关注列表中看到这位作者'),
+                title: Text(context.l10n.artistFollowButtonTitle),
+                subtitle: Text(context.l10n.artistFollowButtonSubtitle),
                 onTap: () => Navigator.pop(context, _FollowAction.public),
               ),
               ListTile(
                 leading: const Icon(Icons.lock_outline),
-                title: const Text('私密关注'),
-                subtitle: const Text('仅自己可见'),
+                title: Text(context.l10n.privateFollowing),
+                subtitle: Text(context.l10n.artistFollowButtonSubtitle2),
                 onTap: () => Navigator.pop(context, _FollowAction.private),
               ),
               if (followed)
                 ListTile(
                   leading: const Icon(Icons.person_remove_outlined),
-                  title: const Text('取消关注'),
+                  title: Text(context.l10n.artistFollowButtonTitle2),
                   onTap: () => Navigator.pop(context, _FollowAction.remove),
                 ),
             ],
@@ -92,7 +95,7 @@ class ArtistFollowButton extends ConsumerWidget {
     if (online && !ref.watch(authStateProvider).hasSession) {
       return TextButton(
         onPressed: () => context.push('/settings/account'),
-        child: const Text('登录后关注'),
+        child: Text(context.l10n.artistFollowButtonChild2),
       );
     }
     final state = ref.watch(artistFollowProvider(artistId));
@@ -101,15 +104,17 @@ class ArtistFollowButton extends ConsumerWidget {
     final mustConfirm = state.needsConfirmation || followed == null;
     final String label;
     if (state.isSaving) {
-      label = '正在保存';
+      label = context.l10n.artistFollowButtonBuild;
     } else if (state.isReconciling) {
-      label = '正在确认';
+      label = context.l10n.artistFollowButtonBuild2;
     } else if (mustConfirm) {
-      label = '确认关注状态';
+      label = context.l10n.artistFollowButtonBuild3;
     } else if (followed == true) {
-      label = state.visibility == BookmarkVisibility.private ? '已私密关注' : '已关注';
+      label = state.visibility == BookmarkVisibility.private
+          ? context.l10n.artistFollowButtonBuild4
+          : context.l10n.artistFollowButtonBuild5;
     } else {
-      label = '关注';
+      label = context.l10n.artistFollowButtonBuild6;
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -155,7 +160,7 @@ class ArtistFollowButton extends ConsumerWidget {
             onPressed: () => ref
                 .read(artistFollowControllerProvider.notifier)
                 .reconcile(artistId),
-            child: const Text('同步失败，重试确认'),
+            child: Text(context.l10n.artistFollowButtonChild3),
           ),
       ],
     );

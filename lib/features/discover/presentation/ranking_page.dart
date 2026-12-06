@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
@@ -40,7 +41,7 @@ class _RankingPageState extends ConsumerState<RankingPage> {
     final controller = ref.read(artworkFeedProvider(query).notifier);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('排行榜'),
+        title: Text(context.l10n.rankingPageTitle),
         leading: BackButton(
           onPressed: () {
             if (context.canPop()) {
@@ -73,9 +74,9 @@ class _RankingPageState extends ConsumerState<RankingPage> {
                         for (final mode in RankingMode.values)
                           ChoiceChip(
                             label: Text(switch (mode) {
-                              RankingMode.day => '日榜',
-                              RankingMode.week => '周榜',
-                              RankingMode.month => '月榜',
+                              RankingMode.day => context.l10n.dailyRanking,
+                              RankingMode.week => context.l10n.weeklyRanking,
+                              RankingMode.month => context.l10n.monthlyRanking,
                             }),
                             selected: _mode == mode,
                             onSelected: (_) => setState(() => _mode = mode),
@@ -91,12 +92,12 @@ class _RankingPageState extends ConsumerState<RankingPage> {
                           key: const ValueKey('ranking-date'),
                           onPressed: _chooseDate,
                           icon: const Icon(Icons.calendar_today_outlined),
-                          label: Text(_date ?? '最新榜单'),
+                          label: Text(_date ?? context.l10n.rankingPageLabel),
                         ),
                         if (_date != null)
                           TextButton(
                             onPressed: () => setState(() => _date = null),
-                            child: const Text('回到最新'),
+                            child: Text(context.l10n.rankingPageChild),
                           ),
                       ],
                     ),
@@ -108,8 +109,8 @@ class _RankingPageState extends ConsumerState<RankingPage> {
               state: feed,
               onRefresh: controller.refresh,
               onLoadMore: controller.loadMore,
-              emptyTitle: '这期榜单暂无作品',
-              emptyMessage: '可以切换榜单或选择其他日期。',
+              emptyTitle: context.l10n.rankingPageEmptyTitle,
+              emptyMessage: context.l10n.rankingPageEmptyMessage,
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],
@@ -150,7 +151,7 @@ class _RankingDateDialogState extends State<_RankingDateDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('选择榜单日期'),
+      title: Text(context.l10n.rankingPageTitle2),
       content: Form(
         key: _formKey,
         child: TextFormField(
@@ -159,17 +160,19 @@ class _RankingDateDialogState extends State<_RankingDateDialog> {
           autofocus: true,
           keyboardType: TextInputType.datetime,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: '日期',
+          decoration: InputDecoration(
+            labelText: context.l10n.rankingPageLabelText,
             hintText: 'YYYY-MM-DD',
-            helperText: '使用日本时间的日历日期',
+            helperText: context.l10n.rankingPageHelperText,
             helperMaxLines: 2,
             errorMaxLines: 2,
           ),
           validator: (value) {
             final date = parseRankingDate(value?.trim() ?? '');
-            if (date == null) return '请输入有效日期，例如 2026-12-01';
-            if (date.isAfter(widget.today)) return '请选择今天或以前的日期';
+            if (date == null) return context.l10n.rankingPageValidator;
+            if (date.isAfter(widget.today)) {
+              return context.l10n.rankingPageValidator2;
+            }
             return null;
           },
           onFieldSubmitted: (_) => _submit(),
@@ -178,9 +181,9 @@ class _RankingDateDialogState extends State<_RankingDateDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(context.l10n.cancel),
         ),
-        TextButton(onPressed: _submit, child: const Text('确定')),
+        TextButton(onPressed: _submit, child: Text(context.l10n.confirmAction)),
       ],
     );
   }

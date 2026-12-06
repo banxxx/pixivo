@@ -47,14 +47,54 @@ class MetadataSnapshots extends Table {
   Set<Column> get primaryKey => {accountScope, snapshotKey};
 }
 
+@DataClassName('DownloadJobRow')
+class DownloadJobs extends Table {
+  TextColumn get accountScope => text()();
+  TextColumn get jobId => text()();
+  TextColumn get payload => text()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {accountScope, jobId};
+}
+
+@DataClassName('DownloadPreferencesRow')
+class DownloadPreferences extends Table {
+  TextColumn get accountScope => text()();
+  BoolColumn get wifiOnly => boolean().withDefault(const Constant(false))();
+  IntColumn get maxConcurrent => integer().withDefault(const Constant(2))();
+  TextColumn get quality => text().withDefault(const Constant('original'))();
+
+  @override
+  Set<Column> get primaryKey => {accountScope};
+}
+
+@DataClassName('ContentControlsRow')
+class ContentControls extends Table {
+  TextColumn get accountScope => text()();
+  TextColumn get payload => text()();
+
+  @override
+  Set<Column> get primaryKey => {accountScope};
+}
+
 @DriftDatabase(
-  tables: [LocalPreferences, BrowsingVisits, SearchEntries, MetadataSnapshots],
+  tables: [
+    LocalPreferences,
+    BrowsingVisits,
+    SearchEntries,
+    MetadataSnapshots,
+    DownloadJobs,
+    DownloadPreferences,
+    ContentControls,
+    ReadingStates,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -68,6 +108,16 @@ class AppDatabase extends _$AppDatabase {
       await transaction(() async {
         if (from < 2) {
           await migrator.createTable(metadataSnapshots);
+        }
+        if (from < 3) {
+          await migrator.createTable(downloadJobs);
+          await migrator.createTable(downloadPreferences);
+        }
+        if (from < 4) {
+          await migrator.createTable(contentControls);
+        }
+        if (from < 5) {
+          await migrator.createTable(readingStates);
         }
         await _createIndexes();
       });
@@ -87,5 +137,19 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS metadata_snapshots_recent '
       'ON metadata_snapshots (account_scope, kind, saved_at DESC, snapshot_key)',
     );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS download_jobs_recent '
+      'ON download_jobs (account_scope, updated_at DESC, job_id)',
+    );
   }
+}
+
+@DataClassName('ReadingStateRow')
+class ReadingStates extends Table {
+  TextColumn get accountScope => text()();
+  TextColumn get entryKey => text()();
+  TextColumn get payload => text()();
+  IntColumn get updatedAt => integer()();
+  @override
+  Set<Column> get primaryKey => {accountScope, entryKey};
 }

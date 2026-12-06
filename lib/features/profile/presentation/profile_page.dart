@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/app_data_mode.dart';
 import '../../../shared/widgets/page_header.dart';
@@ -34,12 +35,12 @@ class ProfilePage extends ConsumerWidget {
         ? ref.watch(artistDetailProvider(userId))
         : null;
     final fallbackName = account.phase == AuthPhase.requiresLogin
-        ? '登录已失效'
+        ? context.l10n.artworkLoginMessageChildren
         : demo
-        ? '本地预览'
+        ? context.l10n.contentPreferencesPageTitle2
         : account.hasSession
-        ? '已登录'
-        : '尚未登录';
+        ? context.l10n.accountPageStatusTitle5
+        : context.l10n.accountPageStatusTitle3;
     final routeId = userId == null ? null : Uri.encodeComponent(userId);
     return SafeArea(
       bottom: false,
@@ -51,9 +52,9 @@ class ProfilePage extends ConsumerWidget {
           slivers: [
             SliverToBoxAdapter(
               child: PageHeader(
-                title: '我的',
+                title: context.l10n.navigationProfile,
                 trailing: IconButton(
-                  tooltip: '设置',
+                  tooltip: context.l10n.settings,
                   onPressed: () => context.push('/settings'),
                   icon: const Icon(Icons.settings_outlined),
                 ),
@@ -73,8 +74,9 @@ class ProfilePage extends ConsumerWidget {
                           children: [
                             _ProfileIdentity(fallbackName: fallbackName),
                             const SizedBox(height: 12),
-                            const LinearProgressIndicator(
-                              semanticsLabel: '正在加载个人资料',
+                            LinearProgressIndicator(
+                              semanticsLabel:
+                                  context.l10n.profilePageSemanticsLabel,
                             ),
                           ],
                         ),
@@ -84,7 +86,7 @@ class ProfilePage extends ConsumerWidget {
                             _ProfileIdentity(fallbackName: fallbackName),
                             TextButton(
                               onPressed: () => _refresh(ref, userId),
-                              child: const Text('资料加载失败，重试'),
+                              child: Text(context.l10n.profilePageChild),
                             ),
                           ],
                         ),
@@ -94,7 +96,7 @@ class ProfilePage extends ConsumerWidget {
                     if (demo) ...[
                       const SizedBox(height: 8),
                       Text(
-                        '本地预览模式',
+                        context.l10n.profilePageChildren,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -102,14 +104,19 @@ class ProfilePage extends ConsumerWidget {
                       onPressed: () => context.push('/settings/account'),
                       child: Text(
                         account.hasSession
-                            ? '账号与安全'
+                            ? context.l10n.accountPageChildren
                             : account.phase == AuthPhase.requiresLogin
-                            ? '重新登录'
+                            ? context.l10n.artworkLoginMessageChild
                             : account.authorizationAvailable
-                            ? '登录 Pixiv'
-                            : '登录功能准备中',
+                            ? context.l10n.artistFailureMessageChild
+                            : context.l10n.accountPageStatusTitle2,
                       ),
                     ),
+                    if (canReadProfile)
+                      TextButton(
+                        onPressed: () => context.push('/profile/edit'),
+                        child: Text(context.l10n.profileEditPageTitle),
+                      ),
                   ],
                 ),
               ),
@@ -120,27 +127,34 @@ class ProfilePage extends ConsumerWidget {
                   ListTile(
                     key: const ValueKey('profile-bookmarks'),
                     leading: const Icon(Icons.favorite_border_rounded),
-                    title: const Text('我的收藏'),
+                    title: Text(context.l10n.myBookmarks),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/bookmarks'),
                   ),
                   ListTile(
+                    key: const ValueKey('profile-novel-bookmarks'),
+                    leading: const Icon(Icons.menu_book_outlined),
+                    title: Text(context.l10n.novelBookmarksPageTitle2),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/novels/bookmarks'),
+                  ),
+                  ListTile(
                     key: const ValueKey('profile-private-bookmarks'),
                     leading: const Icon(Icons.lock_outline),
-                    title: const Text('私密收藏'),
+                    title: Text(context.l10n.bookmarkTagCreatePageLabel2),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/bookmarks?visibility=private'),
                   ),
                   if (canReadProfile) ...[
                     ListTile(
                       leading: const Icon(Icons.people_outline),
-                      title: const Text('关注作者'),
+                      title: Text(context.l10n.followedArtists),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/artists/$routeId/following'),
                     ),
                     ListTile(
                       leading: const Icon(Icons.visibility_off_outlined),
-                      title: const Text('私密关注'),
+                      title: Text(context.l10n.privateFollowing),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push(
                         '/artists/$routeId/following?visibility=private',
@@ -148,13 +162,13 @@ class ProfilePage extends ConsumerWidget {
                     ),
                     ListTile(
                       leading: const Icon(Icons.person_outline),
-                      title: const Text('粉丝'),
+                      title: Text(context.l10n.followers),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/artists/$routeId/followers'),
                     ),
                     ListTile(
                       leading: const Icon(Icons.people_alt_outlined),
-                      title: const Text('好 P 友'),
+                      title: Text(context.l10n.friends),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/artists/$routeId/mypixiv'),
                     ),
@@ -162,16 +176,32 @@ class ProfilePage extends ConsumerWidget {
                   ListTile(
                     key: const ValueKey('profile-history'),
                     leading: const Icon(Icons.history),
-                    title: const Text('浏览历史'),
+                    title: Text(context.l10n.historyPageTitle2),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/history'),
                   ),
-                  const ListTile(
-                    enabled: false,
-                    leading: Icon(Icons.download_outlined),
-                    title: Text('下载管理'),
-                    trailing: Text('开发中'),
+                  ListTile(
+                    key: const ValueKey('profile-downloads'),
+                    leading: const Icon(Icons.download_outlined),
+                    title: Text(context.l10n.downloads),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/downloads'),
                   ),
+                  ListTile(
+                    key: const ValueKey('profile-reading'),
+                    leading: const Icon(Icons.menu_book_outlined),
+                    title: Text(context.l10n.profilePageTitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/reading'),
+                  ),
+                  if (demo)
+                    ListTile(
+                      key: const ValueKey('profile-ugoira-demo'),
+                      leading: const Icon(Icons.play_circle_outline),
+                      title: Text(context.l10n.profilePageTitle2),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/artworks/demo-ugoira/ugoira'),
+                    ),
                 ],
               ),
             ),
@@ -184,15 +214,17 @@ class ProfilePage extends ConsumerWidget {
 }
 
 class _ProfileIdentity extends StatelessWidget {
-  const _ProfileIdentity({this.detail, this.fallbackName = '已登录'});
+  const _ProfileIdentity({this.detail, this.fallbackName});
 
   final ArtistDetail? detail;
-  final String fallbackName;
+  final String? fallbackName;
 
   @override
   Widget build(BuildContext context) {
     final artist = detail?.artist ?? const Artist();
-    final name = artist.name.trim().isEmpty ? fallbackName : artist.name;
+    final name = artist.name.trim().isEmpty
+        ? fallbackName ?? context.l10n.signedIn
+        : artist.name;
     final illustrationCount = detail?.illustrationCount;
     final mangaCount = detail?.mangaCount;
     final workCount = illustrationCount != null && mangaCount != null
@@ -221,11 +253,22 @@ class _ProfileIdentity extends StatelessWidget {
             spacing: 16,
             runSpacing: 8,
             children: [
-              if (workCount != null) Text('作品 $workCount'),
+              if (workCount != null)
+                Text(
+                  context.l10n.mangaSeriesPageTitle3((workCount).toString()),
+                ),
               if (detail!.publicBookmarkCount != null)
-                Text('公开收藏 ${detail!.publicBookmarkCount}'),
+                Text(
+                  context.l10n.profilePageChildren2(
+                    (detail!.publicBookmarkCount).toString(),
+                  ),
+                ),
               if (detail!.followingCount != null)
-                Text('关注 ${detail!.followingCount}'),
+                Text(
+                  context.l10n.artistPageChild2(
+                    (detail!.followingCount).toString(),
+                  ),
+                ),
             ],
           ),
         ],

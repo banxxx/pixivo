@@ -1,5 +1,6 @@
 import 'artist.dart';
 import 'artwork_tag.dart';
+import 'artwork_series.dart';
 import 'image_size.dart';
 import 'image_variants.dart';
 
@@ -20,6 +21,11 @@ final class Artwork {
     this.bookmarkCount,
     this.viewCount,
     this.commentCount,
+    this.aiType,
+    this.ageRestriction,
+    this.sanityLevel,
+    this.isMuted,
+    this.series,
   }) : tags = List<ArtworkTag>.unmodifiable(tags),
        createdAt = createdAt?.toUtc() {
     if (id.trim().isEmpty) {
@@ -48,6 +54,14 @@ final class Artwork {
   final int? bookmarkCount;
   final int? viewCount;
   final int? commentCount;
+  final int? aiType;
+  final int? ageRestriction;
+  final int? sanityLevel;
+  final bool? isMuted;
+  final ArtworkSeries? series;
+
+  bool get isAiGenerated => aiType == 2;
+  bool get isSensitive => (ageRestriction ?? 0) > 0 || (sanityLevel ?? 0) >= 4;
 
   Artwork withBookmark(bool? value, {int? bookmarkCount}) => Artwork(
     id: id,
@@ -63,5 +77,10 @@ final class Artwork {
     bookmarkCount: bookmarkCount ?? this.bookmarkCount,
     viewCount: viewCount,
     commentCount: commentCount,
+    aiType: aiType,
+    ageRestriction: ageRestriction,
+    sanityLevel: sanityLevel,
+    isMuted: isMuted,
+    series: series,
   );
 }

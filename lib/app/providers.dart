@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/config/app_data_mode.dart';
 import '../core/images/image_cache_service.dart';
+import '../core/images/pixiv_image_file_service.dart';
 import '../core/images/image_cache_service_provider.dart';
 import '../core/network/api_session.dart';
 import '../core/network/pixiv_api_client.dart';
@@ -40,12 +41,63 @@ import '../features/settings/application/viewing_preferences.dart';
 import '../features/settings/application/bookmark_preferences.dart';
 import '../features/settings/data/shared_preferences_bookmark_preferences_repository.dart';
 import '../features/settings/data/shared_preferences_viewing_preferences_repository.dart';
+import 'download_providers.dart';
+import '../features/comments/application/comment_providers.dart';
+import '../features/comments/data/remote_comment_repository.dart';
+import '../features/content_control/application/content_control_providers.dart';
+import '../features/content_control/data/remote_account_content_repository.dart';
+import '../features/content_control/data/remote_official_mute_repository.dart';
+import '../features/content_control/application/official_mute_provider.dart';
+import '../features/manga/application/manga_providers.dart';
+import '../features/manga/data/remote_manga_repository.dart';
+import '../features/ugoira/application/ugoira_controller.dart';
+import '../features/ugoira/data/remote_ugoira_repository.dart';
+import '../features/novels/application/novel_providers.dart';
+import '../features/novels/data/remote_novel_repository.dart';
+import '../features/settings/application/app_preferences_provider.dart';
+import '../features/settings/data/app_preferences_repository.dart';
+import '../features/spotlights/application/spotlight_providers.dart';
+import '../features/spotlights/data/spotlight_repository.dart';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+export 'download_providers.dart' show nativeDownloadManagerOverride;
+
+final appPreferencesOverride = appPreferencesRepositoryProvider.overrideWith(
+  (ref) => StoredAppPreferences(),
+);
+final networkAccessOverride = networkAccessProvider.overrideWith((ref) async* {
+  final connectivity = Connectivity();
+  NetworkAccess map(List<ConnectivityResult> values) {
+    if (values.contains(ConnectivityResult.mobile)) {
+      return NetworkAccess.cellular;
+    }
+    if (values.contains(ConnectivityResult.wifi)) return NetworkAccess.wifi;
+    if (values.contains(ConnectivityResult.ethernet)) {
+      return NetworkAccess.other;
+    }
+    if (values.contains(ConnectivityResult.none)) return NetworkAccess.offline;
+    return NetworkAccess.unknown;
+  }
+
+  try {
+    yield map(await connectivity.checkConnectivity());
+    await for (final values in connectivity.onConnectivityChanged) {
+      yield map(values);
+    }
+  } catch (_) {
+    yield NetworkAccess.unknown;
+  }
+});
 
 final imageCacheOverride = imageCacheServiceProvider.overrideWith((ref) {
   final scope = ref.watch(artworkAccountScopeProvider);
   final service = ImageCacheService(
     accountScope: scope.accountScope,
     accountEpoch: scope.accountEpoch,
+    fileService: PixivImageFileService(
+      allowedHosts: {'i.pximg.net', 's.pximg.net'},
+    ),
   );
   ref.onDispose(() {
     unawaited(service.dispose().catchError((Object _) {}));
@@ -59,8 +111,9 @@ final viewingPreferencesOverride = viewingPreferencesRepositoryProvider
 final bookmarkPreferencesOverride = bookmarkPreferencesRepositoryProvider
     .overrideWith((ref) => SharedPreferencesBookmarkPreferencesRepository());
 
-final persistentLocalDataOverride = localDataStoreProvider.overrideWith(
-  (ref) => DriftLocalDataStore(
+final persistentLocalDataOverride = localDataStoreProvider.overrideWith((ref) {
+  final downloads = ref.watch(downloadLifecycleProvider);
+  return DriftLocalDataStore(
     AppDatabase(
       driftDatabase(
         name: 'pixivo_local',
@@ -69,8 +122,9 @@ final persistentLocalDataOverride = localDataStoreProvider.overrideWith(
         ),
       ),
     ),
-  ),
-);
+    beforeClose: downloads.close,
+  );
+});
 
 final historyRepositoryOverride = historyRepositoryProvider.overrideWith(
   (ref) =>
@@ -201,6 +255,9 @@ final pixivApiClientProvider = Provider<PixivApiClient>((ref) {
   final client = PixivApiClient(
     sessions: ref.watch(apiSessionSourceProvider),
     compatibilityHeaders: {
+      'Accept-Language': ref.watch(
+        appPreferencesProvider.select((s) => s.value.acceptLanguage),
+      ),
       if (configuration.isConfigured) 'User-Agent': configuration.userAgent,
     },
   );
@@ -226,8 +283,41 @@ final remoteArtistRepositoryOverride = artistRepositoryProvider.overrideWith(
   (ref) => RemoteArtistRepository(client: ref.watch(pixivApiClientProvider)),
 );
 
+final remoteCommentRepositoryOverride = commentRepositoryProvider.overrideWith(
+  (ref) => RemoteCommentRepository(client: ref.watch(pixivApiClientProvider)),
+);
+
+final remoteAccountContentOverride = accountContentRepositoryProvider
+    .overrideWith(
+      (ref) =>
+          RemoteAccountContentRepository(ref.watch(pixivApiClientProvider)),
+    );
+
+final remoteOfficialMuteOverride = officialMuteRepositoryProvider.overrideWith(
+  (ref) => RemoteOfficialMuteRepository(ref.watch(pixivApiClientProvider)),
+);
+
+final remoteMangaRepositoryOverride = mangaRepositoryProvider.overrideWith(
+  (ref) => RemoteMangaRepository(ref.watch(pixivApiClientProvider)),
+);
+
+final remoteNovelRepositoryOverride = novelRepositoryProvider.overrideWith(
+  (ref) => RemoteNovelRepository(ref.watch(pixivApiClientProvider)),
+);
+
+final remoteUgoiraRepositoryOverride = ugoiraRepositoryProvider.overrideWith((
+  ref,
+) {
+  final repository = RemoteUgoiraRepository(ref.watch(pixivApiClientProvider));
+  ref.onDispose(repository.close);
+  return repository;
+});
+
 /// Shared by the normal entry point and synthetic online composition tests.
 final onlineAppOverrides = [
+  spotlightRepositoryProvider.overrideWith(
+    (ref) => RemoteSpotlightRepository(ref.watch(pixivApiClientProvider)),
+  ),
   appDataModeProvider.overrideWithValue(AppDataMode.online),
   onlineAuthRepositoryOverride,
   authSessionManagerOverride,
@@ -237,4 +327,10 @@ final onlineAppOverrides = [
   remoteArtworkRepositoryOverride,
   remoteDiscoveryRepositoryOverride,
   remoteArtistRepositoryOverride,
+  remoteCommentRepositoryOverride,
+  remoteAccountContentOverride,
+  remoteOfficialMuteOverride,
+  remoteMangaRepositoryOverride,
+  remoteNovelRepositoryOverride,
+  remoteUgoiraRepositoryOverride,
 ];

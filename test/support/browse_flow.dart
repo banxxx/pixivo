@@ -1,3 +1,4 @@
+import 'package:pixivo/shared/widgets/app_switch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -119,11 +120,8 @@ void registerBrowseFlowTests() {
       if (!firstDisposed) first.dispose();
     });
     await _openSettings(tester);
-    expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-      isTrue,
-    );
-    await tester.tap(find.byType(SwitchListTile));
+    expect(tester.widget<AppSwitch>(find.byType(AppSwitch)).value, isTrue);
+    await tester.tap(find.byType(AppSwitch));
     await _settle(tester);
     expect(preferences.value, isFalse);
     expect(first.read(immersiveArtworkProvider), isFalse);
@@ -135,10 +133,7 @@ void registerBrowseFlowTests() {
     final restored = await _mount(tester, preferences);
     addTearDown(restored.dispose);
     await _openSettings(tester);
-    expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-      isFalse,
-    );
+    expect(tester.widget<AppSwitch>(find.byType(AppSwitch)).value, isFalse);
     expect(restored.read(immersiveArtworkProvider), isFalse);
     expect(preferences.reads, 2);
     expect(tester.takeException(), isNull);
@@ -177,6 +172,10 @@ Future<void> _openSettings(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('main-navigation-2')));
   await _settle(tester);
   await tester.tap(find.byTooltip('设置'));
+  await _settle(tester);
+  await tester.tap(find.text('外观与语言'));
+  await _settle(tester);
+  await tester.ensureVisible(find.text('图片延伸至状态栏'));
   await _settle(tester);
 }
 

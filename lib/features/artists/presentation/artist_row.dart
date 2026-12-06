@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../artworks/presentation/widgets/artwork_image.dart';
 import '../domain/artist_preview.dart';
@@ -15,7 +16,9 @@ class ArtistRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final artist = preview.artist;
     final id = artist.id;
-    final name = artist.name.trim().isEmpty ? '未知作者' : artist.name;
+    final name = artist.name.trim().isEmpty
+        ? context.l10n.unknownArtist
+        : artist.name;
     final works = preview.artworks.take(3).toList(growable: false);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -68,8 +71,10 @@ class ArtistRow extends StatelessWidget {
                         child: Semantics(
                           button: true,
                           label: works[index].title.trim().isEmpty
-                              ? '查看作品'
-                              : '查看作品 ${works[index].title}',
+                              ? context.l10n.artistRowLabel
+                              : context.l10n.artistRowLabel2(
+                                  (works[index].title).toString(),
+                                ),
                           child: InkWell(
                             onTap: () => context.push(
                               '/artworks/${Uri.encodeComponent(works[index].id)}',

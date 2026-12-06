@@ -1,0 +1,88 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+
+import '../../../core/network/cancellation_signal.dart';
+import '../domain/app_release.dart';
+
+export '../domain/app_release.dart' show ReleaseRepository;
+
+class GithubReleaseRepository implements ReleaseRepository {
+  GithubReleaseRepository({HttpClientAdapter? adapter}) {
+    _dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 20),
+        followRedirects: false,
+        maxRedirects: 0,
+        validateStatus: (_) => true,
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'Pixivo-release-check',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+      ),
+    );
+    if (adapter != null) _dio.httpClientAdapter = adapter;
+  }
+  late final Dio _dio;
+  void close() => _dio.close(force: true);
+  @override
+  Future<AppRelease?> latest(CancellationSignal cancellation) async {
+    cancellation.throwIfCancelled();
+    final token = CancelToken();
+    final detach = cancellation.onCancel(() => token.cancel());
+    try {
+      final response = await _dio.get<ResponseBody>(
+        'https://api.github.com/repos/$projectOwner/$projectName/releases/latest',
+        options: Options(responseType: ResponseType.stream),
+        cancelToken: token,
+      );
+      if (response.statusCode == 404) {
+        await response.data!.stream.listen(null).cancel();
+        return null;
+      }
+      if (response.statusCode != 200) {
+        await response.data!.stream.listen(null).cancel();
+        throw const FormatException('Release unavailable');
+      }
+      final bytes = <int>[];
+      await for (final chunk in response.data!.stream) {
+        cancellation.throwIfCancelled();
+        if (bytes.length + chunk.length > 262144) {
+          token.cancel();
+          throw const FormatException('Release too large');
+        }
+        bytes.addAll(chunk);
+      }
+      cancellation.throwIfCancelled();
+      return parse(jsonDecode(utf8.decode(bytes)));
+    } finally {
+      detach();
+    }
+  }
+
+  static AppRelease parse(Object? raw) {
+    if (raw is! Map ||
+        raw['draft'] != false ||
+        raw['prerelease'] != false ||
+        raw['tag_name'] is! String ||
+        raw['html_url'] is! String) {
+      throw const FormatException('Invalid release');
+    }
+    final version = ReleaseVersion.parse(raw['tag_name'] as String);
+    final url = trustedReleaseUri(raw['html_url'] as String);
+    if (version == null ||
+        url == null ||
+        url.pathSegments.last != raw['tag_name']) {
+      throw const FormatException('Invalid release');
+    }
+    final notes = raw['body'] is String ? raw['body'] as String : '';
+    return AppRelease(
+      tag: raw['tag_name'] as String,
+      version: version,
+      url: url,
+      notes: notes.length > 6000 ? '${notes.substring(0, 6000)}…' : notes,
+    );
+  }
+}

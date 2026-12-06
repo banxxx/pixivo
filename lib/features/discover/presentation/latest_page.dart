@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
@@ -25,7 +26,7 @@ class _LatestPageState extends ConsumerState<LatestPage> {
     final controller = ref.read(artworkFeedProvider(query).notifier);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('新作广场'),
+        title: Text(context.l10n.discoverPageLabel2),
         leading: BackButton(
           onPressed: () {
             if (context.canPop()) {
@@ -55,7 +56,9 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                     for (final type in ArtworkContentType.values)
                       ChoiceChip(
                         label: Text(
-                          type == ArtworkContentType.illustration ? '插画' : '漫画',
+                          type == ArtworkContentType.illustration
+                              ? context.l10n.illustrations
+                              : context.l10n.manga,
                         ),
                         selected: _contentType == type,
                         onSelected: (_) => setState(() => _contentType = type),
@@ -68,8 +71,8 @@ class _LatestPageState extends ConsumerState<LatestPage> {
               state: feed,
               onRefresh: controller.refresh,
               onLoadMore: controller.loadMore,
-              emptyTitle: '暂时没有新作',
-              emptyMessage: '稍后下拉刷新。',
+              emptyTitle: context.l10n.latestPageEmptyTitle,
+              emptyMessage: context.l10n.latestPageEmptyMessage,
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],

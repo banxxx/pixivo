@@ -93,7 +93,9 @@ void main() {
     await tester.tap(find.text('登录 Pixiv'));
     await tester.pumpAndSettle();
     expect(find.text('已登录'), findsOneWidget);
-    expect(find.textContaining('synthetic-'), findsNothing);
+    expect(find.textContaining('synthetic-access'), findsNothing);
+    expect(find.textContaining('synthetic-refresh'), findsNothing);
+    expect(find.text('Pixiv ID synthetic-account'), findsOneWidget);
     expect(store.value, isNotNull);
 
     await tester.tap(find.text('退出登录'));
@@ -279,7 +281,7 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byType(AccountPage), findsNothing);
-    expect(find.text('图片延伸至状态栏'), findsOneWidget);
+    expect(find.text('外观与语言'), findsOneWidget);
   });
 
   testWidgets('account actions and confirmation support narrow enlarged text', (
@@ -295,7 +297,7 @@ void main() {
       store: MemorySessionStore(value: syntheticSessionRecord()),
     );
     await _mountAccount(tester, manager: manager);
-    await tester.ensureVisible(find.text('退出登录'));
+    await tester.scrollUntilVisible(find.text('退出登录'), 200);
     await tester.tap(find.text('退出登录'));
     await tester.pumpAndSettle();
     expect(find.text('确认退出'), findsOneWidget);

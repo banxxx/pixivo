@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/page_header.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -28,17 +29,17 @@ class HomePage extends ConsumerWidget {
         slivers: [
           SliverToBoxAdapter(
             child: PageHeader(
-              title: '推荐',
+              title: context.l10n.navigationHome,
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    tooltip: '我的收藏',
+                    tooltip: context.l10n.myBookmarks,
                     onPressed: () => context.push('/bookmarks'),
                     icon: const Icon(Icons.favorite_border_rounded),
                   ),
                   IconButton(
-                    tooltip: '搜索作品',
+                    tooltip: context.l10n.discoverPageTooltip,
                     onPressed: () => context.push('/search'),
                     icon: const Icon(Icons.search),
                   ),
@@ -50,7 +51,7 @@ class HomePage extends ConsumerWidget {
             state: feed,
             onRefresh: controller.refresh,
             onLoadMore: controller.loadMore,
-            emptyTitle: '暂时没有推荐作品',
+            emptyTitle: context.l10n.artworkDetailPageEmptyTitle,
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 110)),
         ],

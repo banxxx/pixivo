@@ -5,6 +5,7 @@ import '../domain/artwork.dart';
 import '../domain/artwork_detail.dart';
 import '../domain/artwork_page.dart';
 import '../domain/artwork_tag.dart';
+import '../domain/artwork_series.dart';
 import '../domain/image_size.dart';
 import '../domain/image_variants.dart';
 
@@ -117,6 +118,11 @@ final class ArtworkSnapshotCodec {
       bookmarkCount: _nonNegativeInt(value['bookmarkCount']),
       viewCount: _nonNegativeInt(value['viewCount']),
       commentCount: _nonNegativeInt(value['commentCount']),
+      aiType: _nonNegativeInt(value['aiType']),
+      ageRestriction: _nonNegativeInt(value['ageRestriction']),
+      sanityLevel: _nonNegativeInt(value['sanityLevel']),
+      series: _readSeries(value['series']),
+      // Account relationship state is deliberately absent from snapshots.
     );
   }
 
@@ -154,6 +160,14 @@ final class ArtworkSnapshotCodec {
 }
 
 const _invalidSnapshot = FormatException('Invalid artwork snapshot.');
+
+ArtworkSeries? _readSeries(Object? raw) {
+  if (raw is! Map<String, dynamic>) return null;
+  final id = _string(raw['id']);
+  return id == null || id.trim().isEmpty
+      ? null
+      : ArtworkSeries(id: id, title: _string(raw['title']) ?? '');
+}
 
 Map<String, dynamic> _envelope(String payload) {
   Object? decoded;
@@ -200,6 +214,8 @@ Map<String, Object?> _artworkJson(Artwork artwork) => {
   'images': _imagesJson(artwork.images),
   'size': _sizeJson(artwork.size),
   'pageCount': artwork.pageCount,
+  if (artwork.series != null)
+    'series': {'id': artwork.series!.id, 'title': artwork.series!.title},
   'tags': [
     for (final tag in artwork.tags)
       {'name': tag.name, 'translatedName': tag.translatedName},
@@ -208,6 +224,9 @@ Map<String, Object?> _artworkJson(Artwork artwork) => {
   'bookmarkCount': artwork.bookmarkCount,
   'viewCount': artwork.viewCount,
   'commentCount': artwork.commentCount,
+  'aiType': artwork.aiType,
+  'ageRestriction': artwork.ageRestriction,
+  'sanityLevel': artwork.sanityLevel,
 };
 
 Map<String, Object?> _imagesJson(ImageVariants images) => {

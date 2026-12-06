@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import 'artwork_grid.dart';
 import 'artwork_login_message.dart';
@@ -70,10 +71,10 @@ class ArtworkFeedSliver extends StatelessWidget {
     required this.state,
     required this.onRefresh,
     required this.onLoadMore,
-    this.emptyTitle = '没有找到作品',
+    this.emptyTitle,
     this.emptyMessage,
-    this.initialErrorTitle = '作品加载失败',
-    this.retryLabel = '重试',
+    this.initialErrorTitle,
+    this.retryLabel,
     this.fillRemaining = true,
     this.artworkSliver,
     super.key,
@@ -82,10 +83,10 @@ class ArtworkFeedSliver extends StatelessWidget {
   final ArtworkFeedState state;
   final Future<void> Function() onRefresh;
   final Future<void> Function({bool automatic}) onLoadMore;
-  final String emptyTitle;
+  final String? emptyTitle;
   final String? emptyMessage;
-  final String initialErrorTitle;
-  final String retryLabel;
+  final String? initialErrorTitle;
+  final String? retryLabel;
   final bool fillRemaining;
   final Widget? artworkSliver;
 
@@ -109,8 +110,11 @@ class ArtworkFeedSliver extends StatelessWidget {
       }
       return _message(
         PageMessage(
-          title: initialErrorTitle,
-          action: TextButton(onPressed: onRefresh, child: Text(retryLabel)),
+          title: initialErrorTitle ?? context.l10n.artworkLoadFailed,
+          action: TextButton(
+            onPressed: onRefresh,
+            child: Text(retryLabel ?? context.l10n.retry),
+          ),
         ),
       );
     }
@@ -125,8 +129,10 @@ class ArtworkFeedSliver extends StatelessWidget {
             ),
           ),
         if (state.isRefreshing)
-          const SliverToBoxAdapter(
-            child: LinearProgressIndicator(semanticsLabel: '正在刷新作品'),
+          SliverToBoxAdapter(
+            child: LinearProgressIndicator(
+              semanticsLabel: context.l10n.artworkFeedViewSemanticsLabel,
+            ),
           ),
         if (state.refreshError != null)
           SliverToBoxAdapter(
@@ -138,10 +144,12 @@ class ArtworkFeedSliver extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         children: [
-                          const Expanded(child: Text('刷新失败，已保留当前作品')),
+                          Expanded(
+                            child: Text(context.l10n.artworkFeedViewChild),
+                          ),
                           TextButton(
                             onPressed: onRefresh,
-                            child: const Text('重试刷新'),
+                            child: Text(context.l10n.retryRefresh),
                           ),
                         ],
                       ),
@@ -149,7 +157,12 @@ class ArtworkFeedSliver extends StatelessWidget {
                   ),
           ),
         if (visible.isEmpty)
-          _message(PageMessage(title: emptyTitle, message: emptyMessage))
+          _message(
+            PageMessage(
+              title: emptyTitle ?? context.l10n.noArtworks,
+              message: emptyMessage,
+            ),
+          )
         else
           artworkSliver ?? ArtworkGrid(artworks: visible),
         SliverToBoxAdapter(
@@ -185,8 +198,11 @@ class _ArtworkFeedFooter extends StatelessWidget {
     }
     if (state.cursorLoopDetected) {
       return PageMessage(
-        title: '分页数据暂时无法继续',
-        action: TextButton(onPressed: onRefresh, child: const Text('重新刷新')),
+        title: context.l10n.artistListPageTitle5,
+        action: TextButton(
+          onPressed: onRefresh,
+          child: Text(context.l10n.refreshAgain),
+        ),
       );
     }
     if (state.loadMoreError != null) {
@@ -194,10 +210,10 @@ class _ArtworkFeedFooter extends StatelessWidget {
         return const ArtworkLoginMessage();
       }
       return PageMessage(
-        title: '更多作品加载失败',
+        title: context.l10n.artworkFeedViewTitle,
         action: TextButton(
           onPressed: () => onLoadMore(),
-          child: const Text('重试加载更多'),
+          child: Text(context.l10n.retryLoadMore),
         ),
       );
     }
@@ -207,7 +223,11 @@ class _ArtworkFeedFooter extends StatelessWidget {
         child: Center(
           child: TextButton(
             onPressed: () => onLoadMore(),
-            child: Text(state.requiresManualLoad ? '继续加载' : '加载更多'),
+            child: Text(
+              state.requiresManualLoad
+                  ? context.l10n.continueLoading
+                  : context.l10n.loadMore,
+            ),
           ),
         ),
       );

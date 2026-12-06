@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/features/auth/data/secure_session_store.dart';
 import 'package:pixivo/features/auth/domain/session_record.dart';
+import 'package:pixivo/features/auth/domain/session_collection.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +29,7 @@ void main() {
   });
 
   test('missing session reads only its declared key', () async {
-    expect(await store.read(), isNull);
+    expect((await store.read()).accounts, isEmpty);
     expect(platform.calls.single.method, 'read');
     expect(
       platform.calls.single.arguments['key'],
@@ -42,12 +43,13 @@ void main() {
     () async {
       final first = _session('first');
       final rotated = _session('rotated');
-      await store.write(first);
-      await store.write(rotated);
+      await store.write(SessionCollection.single(first));
+      await store.write(SessionCollection.single(rotated));
 
       expect(platform.calls.map((call) => call.method), ['write', 'write']);
       expect(platform.values.keys, [SecureSessionStore.sessionKey]);
-      final restored = await SecureSessionStore().read();
+      final collection = await SecureSessionStore().read();
+      final restored = collection.account(collection.activeId)?.session;
       expect(restored?.accountId, rotated.accountId);
       expect(restored?.accessToken, rotated.accessToken);
       expect(restored?.refreshToken, rotated.refreshToken);
@@ -59,9 +61,9 @@ void main() {
 
   test('clear preserves unrelated secure values', () async {
     platform.values['other.synthetic.key'] = 'unrelated synthetic data';
-    await store.write(_session('first'));
+    await store.write(SessionCollection.single(_session('first')));
     await store.clear();
-    expect(await store.read(), isNull);
+    expect((await store.read()).accounts, isEmpty);
     expect(platform.values, {
       'other.synthetic.key': 'unrelated synthetic data',
     });
@@ -115,7 +117,8 @@ void main() {
         'expiresAtMilliseconds': DateTime.utc(2020).millisecondsSinceEpoch,
         'futureOptionalField': 'synthetic',
       });
-      final session = await store.read();
+      final collection = await store.read();
+      final session = collection.account(collection.activeId)?.session;
       expect(session?.expiresAt, DateTime.utc(2020));
       expect(platform.calls.single.method, 'read');
     },
@@ -125,7 +128,7 @@ void main() {
     platform.fail = true;
     await expectLater(store.read(), _throwsFailure(AppFailureKind.unknown));
     await expectLater(
-      store.write(_session('first')),
+      store.write(SessionCollection.single(_session('first'))),
       _throwsFailure(AppFailureKind.unknown),
     );
     await expectLater(store.clear(), _throwsFailure(AppFailureKind.unknown));
@@ -144,11 +147,102 @@ void main() {
 
   test('iOS stores on this device with synchronization disabled', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    await store.write(_session('first'));
+    await store.write(SessionCollection.single(_session('first')));
     final options = platform.calls.single.arguments['options'] as Map;
     expect(options['accountName'], 'com.poso.pixivo.auth');
     expect(options['accessibility'], 'unlocked_this_device');
     expect(options['synchronizable'], 'false');
+  });
+
+  test(
+    'legacy single account migrates on the next write in the same key',
+    () async {
+      final legacy = jsonEncode(_jsonRecord());
+      platform.values[SecureSessionStore.sessionKey] = legacy;
+      final first = await store.read();
+      expect(first.activeId, 'synthetic-account');
+      expect(first.accounts, hasLength(1));
+      expect(platform.values[SecureSessionStore.sessionKey], legacy);
+      final next = first.put(StoredAccount(id: 'synthetic-B')).select(null);
+      await store.write(next);
+      final restored = await SecureSessionStore().read();
+      expect(restored.activeId, isNull);
+      expect(restored.accounts, hasLength(2));
+      expect(restored.account('synthetic-B')!.session, isNull);
+      expect(
+        restored.account('synthetic-account')!.session!.refreshToken,
+        'synthetic-refresh',
+      );
+      expect(
+        jsonDecode(platform.values[SecureSessionStore.sessionKey]!)['version'],
+        2,
+      );
+      expect(platform.values.keys, [SecureSessionStore.sessionKey]);
+    },
+  );
+
+  test(
+    'malformed collections and unknown versions never discard other accounts',
+    () async {
+      final valid = {
+        'version': 2,
+        'activeId': 'synthetic-account',
+        'accounts': [
+          {'id': 'synthetic-account', 'session': _jsonRecord()},
+        ],
+      };
+      final malformed = [
+        {...valid, 'version': 3},
+        {...valid, 'activeId': 'missing'},
+        {...valid, 'accounts': null},
+        {
+          ...valid,
+          'accounts': [
+            {'id': 'synthetic-account'},
+          ],
+        },
+        {
+          ...valid,
+          'accounts': [
+            {'id': 'wrong', 'session': _jsonRecord()},
+          ],
+        },
+        {
+          ...valid,
+          'accounts': [
+            {'id': 'synthetic-account', 'session': _jsonRecord()},
+            {'id': 'synthetic-account', 'session': null},
+          ],
+        },
+        {'version': 2, 'accounts': []},
+      ];
+      for (final data in malformed) {
+        final raw = jsonEncode(data);
+        platform.values[SecureSessionStore.sessionKey] = raw;
+        await expectLater(
+          store.read(),
+          _throwsFailure(AppFailureKind.invalidData),
+        );
+        expect(platform.values[SecureSessionStore.sessionKey], raw);
+      }
+      expect(platform.calls.every((call) => call.method == 'read'), isTrue);
+    },
+  );
+
+  test('account removal and guest selection round-trip without erasing other records', () async {
+    final accounts = SessionCollection(
+      accounts: [
+        StoredAccount(id: 'synthetic-account', session: _session('first')),
+        StoredAccount(id: 'synthetic-expired'),
+      ],
+      activeId: 'synthetic-account',
+    );
+    await store.write(accounts.remove('synthetic-account'));
+    final restored = await store.read();
+    expect(restored.activeId, isNull);
+    expect(restored.accounts.single.id, 'synthetic-expired');
+    expect(restored.accounts.single.session, isNull);
+    expect(restored.toString(), isNot(contains('synthetic')));
   });
 }
 

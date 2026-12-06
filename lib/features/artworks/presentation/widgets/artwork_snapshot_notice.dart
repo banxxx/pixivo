@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 class ArtworkSnapshotNotice extends StatelessWidget {
   const ArtworkSnapshotNotice({
@@ -31,19 +32,22 @@ class ArtworkSnapshotNotice extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '正在显示本地快照',
+                    context.l10n.artworkSnapshotNoticeChildren,
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '保存于 $dateText $timeText · 图片按本地缓存显示',
+                    context.l10n.artworkSnapshotNoticeChildren2(
+                      (dateText).toString(),
+                      (timeText).toString(),
+                    ),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            TextButton(onPressed: onRefresh, child: const Text('刷新')),
+            TextButton(onPressed: onRefresh, child: Text(context.l10n.refresh)),
           ],
         ),
       ),

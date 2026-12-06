@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/page_header.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -39,16 +40,16 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('删除浏览记录？'),
-        content: Text('将删除选中的 ${ids.length} 条本机浏览记录。'),
+        title: Text(context.l10n.historyPageTitle),
+        content: Text(context.l10n.historyPageContent((ids.length).toString())),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('确认删除'),
+            child: Text(context.l10n.downloadsPageChild2),
           ),
         ],
       ),
@@ -88,7 +89,13 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
       child: Scaffold(
         appBar: AppBar(
           leading: BackButton(onPressed: _back),
-          title: Text(_selecting ? '已选 ${_selected.length} 项' : '浏览历史'),
+          title: Text(
+            _selecting
+                ? context.l10n.bookmarksPageTitle2(
+                    (_selected.length).toString(),
+                  )
+                : context.l10n.historyPageTitle2,
+          ),
           actions: [
             TextButton(
               key: const ValueKey('history-select'),
@@ -103,10 +110,14 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                         _selecting = true;
                       }
                     }),
-              child: Text(_selecting ? '全选' : '选择'),
+              child: Text(
+                _selecting
+                    ? context.l10n.bookmarksPageChild2
+                    : context.l10n.bookmarksPageChild3,
+              ),
             ),
             IconButton(
-              tooltip: '历史设置',
+              tooltip: context.l10n.historyPageTooltip,
               onPressed: () => context.push('/settings/history'),
               icon: const Icon(Icons.tune_rounded),
             ),
@@ -121,29 +132,31 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 if (busy)
-                  const SliverToBoxAdapter(
-                    child: LinearProgressIndicator(semanticsLabel: '正在处理浏览记录'),
+                  SliverToBoxAdapter(
+                    child: LinearProgressIndicator(
+                      semanticsLabel: context.l10n.historyPageSemanticsLabel,
+                    ),
                   ),
                 if (state.error != null)
                   SliverToBoxAdapter(
                     child: ListTile(
-                      title: const Text('历史记录操作失败'),
-                      subtitle: const Text('请重试未完成的操作。'),
+                      title: Text(context.l10n.historyPageTitle3),
+                      subtitle: Text(context.l10n.historyPageSubtitle),
                       trailing: TextButton(
                         onPressed: busy
                             ? null
                             : ref
                                   .read(historyControllerProvider.notifier)
                                   .reload,
-                        child: const Text('重新读取'),
+                        child: Text(context.l10n.reload),
                       ),
                     ),
                   ),
                 if (!state.preferences.browsingEnabled && entries.isNotEmpty)
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: Text('浏览记录已暂停'),
+                      child: Text(context.l10n.historyPageChild),
                     ),
                   ),
                 if (entries.isEmpty && !state.isLoading)
@@ -151,11 +164,11 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                     hasScrollBody: false,
                     child: PageMessage(
                       title: state.preferences.browsingEnabled
-                          ? '还没有浏览记录'
-                          : '浏览记录已关闭',
+                          ? context.l10n.historyPageTitle4
+                          : context.l10n.historyPageTitle5,
                       message: state.preferences.browsingEnabled
-                          ? '打开作品详情后，可以在这里找回看过的作品。'
-                          : '可以在历史设置中开启记录。',
+                          ? context.l10n.historyPageMessage
+                          : context.l10n.historyPageMessage2,
                       icon: Icons.history,
                     ),
                   ),
@@ -207,7 +220,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                         ? null
                         : _removeSelected,
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('删除选中的记录'),
+                    label: Text(context.l10n.historyPageLabel),
                   ),
                 ),
               ),

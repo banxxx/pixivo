@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../../app/theme/app_theme.dart';
 import '../../../../core/config/app_data_mode.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../settings/application/bookmark_preferences.dart';
@@ -89,14 +89,16 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     final busy =
         state.isSaving || state.isReconciling || preferences.isRestoring;
     final needsConfirmation = state.needsConfirmation || saved == null;
-    final title = artwork.title.isEmpty ? '未命名作品' : artwork.title;
+    final title = artwork.title.isEmpty
+        ? context.l10n.untitledArtwork
+        : artwork.title;
     final tooltip = signedOut
-        ? '登录后收藏 $title'
+        ? context.l10n.artworkBookmarkControlBuild((title).toString())
         : needsConfirmation
-        ? '确认收藏状态 $title'
+        ? context.l10n.artworkBookmarkControlBuild2((title).toString())
         : saved == true
-        ? '取消收藏 $title'
-        : '收藏 $title';
+        ? context.l10n.artworkBookmarkControlBuild3((title).toString())
+        : context.l10n.artworkBookmarkControlBuild4((title).toString());
     final VoidCallback? onPressed = busy ? null : () => _toggle(context, ref);
     final icon = needsConfirmation
         ? Icons.help_outline_rounded
@@ -109,42 +111,65 @@ class ArtworkBookmarkControl extends ConsumerWidget {
         : Icon(
             saved == true ? Icons.favorite_rounded : icon,
             size: compact ? 18 : 20,
-            color: saved == true ? AppColors.accent : null,
+            color: saved == true ? Theme.of(context).colorScheme.primary : null,
           );
+    Widget accessible(Widget child) => Semantics(
+      button: true,
+      enabled: onPressed != null,
+      toggled: needsConfirmation ? null : saved,
+      label: tooltip,
+      value: state.isSaving
+          ? context.l10n.bookmarkSaving
+          : state.isReconciling
+          ? context.l10n.bookmarkChecking
+          : needsConfirmation
+          ? context.l10n.bookmarkUnknown
+          : saved == true
+          ? context.l10n.bookmarked
+          : context.l10n.notBookmarked,
+      liveRegion: true,
+      onTap: onPressed,
+      excludeSemantics: true,
+      child: child,
+    );
     if (compact) {
-      return IconButton(
-        key: ValueKey('bookmark-${artwork.id}'),
-        tooltip: tooltip,
-        isSelected: saved,
-        icon: image,
-        onPressed: onPressed,
+      return accessible(
+        IconButton(
+          key: ValueKey('bookmark-${artwork.id}'),
+          tooltip: tooltip,
+          isSelected: saved,
+          icon: image,
+          onPressed: onPressed,
+        ),
       );
     }
     return Wrap(
       spacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Tooltip(
-          message: tooltip,
-          child: TextButton.icon(
-            key: ValueKey('bookmark-${artwork.id}'),
-            onPressed: onPressed,
-            icon: image,
-            label: Text(
-              signedOut
-                  ? '登录后收藏'
-                  : needsConfirmation
-                  ? '确认收藏状态'
-                  : saved == true
-                  ? '已收藏'
-                  : '收藏作品',
+        accessible(
+          Tooltip(
+            message: tooltip,
+            child: TextButton.icon(
+              key: ValueKey('bookmark-${artwork.id}'),
+              onPressed: onPressed,
+              icon: image,
+              label: Text(
+                signedOut
+                    ? context.l10n.signInToBookmark
+                    : needsConfirmation
+                    ? context.l10n.confirmBookmark
+                    : saved == true
+                    ? context.l10n.bookmarked
+                    : context.l10n.bookmarkArtwork,
+              ),
             ),
           ),
         ),
         if (!signedOut && saved == true)
           IconButton(
             key: ValueKey('bookmark-edit-${artwork.id}'),
-            tooltip: '编辑收藏',
+            tooltip: context.l10n.editBookmark,
             onPressed: busy
                 ? null
                 : () => showBookmarkEditor(
@@ -161,7 +186,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
             onPressed: () => ref
                 .read(bookmarkControllerProvider.notifier)
                 .reconcile(artwork.id),
-            child: const Text('重试确认'),
+            child: Text(context.l10n.artworkBookmarkControlChild),
           ),
       ],
     );

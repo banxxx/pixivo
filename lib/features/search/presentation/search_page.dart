@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/page_header.dart';
 import '../../artists/domain/artist_query.dart';
@@ -105,8 +106,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         );
     if (!mounted || scope != ref.read(artworkAccountScopeProvider)) return;
     if (ref.read(historyControllerProvider).error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('搜索历史保存失败')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.searchPageContent)));
     }
   }
 
@@ -213,12 +215,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           autofocus: widget.initialWord.trim().isEmpty,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: _searchArtists ? '搜索作者' : '搜索作品或标签',
+            hintText: _searchArtists
+                ? context.l10n.blockingManagementPageChild9
+                : context.l10n.searchPageHintText,
             border: InputBorder.none,
             suffixIcon: _input.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: '清空搜索',
+                    tooltip: context.l10n.searchPageTooltip,
                     icon: const Icon(Icons.close_rounded),
                     onPressed: _input.clear,
                   ),
@@ -228,7 +232,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         actions: [
           if (!_searchArtists)
             IconButton(
-              tooltip: '筛选搜索',
+              tooltip: context.l10n.searchPageTooltip2,
               icon: const Icon(Icons.tune_rounded),
               onPressed: _editFilters,
             ),
@@ -248,13 +252,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   children: [
                     ChoiceChip(
                       key: const ValueKey('search-kind-artworks'),
-                      label: const Text('作品'),
+                      label: Text(context.l10n.bookmarkTagCreatePageChild5),
                       selected: !_searchArtists,
                       onSelected: (_) => setState(() => _searchArtists = false),
                     ),
                     ChoiceChip(
                       key: const ValueKey('search-kind-artists'),
-                      label: const Text('作者'),
+                      label: Text(context.l10n.blockingManagementPageContent2),
                       selected: _searchArtists,
                       onSelected: (_) => setState(() => _searchArtists = true),
                     ),
@@ -272,7 +276,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       searchTargetLabel(_filters.target),
                       searchSortLabel(_filters.sort),
                       if (_filters.hasDateRange)
-                        '${_filters.startDate ?? '不限开始'} 至 ${_filters.endDate ?? '不限结束'}',
+                        context.l10n.searchPageChild3(
+                          (_filters.startDate ?? context.l10n.searchPageChild)
+                              .toString(),
+                          (_filters.endDate ?? context.l10n.searchPageChild2)
+                              .toString(),
+                        ),
                     ].join(' · '),
                     style: theme.textTheme.bodySmall,
                   ),
@@ -306,16 +315,16 @@ class _SearchHistory extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('清除搜索历史？'),
-        content: const Text('将清除当前账号在本机保存的全部搜索记录。'),
+        title: Text(context.l10n.historySettingsPageTitle8),
+        content: Text(context.l10n.historySettingsPageMessage2),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('确认清除'),
+            child: Text(context.l10n.historySettingsPageChild),
           ),
         ],
       ),
@@ -335,12 +344,14 @@ class _SearchHistory extends ConsumerWidget {
     final busy = state.isLoading || state.isSaving;
     if (state.searches.isEmpty && state.error == null) {
       return PageMessage(
-        title: searchArtists ? '搜索喜欢的作者' : '搜索喜欢的作品',
+        title: searchArtists
+            ? context.l10n.searchPageTitle
+            : context.l10n.searchPageTitle2,
         message: state.preferences.searchEnabled
             ? searchArtists
-                  ? '输入作者名称开始搜索'
-                  : '输入关键词或标签开始搜索'
-            : '搜索历史记录已关闭',
+                  ? context.l10n.searchPageMessage
+                  : context.l10n.searchPageMessage2
+            : context.l10n.searchPageMessage3,
         icon: Icons.search_rounded,
       );
     }
@@ -353,7 +364,7 @@ class _SearchHistory extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  '搜索历史',
+                  context.l10n.searchPageChild4,
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
@@ -361,24 +372,27 @@ class _SearchHistory extends ConsumerWidget {
                 onPressed: busy || state.searches.isEmpty
                     ? null
                     : () => _clear(context, ref),
-                child: const Text('清除全部'),
+                child: Text(context.l10n.accountSwitcherChild6),
               ),
             ],
           ),
         ),
-        if (busy) const LinearProgressIndicator(semanticsLabel: '正在处理搜索历史'),
+        if (busy)
+          LinearProgressIndicator(
+            semanticsLabel: context.l10n.searchPageSemanticsLabel,
+          ),
         if (state.error != null)
           ListTile(
-            title: const Text('搜索历史操作失败'),
+            title: Text(context.l10n.searchPageTitle3),
             trailing: TextButton(
               onPressed: busy ? null : controller.reload,
-              child: const Text('重新读取'),
+              child: Text(context.l10n.reload),
             ),
           ),
         if (!state.preferences.searchEnabled)
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Text('搜索历史记录已暂停'),
+            child: Text(context.l10n.searchPageChild5),
           ),
         for (final entry in state.searches)
           ListTile(
@@ -394,11 +408,11 @@ class _SearchHistory extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
             subtitle: entry.kind == SearchHistoryKind.artists
-                ? const Text('作者')
+                ? Text(context.l10n.blockingManagementPageContent2)
                 : null,
             onTap: () => onSelected(entry),
             trailing: IconButton(
-              tooltip: '删除搜索记录 ${entry.word}',
+              tooltip: context.l10n.searchPageTooltip3((entry.word).toString()),
               onPressed: busy ? null : () => controller.removeSearch(entry),
               icon: const Icon(Icons.close_rounded, size: 20),
             ),
@@ -429,8 +443,8 @@ class _SearchResults extends ConsumerWidget {
           state: state,
           onRefresh: controller.refresh,
           onLoadMore: controller.loadMore,
-          emptyTitle: '没有找到作品',
-          emptyMessage: '试试其他关键词或调整筛选条件。',
+          emptyTitle: context.l10n.searchPageEmptyTitle,
+          emptyMessage: context.l10n.searchPageEmptyMessage,
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
       ],

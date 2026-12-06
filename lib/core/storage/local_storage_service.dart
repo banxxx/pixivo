@@ -163,6 +163,19 @@ final class LocalStorageSession {
   Future<void> writePreferences(LocalHistoryPreferences preferences) =>
       _run((store) => store.writePreferences(_scope, preferences));
 
+  Future<String?> readContentControls() =>
+      _run((store) => store.readContentControls(_scope));
+
+  Future<void> writeContentControls(String payload) =>
+      _run((store) => store.writeContentControls(_scope, payload));
+
+  Future<List<StoredReadingState>> readReadingStates() =>
+      _run((store) => store.readReadingStates(_scope));
+  Future<void> writeReadingState(StoredReadingState value) =>
+      _run((store) => store.writeReadingState(_scope, value));
+  Future<void> removeReadingState(String key) =>
+      _run((store) => store.removeReadingState(_scope, key));
+
   Future<List<StoredArtworkVisit>> readBrowsingHistory() =>
       _run((store) => store.readBrowsingHistory(_scope));
 

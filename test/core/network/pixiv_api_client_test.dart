@@ -104,6 +104,16 @@ void main() {
   }
 
   group('request encoding and session boundary', () {
+    test(
+      'content language reaches API requests as the selected header',
+      () async {
+        final client = createClient(
+          compatibilityHeaders: {'Accept-Language': 'ja'},
+        );
+        await client.get(PixivEndpoint.search, session: session);
+        expect(adapter.requests.single.headers['Accept-Language'], 'ja');
+      },
+    );
     test('encodes zero and false and omits null query values', () async {
       final client = createClient();
       await client.get(

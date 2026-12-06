@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../auth/application/auth_providers.dart';
 import '../domain/bookmark_tags_query.dart';
@@ -21,7 +22,7 @@ class BookmarkTagsPage extends ConsumerWidget {
     final userId = ref.watch(currentUserIdProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('收藏标签'),
+        title: Text(context.l10n.bookmarkTagsPageTitle),
         leading: BackButton(
           onPressed: () {
             if (context.canPop()) {
@@ -39,7 +40,7 @@ class BookmarkTagsPage extends ConsumerWidget {
                 : () => context.push(
                     '/bookmarks/tags/new?visibility=${initialVisibility.name}',
                   ),
-            child: const Text('新增'),
+            child: Text(context.l10n.bookmarkTagsPageChild),
           ),
         ],
       ),
@@ -58,8 +59,8 @@ class BookmarkTagsPage extends ConsumerWidget {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         initialVisibility == BookmarkVisibility.public
-                            ? '公开收藏'
-                            : '私密收藏',
+                            ? context.l10n.bookmarkTagCreatePageLabel
+                            : context.l10n.bookmarkTagCreatePageLabel2,
                       ),
                     ),
                   ),
@@ -84,7 +85,7 @@ class BookmarkTagsPage extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      '打开作品的收藏设置可调整标签',
+                      context.l10n.bookmarkTagsPageChild2,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),

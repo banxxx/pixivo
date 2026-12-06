@@ -1,10 +1,10 @@
-import 'session_record.dart';
+import 'session_collection.dart';
 
 abstract interface class SessionStore {
-  Future<SessionRecord?> read();
+  Future<SessionCollection> read();
 
-  /// Replace the entire record, including a rotated refresh credential.
-  Future<void> write(SessionRecord session);
+  /// Replace the account set and selection together, including rotations.
+  Future<void> write(SessionCollection accounts);
 
   Future<void> clear();
 }

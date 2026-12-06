@@ -3,6 +3,7 @@ import '../domain/artwork.dart';
 import '../domain/artwork_detail.dart';
 import '../domain/artwork_page.dart';
 import '../domain/artwork_tag.dart';
+import '../domain/artwork_series.dart';
 import '../domain/image_size.dart';
 import '../domain/image_variants.dart';
 
@@ -63,6 +64,53 @@ final demoArtworkDetails = List<ArtworkDetail>.unmodifiable([
     tags: ['奇幻', '原创'],
   ),
 ]);
+
+/// Reader-only samples reuse existing assets without changing the main feed.
+final demoUgoiraDetail = ArtworkDetail(
+  artwork: Artwork(
+    id: 'demo-ugoira',
+    title: '画纸上的轨迹',
+    artist: const Artist(id: 'demo-animation-artist', name: 'Pixivo 动图示例'),
+    images: ImageVariants(
+      medium: Uri.parse('asset:///assets/demo/ugoira.png'),
+      large: Uri.parse('asset:///assets/demo/ugoira.png'),
+    ),
+    kind: ArtworkKind.ugoira,
+    pageCount: 1,
+    size: ImageSize(width: 160, height: 160),
+  ),
+);
+
+/// Reader-only samples reuse existing assets without changing the main feed.
+final demoMangaDetails = [
+  for (var chapter = 0; chapter < 2; chapter++)
+    ArtworkDetail(
+      artwork: Artwork(
+        id: 'demo-chapter-${chapter + 1}',
+        title: '第 ${chapter + 1} 章 · 阅读示例',
+        artist: const Artist(id: 'demo-artist-ann', name: '示例作者'),
+        images: demoArtworkDetails[chapter].artwork.images,
+        kind: ArtworkKind.manga,
+        pageCount: 4,
+        isBookmarked: false,
+        series: const ArtworkSeries(id: 'demo-manga', title: '窗与庭院 · 本地阅读示例'),
+      ),
+      pages: [
+        for (var page = 0; page < 4; page++)
+          ArtworkPage(
+            index: page,
+            images:
+                demoArtworkDetails[(chapter + page) % demoArtworkDetails.length]
+                    .artwork
+                    .images,
+            size:
+                demoArtworkDetails[(chapter + page) % demoArtworkDetails.length]
+                    .artwork
+                    .size,
+          ),
+      ],
+    ),
+];
 
 ArtworkDetail _sample({
   required String id,

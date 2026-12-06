@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/providers.dart';
+import 'app/settings_providers.dart';
 
 void main() {
   const mode = String.fromEnvironment('PIXIVO_DATA_MODE', defaultValue: 'demo');
@@ -12,6 +13,7 @@ void main() {
   runApp(
     ProviderScope(
       overrides: [
+        ...settingsPlatformOverrides,
         if (mode == 'online')
           ...onlineAppOverrides
         else ...[
@@ -22,9 +24,12 @@ void main() {
           historyRepositoryOverride,
         ],
         persistentLocalDataOverride,
+        nativeDownloadManagerOverride,
         imageCacheOverride,
         viewingPreferencesOverride,
         bookmarkPreferencesOverride,
+        appPreferencesOverride,
+        networkAccessOverride,
       ],
       child: const PixivoApp(),
     ),

@@ -21,6 +21,7 @@ import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/auth/application/auth_state.dart';
 import 'package:pixivo/features/auth/domain/session_record.dart';
+import 'package:pixivo/features/auth/domain/session_collection.dart';
 
 import '../support/auth_fakes.dart';
 import '../support/memory_image_cache.dart';
@@ -411,6 +412,89 @@ void main() {
       );
     },
   );
+
+  test('switching stored accounts cancels old API reads and resets bookmark and image state', () async {
+    store.accounts = store.accounts.put(
+      StoredAccount(
+        id: 'synthetic-B',
+        session: _record(
+          accountId: 'synthetic-B',
+          accessToken: 'synthetic-B-access',
+        ),
+      ),
+    );
+    final feed = container.listen(artworkFeedProvider(query), (_, _) {});
+    addTearDown(feed.close);
+    final initial = await _awaitFeed(
+      container,
+      query,
+      (state) => state.hasLoaded,
+    );
+    final manager = container.read(authSessionManagerProvider)!;
+    final oldSession = manager.current!;
+    final cacheListener = container.listen(
+      imageCacheServiceProvider,
+      (_, _) {},
+    );
+    addTearDown(cacheListener.close);
+    final oldCache = container.read(imageCacheServiceProvider)!;
+    final controller = container.read(bookmarkControllerProvider.notifier);
+    controller.acceptSnapshot(
+      initial.items.single.withBookmark(true),
+      requestRevision: controller.snapshotRevision,
+    );
+    final started = Completer<void>();
+    final late = Completer<ResponseBody>();
+    adapter.respond = (request) {
+      if (request.headers['Authorization'] == 'Bearer synthetic-access') {
+        started.complete();
+        return late.future;
+      }
+      return _response({
+        'illusts': [_artwork('200000001')],
+        'next_url': null,
+      });
+    };
+    final pending = container
+        .read(artworkFeedProvider(query).notifier)
+        .loadMore();
+    await started.future;
+    await manager.switchAccount('synthetic-B');
+    final second = await _awaitFeed(
+      container,
+      query,
+      (state) => state.hasLoaded,
+    );
+    await pending;
+    expect(oldSession.cancellation.isCancelled, isTrue);
+    expect(second.items.single.id, '200000001');
+    expect(oldCache.isClosed, isTrue);
+    expect(container.read(bookmarkProvider('100000001')).isBookmarked, isNull);
+    late.complete(
+      _response({
+        'illusts': [_artwork('100000099')],
+        'next_url': null,
+      }),
+    );
+    await container.pump();
+    expect(
+      container.read(artworkFeedProvider(query)).items.single.id,
+      '200000001',
+    );
+    expect(store.accounts.account('synthetic-account')!.session, isNotNull);
+    await expectLater(
+      container
+          .read(artworkRepositoryProvider)
+          .fetchFeed(query, cursor: initial.nextCursor),
+      throwsA(
+        isA<AppFailure>().having(
+          (f) => f.kind,
+          'kind',
+          AppFailureKind.invalidData,
+        ),
+      ),
+    );
+  });
 }
 
 SessionRecord _record({

@@ -1,0 +1,4394 @@
+{
+  "@@locale": "zh",
+  "settingsOverviewDescription": "账号、内容与使用体验",
+  "@settingsOverviewDescription": {"description": "Settings overview introduction"},
+  "appearanceOverviewDescription": "主题、阅读体验与显示语言",
+  "@appearanceOverviewDescription": {"description": "Appearance settings introduction"},
+  "networkOverviewDescription": "图片连接方式与浏览流量偏好",
+  "@networkOverviewDescription": {"description": "Network settings introduction"},
+  "themePreviewLabel": "主题预览",
+  "@themePreviewLabel": {"description": "Decorative light and dark theme preview"},
+  "themeSettingLabel": "主题",
+  "@themeSettingLabel": {"description": "Appearance theme selector"},
+  "systemAppearanceShort": "系统",
+  "@systemAppearanceShort": {"description": "Compact system theme option"},
+  "novelFontSizeLabel": "小说字号",
+  "@novelFontSizeLabel": {"description": "Novel reading font size setting"},
+  "novelBackgroundLabel": "阅读背景",
+  "@novelBackgroundLabel": {"description": "Novel reading background setting"},
+  "english": "English",
+  "@english": {"description": "English content language, written in its own language"},
+  "artworkCardDescription": "{title}，{artist}",
+  "@artworkCardDescription": {
+    "description": "Artwork card screen reader label",
+    "placeholders": {"title": {"type": "String"}, "artist": {"type": "String"}}
+  },
+  "artistLoadFailed": "作者资料加载失败",
+  "@artistLoadFailed": {"description": "Default artist page failure"},
+  "noArtworks": "没有找到作品",
+  "@noArtworks": {"description": "Empty artwork results"},
+  "artworkLoadFailed": "作品加载失败",
+  "@artworkLoadFailed": {"description": "Initial artwork loading failure"},
+  "signedIn": "已登录",
+  "@signedIn": {"description": "Profile identity fallback"},
+  "imageUnavailable": "图片不可用",
+  "@imageUnavailable": {"description": "Screen reader label for a missing image"},
+  "bookmarkSaving": "正在保存收藏",
+  "@bookmarkSaving": {"description": "Bookmark operation in progress"},
+  "bookmarkChecking": "正在确认收藏状态",
+  "@bookmarkChecking": {"description": "Bookmark read in progress"},
+  "bookmarkUnknown": "收藏状态未知",
+  "@bookmarkUnknown": {"description": "Unknown bookmark state"},
+  "notBookmarked": "未收藏",
+  "@notBookmarked": {"description": "Known unbookmarked state"},
+  "settingsReadFailed": "设置读取失败，请重新读取",
+  "@settingsReadFailed": {"description": "Failed to restore application preferences"},
+  "settingsWriteFailed": "设置保存失败，已保留原设置，请重试",
+  "@settingsWriteFailed": {"description": "Failed to persist application preferences"},
+  "releaseCheckCanceled": "已取消检查",
+  "@releaseCheckCanceled": {"description": "User canceled release check"},
+  "releaseCheckFailed": "更新检查失败，请稍后重试",
+  "@releaseCheckFailed": {"description": "Release check failed"},
+  "recommendedArtists": "推荐作者",
+  "@recommendedArtists": {
+    "description": "UI copy from lib/app/router.dart"
+  },
+  "privateFollowing": "私密关注",
+  "@privateFollowing": {
+    "description": "UI copy from lib/app/router.dart"
+  },
+  "followedArtists": "关注作者",
+  "@followedArtists": {
+    "description": "UI copy from lib/app/router.dart"
+  },
+  "followers": "粉丝",
+  "@followers": {
+    "description": "UI copy from lib/app/router.dart"
+  },
+  "friends": "好 P 友",
+  "@friends": {
+    "description": "UI copy from lib/app/router.dart"
+  },
+  "routerTitle": "页面不存在",
+  "@routerTitle": {
+    "description": "UI copy from lib/app/router.dart"
+  },
+  "routerChild": "返回推荐",
+  "@routerChild": {
+    "description": "UI copy from lib/app/router.dart"
+  },
+  "navigationHome": "推荐",
+  "@navigationHome": {
+    "description": "UI copy from lib/app/widgets/app_shell.dart"
+  },
+  "navigationDiscover": "发现",
+  "@navigationDiscover": {
+    "description": "UI copy from lib/app/widgets/app_shell.dart"
+  },
+  "navigationProfile": "我的",
+  "@navigationProfile": {
+    "description": "UI copy from lib/app/widgets/app_shell.dart"
+  },
+  "artistFailureMessageTitle": "登录后查看作者与关系",
+  "@artistFailureMessageTitle": {
+    "description": "UI copy from lib/features/artists/presentation/artist_failure_message.dart"
+  },
+  "artistFailureMessageChild": "登录 Pixiv",
+  "@artistFailureMessageChild": {
+    "description": "UI copy from lib/features/artists/presentation/artist_failure_message.dart"
+  },
+  "artistFailureMessageBuild": "作者不存在或资料已不可见",
+  "@artistFailureMessageBuild": {
+    "description": "UI copy from lib/features/artists/presentation/artist_failure_message.dart"
+  },
+  "artistFailureMessageBuild2": "暂时无法查看这部分资料",
+  "@artistFailureMessageBuild2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_failure_message.dart"
+  },
+  "artistFailureMessageBuild3": "请求较频繁，请稍后再试",
+  "@artistFailureMessageBuild3": {
+    "description": "UI copy from lib/features/artists/presentation/artist_failure_message.dart"
+  },
+  "retry": "重试",
+  "@retry": {
+    "description": "UI copy from lib/features/artists/presentation/artist_failure_message.dart"
+  },
+  "artistFollowButtonChild": "管理关注",
+  "@artistFollowButtonChild": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonTitle": "公开关注",
+  "@artistFollowButtonTitle": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonSubtitle": "其他人可以在你的关注列表中看到这位作者",
+  "@artistFollowButtonSubtitle": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonSubtitle2": "仅自己可见",
+  "@artistFollowButtonSubtitle2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonTitle2": "取消关注",
+  "@artistFollowButtonTitle2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonChild2": "登录后关注",
+  "@artistFollowButtonChild2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonBuild": "正在保存",
+  "@artistFollowButtonBuild": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonBuild2": "正在确认",
+  "@artistFollowButtonBuild2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonBuild3": "确认关注状态",
+  "@artistFollowButtonBuild3": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonBuild4": "已私密关注",
+  "@artistFollowButtonBuild4": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonBuild5": "已关注",
+  "@artistFollowButtonBuild5": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonBuild6": "关注",
+  "@artistFollowButtonBuild6": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistFollowButtonChild3": "同步失败，重试确认",
+  "@artistFollowButtonChild3": {
+    "description": "UI copy from lib/features/artists/presentation/artist_follow_button.dart"
+  },
+  "artistListPageTitle": "仅可查看自己的私密关注",
+  "@artistListPageTitle": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "artistListPageSemanticsLabel": "正在加载作者",
+  "@artistListPageSemanticsLabel": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "artistListPageTitle2": "作者列表加载失败",
+  "@artistListPageTitle2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "artistListPageSemanticsLabel2": "正在刷新作者",
+  "@artistListPageSemanticsLabel2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "artistListPageChildren": "刷新失败，已保留当前列表",
+  "@artistListPageChildren": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "retryRefresh": "重试刷新",
+  "@retryRefresh": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "artistListPageTitle3": "没有找到作者",
+  "@artistListPageTitle3": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "artistListPageTitle4": "暂无作者",
+  "@artistListPageTitle4": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "artistListPageTitle5": "分页数据暂时无法继续",
+  "@artistListPageTitle5": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "refreshAgain": "重新刷新",
+  "@refreshAgain": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "artistListPageTitle6": "更多作者加载失败",
+  "@artistListPageTitle6": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "continueLoading": "继续加载",
+  "@continueLoading": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "loadMore": "加载更多",
+  "@loadMore": {
+    "description": "UI copy from lib/features/artists/presentation/artist_list_page.dart"
+  },
+  "artistPageTitle": "作者主页",
+  "@artistPageTitle": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "artistPageTooltip": "作者漫画系列",
+  "@artistPageTooltip": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "artistPageTitle2": "缺少作者信息",
+  "@artistPageTitle2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "artistPageSemanticsLabel": "正在加载作者资料",
+  "@artistPageSemanticsLabel": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "artistPageEmptyTitle": "暂无可展示的插画",
+  "@artistPageEmptyTitle": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "artistPageEmptyTitle2": "暂无可展示的漫画",
+  "@artistPageEmptyTitle2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "illustrations": "插画",
+  "@illustrations": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "manga": "漫画",
+  "@manga": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "unknownArtist": "未知作者",
+  "@unknownArtist": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "artistPageChildren": "此作者已被官方屏蔽，作品显示为占位。",
+  "@artistPageChildren": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "artistPageChild": "解除官方屏蔽",
+  "@artistPageChild": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart"
+  },
+  "artistPageChild2": "关注 {value1}",
+  "@artistPageChild2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart; placeholders: detail.followingCount",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "artistPageChild3": "好 P 友 {value1}",
+  "@artistPageChild3": {
+    "description": "UI copy from lib/features/artists/presentation/artist_page.dart; placeholders: detail.myPixivCount",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "artistRowLabel": "查看作品",
+  "@artistRowLabel": {
+    "description": "UI copy from lib/features/artists/presentation/artist_row.dart"
+  },
+  "artistRowLabel2": "查看作品 {value1}",
+  "@artistRowLabel2": {
+    "description": "UI copy from lib/features/artists/presentation/artist_row.dart; placeholders: works[index].title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "followingPageTitle": "关注动态",
+  "@followingPageTitle": {
+    "description": "UI copy from lib/features/artists/presentation/following_page.dart"
+  },
+  "followingPageEmptyTitle": "暂无关注动态",
+  "@followingPageEmptyTitle": {
+    "description": "UI copy from lib/features/artists/presentation/following_page.dart"
+  },
+  "followingPageEmptyMessage": "关注画师后，在这里浏览他们的新作。",
+  "@followingPageEmptyMessage": {
+    "description": "UI copy from lib/features/artists/presentation/following_page.dart"
+  },
+  "artworkDetailPageTitle": "作品详情",
+  "@artworkDetailPageTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageTitle2": "找不到这件作品",
+  "@artworkDetailPageTitle2": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageTitle3": "作品加载失败",
+  "@artworkDetailPageTitle3": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "untitledArtwork": "未命名作品",
+  "@untitledArtwork": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageLabel": "评论",
+  "@artworkDetailPageLabel": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageLabel2": "评论 {value1}",
+  "@artworkDetailPageLabel2": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart; placeholders: artwork.commentCount",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkDetailPageLabel3": "播放动图",
+  "@artworkDetailPageLabel3": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageLabel4": "阅读漫画",
+  "@artworkDetailPageLabel4": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageLabel5": "查看系列",
+  "@artworkDetailPageLabel5": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageChild": "推荐作品",
+  "@artworkDetailPageChild": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageRetryLabel": "重新加载推荐作品",
+  "@artworkDetailPageRetryLabel": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageInitialErrorTitle": "推荐作品加载失败",
+  "@artworkDetailPageInitialErrorTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageEmptyTitle": "暂时没有推荐作品",
+  "@artworkDetailPageEmptyTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "back": "返回",
+  "@back": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkDetailPageLabel6": "看图设置",
+  "@artworkDetailPageLabel6": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
+  },
+  "artworkViewerPageMessage": "页码无效",
+  "@artworkViewerPageMessage": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "artworkViewerPageTitle": "图片查看",
+  "@artworkViewerPageTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "artworkViewerPagePageOptions": "第 {value1} 页暂无图片资源",
+  "@artworkViewerPagePageOptions": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart; placeholders: index + 1",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkViewerPagePageOptions2": "预览图暂不可用",
+  "@artworkViewerPagePageOptions2": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "artworkViewerPageSemanticLabel": "{value1}，第 {value2} 页",
+  "@artworkViewerPageSemanticLabel": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart; placeholders: widget.detail.artwork.title, index + 1",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkViewerPageChildren": "图片加载失败",
+  "@artworkViewerPageChildren": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "retryImage": "重试图片",
+  "@retryImage": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "artworkViewerPageChild": " · 本地快照",
+  "@artworkViewerPageChild": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "artworkViewerPageTooltip": "刷新作品",
+  "@artworkViewerPageTooltip": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "artworkViewerPageLabel": "查看原图",
+  "@artworkViewerPageLabel": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "originalImage": "原图",
+  "@originalImage": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "artworkViewerPageChild2": "预览图",
+  "@artworkViewerPageChild2": {
+    "description": "UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart"
+  },
+  "bookmarkTagCreatePageSave": "请输入标签名称",
+  "@bookmarkTagCreatePageSave": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageSave2": "至少选择一件已收藏作品",
+  "@bookmarkTagCreatePageSave2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageSave3": "当前收藏接口不能保留标签内空格",
+  "@bookmarkTagCreatePageSave3": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageTitle": "已存在同名标签",
+  "@bookmarkTagCreatePageTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageTitle2": "添加收藏标签？",
+  "@bookmarkTagCreatePageTitle2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageContent": "将“{value1}”加入所选 {value2} 件作品，同名标签会合并。每件作品最多 10 个收藏标签。",
+  "@bookmarkTagCreatePageContent": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart; placeholders: name, _selected.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkTagCreatePageChild": "返回修改",
+  "@bookmarkTagCreatePageChild": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageChild2": "确认添加",
+  "@bookmarkTagCreatePageChild2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageSave4": "账号状态已变化，请重新选择作品",
+  "@bookmarkTagCreatePageSave4": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageSave5": "标签已满 10/10",
+  "@bookmarkTagCreatePageSave5": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageSave6": "{value1} 件作品未添加，已保留选择。请检查标签数量或重试。",
+  "@bookmarkTagCreatePageSave6": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart; placeholders: _failures.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkTagCreatePageContent2": "收藏标签已保存",
+  "@bookmarkTagCreatePageContent2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageTitle3": "新增收藏标签",
+  "@bookmarkTagCreatePageTitle3": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageChild3": "保存标签 · 已选 {value1} 项",
+  "@bookmarkTagCreatePageChild3": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart; placeholders: _selected.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkTagCreatePageLabelText": "标签名称",
+  "@bookmarkTagCreatePageLabelText": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageHelperText": "选择已收藏作品，每件作品最多 10 个标签",
+  "@bookmarkTagCreatePageHelperText": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageLabel": "公开收藏",
+  "@bookmarkTagCreatePageLabel": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageLabel2": "私密收藏",
+  "@bookmarkTagCreatePageLabel2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageChild4": "全选已加载作品",
+  "@bookmarkTagCreatePageChild4": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageChild5": "作品",
+  "@bookmarkTagCreatePageChild5": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagCreatePageEmptyTitle": "暂无可选择的收藏作品",
+  "@bookmarkTagCreatePageEmptyTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart"
+  },
+  "bookmarkTagsPageTitle": "收藏标签",
+  "@bookmarkTagsPageTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tags_page.dart"
+  },
+  "bookmarkTagsPageChild": "新增",
+  "@bookmarkTagsPageChild": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tags_page.dart"
+  },
+  "bookmarkTagsPageChild2": "打开作品的收藏设置可调整标签",
+  "@bookmarkTagsPageChild2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmark_tags_page.dart"
+  },
+  "bookmarksPageTitle": "取消选中的收藏？",
+  "@bookmarksPageTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageContent": "将取消 {value1} 件作品的 Pixiv 收藏。",
+  "@bookmarksPageContent": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart; placeholders: _selected.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarksPageChild": "确认取消",
+  "@bookmarksPageChild": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageContent2": "{value1} 件作品未取消，已保留选择，可重试",
+  "@bookmarksPageContent2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart; placeholders: _selected.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "myBookmarks": "我的收藏",
+  "@myBookmarks": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageTooltip": "取消选择",
+  "@bookmarksPageTooltip": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageTitle2": "已选 {value1} 项",
+  "@bookmarksPageTitle2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart; placeholders: _selected.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarksPageChild2": "全选",
+  "@bookmarksPageChild2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageChild3": "选择",
+  "@bookmarksPageChild3": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageChild4": "正在取消收藏",
+  "@bookmarksPageChild4": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageChild5": "取消收藏 {value1} 项",
+  "@bookmarksPageChild5": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart; placeholders: _selected.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "publicVisibility": "公开",
+  "@publicVisibility": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "privateVisibility": "私密",
+  "@privateVisibility": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageChildren": "按收藏时间",
+  "@bookmarksPageChildren": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageChild6": "管理收藏标签",
+  "@bookmarksPageChild6": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageEmptyTitle": "暂无收藏作品",
+  "@bookmarksPageEmptyTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageEmptyTitle2": "这个标签下暂无收藏作品",
+  "@bookmarksPageEmptyTitle2": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "bookmarksPageEmptyMessage": "在作品旁点击爱心添加收藏。",
+  "@bookmarksPageEmptyMessage": {
+    "description": "UI copy from lib/features/artworks/presentation/bookmarks_page.dart"
+  },
+  "artworkBookmarkControlBuild": "登录后收藏 {value1}",
+  "@artworkBookmarkControlBuild": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart; placeholders: title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkBookmarkControlBuild2": "确认收藏状态 {value1}",
+  "@artworkBookmarkControlBuild2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart; placeholders: title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkBookmarkControlBuild3": "取消收藏 {value1}",
+  "@artworkBookmarkControlBuild3": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart; placeholders: title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkBookmarkControlBuild4": "收藏 {value1}",
+  "@artworkBookmarkControlBuild4": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart; placeholders: title",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "signInToBookmark": "登录后收藏",
+  "@signInToBookmark": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart"
+  },
+  "confirmBookmark": "确认收藏状态",
+  "@confirmBookmark": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart"
+  },
+  "bookmarked": "已收藏",
+  "@bookmarked": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart"
+  },
+  "bookmarkArtwork": "收藏作品",
+  "@bookmarkArtwork": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart"
+  },
+  "editBookmark": "编辑收藏",
+  "@editBookmark": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart"
+  },
+  "artworkBookmarkControlChild": "重试确认",
+  "@artworkBookmarkControlChild": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart"
+  },
+  "artworkFeedViewSemanticsLabel": "正在刷新作品",
+  "@artworkFeedViewSemanticsLabel": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_feed_view.dart"
+  },
+  "artworkFeedViewChild": "刷新失败，已保留当前作品",
+  "@artworkFeedViewChild": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_feed_view.dart"
+  },
+  "artworkFeedViewTitle": "更多作品加载失败",
+  "@artworkFeedViewTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_feed_view.dart"
+  },
+  "retryLoadMore": "重试加载更多",
+  "@retryLoadMore": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_feed_view.dart"
+  },
+  "artworkLoginMessageChildren": "登录已失效",
+  "@artworkLoginMessageChildren": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_login_message.dart"
+  },
+  "artworkLoginMessageChildren2": "登录后查看作品",
+  "@artworkLoginMessageChildren2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_login_message.dart"
+  },
+  "artworkLoginMessageChild": "重新登录",
+  "@artworkLoginMessageChild": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_login_message.dart"
+  },
+  "artworkSnapshotNoticeChildren": "正在显示本地快照",
+  "@artworkSnapshotNoticeChildren": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_snapshot_notice.dart"
+  },
+  "artworkSnapshotNoticeChildren2": "保存于 {value1} {value2} · 图片按本地缓存显示",
+  "@artworkSnapshotNoticeChildren2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_snapshot_notice.dart; placeholders: dateText, timeText",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "refresh": "刷新",
+  "@refresh": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/artwork_snapshot_notice.dart"
+  },
+  "bookmarkEditSheetTitle": "账号已变化，请重新打开收藏设置",
+  "@bookmarkEditSheetTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "close": "关闭",
+  "@close": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetSemanticsLabel": "正在读取收藏设置",
+  "@bookmarkEditSheetSemanticsLabel": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetTitle2": "收藏设置读取失败",
+  "@bookmarkEditSheetTitle2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "retryRead": "重试读取",
+  "@retryRead": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetAddTag": "当前收藏接口不能保留标签内空格，请逐个添加",
+  "@bookmarkEditSheetAddTag": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetAddTag2": "每件作品最多添加 10 个收藏标签",
+  "@bookmarkEditSheetAddTag2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetSave": "请选择公开或私密收藏",
+  "@bookmarkEditSheetSave": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetSave2": "现有标签包含空格，请先调整标签再保存",
+  "@bookmarkEditSheetSave2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetContent": "收藏已保存，默认公开范围保存失败",
+  "@bookmarkEditSheetContent": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetChildren": "收藏设置",
+  "@bookmarkEditSheetChildren": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetChildren2": "收藏标签 {value1}/10",
+  "@bookmarkEditSheetChildren2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart; placeholders: _tags.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkEditSheetHintText": "逐个添加，最多 10 个",
+  "@bookmarkEditSheetHintText": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetLabel": "添加标签",
+  "@bookmarkEditSheetLabel": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "cancel": "取消",
+  "@cancel": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetChild": "保存收藏",
+  "@bookmarkEditSheetChild": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetBookmarkFailureText": "登录已失效，请重新登录",
+  "@bookmarkEditSheetBookmarkFailureText": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetBookmarkFailureText2": "暂时无法修改这件作品的收藏",
+  "@bookmarkEditSheetBookmarkFailureText2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetBookmarkFailureText3": "这件作品已不可用",
+  "@bookmarkEditSheetBookmarkFailureText3": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetBookmarkFailureText4": "请求较频繁，请稍后重试",
+  "@bookmarkEditSheetBookmarkFailureText4": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetBookmarkFailureText5": "网络连接失败，请重试确认",
+  "@bookmarkEditSheetBookmarkFailureText5": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetBookmarkFailureText6": "连接超时，请重试确认",
+  "@bookmarkEditSheetBookmarkFailureText6": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkEditSheetBookmarkFailureText7": "收藏状态同步失败，请重试确认",
+  "@bookmarkEditSheetBookmarkFailureText7": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart"
+  },
+  "bookmarkTagsSheetTitle": "账号已变化，请重新打开收藏标签",
+  "@bookmarkTagsSheetTitle": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetTitle2": "全部标签",
+  "@bookmarkTagsSheetTitle2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetTitle3": "收藏标签加载失败",
+  "@bookmarkTagsSheetTitle3": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetChild": "重试标签",
+  "@bookmarkTagsSheetChild": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetTitle4": "标签刷新失败",
+  "@bookmarkTagsSheetTitle4": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetTitle5": "暂无收藏标签",
+  "@bookmarkTagsSheetTitle5": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetChild2": "重新刷新标签",
+  "@bookmarkTagsSheetChild2": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetChild3": "重试更多标签",
+  "@bookmarkTagsSheetChild3": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetChild4": "继续加载标签",
+  "@bookmarkTagsSheetChild4": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetChild5": "加载更多标签",
+  "@bookmarkTagsSheetChild5": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart"
+  },
+  "bookmarkTagsSheetChild6": "{value1} 个标签",
+  "@bookmarkTagsSheetChild6": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart; placeholders: state.items.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkTagsSheetChild7": "已加载 {value1} 个标签",
+  "@bookmarkTagsSheetChild7": {
+    "description": "UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart; placeholders: state.items.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "accountPageChildren": "账号与安全",
+  "@accountPageChildren": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageChild": "取消授权",
+  "@accountPageChild": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageLabel": "切换账号 · {value1}",
+  "@accountPageLabel": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart; placeholders: account.accounts.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "accountPageChild2": "重新授权当前账号",
+  "@accountPageChild2": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageChild3": "退出登录",
+  "@accountPageChild3": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageChild4": "清除本机登录信息",
+  "@accountPageChild4": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageChild5": "清除全部本机登录信息",
+  "@accountPageChild5": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageContent": "将清除全部本机登录信息。历史与已保存文件仍单独管理。",
+  "@accountPageContent": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageContent2": "将移除当前账号的本机登录信息、结束请求并暂停下载。其他账号、历史、阅读进度与已保存文件会保留。",
+  "@accountPageContent2": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageChild6": "确认退出",
+  "@accountPageChild6": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusTitle": "正在恢复登录状态",
+  "@accountPageStatusTitle": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusTitle2": "登录功能准备中",
+  "@accountPageStatusTitle2": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusTitle3": "尚未登录",
+  "@accountPageStatusTitle3": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusTitle4": "正在等待授权",
+  "@accountPageStatusTitle4": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusTitle5": "已登录",
+  "@accountPageStatusTitle5": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusTitle6": "正在更新登录状态",
+  "@accountPageStatusTitle6": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusTitle7": "正在清除登录信息",
+  "@accountPageStatusTitle7": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusTitle8": "正在切换账号",
+  "@accountPageStatusTitle8": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusTitle9": "请重新登录",
+  "@accountPageStatusTitle9": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription": "正在读取本机保存的登录信息。",
+  "@accountPageStatusDescription": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription2": "登录暂时不可用，请检查应用配置。",
+  "@accountPageStatusDescription2": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription3": "Pixiv 登录正在准备中，当前可继续浏览本地示例作品。",
+  "@accountPageStatusDescription3": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription4": "登录后可使用账号相关功能。",
+  "@accountPageStatusDescription4": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription5": "请在授权页面完成登录，也可以取消本次操作。",
+  "@accountPageStatusDescription5": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription6": "账号已连接，应用会在需要时更新登录状态。",
+  "@accountPageStatusDescription6": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription7": "登录状态更新后，将继续加载作品。",
+  "@accountPageStatusDescription7": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription8": "正在结束当前账号的会话。",
+  "@accountPageStatusDescription8": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription9": "正在保存选择，并暂停原账号的任务。",
+  "@accountPageStatusDescription9": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageStatusDescription10": "当前登录状态已失效，重新登录后继续使用账号功能。",
+  "@accountPageStatusDescription10": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage": "登录信息读取失败，请重试或清除本机登录信息。",
+  "@accountPageFailureMessage": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage2": "登录信息保存失败，请重试保存。",
+  "@accountPageFailureMessage2": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage3": "本机登录信息清除失败，请重新清除。",
+  "@accountPageFailureMessage3": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage4": "账号选择保存失败，已恢复原来的账号，请重试。",
+  "@accountPageFailureMessage4": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage5": "授权返回了不同的账号，请在浏览器中选择需要重新授权的原账号。",
+  "@accountPageFailureMessage5": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage6": "网络连接失败，请检查网络后重试。",
+  "@accountPageFailureMessage6": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage7": "连接超时，请重试。",
+  "@accountPageFailureMessage7": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage8": "登录已失效，请重新登录。",
+  "@accountPageFailureMessage8": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage9": "当前授权未能完成，请重新尝试。",
+  "@accountPageFailureMessage9": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage10": "请求过于频繁，请稍后重试。",
+  "@accountPageFailureMessage10": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage11": "服务暂时不可用，请稍后重试。",
+  "@accountPageFailureMessage11": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageFailureMessage12": "登录状态更新失败，请重试。",
+  "@accountPageFailureMessage12": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "reload": "重新读取",
+  "@reload": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageRetryLabel": "重试保存",
+  "@accountPageRetryLabel": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageRetryLabel2": "重新清除",
+  "@accountPageRetryLabel2": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageRetryLabel3": "重试切换",
+  "@accountPageRetryLabel3": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountPageRetryLabel4": "重新授权",
+  "@accountPageRetryLabel4": {
+    "description": "UI copy from lib/features/auth/presentation/account_page.dart"
+  },
+  "accountSwitcherChild": "切换账号",
+  "@accountSwitcherChild": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherChild2": "还没有保存的账号",
+  "@accountSwitcherChild2": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherSubtitle": "需要重新授权",
+  "@accountSwitcherSubtitle": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherSubtitle2": "当前账号",
+  "@accountSwitcherSubtitle2": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherSubtitle3": "已保存登录信息",
+  "@accountSwitcherSubtitle3": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherTooltip": "管理此账号",
+  "@accountSwitcherTooltip": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherChild3": "移除账号",
+  "@accountSwitcherChild3": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherChild4": "保存操作失败，点击重试",
+  "@accountSwitcherChild4": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherTitle": "添加账号",
+  "@accountSwitcherTitle": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherTitle2": "以游客身份使用",
+  "@accountSwitcherTitle2": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherSubtitle4": "保留已添加的账号，暂停当前账号下载",
+  "@accountSwitcherSubtitle4": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherContent": "将移除 Pixiv ID {value1} 的本机登录信息。历史、阅读进度与下载文件会保留，重新添加同一账号后可继续使用。",
+  "@accountSwitcherContent": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart; placeholders: account.id",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSwitcherChild5": "确认移除",
+  "@accountSwitcherChild5": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherContent2": "将移除本机保存的所有账号并进入未登录状态。历史、阅读进度与下载文件仍由各自的管理页面清理。",
+  "@accountSwitcherContent2": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "accountSwitcherChild6": "清除全部",
+  "@accountSwitcherChild6": {
+    "description": "UI copy from lib/features/auth/presentation/account_switcher.dart"
+  },
+  "commentLabelsCommentFailureLabel": "登录后才能操作评论",
+  "@commentLabelsCommentFailureLabel": {
+    "description": "UI copy from lib/features/comments/presentation/comment_labels.dart"
+  },
+  "commentLabelsCommentFailureLabel2": "当前账号无权进行这项评论操作",
+  "@commentLabelsCommentFailureLabel2": {
+    "description": "UI copy from lib/features/comments/presentation/comment_labels.dart"
+  },
+  "commentLabelsCommentFailureLabel3": "作品或评论已不可用，请返回重新加载",
+  "@commentLabelsCommentFailureLabel3": {
+    "description": "UI copy from lib/features/comments/presentation/comment_labels.dart"
+  },
+  "commentLabelsCommentFailureLabel4": "操作过于频繁，请稍后重试",
+  "@commentLabelsCommentFailureLabel4": {
+    "description": "UI copy from lib/features/comments/presentation/comment_labels.dart"
+  },
+  "commentLabelsCommentFailureLabel5": "连接失败，请检查网络后重试",
+  "@commentLabelsCommentFailureLabel5": {
+    "description": "UI copy from lib/features/comments/presentation/comment_labels.dart"
+  },
+  "commentLabelsCommentFailureLabel6": "评论数据不完整，请重新加载",
+  "@commentLabelsCommentFailureLabel6": {
+    "description": "UI copy from lib/features/comments/presentation/comment_labels.dart"
+  },
+  "commentLabelsCommentFailureLabel7": "服务暂时不可用，请稍后重试",
+  "@commentLabelsCommentFailureLabel7": {
+    "description": "UI copy from lib/features/comments/presentation/comment_labels.dart"
+  },
+  "commentLabelsCommentFailureLabel8": "操作失败，请重试",
+  "@commentLabelsCommentFailureLabel8": {
+    "description": "UI copy from lib/features/comments/presentation/comment_labels.dart"
+  },
+  "commentsPageTitle": "作品评论",
+  "@commentsPageTitle": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageTitle2": "评论回复",
+  "@commentsPageTitle2": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageSemanticsLabel": "正在加载评论",
+  "@commentsPageSemanticsLabel": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild": "重新加载",
+  "@commentsPageChild": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild2": "还没有评论，写下你的想法吧。",
+  "@commentsPageChild2": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild3": "加载更多评论",
+  "@commentsPageChild3": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild4": "分页异常，重新加载",
+  "@commentsPageChild4": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageBuild": "用户不可用",
+  "@commentsPageBuild": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChildren": "评论已删除或暂时不可用",
+  "@commentsPageChildren": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild5": "表情 {value1}",
+  "@commentsPageChild5": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart; placeholders: stamp.id",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "commentsPageChild6": "查看回复 / 回复",
+  "@commentsPageChild6": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild7": "回复",
+  "@commentsPageChild7": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageTitle3": "结束本次发送核对？",
+  "@commentsPageTitle3": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageContent": "评论可能已经发送成功。继续编辑并再次发送可能造成重复评论，请先查看评论列表确认。",
+  "@commentsPageContent": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild8": "继续核对",
+  "@commentsPageChild8": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild9": "保留草稿，结束核对",
+  "@commentsPageChild9": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageTitle4": "登录后发表评论",
+  "@commentsPageTitle4": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild10": "登录",
+  "@commentsPageChild10": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChildren2": "发送结果尚未确认，草稿已保留。核对不会重复发送。",
+  "@commentsPageChildren2": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild11": "核对发送结果",
+  "@commentsPageChild11": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild12": "结束核对",
+  "@commentsPageChild12": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChildren3": "评论已发送",
+  "@commentsPageChildren3": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChildren4": "正在处理评论，请稍候…",
+  "@commentsPageChildren4": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageTitle5": "已选择表情 {value1}",
+  "@commentsPageTitle5": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart; placeholders: stampId",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "commentsPageChild13": "改为文字",
+  "@commentsPageChild13": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageHintText": "写下评论…",
+  "@commentsPageHintText": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageHintText2": "写下回复…",
+  "@commentsPageHintText2": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageTooltip": "选择表情",
+  "@commentsPageTooltip": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild14": "发送评论",
+  "@commentsPageChild14": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild15": "发送回复",
+  "@commentsPageChild15": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild16": "表情加载失败，重试",
+  "@commentsPageChild16": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "commentsPageChild17": "暂无可用表情",
+  "@commentsPageChild17": {
+    "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
+  },
+  "artworkContentGuardChildren": "正在读取内容偏好",
+  "@artworkContentGuardChildren": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_guard.dart"
+  },
+  "artworkContentGuardChildren2": "内容偏好读取失败",
+  "@artworkContentGuardChildren2": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_guard.dart"
+  },
+  "artworkContentGuardChildren3": "已本地屏蔽",
+  "@artworkContentGuardChildren3": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_guard.dart"
+  },
+  "artworkContentGuardChildren4": "已隐藏 AI 作品",
+  "@artworkContentGuardChildren4": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_guard.dart"
+  },
+  "artworkContentGuardChildren5": "此作品可能含敏感内容",
+  "@artworkContentGuardChildren5": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_guard.dart"
+  },
+  "artworkContentGuardChildren6": "限制模式已隐藏此作品",
+  "@artworkContentGuardChildren6": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_guard.dart"
+  },
+  "artworkContentGuardChildren7": "已被官方屏蔽",
+  "@artworkContentGuardChildren7": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_guard.dart"
+  },
+  "artworkContentGuardChild": "显示",
+  "@artworkContentGuardChild": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_guard.dart"
+  },
+  "artworkContentMenuTooltip": "内容操作",
+  "@artworkContentMenuTooltip": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuChild": "本地隐藏此作品",
+  "@artworkContentMenuChild": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuChild2": "本地屏蔽此作者",
+  "@artworkContentMenuChild2": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuChild3": "本地屏蔽标签",
+  "@artworkContentMenuChild3": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuChild4": "在官方页面举报",
+  "@artworkContentMenuChild4": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuTitle": "前往官方页面举报",
+  "@artworkContentMenuTitle": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuContent": "打开此作品的官方页面，在「…」菜单中选择「回报问题」。举报内容和提交由你在官方页面完成。",
+  "@artworkContentMenuContent": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuChild5": "打开官方作品页",
+  "@artworkContentMenuChild5": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuSelect": "已打开官方作品页，请在页面中完成举报",
+  "@artworkContentMenuSelect": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuSelect2": "未能打开官方页面，请重试",
+  "@artworkContentMenuSelect2": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuSelect3": "打开官方页面失败，请重试",
+  "@artworkContentMenuSelect3": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuChildren": "选择要本地屏蔽的标签",
+  "@artworkContentMenuChildren": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuContent2": "已添加本地屏蔽",
+  "@artworkContentMenuContent2": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuContent3": "保存失败，请重试",
+  "@artworkContentMenuContent3": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "artworkContentMenuLabel": "撤销",
+  "@artworkContentMenuLabel": {
+    "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
+  },
+  "blockingManagementPageTitle": "屏蔽管理",
+  "@blockingManagementPageTitle": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageText": "官方屏蔽",
+  "@blockingManagementPageText": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageText2": "官方黑名单",
+  "@blockingManagementPageText2": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageText3": "本地屏蔽",
+  "@blockingManagementPageText3": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild": "官方黑名单用于限制对方互动，可能改变双方关系和私信。当前版本尚未接入，添加和解除请在官方 Pixiv 中完成。\n\n本地屏蔽只隐藏本机图片，不会阻止对方互动。",
+  "@blockingManagementPageChild": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild2": "官方屏蔽仅在线模式可用。本地屏蔽可继续使用。",
+  "@blockingManagementPageChild2": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild3": "登录后查看官方屏蔽",
+  "@blockingManagementPageChild3": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChildren": "官方屏蔽用于内容过滤，不会阻止互动。用户和标签共同占用账号配额，具体上限以服务端返回为准。",
+  "@blockingManagementPageChildren": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageTitle2": "已用 {value1} / {value2}",
+  "@blockingManagementPageTitle2": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart; placeholders: value.count, value.limit",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "blockingManagementPageLabel": "添加",
+  "@blockingManagementPageLabel": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild4": "配额已满，改用本地屏蔽",
+  "@blockingManagementPageChild4": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageTitle3": "操作结果尚未确认，请重新读取",
+  "@blockingManagementPageTitle3": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageTitle4": "官方屏蔽操作失败",
+  "@blockingManagementPageTitle4": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild5": "还没有官方屏蔽项目。",
+  "@blockingManagementPageChild5": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageSubtitle": "作者 ID：{value1}",
+  "@blockingManagementPageSubtitle": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart; placeholders: entry.value",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "tags": "标签",
+  "@tags": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild6": "解除",
+  "@blockingManagementPageChild6": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageContent": "请先在屏蔽管理中读取官方列表",
+  "@blockingManagementPageContent": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageTitle5": "加入官方屏蔽？",
+  "@blockingManagementPageTitle5": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageTitle6": "解除官方屏蔽？",
+  "@blockingManagementPageTitle6": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageContent2": "作者",
+  "@blockingManagementPageContent2": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageContent3": "将在支持的列表中隐藏对应作品，不阻止互动。",
+  "@blockingManagementPageContent3": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageContent4": "将在重新加载后恢复显示。",
+  "@blockingManagementPageContent4": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageContent5": "{value1}：{value2}\n{value3}\n已用 {value4} / {value5}",
+  "@blockingManagementPageContent5": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart; placeholders: entry.kind == OfficialMuteKind.artist ? context.l10n.blockingManagementPageContent2 : context.l10n.tags, entry.label, muted ? context.l10n.blockingManagementPageContent3 : context.l10n.blockingManagementPageContent4, snapshot.count, snapshot.limit",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      },
+      "value4": {
+        "type": "String"
+      },
+      "value5": {
+        "type": "String"
+      }
+    }
+  },
+  "blockingManagementPageChild7": "确认屏蔽",
+  "@blockingManagementPageChild7": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild8": "确认解除",
+  "@blockingManagementPageChild8": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageContent6": "已确认官方屏蔽",
+  "@blockingManagementPageContent6": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageContent7": "已确认解除官方屏蔽",
+  "@blockingManagementPageContent7": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageContent8": "操作未确认成功，请在屏蔽管理中重新读取",
+  "@blockingManagementPageContent8": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChildren2": "添加官方屏蔽",
+  "@blockingManagementPageChildren2": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild9": "搜索作者",
+  "@blockingManagementPageChild9": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild10": "精确标签",
+  "@blockingManagementPageChild10": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageLabelText": "作者昵称",
+  "@blockingManagementPageLabelText": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageLabelText2": "标签原名",
+  "@blockingManagementPageLabelText2": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild11": "屏蔽标签",
+  "@blockingManagementPageChild11": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChildren3": "作者搜索失败，请重新搜索",
+  "@blockingManagementPageChildren3": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild12": "屏蔽",
+  "@blockingManagementPageChild12": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "blockingManagementPageChild13": "加载更多作者",
+  "@blockingManagementPageChild13": {
+    "description": "UI copy from lib/features/content_control/presentation/blocking_management_page.dart"
+  },
+  "contentPreferencesPageTitle": "内容偏好",
+  "@contentPreferencesPageTitle": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageChildren": "Pixiv 账号偏好",
+  "@contentPreferencesPageChildren": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle2": "本地预览",
+  "@contentPreferencesPageTitle2": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle": "账号偏好仅在线模式可用。",
+  "@contentPreferencesPageSubtitle": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle3": "登录后同步账号偏好",
+  "@contentPreferencesPageTitle3": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSemanticsLabel": "正在同步账号偏好",
+  "@contentPreferencesPageSemanticsLabel": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle4": "显示 AI 生成作品",
+  "@contentPreferencesPageTitle4": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle2": "等待从 Pixiv 读取",
+  "@contentPreferencesPageSubtitle2": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle3": "同步到当前 Pixiv 账号；搜索筛选仍按当次选择",
+  "@contentPreferencesPageSubtitle3": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle5": "限制模式",
+  "@contentPreferencesPageTitle5": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle4": "同步账号设置；开启后在 Pixivo 隐藏已标记的敏感图片",
+  "@contentPreferencesPageSubtitle4": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle6": "保存结果尚未确认",
+  "@contentPreferencesPageTitle6": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle7": "账号偏好同步失败",
+  "@contentPreferencesPageTitle7": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle5": "已保留上次确认的设置，重新读取后再操作。",
+  "@contentPreferencesPageSubtitle5": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageChildren2": "本机显示偏好",
+  "@contentPreferencesPageChildren2": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSemanticsLabel2": "正在保存本机内容偏好",
+  "@contentPreferencesPageSemanticsLabel2": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle8": "在本机隐藏 AI 作品",
+  "@contentPreferencesPageTitle8": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle6": "隐藏明确标记为 AI 生成的作品；不修改账号设置和搜索参数",
+  "@contentPreferencesPageSubtitle6": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle9": "减少敏感内容",
+  "@contentPreferencesPageTitle9": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle7": "由限制模式约束，关闭限制模式后可调整",
+  "@contentPreferencesPageSubtitle7": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle8": "在作品列表中滤除已标记的敏感作品；历史记录保留",
+  "@contentPreferencesPageSubtitle8": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle10": "敏感内容确认",
+  "@contentPreferencesPageTitle10": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle9": "显示已标记的敏感图片前，先确认；本次显示仅对当前账号会话生效",
+  "@contentPreferencesPageSubtitle9": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle11": "本机内容偏好读取失败",
+  "@contentPreferencesPageTitle11": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageTitle12": "保存失败，已保留原设置",
+  "@contentPreferencesPageTitle12": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle10": "请重试，失败时不会清空屏蔽规则。",
+  "@contentPreferencesPageSubtitle10": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "contentPreferencesPageSubtitle11": "本地规则 {value1} 项",
+  "@contentPreferencesPageSubtitle11": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart; placeholders: local.value.rules.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "contentPreferencesPageChild": "本地规则影响作品流、搜索、排行、作者页、收藏和历史的图片显示，使用明确占位。不会删除记录、取消收藏或阻止互动。已下载文件保留。",
+  "@contentPreferencesPageChild": {
+    "description": "UI copy from lib/features/content_control/presentation/content_preferences_page.dart"
+  },
+  "hiddenRulesPageTitle": "本地屏蔽管理",
+  "@hiddenRulesPageTitle": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageTooltip": "屏蔽方式说明",
+  "@hiddenRulesPageTooltip": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageTitle2": "屏蔽方式",
+  "@hiddenRulesPageTitle2": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageChild": "本地屏蔽只影响当前账号在本机的图片显示，可随时恢复。\n\n官方屏蔽（Mute）同步账号内容过滤；官方黑名单（Block）限制互动。它们与本地规则分别管理，当前版本尚未接入官方黑名单。",
+  "@hiddenRulesPageChild": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageChild2": "知道了",
+  "@hiddenRulesPageChild2": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageTooltip2": "添加本地规则",
+  "@hiddenRulesPageTooltip2": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageTitle3": "规则读取或保存失败，已保留原设置",
+  "@hiddenRulesPageTitle3": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageChild3": "还没有本地屏蔽规则。可以添加作品 ID、作者 ID 或精确标签，也可以从作品详情添加。",
+  "@hiddenRulesPageChild3": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageContent": "已解除本地屏蔽",
+  "@hiddenRulesPageContent": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageLabelText": "规则类型",
+  "@hiddenRulesPageLabelText": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageLabelText2": "精确标签原名",
+  "@hiddenRulesPageLabelText2": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageLabelText3": "数字 ID",
+  "@hiddenRulesPageLabelText3": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageHelperText": "只清理首尾空白，不合并大小写或同义标签",
+  "@hiddenRulesPageHelperText": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "hiddenRulesPageHelperText2": "可从官方作品或作者链接取得",
+  "@hiddenRulesPageHelperText2": {
+    "description": "UI copy from lib/features/content_control/presentation/hidden_rules_page.dart"
+  },
+  "discoverPageTooltip": "搜索作品",
+  "@discoverPageTooltip": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageLabel": "特辑",
+  "@discoverPageLabel": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "novels": "小说",
+  "@novels": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageLabel2": "新作广场",
+  "@discoverPageLabel2": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageTitle": "热门标签",
+  "@discoverPageTitle": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageTitle2": "暂无热门标签",
+  "@discoverPageTitle2": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageLabel3": "正在加载热门标签",
+  "@discoverPageLabel3": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageTitle3": "热门标签加载失败",
+  "@discoverPageTitle3": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageChild": "重试热门标签",
+  "@discoverPageChild": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageTitle4": "日榜精选",
+  "@discoverPageTitle4": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageChild2": "全部排行",
+  "@discoverPageChild2": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageLabel4": "正在加载日榜",
+  "@discoverPageLabel4": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageTitle5": "日榜加载失败",
+  "@discoverPageTitle5": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageChild3": "重试日榜",
+  "@discoverPageChild3": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageSemanticsLabel": "正在刷新日榜",
+  "@discoverPageSemanticsLabel": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageChildren": "日榜刷新失败",
+  "@discoverPageChildren": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "discoverPageTitle6": "日榜暂无作品",
+  "@discoverPageTitle6": {
+    "description": "UI copy from lib/features/discover/presentation/discover_page.dart"
+  },
+  "latestPageEmptyTitle": "暂时没有新作",
+  "@latestPageEmptyTitle": {
+    "description": "UI copy from lib/features/discover/presentation/latest_page.dart"
+  },
+  "latestPageEmptyMessage": "稍后下拉刷新。",
+  "@latestPageEmptyMessage": {
+    "description": "UI copy from lib/features/discover/presentation/latest_page.dart"
+  },
+  "rankingPageTitle": "排行榜",
+  "@rankingPageTitle": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "dailyRanking": "日榜",
+  "@dailyRanking": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "weeklyRanking": "周榜",
+  "@weeklyRanking": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "monthlyRanking": "月榜",
+  "@monthlyRanking": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "rankingPageLabel": "最新榜单",
+  "@rankingPageLabel": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "rankingPageChild": "回到最新",
+  "@rankingPageChild": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "rankingPageEmptyTitle": "这期榜单暂无作品",
+  "@rankingPageEmptyTitle": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "rankingPageEmptyMessage": "可以切换榜单或选择其他日期。",
+  "@rankingPageEmptyMessage": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "rankingPageTitle2": "选择榜单日期",
+  "@rankingPageTitle2": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "rankingPageLabelText": "日期",
+  "@rankingPageLabelText": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "rankingPageHelperText": "使用日本时间的日历日期",
+  "@rankingPageHelperText": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "rankingPageValidator": "请输入有效日期，例如 2026-12-01",
+  "@rankingPageValidator": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "rankingPageValidator2": "请选择今天或以前的日期",
+  "@rankingPageValidator2": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "confirmAction": "确定",
+  "@confirmAction": {
+    "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
+  },
+  "artworkDownloadActionsContent": "已加入下载",
+  "@artworkDownloadActionsContent": {
+    "description": "UI copy from lib/features/downloads/presentation/artwork_download_actions.dart"
+  },
+  "artworkDownloadActionsContent2": "下载暂不可用",
+  "@artworkDownloadActionsContent2": {
+    "description": "UI copy from lib/features/downloads/presentation/artwork_download_actions.dart"
+  },
+  "artworkDownloadActionsLabel": "查看",
+  "@artworkDownloadActionsLabel": {
+    "description": "UI copy from lib/features/downloads/presentation/artwork_download_actions.dart"
+  },
+  "artworkDownloadActionsTooltip": "保存原图",
+  "@artworkDownloadActionsTooltip": {
+    "description": "UI copy from lib/features/downloads/presentation/artwork_download_actions.dart"
+  },
+  "artworkDownloadActionsContent3": "原图暂不可用，长按可选择其他规格",
+  "@artworkDownloadActionsContent3": {
+    "description": "UI copy from lib/features/downloads/presentation/artwork_download_actions.dart"
+  },
+  "artworkDownloadActionsContent4": "系统分享暂不可用",
+  "@artworkDownloadActionsContent4": {
+    "description": "UI copy from lib/features/downloads/presentation/artwork_download_actions.dart"
+  },
+  "artworkDownloadActionsLabel2": "正在打开",
+  "@artworkDownloadActionsLabel2": {
+    "description": "UI copy from lib/features/downloads/presentation/artwork_download_actions.dart"
+  },
+  "share": "分享",
+  "@share": {
+    "description": "UI copy from lib/features/downloads/presentation/artwork_download_actions.dart"
+  },
+  "largeImage": "大图",
+  "@largeImage": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "mediumImage": "中图",
+  "@mediumImage": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "originalFile": "原始文件",
+  "@originalFile": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadStatusLabel": "等待下载",
+  "@downloadLabelsDownloadStatusLabel": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadStatusLabel2": "等待 Wi-Fi",
+  "@downloadLabelsDownloadStatusLabel2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadStatusLabel3": "下载中",
+  "@downloadLabelsDownloadStatusLabel3": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "paused": "已暂停",
+  "@paused": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadStatusLabel4": "转码中",
+  "@downloadLabelsDownloadStatusLabel4": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "completed": "已完成",
+  "@completed": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadFailed": "下载失败",
+  "@downloadFailed": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "canceled": "已取消",
+  "@canceled": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadStatusLabel5": "文件缺失",
+  "@downloadLabelsDownloadStatusLabel5": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "failureNetwork": "网络连接失败，请检查网络后重试",
+  "@failureNetwork": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadFailureLabel": "下载超时，请重试",
+  "@downloadLabelsDownloadFailureLabel": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadFailureLabel2": "未获得保存权限或图片访问权限",
+  "@downloadLabelsDownloadFailureLabel2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadFailureLabel3": "图片资源已不可用",
+  "@downloadLabelsDownloadFailureLabel3": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadFailureLabel4": "本地文件操作失败，请检查可用空间后重试",
+  "@downloadLabelsDownloadFailureLabel4": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadFailureLabel5": "图片文件不完整或格式无法识别",
+  "@downloadLabelsDownloadFailureLabel5": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadFailureLabel6": "当前设备暂不支持此操作",
+  "@downloadLabelsDownloadFailureLabel6": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadLabelsDownloadFailureLabel7": "图片转码失败，可重试或保留原始文件",
+  "@downloadLabelsDownloadFailureLabel7": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "failureOperation": "操作未完成，请重试",
+  "@failureOperation": {
+    "description": "UI copy from lib/features/downloads/presentation/download_labels.dart"
+  },
+  "downloadOptionsSheetChildren": "下载选项",
+  "@downloadOptionsSheetChildren": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetChildren2": "长按“保存原图”打开",
+  "@downloadOptionsSheetChildren2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetChildren3": "下载范围",
+  "@downloadOptionsSheetChildren3": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetChildren4": "仅 1 页 · 单页作品，无需选择范围",
+  "@downloadOptionsSheetChildren4": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "all": "全部",
+  "@all": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetLabel": "当前页",
+  "@downloadOptionsSheetLabel": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetLabel2": "自定义",
+  "@downloadOptionsSheetLabel2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetLabelText": "起始页",
+  "@downloadOptionsSheetLabelText": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetLabelText2": "结束页",
+  "@downloadOptionsSheetLabelText2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetChildren5": "图片规格",
+  "@downloadOptionsSheetChildren5": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetChildren6": "输出格式 · 本地转码",
+  "@downloadOptionsSheetChildren6": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetChildren7": "透明区域使用白色背景，保留透明可选择 PNG 或 WebP。",
+  "@downloadOptionsSheetChildren7": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetChildren8": "请输入 1–{value1} 的有效页码，起始页应不大于结束页。",
+  "@downloadOptionsSheetChildren8": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart; placeholders: _count",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadOptionsSheetChildren9": "所选范围有页面缺少图片资源，请调整范围或刷新作品。",
+  "@downloadOptionsSheetChildren9": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetChildren10": "将下载 {value1} 页 · 大小下载后确定",
+  "@downloadOptionsSheetChildren10": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart; placeholders: _last! - _first! + 1",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadOptionsSheetChild": "开始下载",
+  "@downloadOptionsSheetChild": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadOptionsSheetChildren11": "下载保存在 Pixivo 内，可从下载管理保存到相册。",
+  "@downloadOptionsSheetChildren11": {
+    "description": "UI copy from lib/features/downloads/presentation/download_options_sheet.dart"
+  },
+  "downloadSettingsPageTitle": "下载设置",
+  "@downloadSettingsPageTitle": {
+    "description": "UI copy from lib/features/downloads/presentation/download_settings_page.dart"
+  },
+  "downloadSettingsPageTitle2": "仅 Wi-Fi 下载",
+  "@downloadSettingsPageTitle2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_settings_page.dart"
+  },
+  "downloadSettingsPageSubtitle": "新任务等待 Wi-Fi，正在下载的任务继续",
+  "@downloadSettingsPageSubtitle": {
+    "description": "UI copy from lib/features/downloads/presentation/download_settings_page.dart"
+  },
+  "downloadSettingsPageChildren": "同时下载",
+  "@downloadSettingsPageChildren": {
+    "description": "UI copy from lib/features/downloads/presentation/download_settings_page.dart"
+  },
+  "downloadSettingsPageChildren2": "默认图片规格",
+  "@downloadSettingsPageChildren2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_settings_page.dart"
+  },
+  "downloadSettingsPageTitle3": "存储位置",
+  "@downloadSettingsPageTitle3": {
+    "description": "UI copy from lib/features/downloads/presentation/download_settings_page.dart"
+  },
+  "downloadSettingsPageSubtitle2": "应用私有目录",
+  "@downloadSettingsPageSubtitle2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_settings_page.dart"
+  },
+  "downloadViewerPageTitle": "离线图片",
+  "@downloadViewerPageTitle": {
+    "description": "UI copy from lib/features/downloads/presentation/download_viewer_page.dart"
+  },
+  "downloadViewerPageTitle2": "第 {value1} 页 · {value2} / {value3}",
+  "@downloadViewerPageTitle2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_viewer_page.dart; placeholders: _pages[_index].index + 1, _index + 1, _pages.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadViewerPageChildren": "下载文件不可用",
+  "@downloadViewerPageChildren": {
+    "description": "UI copy from lib/features/downloads/presentation/download_viewer_page.dart"
+  },
+  "downloadViewerPageChildren2": "请返回下载管理重新下载。",
+  "@downloadViewerPageChildren2": {
+    "description": "UI copy from lib/features/downloads/presentation/download_viewer_page.dart"
+  },
+  "downloadViewerPageChild": "重新检查",
+  "@downloadViewerPageChild": {
+    "description": "UI copy from lib/features/downloads/presentation/download_viewer_page.dart"
+  },
+  "downloadViewerPageSemanticLabel": "已下载图片，第 {value1} 页",
+  "@downloadViewerPageSemanticLabel": {
+    "description": "UI copy from lib/features/downloads/presentation/download_viewer_page.dart; placeholders: _pages[index].index + 1",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadViewerPageChildren3": "图片文件无法打开",
+  "@downloadViewerPageChildren3": {
+    "description": "UI copy from lib/features/downloads/presentation/download_viewer_page.dart"
+  },
+  "downloadsPageTabLabel": "失败",
+  "@downloadsPageTabLabel": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTitle": "清理本地数据？",
+  "@downloadsPageTitle": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTitle2": "删除下载？",
+  "@downloadsPageTitle2": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageContent": "删除 {value1} 项下载，约释放 {value2}。",
+  "@downloadsPageContent": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: jobs.length, downloadBytes(bytes)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageContent2": "清除浏览图片缓存，下次查看时重新加载。",
+  "@downloadsPageContent2": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageContent3": "{value1}{value2}相册副本不受影响。",
+  "@downloadsPageContent3": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: jobs.isEmpty ? '' : context.l10n.downloadsPageContent((jobs.length).toString(), (downloadBytes(bytes)).toString()), clearImages ? context.l10n.downloadsPageContent2 : ''",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChild": "确认清理",
+  "@downloadsPageChild": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild2": "确认删除",
+  "@downloadsPageChild2": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTitle3": "保存到相册",
+  "@downloadsPageTitle3": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageContent4": "将所选 {value1} 项下载的全部图片复制到系统相册。多页作品会保存为多张图片，系统可能请求添加照片权限。",
+  "@downloadsPageContent4": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: ids.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChild3": "开始保存",
+  "@downloadsPageChild3": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageContent5": "已保存到相册",
+  "@downloadsPageContent5": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageContent6": "部分图片未保存，请重试保留的选择",
+  "@downloadsPageContent6": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloads": "下载管理",
+  "@downloads": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChildren": "下载占用 {value1}",
+  "@downloadsPageChildren": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadBytes(state.usage.usedBytes)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChildren2": "本机可用空间暂不可用",
+  "@downloadsPageChildren2": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChildren3": "本机可用 {value1}",
+  "@downloadsPageChildren3": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadBytes(state.usage.availableBytes!)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChild4": "清理",
+  "@downloadsPageChild4": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTooltip": "关闭提示",
+  "@downloadsPageTooltip": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild5": "正在保存到相册 {value1} / {value2}",
+  "@downloadsPageChild5": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: state.exportCompleted, state.exportTotal",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChild6": "{value1} 项 · {value2}",
+  "@downloadsPageChild6": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: visible.length, downloadBytes(visible.fold(0, (sum, job) => sum + job.byteCount))",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChild7": "编辑",
+  "@downloadsPageChild7": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild8": "图片缓存清理失败，请重新选择图片缓存重试。",
+  "@downloadsPageChild8": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTitle4": "没有进行中的下载",
+  "@downloadsPageTitle4": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTitle5": "还没有完成的下载",
+  "@downloadsPageTitle5": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTitle6": "没有失败的下载",
+  "@downloadsPageTitle6": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageLabel": "删除下载 {value1} 项",
+  "@downloadsPageLabel": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: _selected.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChildren4": "{value1} · 动图 GIF",
+  "@downloadsPageChildren4": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: job.artistName",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChildren5": "{value1} · GIF 动画文件",
+  "@downloadsPageChildren5": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadStatusLabel(status)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChildren6": " · 第 {value1} 页",
+  "@downloadsPageChildren6": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: active.index + 1",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChildren7": "{value1} · {value2} / {value3} 页{value4}",
+  "@downloadsPageChildren7": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadStatusLabel(status), job.completedPages, job.pages.length, active == null ? '' : context.l10n.downloadsPageChildren6((active.index + 1).toString())",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      },
+      "value4": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChildren8": "{value1} / {value2} 帧 · 离开播放器会取消",
+  "@downloadsPageChildren8": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: job.receivedBytes, total ?? '—'",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChildren9": " · 约 {value1} 秒",
+  "@downloadsPageChildren9": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: active!.remainingSeconds",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChildren10": "还有 {value1} 页",
+  "@downloadsPageChildren10": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: failures.length - 5",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChild9": "查看全部失败页",
+  "@downloadsPageChild9": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild10": "打开",
+  "@downloadsPageChild10": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild11": "暂停",
+  "@downloadsPageChild11": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild12": "继续",
+  "@downloadsPageChild12": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild13": "取消下载",
+  "@downloadsPageChild13": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild14": "重新导出",
+  "@downloadsPageChild14": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild15": "重试失败页",
+  "@downloadsPageChild15": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "delete": "删除",
+  "@delete": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild16": "失败页面",
+  "@downloadsPageChild16": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTitle7": "第 {value1} 页",
+  "@downloadsPageTitle7": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: page.index + 1",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageChildren11": "清理下载",
+  "@downloadsPageChildren11": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChildren12": "约可释放 {value1}",
+  "@downloadsPageChildren12": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadBytes(bytes)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPageTitle8": "已完成作品",
+  "@downloadsPageTitle8": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTitle9": "失败与中断任务",
+  "@downloadsPageTitle9": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageTitle10": "图片缓存",
+  "@downloadsPageTitle10": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageSubtitle": "浏览时缓存的图片，大小待清理",
+  "@downloadsPageSubtitle": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChildren13": "清理应用内下载文件，相册副本不受影响。",
+  "@downloadsPageChildren13": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild17": "清理图片缓存",
+  "@downloadsPageChild17": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadsPageChild18": "清理 {value1} 项",
+  "@downloadsPageChild18": {
+    "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: jobs.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "historyPageTitle": "删除浏览记录？",
+  "@historyPageTitle": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageContent": "将删除选中的 {value1} 条本机浏览记录。",
+  "@historyPageContent": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart; placeholders: ids.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "historyPageTitle2": "浏览历史",
+  "@historyPageTitle2": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageTooltip": "历史设置",
+  "@historyPageTooltip": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageSemanticsLabel": "正在处理浏览记录",
+  "@historyPageSemanticsLabel": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageTitle3": "历史记录操作失败",
+  "@historyPageTitle3": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageSubtitle": "请重试未完成的操作。",
+  "@historyPageSubtitle": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageChild": "浏览记录已暂停",
+  "@historyPageChild": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageTitle4": "还没有浏览记录",
+  "@historyPageTitle4": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageTitle5": "浏览记录已关闭",
+  "@historyPageTitle5": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageMessage": "打开作品详情后，可以在这里找回看过的作品。",
+  "@historyPageMessage": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageMessage2": "可以在历史设置中开启记录。",
+  "@historyPageMessage2": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historyPageLabel": "删除选中的记录",
+  "@historyPageLabel": {
+    "description": "UI copy from lib/features/history/presentation/history_page.dart"
+  },
+  "historySettingsPageChild": "确认清除",
+  "@historySettingsPageChild": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageContent": "已清除",
+  "@historySettingsPageContent": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle": "历史与离线数据",
+  "@historySettingsPageTitle": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageSemanticsLabel": "正在处理历史设置",
+  "@historySettingsPageSemanticsLabel": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle2": "本地数据操作失败",
+  "@historySettingsPageTitle2": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle3": "记录浏览历史",
+  "@historySettingsPageTitle3": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageSubtitle": "打开作品详情时保存，最多保留 500 件作品",
+  "@historySettingsPageSubtitle": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle4": "记录搜索历史",
+  "@historySettingsPageTitle4": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageSubtitle2": "保存已提交的搜索词，最多保留 50 条",
+  "@historySettingsPageSubtitle2": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageChild2": "关闭记录后，已有历史可以继续查看或手动清除。",
+  "@historySettingsPageChild2": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle5": "清除浏览历史",
+  "@historySettingsPageTitle5": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle6": "清除浏览历史？",
+  "@historySettingsPageTitle6": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageMessage": "将清除当前账号在本机保存的全部浏览记录。",
+  "@historySettingsPageMessage": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle7": "清除搜索历史",
+  "@historySettingsPageTitle7": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle8": "清除搜索历史？",
+  "@historySettingsPageTitle8": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageMessage2": "将清除当前账号在本机保存的全部搜索记录。",
+  "@historySettingsPageMessage2": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle9": "清除离线快照",
+  "@historySettingsPageTitle9": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageSubtitle3": "移除本机保存的列表与详情数据",
+  "@historySettingsPageSubtitle3": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle10": "清除离线快照？",
+  "@historySettingsPageTitle10": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageMessage3": "将清除当前账号的列表与详情快照，之后需要联网重新加载。",
+  "@historySettingsPageMessage3": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle11": "本地数据读写失败",
+  "@historySettingsPageTitle11": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageSubtitle4": "请重新执行未完成的操作。",
+  "@historySettingsPageSubtitle4": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageTitle12": "账号离线数据清理失败",
+  "@historySettingsPageTitle12": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageSubtitle5": "旧账号快照已隐藏，可重试清理本机数据。",
+  "@historySettingsPageSubtitle5": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageChild3": "正在重试",
+  "@historySettingsPageChild3": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "historySettingsPageChild4": "重试清理",
+  "@historySettingsPageChild4": {
+    "description": "UI copy from lib/features/history/presentation/history_settings_page.dart"
+  },
+  "mangaLabelsMangaModeLabel": "从右向左",
+  "@mangaLabelsMangaModeLabel": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "mangaLabelsMangaModeLabel2": "从左向右",
+  "@mangaLabelsMangaModeLabel2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "mangaLabelsMangaModeLabel3": "连续滚动",
+  "@mangaLabelsMangaModeLabel3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "failureSignIn": "请先登录后重试",
+  "@failureSignIn": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "mangaLabelsMangaFailureLabel": "当前账号无法访问此内容",
+  "@mangaLabelsMangaFailureLabel": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "mangaLabelsMangaFailureLabel2": "内容不存在或已不可用",
+  "@mangaLabelsMangaFailureLabel2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "failureRateLimited": "请求过于频繁，请稍后重试",
+  "@failureRateLimited": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "mangaLabelsMangaFailureLabel3": "数据暂时无法读取，请重试",
+  "@mangaLabelsMangaFailureLabel3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "mangaLabelsMangaFailureLabel4": "本机保存失败，仍可继续阅读",
+  "@mangaLabelsMangaFailureLabel4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "failureLoading": "加载失败，请检查网络后重试",
+  "@failureLoading": {
+    "description": "UI copy from lib/features/manga/presentation/manga_labels.dart"
+  },
+  "mangaReaderPageData": "作品页数无效",
+  "@mangaReaderPageData": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageData2": "页码无效，请返回后重新选择",
+  "@mangaReaderPageData2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageTitle": "漫画阅读",
+  "@mangaReaderPageTitle": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageTitle2": "跳转页码",
+  "@mangaReaderPageTitle2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageOnPressed": "请输入 1–{value1} 的页码",
+  "@mangaReaderPageOnPressed": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart; placeholders: widget.pages.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaReaderPageChild": "跳转",
+  "@mangaReaderPageChild": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageChild2": "缩略目录",
+  "@mangaReaderPageChild2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageChildren": " · 当前",
+  "@mangaReaderPageChildren": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageChildren2": "第 {value1} 页{value2}",
+  "@mangaReaderPageChildren2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart; placeholders: index + 1, index == _page ? context.l10n.mangaReaderPageChildren : ''",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaReaderPageChildren3": "本章已读完",
+  "@mangaReaderPageChildren3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageChildren4": "已读完当前可用页面",
+  "@mangaReaderPageChildren4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageChild3": "从头阅读",
+  "@mangaReaderPageChild3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageTooltip": "系列目录",
+  "@mangaReaderPageTooltip": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageChildren5": "本地快照 · 图片未必已保存",
+  "@mangaReaderPageChildren5": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageTooltip2": "上一页",
+  "@mangaReaderPageTooltip2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageChild4": "{value1}（总数未知）",
+  "@mangaReaderPageChild4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart; placeholders: widget.pages.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaReaderPageTooltip3": "下一页",
+  "@mangaReaderPageTooltip3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageChild5": "读完本章",
+  "@mangaReaderPageChild5": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageLabel": "宽屏双页",
+  "@mangaReaderPageLabel": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaReaderPageTooltip4": "显示阅读控制",
+  "@mangaReaderPageTooltip4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_reader_page.dart"
+  },
+  "mangaSeriesPageTitle": "漫画系列",
+  "@mangaSeriesPageTitle": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageSubtitle": "{value1} 件作品",
+  "@mangaSeriesPageSubtitle": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: series.workCount",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaSeriesPageChild": "作者暂时没有可用漫画系列",
+  "@mangaSeriesPageChild": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild2": "重新加载系列",
+  "@mangaSeriesPageChild2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild3": "正在加载",
+  "@mangaSeriesPageChild3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild4": "加载更多系列",
+  "@mangaSeriesPageChild4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild5": "分页游标重复，刷新后重试",
+  "@mangaSeriesPageChild5": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageTooltip": "刷新系列",
+  "@mangaSeriesPageTooltip": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageTitle2": "查看作者",
+  "@mangaSeriesPageTitle2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageLabel": "继续阅读 · 第 {value1} 页",
+  "@mangaSeriesPageLabel": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: progress.pageIndex + 1",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaSeriesPageChild6": "从第一章阅读",
+  "@mangaSeriesPageChild6": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild7": "章节目录",
+  "@mangaSeriesPageChild7": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild8": "已载入 · 正序",
+  "@mangaSeriesPageChild8": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild9": "已载入 · 倒序",
+  "@mangaSeriesPageChild9": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild10": "暂时没有可用章节",
+  "@mangaSeriesPageChild10": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageTitle3": "作品 {value1}",
+  "@mangaSeriesPageTitle3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: chapter.id",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaSeriesPageSubtitle2": "页数未知",
+  "@mangaSeriesPageSubtitle2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageSubtitle3": "{value1} 页",
+  "@mangaSeriesPageSubtitle3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: chapter.artwork!.pageCount",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaSeriesPageSubtitle4": "章节不可见或已不可用",
+  "@mangaSeriesPageSubtitle4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild11": "正在加载章节",
+  "@mangaSeriesPageChild11": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild12": "重试加载",
+  "@mangaSeriesPageChild12": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild13": "加载更多章节",
+  "@mangaSeriesPageChild13": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChildren": "章节游标重复，请刷新系列后重试",
+  "@mangaSeriesPageChildren": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChildren2": "正序仅调整已载入章节；继续加载后可查看更早章节",
+  "@mangaSeriesPageChildren2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild14": "登录后追更",
+  "@mangaSeriesPageChild14": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageTitle4": "取消追更？",
+  "@mangaSeriesPageTitle4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageContent": "本机阅读进度与作品收藏会保留。",
+  "@mangaSeriesPageContent": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild15": "保留追更",
+  "@mangaSeriesPageChild15": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild16": "取消追更",
+  "@mangaSeriesPageChild16": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageLabel2": "正在核对追更",
+  "@mangaSeriesPageLabel2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageLabel3": "核对追更结果",
+  "@mangaSeriesPageLabel3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageLabel4": "读取追更状态",
+  "@mangaSeriesPageLabel4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageLabel5": "已追更",
+  "@mangaSeriesPageLabel5": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageLabel6": "追更系列",
+  "@mangaSeriesPageLabel6": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChildren3": "结果尚未确认，请先核对再操作",
+  "@mangaSeriesPageChildren3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild17": "上一章",
+  "@mangaSeriesPageChild17": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild18": "下一章",
+  "@mangaSeriesPageChild18": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChildren4": "相邻章节不可见或已不可用",
+  "@mangaSeriesPageChildren4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChildren5": "已到当前最新章节",
+  "@mangaSeriesPageChildren5": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChildren6": "已到第一章",
+  "@mangaSeriesPageChildren6": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild19": "继续定位相邻章节",
+  "@mangaSeriesPageChild19": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChildren7": "当前作品未出现在可用目录中",
+  "@mangaSeriesPageChildren7": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaSeriesPageChild20": "{value1} · 重试",
+  "@mangaSeriesPageChild20": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: mangaFailureLabel(state.failure)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaSeriesPageChild21": "返回系列目录",
+  "@mangaSeriesPageChild21": {
+    "description": "UI copy from lib/features/manga/presentation/manga_series_page.dart"
+  },
+  "mangaShelfPageTitle": "阅读书架",
+  "@mangaShelfPageTitle": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageText": "继续阅读 · 本机",
+  "@mangaShelfPageText": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageText2": "漫画追更",
+  "@mangaShelfPageText2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageText3": "小说 · 本机",
+  "@mangaShelfPageText3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageText4": "小说追更",
+  "@mangaShelfPageText4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageChildren": "阅读位置只保存在当前账号的本机；移除记录不会取消追更。",
+  "@mangaShelfPageChildren": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageChild": "打开本地漫画阅读示例",
+  "@mangaShelfPageChild": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageChild2": "阅读漫画或多图作品后，可从这里继续",
+  "@mangaShelfPageChild2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageSubtitle": "已读完 · ",
+  "@mangaShelfPageSubtitle": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageSubtitle2": " · 未保存",
+  "@mangaShelfPageSubtitle2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageSubtitle3": "{value1}第 {value2} 页{value3}{value4}",
+  "@mangaShelfPageSubtitle3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart; placeholders: entry.completed ? context.l10n.mangaShelfPageSubtitle : '', entry.pageIndex + 1, entry.pageCount == null ? '' : ' / ${entry.pageCount}', reading.unsavedIds.contains(entry.artwork.id) ? context.l10n.mangaShelfPageSubtitle2 : ''",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      },
+      "value4": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaShelfPageTooltip": "移除阅读记录",
+  "@mangaShelfPageTooltip": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageChildren2": "追更与 Pixiv 同步。更新提示依据已加载系列和本机阅读位置判断。",
+  "@mangaShelfPageChildren2": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageChild3": "登录后查看漫画追更",
+  "@mangaShelfPageChild3": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageLabel": "已知未读更新",
+  "@mangaShelfPageLabel": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageChild4": "已加载系列中暂无已知未读更新",
+  "@mangaShelfPageChild4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageChild5": "尚未追更漫画系列，可从系列详情加入",
+  "@mangaShelfPageChild5": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageSubtitle4": "章节数未知",
+  "@mangaShelfPageSubtitle4": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageSubtitle5": "有未读章节",
+  "@mangaShelfPageSubtitle5": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageSubtitle6": "暂无未读更新",
+  "@mangaShelfPageSubtitle6": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageSubtitle7": "尚无本机阅读记录",
+  "@mangaShelfPageSubtitle7": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageChild6": "重新加载追更",
+  "@mangaShelfPageChild6": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "mangaShelfPageChild7": "加载更多追更",
+  "@mangaShelfPageChild7": {
+    "description": "UI copy from lib/features/manga/presentation/manga_shelf_page.dart"
+  },
+  "novelBookmarksPageTitle": "取消 {value1} 篇小说的收藏？",
+  "@novelBookmarksPageTitle": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart; placeholders: _selected.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "removeBookmark": "取消收藏",
+  "@removeBookmark": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "novelBookmarksPageRemove": "，{value1} 篇未成功，请逐项核对",
+  "@novelBookmarksPageRemove": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart; placeholders: failed.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "novelBookmarksPageRemove2": "已取消 {value1} 篇{value2}",
+  "@novelBookmarksPageRemove2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart; placeholders: success, failed.isEmpty ? '' : context.l10n.novelBookmarksPageRemove((failed.length).toString())",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "novelBookmarksPageTitle2": "小说收藏",
+  "@novelBookmarksPageTitle2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "novelBookmarksPageChild": "登录后查看小说收藏",
+  "@novelBookmarksPageChild": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "done": "完成",
+  "@done": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "novelBookmarksPageChild2": "正在核对…",
+  "@novelBookmarksPageChild2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "novelBookmarksPageChild3": "取消所选收藏（{value1}）",
+  "@novelBookmarksPageChild3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart; placeholders: _selected.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "novelBookmarksPageChildren": "此范围暂无小说收藏",
+  "@novelBookmarksPageChildren": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "novelBookmarksPageChild4": "加载更多收藏",
+  "@novelBookmarksPageChild4": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "novelBookmarksPageChildren2": "小说收藏标签",
+  "@novelBookmarksPageChildren2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "novelBookmarksPageChild5": "更多标签",
+  "@novelBookmarksPageChild5": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "novelBookmarksPageChildren3": "新标签可在小说详情的「标签与公开范围」中添加。全局重命名与删除暂未接入。",
+  "@novelBookmarksPageChildren3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart"
+  },
+  "novelBrowsePageTooltip": "小说书架",
+  "@novelBrowsePageTooltip": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageLabelText": "搜索小说",
+  "@novelBrowsePageLabelText": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageTooltip2": "提交搜索",
+  "@novelBrowsePageTooltip2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageChild": "标签包含",
+  "@novelBrowsePageChild": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageChild2": "标签完全一致",
+  "@novelBrowsePageChild2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageChild3": "正文",
+  "@novelBrowsePageChild3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageChild4": "关键词",
+  "@novelBrowsePageChild4": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageLabel": "从旧到新",
+  "@novelBrowsePageLabel": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageChild5": "新人榜",
+  "@novelBrowsePageChild5": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageChild6": "最新日期",
+  "@novelBrowsePageChild6": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageTooltip3": "恢复最新排行",
+  "@novelBrowsePageTooltip3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageChild7": "暂无小说，换个条件试试",
+  "@novelBrowsePageChild7": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelBrowsePageChild8": "加载更多小说",
+  "@novelBrowsePageChild8": {
+    "description": "UI copy from lib/features/novels/presentation/novel_browse_page.dart"
+  },
+  "novelDetailPageTitle": "小说详情",
+  "@novelDetailPageTitle": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageChild": "作者未提供",
+  "@novelDetailPageChild": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageChildren": "字数未知",
+  "@novelDetailPageChildren": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageChildren2": "{value1} 字",
+  "@novelDetailPageChildren2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart; placeholders: novel.textLength",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "novelDetailPageChildren3": " · {value1} 收藏",
+  "@novelDetailPageChildren3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart; placeholders: novel.bookmarkCount",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "novelDetailPageLabel": "开始阅读",
+  "@novelDetailPageLabel": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageLabel2": "继续阅读",
+  "@novelDetailPageLabel2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageLabel3": "核对中…",
+  "@novelDetailPageLabel3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "bookmark": "收藏",
+  "@bookmark": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageChild2": "标签与公开范围",
+  "@novelDetailPageChild2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageChild3": "收藏结果待确认，重新读取",
+  "@novelDetailPageChild3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageChildren4": "暂无简介",
+  "@novelDetailPageChildren4": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageTitle2": "所属系列",
+  "@novelDetailPageTitle2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelDetailPageTitle3": "小说评论",
+  "@novelDetailPageTitle3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_detail_page.dart"
+  },
+  "novelReaderPageTitle": "小说阅读",
+  "@novelReaderPageTitle": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChildren": "目录",
+  "@novelReaderPageChildren": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageTitle2": "正文开始",
+  "@novelReaderPageTitle2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageTitle3": "未命名章节",
+  "@novelReaderPageTitle3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageTitle4": "分页 · 第 {value1} 段",
+  "@novelReaderPageTitle4": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart; placeholders: _sections.indexWhere((s) => s.contains(i)) + 1",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "novelReaderPageChildren2": "阅读设置",
+  "@novelReaderPageChildren2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChildren3": "字号",
+  "@novelReaderPageChildren3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "paperTheme": "纸白",
+  "@paperTheme": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageLabel": "暖色",
+  "@novelReaderPageLabel": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "nightTheme": "夜间",
+  "@nightTheme": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild": "应用设置",
+  "@novelReaderPageChild": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageTooltip": "小说目录",
+  "@novelReaderPageTooltip": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild2": "正文已更新，已回到开头；原进度位置不再直接套用。",
+  "@novelReaderPageChild2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild3": "{value1} · 重试保存",
+  "@novelReaderPageChild3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart; placeholders: novelFailureLabel(reading.failure)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "novelReaderPageTooltip2": "上一阅读段",
+  "@novelReaderPageTooltip2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChildren4": "{value1} / {value2} 段",
+  "@novelReaderPageChildren4": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart; placeholders: _section + 1, _sections.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "novelReaderPageTooltip3": "下一阅读段",
+  "@novelReaderPageTooltip3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild4": "上一篇",
+  "@novelReaderPageChild4": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild5": "下一篇",
+  "@novelReaderPageChild5": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild6": "下一篇不可见",
+  "@novelReaderPageChild6": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild7": "已读完",
+  "@novelReaderPageChild7": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild8": "标记读完",
+  "@novelReaderPageChild8": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageTitle5": "打开正文外部链接？",
+  "@novelReaderPageTitle5": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageContent": "无法打开链接",
+  "@novelReaderPageContent": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChildren5": "这篇小说暂无正文",
+  "@novelReaderPageChildren5": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageContent2": "目标页不存在",
+  "@novelReaderPageContent2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChildren6": "插图暂时无法加载",
+  "@novelReaderPageChildren6": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild9": "重试插图",
+  "@novelReaderPageChild9": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageData": "插图页不存在或已不可见",
+  "@novelReaderPageData": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelReaderPageChild10": "查看插图作品",
+  "@novelReaderPageChild10": {
+    "description": "UI copy from lib/features/novels/presentation/novel_reader_page.dart"
+  },
+  "novelSeriesPageTitle": "小说系列",
+  "@novelSeriesPageTitle": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelSeriesPageChildren": "章节总数未知",
+  "@novelSeriesPageChildren": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelSeriesPageChildren2": "共 {value1} 篇",
+  "@novelSeriesPageChildren2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart; placeholders: series.count",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "novelSeriesPageTitle2": "取消小说系列追更？",
+  "@novelSeriesPageTitle2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelSeriesPageContent": "本机阅读进度与收藏会继续保留。",
+  "@novelSeriesPageContent": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelSeriesPageChild": "加入追更",
+  "@novelSeriesPageChild": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelSeriesPageChild2": "从第一篇阅读",
+  "@novelSeriesPageChild2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelSeriesPageChild3": "追更结果待确认，重新读取",
+  "@novelSeriesPageChild3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelSeriesPageTitle3": "反转已加载章节顺序",
+  "@novelSeriesPageTitle3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelSeriesPageSubtitle": "仅调整已加载条目的显示顺序",
+  "@novelSeriesPageSubtitle": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelSeriesPageChildren3": "暂无可用章节",
+  "@novelSeriesPageChildren3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_series_page.dart"
+  },
+  "novelShelfSectionChildren": "小说阅读位置仅保存在当前账号本机。移除记录不会取消收藏或追更。",
+  "@novelShelfSectionChildren": {
+    "description": "UI copy from lib/features/novels/presentation/novel_shelf_section.dart"
+  },
+  "novelShelfSectionChild": "发现小说",
+  "@novelShelfSectionChild": {
+    "description": "UI copy from lib/features/novels/presentation/novel_shelf_section.dart"
+  },
+  "novelShelfSectionChild2": "尚无小说阅读记录",
+  "@novelShelfSectionChild2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_shelf_section.dart"
+  },
+  "novelShelfSectionTooltip": "移除小说阅读记录",
+  "@novelShelfSectionTooltip": {
+    "description": "UI copy from lib/features/novels/presentation/novel_shelf_section.dart"
+  },
+  "novelShelfSectionChild3": "登录后查看小说追更",
+  "@novelShelfSectionChild3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_shelf_section.dart"
+  },
+  "novelShelfSectionChildren2": "小说追更与 Pixiv 同步；更新筛选只作用于已加载系列。",
+  "@novelShelfSectionChildren2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_shelf_section.dart"
+  },
+  "novelShelfSectionChildren3": "已加载小说中暂无已知未读更新",
+  "@novelShelfSectionChildren3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_shelf_section.dart"
+  },
+  "novelShelfSectionChildren4": "尚未追更小说系列",
+  "@novelShelfSectionChildren4": {
+    "description": "UI copy from lib/features/novels/presentation/novel_shelf_section.dart"
+  },
+  "novelShelfSectionSubtitle": "内容暂不可用",
+  "@novelShelfSectionSubtitle": {
+    "description": "UI copy from lib/features/novels/presentation/novel_shelf_section.dart"
+  },
+  "novelWidgetsChildren": "此小说当前不可阅读",
+  "@novelWidgetsChildren": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsChildren2": "此小说已按内容偏好隐藏",
+  "@novelWidgetsChildren2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsChild": "重新读取偏好",
+  "@novelWidgetsChild": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsChild2": "本次显示",
+  "@novelWidgetsChild2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsTitle": "小说内容已隐藏",
+  "@novelWidgetsTitle": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsSubtitle": " · 已收藏",
+  "@novelWidgetsSubtitle": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsSubtitle2": "打开详情查看状态",
+  "@novelWidgetsSubtitle2": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsSave": "每篇小说最多 10 个收藏标签",
+  "@novelWidgetsSave": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsChild3": "账号已变化，请关闭后重新打开收藏编辑。",
+  "@novelWidgetsChild3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsChildren3": "编辑小说收藏",
+  "@novelWidgetsChildren3": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsHelperText": "用空格分隔，最多 10 个；新标签随本次收藏保存",
+  "@novelWidgetsHelperText": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "novelWidgetsChild4": "结果待确认，重新读取",
+  "@novelWidgetsChild4": {
+    "description": "UI copy from lib/features/novels/presentation/novel_widgets.dart"
+  },
+  "profileEditPageTitle": "编辑资料",
+  "@profileEditPageTitle": {
+    "description": "UI copy from lib/features/profile/presentation/profile_edit_page.dart"
+  },
+  "profileEditPageChild": "请先登录后查看个人资料",
+  "@profileEditPageChild": {
+    "description": "UI copy from lib/features/profile/presentation/profile_edit_page.dart"
+  },
+  "profileEditPageChild2": "资料读取失败，重试",
+  "@profileEditPageChild2": {
+    "description": "UI copy from lib/features/profile/presentation/profile_edit_page.dart"
+  },
+  "profileEditPageChildren": "尚未填写简介",
+  "@profileEditPageChildren": {
+    "description": "UI copy from lib/features/profile/presentation/profile_edit_page.dart"
+  },
+  "profileEditPageChildren2": "昵称、头像、简介、个人链接和背景图在 Pixiv 官方网页中修改。返回应用后刷新资料。",
+  "@profileEditPageChildren2": {
+    "description": "UI copy from lib/features/profile/presentation/profile_edit_page.dart"
+  },
+  "profileEditPageLabel": "前往 Pixiv 编辑",
+  "@profileEditPageLabel": {
+    "description": "UI copy from lib/features/profile/presentation/profile_edit_page.dart"
+  },
+  "profileEditPageChild3": "刷新资料",
+  "@profileEditPageChild3": {
+    "description": "UI copy from lib/features/profile/presentation/profile_edit_page.dart"
+  },
+  "settings": "设置",
+  "@settings": {
+    "description": "UI copy from lib/features/profile/presentation/profile_page.dart"
+  },
+  "profilePageSemanticsLabel": "正在加载个人资料",
+  "@profilePageSemanticsLabel": {
+    "description": "UI copy from lib/features/profile/presentation/profile_page.dart"
+  },
+  "profilePageChild": "资料加载失败，重试",
+  "@profilePageChild": {
+    "description": "UI copy from lib/features/profile/presentation/profile_page.dart"
+  },
+  "profilePageChildren": "本地预览模式",
+  "@profilePageChildren": {
+    "description": "UI copy from lib/features/profile/presentation/profile_page.dart"
+  },
+  "profilePageTitle": "阅读与追更",
+  "@profilePageTitle": {
+    "description": "UI copy from lib/features/profile/presentation/profile_page.dart"
+  },
+  "profilePageTitle2": "本地动图示例",
+  "@profilePageTitle2": {
+    "description": "UI copy from lib/features/profile/presentation/profile_page.dart"
+  },
+  "profilePageChildren2": "公开收藏 {value1}",
+  "@profilePageChildren2": {
+    "description": "UI copy from lib/features/profile/presentation/profile_page.dart; placeholders: detail!.publicBookmarkCount",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "searchFiltersSheetSearchTargetLabel": "标签部分匹配",
+  "@searchFiltersSheetSearchTargetLabel": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetSearchTargetLabel2": "标签精确匹配",
+  "@searchFiltersSheetSearchTargetLabel2": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetSearchTargetLabel3": "标题与说明",
+  "@searchFiltersSheetSearchTargetLabel3": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetSearchSortLabel": "最新发布",
+  "@searchFiltersSheetSearchSortLabel": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetSearchSortLabel2": "最早发布",
+  "@searchFiltersSheetSearchSortLabel2": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetDateError": "请输入有效的 YYYY-MM-DD 日期",
+  "@searchFiltersSheetDateError": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetEndDateError": "结束日期应晚于或等于开始日期",
+  "@searchFiltersSheetEndDateError": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetChildren": "筛选作品",
+  "@searchFiltersSheetChildren": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetChildren2": "搜索范围",
+  "@searchFiltersSheetChildren2": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetChildren3": "排列顺序",
+  "@searchFiltersSheetChildren3": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetChild": "投稿日期",
+  "@searchFiltersSheetChild": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetChild2": "不限日期",
+  "@searchFiltersSheetChild2": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetLabelText": "开始日期（可选）",
+  "@searchFiltersSheetLabelText": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetLabelText2": "结束日期（可选）",
+  "@searchFiltersSheetLabelText2": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchFiltersSheetChild3": "应用筛选",
+  "@searchFiltersSheetChild3": {
+    "description": "UI copy from lib/features/search/presentation/search_filters_sheet.dart"
+  },
+  "searchPageContent": "搜索历史保存失败",
+  "@searchPageContent": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageHintText": "搜索作品或标签",
+  "@searchPageHintText": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageTooltip": "清空搜索",
+  "@searchPageTooltip": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageTooltip2": "筛选搜索",
+  "@searchPageTooltip2": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageChild": "不限开始",
+  "@searchPageChild": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageChild2": "不限结束",
+  "@searchPageChild2": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageChild3": "{value1} 至 {value2}",
+  "@searchPageChild3": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart; placeholders: _filters.startDate ?? context.l10n.searchPageChild, _filters.endDate ?? context.l10n.searchPageChild2",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "searchPageTitle": "搜索喜欢的作者",
+  "@searchPageTitle": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageTitle2": "搜索喜欢的作品",
+  "@searchPageTitle2": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageMessage": "输入作者名称开始搜索",
+  "@searchPageMessage": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageMessage2": "输入关键词或标签开始搜索",
+  "@searchPageMessage2": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageMessage3": "搜索历史记录已关闭",
+  "@searchPageMessage3": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageChild4": "搜索历史",
+  "@searchPageChild4": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageSemanticsLabel": "正在处理搜索历史",
+  "@searchPageSemanticsLabel": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageTitle3": "搜索历史操作失败",
+  "@searchPageTitle3": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageChild5": "搜索历史记录已暂停",
+  "@searchPageChild5": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageTooltip3": "删除搜索记录 {value1}",
+  "@searchPageTooltip3": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart; placeholders: entry.word",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "searchPageEmptyTitle": "没有找到作品",
+  "@searchPageEmptyTitle": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "searchPageEmptyMessage": "试试其他关键词或调整筛选条件。",
+  "@searchPageEmptyMessage": {
+    "description": "UI copy from lib/features/search/presentation/search_page.dart"
+  },
+  "aboutPageTitle": "关于 Pixivo",
+  "@aboutPageTitle": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageData": "版本 {value1}",
+  "@aboutPageData": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart; placeholders: v.label",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPageLoading": "正在读取版本",
+  "@aboutPageLoading": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChild": "版本读取失败，重试",
+  "@aboutPageChild": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageTitle2": "应用",
+  "@aboutPageTitle2": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChildren": "检查更新",
+  "@aboutPageChildren": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageTitle3": "开源许可",
+  "@aboutPageTitle3": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageTitle4": "项目主页",
+  "@aboutPageTitle4": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageTitle5": "说明与反馈",
+  "@aboutPageTitle5": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChildren2": "隐私说明",
+  "@aboutPageChildren2": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChildren3": "使用说明",
+  "@aboutPageChildren3": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChildren4": "反馈问题",
+  "@aboutPageChildren4": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChildren5": "发布渠道：GitHub Releases",
+  "@aboutPageChildren5": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChildren6": "未能读取",
+  "@aboutPageChildren6": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChildren7": "当前版本：{value1}",
+  "@aboutPageChildren7": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart; placeholders: build.asData?.value.label ?? context.l10n.aboutPageChildren6",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPageChild2": "重新读取版本",
+  "@aboutPageChild2": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChild3": "取消检查",
+  "@aboutPageChild3": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChild4": "暂无可用发布，或仓库暂不可公开访问。可稍后重试。",
+  "@aboutPageChild4": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChildren8": "发现版本 {value1}，当前版本未知",
+  "@aboutPageChildren8": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart; placeholders: release.tag",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPageChildren9": "发现新版本 {value1}",
+  "@aboutPageChildren9": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart; placeholders: release.tag",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPageChildren10": "当前版本无需更新",
+  "@aboutPageChildren10": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageLabel": "查看发布页面",
+  "@aboutPageLabel": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageChildren11": "仅在点击时检查公开正式版本；不发送账号信息，不自动下载或安装。测试版与预发布版不参与比较。",
+  "@aboutPageChildren11": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageBuild": "Pixivo 使用你授权的 Pixiv 会话请求内容和执行收藏、关注等操作。登录凭据由平台安全存储保管。\n\n浏览历史、搜索历史、阅读进度、下载任务与图片缓存在当前设备保存，并按账号隔离。你可以在设置中关闭记录或清理相应数据；导出到相册的副本由系统相册管理。\n\n图片请求发往当前登记的官方图片来源。检查更新会访问项目的公开 GitHub Releases，不附带 Pixiv 账号信息。应用未接入遥测或自动反馈上传。\n\n点击官方网页或项目链接后，由外部浏览器及相应网站处理请求。反馈在你主动打开的 GitHub 页面提交，请自行检查内容，避免包含账号、凭据或私人记录。",
+  "@aboutPageBuild": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageBuild2": "Pixivo 是独立开发的 Pixiv 内容浏览客户端，与 Pixiv 官方无隶属关系。部分功能依赖服务可用性与账号权限。\n\n作品及文章的权利属于各自权利人。保存、分享和再次使用内容前，请遵守作者许可与来源平台规则。\n\n本机缓存和阅读进度不是云端备份。删除应用或设备数据可能移除这些本机记录。\n\n当前仍处于开发验证阶段；发布版的完整条款和支持范围将随正式发布确认。",
+  "@aboutPageBuild2": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageBuild3": "反馈通过项目的 GitHub Issues 提交。请描述操作、预期结果、实际结果和应用版本。\n\n应用不会自动附带日志、账号、截图或设备记录。请在 GitHub 页面自行检查并提交内容。",
+  "@aboutPageBuild3": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "aboutPageLabel2": "前往 GitHub 反馈",
+  "@aboutPageLabel2": {
+    "description": "UI copy from lib/features/settings/presentation/about_page.dart"
+  },
+  "appearanceAndLanguage": "外观与语言",
+  "@appearanceAndLanguage": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle": "界面外观",
+  "@appearancePageTitle": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "followSystem": "跟随系统",
+  "@followSystem": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "lightAppearance": "浅色",
+  "@lightAppearance": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "darkAppearance": "深色",
+  "@darkAppearance": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle2": "动态效果",
+  "@appearancePageTitle2": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle3": "使用系统动画偏好",
+  "@appearancePageTitle3": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle4": "减少动态效果",
+  "@appearancePageTitle4": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle5": "标准动画",
+  "@appearancePageTitle5": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageSubtitle": "减少页面转场并关闭动图自动播放",
+  "@appearancePageSubtitle": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle6": "语言",
+  "@appearancePageTitle6": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "languageSettings": "语言设置",
+  "@languageSettings": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageSubtitle2": "跟随系统（当前支持简体中文）",
+  "@appearancePageSubtitle2": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "simplifiedChinese": "简体中文",
+  "@simplifiedChinese": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle7": "阅读与看图",
+  "@appearancePageTitle7": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle8": "图片延伸至状态栏",
+  "@appearancePageTitle8": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageSubtitle3": "立即应用到作品详情",
+  "@appearancePageSubtitle3": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle9": "看图设置未能保存或读取",
+  "@appearancePageTitle9": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageChildren": "小说字号与背景",
+  "@appearancePageChildren": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageChildren2": "与阅读器共享设置，保存到当前账号本机。",
+  "@appearancePageChildren2": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageChild": "阅读设置未能保存或读取，重新读取",
+  "@appearancePageChild": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTooltip": "减小小说字号",
+  "@appearancePageTooltip": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageChildren3": "字号 {value1}",
+  "@appearancePageChildren3": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart; placeholders: p.fontSize.round()",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "appearancePageTooltip2": "增大小说字号",
+  "@appearancePageTooltip2": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "sepiaTheme": "暖纸",
+  "@sepiaTheme": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle10": "界面语言",
+  "@appearancePageTitle10": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageSubtitle4": "本版本界面支持简体中文。系统使用其他语言时仍显示简体中文；内容语言可单独选择。",
+  "@appearancePageSubtitle4": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageTitle11": "内容优先语言",
+  "@appearancePageTitle11": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "japanese": "日本語",
+  "@japanese": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "appearancePageSubtitle5": "完成后重新获取内容。只影响服务提供的可用文本，不自动翻译作品全文；返回放弃本次选择。",
+  "@appearancePageSubtitle5": {
+    "description": "UI copy from lib/features/settings/presentation/appearance_page.dart"
+  },
+  "networkSettingsPageTitle": "网络与图片",
+  "@networkSettingsPageTitle": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle2": "图片来源",
+  "@networkSettingsPageTitle2": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle3": "Pixiv 官方图片源",
+  "@networkSettingsPageTitle3": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageSubtitle": "当前使用官方来源。镜像服务确认后再开放其他来源。",
+  "@networkSettingsPageSubtitle": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle4": "列表图片质量",
+  "@networkSettingsPageTitle4": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle5": "标准预览",
+  "@networkSettingsPageTitle5": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle6": "清晰预览",
+  "@networkSettingsPageTitle6": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageSubtitle2": "优先中图，缺少时使用可用预览",
+  "@networkSettingsPageSubtitle2": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageSubtitle3": "优先大图，增加浏览流量",
+  "@networkSettingsPageSubtitle3": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle7": "浏览流量",
+  "@networkSettingsPageTitle7": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle8": "移动网络预加载",
+  "@networkSettingsPageTitle8": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageSubtitle4": "允许提前加载查看器相邻图片；关闭后仍可主动打开",
+  "@networkSettingsPageSubtitle4": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageSubtitle5": "网络类型未知时暂停预加载。下载的仅 Wi-Fi 设置在“下载与存储”中管理。",
+  "@networkSettingsPageSubtitle5": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle9": "动图自动播放",
+  "@networkSettingsPageTitle9": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle10": "仅 Wi-Fi",
+  "@networkSettingsPageTitle10": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageTitle11": "始终",
+  "@networkSettingsPageTitle11": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "networkSettingsPageSubtitle6": "进入播放器后应用；后台恢复仍保持暂停。减少动态效果时不自动播放。",
+  "@networkSettingsPageSubtitle6": {
+    "description": "UI copy from lib/features/settings/presentation/network_settings_page.dart"
+  },
+  "settingsPageTitle": "账号",
+  "@settingsPageTitle": {
+    "description": "UI copy from lib/features/settings/presentation/settings_page.dart"
+  },
+  "settingsPageTitle2": "内容",
+  "@settingsPageTitle2": {
+    "description": "UI copy from lib/features/settings/presentation/settings_page.dart"
+  },
+  "settingsPageChildren": "下载与存储",
+  "@settingsPageChildren": {
+    "description": "UI copy from lib/features/settings/presentation/settings_page.dart"
+  },
+  "settingsSectionsChild": "浏览推荐",
+  "@settingsSectionsChild": {
+    "description": "UI copy from lib/features/settings/presentation/settings_sections.dart"
+  },
+  "settingsSectionsContent": "无法打开页面，请重试",
+  "@settingsSectionsContent": {
+    "description": "UI copy from lib/features/settings/presentation/settings_sections.dart"
+  },
+  "storageSettingsPageTitle": "清除当前账号的图片缓存？",
+  "@storageSettingsPageTitle": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageContent": "正在查看的图片会重新加载。已下载文件、阅读进度和登录信息保留。",
+  "@storageSettingsPageContent": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "clear": "清除",
+  "@clear": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageClear": "图片缓存已清除",
+  "@storageSettingsPageClear": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageClear2": "缓存清除失败，请重试",
+  "@storageSettingsPageClear2": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageTitle2": "下载",
+  "@storageSettingsPageTitle2": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageSubtitle": "仅 Wi-Fi、并发与图片规格",
+  "@storageSettingsPageSubtitle": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageChildren": "管理下载文件",
+  "@storageSettingsPageChildren": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageTitle3": "本机记录",
+  "@storageSettingsPageTitle3": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageSubtitle2": "记录开关与元数据快照清理",
+  "@storageSettingsPageSubtitle2": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageTitle4": "缓存",
+  "@storageSettingsPageTitle4": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageSubtitle3": "应用专用目录；本机文件不自动同步",
+  "@storageSettingsPageSubtitle3": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageTitle5": "清除图片缓存",
+  "@storageSettingsPageTitle5": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "storageSettingsPageSubtitle4": "只清除当前账号的图片缓存",
+  "@storageSettingsPageSubtitle4": {
+    "description": "UI copy from lib/features/settings/presentation/storage_settings_page.dart"
+  },
+  "spotlightPageChild": "本地合成特辑，用于预览文章与关联作品流程",
+  "@spotlightPageChild": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageChild2": "特辑加载失败，重试",
+  "@spotlightPageChild2": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageChild3": "暂无特辑",
+  "@spotlightPageChild3": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageChild4": "刷新失败，重试",
+  "@spotlightPageChild4": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageChild5": "追加失败，重试",
+  "@spotlightPageChild5": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageChild6": "加载更多特辑",
+  "@spotlightPageChild6": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageTitle": "特辑文章",
+  "@spotlightPageTitle": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageChildren": "特辑详情",
+  "@spotlightPageChildren": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageChildren2": "文章正文与关联作品在 Pixivision 官方页面阅读。",
+  "@spotlightPageChildren2": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageLabel": "打开官方文章",
+  "@spotlightPageLabel": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageChildren3": "文章地址无效，请返回特辑列表",
+  "@spotlightPageChildren3": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "spotlightPageChild7": "关联作品加载失败，重试",
+  "@spotlightPageChild7": {
+    "description": "UI copy from lib/features/spotlights/presentation/spotlight_page.dart"
+  },
+  "ugoiraFramePlayerChild": "帧显示失败，重试",
+  "@ugoiraFramePlayerChild": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart"
+  },
+  "ugoiraFramePlayerSemanticFormatterCallback": "{value1} 秒",
+  "@ugoiraFramePlayerSemanticFormatterCallback": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart; placeholders: (value / 1000).toStringAsFixed(1)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "ugoiraFramePlayerLabel": "播放",
+  "@ugoiraFramePlayerLabel": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart"
+  },
+  "ugoiraFramePlayerChildren": "{value1} / {value2} 帧",
+  "@ugoiraFramePlayerChildren": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart; placeholders: index + 1, metadata.frames.length",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "ugoiraFramePlayerChildren2": "{value1} / {value2} 秒",
+  "@ugoiraFramePlayerChildren2": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart; placeholders: (_position / 1000).toStringAsFixed(1), (metadata.durationMs / 1000).toStringAsFixed(1)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "ugoiraLabelsUgoiraFailureLabel": "动图信息无效，暂时无法播放",
+  "@ugoiraLabelsUgoiraFailureLabel": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraFailureLabel2": "资源包损坏或帧不完整，请重新加载",
+  "@ugoiraLabelsUgoiraFailureLabel2": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraFailureLabel3": "帧图片损坏或尺寸不一致，请重新加载",
+  "@ugoiraLabelsUgoiraFailureLabel3": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraFailureLabel4": "动图超过处理预算，请尝试较小的作品",
+  "@ugoiraLabelsUgoiraFailureLabel4": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraFailureLabel5": "网络暂不可用，请重试",
+  "@ugoiraLabelsUgoiraFailureLabel5": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraFailureLabel6": "保存失败，请检查存储空间后重试",
+  "@ugoiraLabelsUgoiraFailureLabel6": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraFailureLabel7": "当前环境暂不支持导出",
+  "@ugoiraLabelsUgoiraFailureLabel7": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraFailureLabel8": "登录后可加载这件动图",
+  "@ugoiraLabelsUgoiraFailureLabel8": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraFailureLabel9": "当前账号无法访问这件动图",
+  "@ugoiraLabelsUgoiraFailureLabel9": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraPhaseLabel": "读取动图信息",
+  "@ugoiraLabelsUgoiraPhaseLabel": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraPhaseLabel2": "下载资源包",
+  "@ugoiraLabelsUgoiraPhaseLabel2": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraPhaseLabel3": "校验与解包",
+  "@ugoiraLabelsUgoiraPhaseLabel3": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraPhaseLabel4": "可以播放",
+  "@ugoiraLabelsUgoiraPhaseLabel4": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraLabelsUgoiraPhaseLabel5": "导出 GIF",
+  "@ugoiraLabelsUgoiraPhaseLabel5": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_labels.dart"
+  },
+  "ugoiraPlayerPageTitle": "动图播放",
+  "@ugoiraPlayerPageTitle": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChild": "作品加载失败，重试",
+  "@ugoiraPlayerPageChild": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChild2": "这件作品不是动图",
+  "@ugoiraPlayerPageChild2": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChildren": "循环播放 · 最长边 1024 像素 · 最多 256 色\n按原帧顺序导出，时间按 GIF 的 10 毫秒精度取整。",
+  "@ugoiraPlayerPageChildren": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChildren2": "文件保存在应用专用目录，可从下载管理离线打开并保存到相册。离开播放器或进入后台会取消未完成导出。",
+  "@ugoiraPlayerPageChildren2": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChild3": "开始导出",
+  "@ugoiraPlayerPageChild3": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChildren3": "{value1} × {value2} · {value3} 秒 · 原帧时序",
+  "@ugoiraPlayerPageChildren3": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart; placeholders: clip.width, clip.height, (clip.metadata.durationMs / 1000).toStringAsFixed(2)",
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "ugoiraPlayerPageChildren4": "进入后台会暂停播放；返回后由你继续。自动播放偏好在“网络与图片”中调整。",
+  "@ugoiraPlayerPageChildren4": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChild4": "取消任务",
+  "@ugoiraPlayerPageChild4": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChild5": "任务已取消，可重新加载或导出",
+  "@ugoiraPlayerPageChild5": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChild6": "前往登录",
+  "@ugoiraPlayerPageChild6": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChild7": "重新加载动图",
+  "@ugoiraPlayerPageChild7": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChildren5": "GIF 已保存到应用专用目录，可在下载管理中查看与删除",
+  "@ugoiraPlayerPageChildren5": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "ugoiraPlayerPageChild8": "打开导出文件",
+  "@ugoiraPlayerPageChild8": {
+    "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
+  },
+  "imageLoading": "图片加载中",
+  "@imageLoading": {
+    "description": "UI copy from lib/shared/widgets/app_image.dart"
+  }
+}

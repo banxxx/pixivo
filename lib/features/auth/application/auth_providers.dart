@@ -44,6 +44,22 @@ class AuthController extends Notifier<AuthState> {
   Future<void> signOut() =>
       ref.read(authSessionManagerProvider)?.signOut() ?? Future.value();
 
+  Future<void> switchAccount(String id) =>
+      ref.read(authSessionManagerProvider)?.switchAccount(id) ?? Future.value();
+
+  Future<void> removeAccount(String id) =>
+      ref.read(authSessionManagerProvider)?.removeAccount(id) ?? Future.value();
+
+  Future<void> reauthorize(String id) =>
+      ref.read(authSessionManagerProvider)?.reauthorize(id) ?? Future.value();
+
+  Future<void> useGuest() =>
+      ref.read(authSessionManagerProvider)?.useGuest() ?? Future.value();
+
+  Future<void> clearAllAccounts() =>
+      ref.read(authSessionManagerProvider)?.clearAllAccounts() ??
+      Future.value();
+
   Future<void> retry() =>
       ref.read(authSessionManagerProvider)?.retry() ?? Future.value();
 }

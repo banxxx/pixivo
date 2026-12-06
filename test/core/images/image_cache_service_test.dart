@@ -8,8 +8,10 @@ import 'package:dio/dio.dart';
 import 'package:file/file.dart' as file;
 import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pixivo/core/images/image_cache_service.dart';
+import 'package:pixivo/core/images/image_cache_service_provider.dart';
 import 'package:pixivo/core/images/pixiv_image_file_service.dart';
 import 'package:pixivo/core/images/policy_image_cache_manager.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
@@ -68,6 +70,94 @@ void main() {
     expect(adapter.requests, hasLength(1));
     expect(repository.objects, hasLength(1));
   });
+
+  test(
+    'explicit image cleanup disposes the old cache and enables new loads',
+    () async {
+      var created = 0;
+      final container = ProviderContainer(
+        overrides: [
+          imageCacheServiceProvider.overrideWith((ref) {
+            created++;
+            return created == 1
+                ? service
+                : createService(
+                    metadata: MemoryImageCacheRepository(),
+                    fileSystem: MemoryImageFileSystem(),
+                  );
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final original = container.read(imageCacheServiceProvider)!;
+      await original.prefetch(uri);
+      expect(repository.objects, isNotEmpty);
+      await container.read(clearImageCacheProvider)();
+      expect(original.isClosed, isTrue);
+      expect(repository.objects, isEmpty);
+      final replacement = container.read(imageCacheServiceProvider)!;
+      expect(identical(replacement, original), isFalse);
+      await replacement.prefetch(uri);
+      expect(adapter.requests, hasLength(2));
+    },
+  );
+
+  test(
+    'clearing cache with a live image stream enables fresh decoding',
+    () async {
+      adapter.respond = (_, _) => _pngResponse(cacheControl: 'max-age=600');
+      var creations = 0;
+      final container = ProviderContainer(
+        overrides: [
+          imageCacheServiceProvider.overrideWith((ref) {
+            creations++;
+            return creations == 1
+                ? service
+                : createService(
+                    metadata: MemoryImageCacheRepository(),
+                    fileSystem: MemoryImageFileSystem(),
+                  );
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(imageCacheServiceProvider, (_, _) {});
+      addTearDown(sub.close);
+      final original = container.read(imageCacheServiceProvider)!;
+      final stream = original
+          .imageProvider(uri)
+          .resolve(ImageConfiguration.empty);
+      final visible = Completer<ImageInfo>();
+      final listener = ImageStreamListener((image, _) {
+        if (!visible.isCompleted) {
+          visible.complete(image);
+        } else {
+          image.dispose();
+        }
+      }, onError: visible.completeError);
+      stream.addListener(listener);
+      final first = await visible.future.timeout(const Duration(seconds: 3));
+      try {
+        await container
+            .read(clearImageCacheProvider)()
+            .timeout(const Duration(seconds: 3));
+        final replacement = container.read(imageCacheServiceProvider)!;
+        final next = await _decodeProvider(replacement.imageProvider(uri));
+        try {
+          expect(service.isClosed, true);
+          expect(creations, 2);
+          expect(adapter.requests, hasLength(2));
+          expect(first.image.width, 1);
+          expect(next.image.width, 1);
+        } finally {
+          next.dispose();
+        }
+      } finally {
+        stream.removeListener(listener);
+        first.dispose();
+      }
+    },
+  );
 
   test('a cache file reclaimed by the OS is downloaded again', () async {
     await service.prefetch(uri);

@@ -4,6 +4,8 @@ import 'local_data_store.dart';
 /// The default application test store never opens platform storage.
 final class MemoryLocalDataStore implements LocalDataStore {
   final _preferences = <String, LocalHistoryPreferences>{};
+  final _contentControls = <String, String>{};
+  final _readingStates = <String, Map<String, StoredReadingState>>{};
   final _visits = <String, Map<String, StoredArtworkVisit>>{};
   final _searches = <String, Map<(String, String), StoredSearchEntry>>{};
   final _snapshots = <String, Map<String, StoredSnapshot>>{};
@@ -11,6 +13,48 @@ final class MemoryLocalDataStore implements LocalDataStore {
 
   void _checkOpen() {
     if (_closed) throw const AppFailure(AppFailureKind.storage);
+  }
+
+  @override
+  Future<List<StoredReadingState>> readReadingStates(String scope) async {
+    _checkOpen();
+    return [...?_readingStates[scope]?.values]
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  }
+
+  @override
+  Future<void> writeReadingState(String scope, StoredReadingState value) async {
+    _checkOpen();
+    final entries = _readingStates.putIfAbsent(scope, () => {});
+    if (entries[value.key]?.updatedAt.isAfter(value.updatedAt) == true) return;
+    entries[value.key] = value;
+    final prefix =
+        value.key.startsWith('novel:') || value.key == 'novel-preferences'
+        ? 'novel:'
+        : 'artwork:';
+    final ordered = (await readReadingStates(scope))
+        .where((entry) => entry.key.startsWith(prefix));
+    for (final entry in ordered.skip(readingProgressLimit)) {
+      entries.remove(entry.key);
+    }
+  }
+
+  @override
+  Future<void> removeReadingState(String scope, String key) async {
+    _checkOpen();
+    _readingStates[scope]?.remove(key);
+  }
+
+  @override
+  Future<String?> readContentControls(String scope) async {
+    _checkOpen();
+    return _contentControls[scope];
+  }
+
+  @override
+  Future<void> writeContentControls(String scope, String payload) async {
+    _checkOpen();
+    _contentControls[scope] = payload;
   }
 
   @override
@@ -152,6 +196,7 @@ final class MemoryLocalDataStore implements LocalDataStore {
   Future<void> close() async {
     _closed = true;
     _preferences.clear();
+    _contentControls.clear();
     _visits.clear();
     _searches.clear();
     _snapshots.clear();

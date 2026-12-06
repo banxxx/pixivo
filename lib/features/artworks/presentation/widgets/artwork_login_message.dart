@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../auth/application/auth_providers.dart';
@@ -33,7 +34,9 @@ class ArtworkLoginMessage extends ConsumerWidget {
               Icon(Icons.person_outline, color: foregroundColor, size: 34),
               const SizedBox(height: 16),
               Text(
-                expired ? '登录已失效' : '登录后查看作品',
+                expired
+                    ? context.l10n.artworkLoginMessageChildren
+                    : context.l10n.artworkLoginMessageChildren2,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: foregroundColor,
@@ -46,7 +49,11 @@ class ArtworkLoginMessage extends ConsumerWidget {
                   foregroundColor: foregroundColor,
                   minimumSize: const Size(120, 48),
                 ),
-                child: Text(expired ? '重新登录' : '登录 Pixiv'),
+                child: Text(
+                  expired
+                      ? context.l10n.artworkLoginMessageChild
+                      : context.l10n.artistFailureMessageChild,
+                ),
               ),
             ],
           ),

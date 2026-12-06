@@ -61,8 +61,8 @@ void main() {
         of: find.text('下载管理'),
         matching: find.byType(ListTile),
       );
-      expect(tester.widget<ListTile>(downloads).enabled, isFalse);
-      expect(tester.widget<ListTile>(downloads).onTap, isNull);
+      expect(tester.widget<ListTile>(downloads).enabled, isTrue);
+      expect(tester.widget<ListTile>(downloads).onTap, isNotNull);
       final history = find.ancestor(
         of: find.text('浏览历史'),
         matching: find.byType(ListTile),
@@ -162,6 +162,13 @@ void main() {
     expect(find.text('合成个人资料'), findsNothing);
     expect(find.text('公开收藏 18'), findsNothing);
     expect(find.text('关注作者'), findsNothing);
+    expect(
+      container.read(appRouterProvider).routeInformationProvider.value.uri.path,
+      '/home',
+    );
+    expect(container.read(appRouterProvider).canPop(), isFalse);
+    container.read(appRouterProvider).go('/profile');
+    await tester.pumpAndSettle();
     expect(find.text('登录已失效'), findsOneWidget);
     expect(find.text('重新登录'), findsOneWidget);
     for (final cancellation in artists.detailCancellations) {
@@ -218,7 +225,16 @@ void main() {
     }
     router.go('/profile');
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byTooltip('设置'));
+    await tester.scrollUntilVisible(
+      find.byTooltip('设置'),
+      -300,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('profile-scroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('设置').hitTestable(), findsOneWidget);
     await tester.tap(find.byTooltip('设置'));
     await tester.pumpAndSettle();
     final settings = find.byType(SettingsPage);

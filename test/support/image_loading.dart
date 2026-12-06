@@ -40,9 +40,38 @@ Future<void> waitForImageProvider(
   bool allowErrors = false,
 }) async {
   final configuration = createLocalImageConfiguration(context);
-  await tester.runAsync(
-    () => _waitForImage(provider, configuration, allowErrors: allowErrors),
+  var finished = false;
+  Object? failure;
+  StackTrace? failureTrace;
+  final stream = provider.resolve(configuration);
+  final listener = ImageStreamListener(
+    (image, _) {
+      image.dispose();
+      finished = true;
+    },
+    onError: (Object error, StackTrace? trace) {
+      failure = error;
+      failureTrace = trace;
+      finished = true;
+    },
   );
+  stream.addListener(listener);
+  try {
+    // A FileImage may already be waiting on a file Future created in FakeAsync.
+    // Advance both clocks until its existing stream has produced a frame.
+    for (var attempt = 0; attempt < 300 && !finished; attempt++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+    }
+    if (!finished) throw TimeoutException('Image did not produce a frame.');
+    if (failure != null && !allowErrors) {
+      Error.throwWithStackTrace(failure!, failureTrace ?? StackTrace.current);
+    }
+  } finally {
+    stream.removeListener(listener);
+  }
   await tester.pump();
 }
 

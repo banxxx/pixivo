@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
@@ -31,7 +32,7 @@ class _FollowingPageState extends ConsumerState<FollowingPage> {
     final controller = ref.read(artworkFeedProvider(query).notifier);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('关注动态'),
+        title: Text(context.l10n.followingPageTitle),
         leading: BackButton(
           onPressed: () {
             if (context.canPop()) {
@@ -62,8 +63,8 @@ class _FollowingPageState extends ConsumerState<FollowingPage> {
                       ChoiceChip(
                         label: Text(
                           visibility == BookmarkVisibility.public
-                              ? '公开关注'
-                              : '私密关注',
+                              ? context.l10n.artistFollowButtonTitle
+                              : context.l10n.privateFollowing,
                         ),
                         selected: _visibility == visibility,
                         onSelected: (_) =>
@@ -77,8 +78,8 @@ class _FollowingPageState extends ConsumerState<FollowingPage> {
               state: feed,
               onRefresh: controller.refresh,
               onLoadMore: controller.loadMore,
-              emptyTitle: '暂无关注动态',
-              emptyMessage: '关注画师后，在这里浏览他们的新作。',
+              emptyTitle: context.l10n.followingPageEmptyTitle,
+              emptyMessage: context.l10n.followingPageEmptyMessage,
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],

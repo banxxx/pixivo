@@ -8,6 +8,7 @@ import '../../../core/network/api_session.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../domain/auth_repository.dart';
 import '../domain/session_record.dart';
+import '../domain/session_collection.dart';
 import '../domain/session_store.dart';
 import 'auth_state.dart';
 
@@ -43,10 +44,18 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
   CancellationSignal? _authorizationCancellation;
   SessionRecord? _record;
   SessionRecord? _pendingRecord;
+  SessionRecord? _pendingAuthorizationRecord;
   ApiSession? _session;
   late AuthState _state;
   bool _initialized = false;
   int _epoch = 0;
+  SessionCollection _accounts = SessionCollection();
+  String? _selectedId;
+  final _pendingRotations = <String, SessionRecord>{};
+  bool _committingAuthorization = false;
+  bool _managingAccounts = false;
+  String? _expectedIdentity;
+  Future<void> Function()? _retryAction;
 
   AuthState get state => _state;
   Stream<AuthState> get changes => _changes.stream;
@@ -62,11 +71,16 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
 
   Future<void> _restore(int epoch) async {
     try {
-      final record = await _awaitActive(_storage(_store.read), _disposed);
+      final accounts = await _awaitActive(_storage(_store.read), _disposed);
       _checkEpoch(epoch);
+      _accounts = accounts;
+      _selectedId = accounts.activeId;
+      final record = accounts.account(_selectedId)?.session;
       _initialized = true;
       if (record == null) {
-        _publish(AuthPhase.signedOut);
+        _publish(
+          _selectedId == null ? AuthPhase.signedOut : AuthPhase.requiresLogin,
+        );
         return;
       }
       _record = record;
@@ -97,11 +111,29 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
     }
   }
 
-  Future<void> signIn() {
+  Future<void> signIn() => _signIn();
+
+  Future<void> _signIn({String? expectedIdentity}) {
     _disposed.throwIfCancelled();
     if (_authorization != null) return _authorization!;
     if (!_repository.authorizationAvailable) return Future.value();
+    if (_state.issue == AuthIssue.restore ||
+        _state.issue == AuthIssue.clear ||
+        _managingAccounts) {
+      return Future.value();
+    }
+    if (!_initialized) {
+      final epoch = _epoch;
+      final operation = initialize().then<void>((_) async {
+        _authorization = null;
+        if (!_isCurrentEpoch(epoch)) return;
+        await _signIn(expectedIdentity: expectedIdentity);
+      });
+      _authorization = operation;
+      return operation;
+    }
     _startEpoch();
+    _expectedIdentity = expectedIdentity;
     _initialized = true;
     final cancellation = CancellationSignal();
     _authorizationCancellation = cancellation;
@@ -117,13 +149,8 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
   }
 
   Future<void> _authorize(int epoch, CancellationSignal cancellation) async {
-    var issue = AuthIssue.clear;
+    var issue = AuthIssue.authorize;
     try {
-      // Cleanup runs after any old write that has already reached the store.
-      await _storage(() async {
-        _checkEpoch(epoch);
-        await _store.clear();
-      });
       _checkEpoch(epoch);
       cancellation.throwIfCancelled();
       issue = AuthIssue.authorize;
@@ -133,59 +160,209 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
       );
       _checkEpoch(epoch);
       if (record == null) {
-        _publish(AuthPhase.signedOut);
+        _restoreSelection();
         return;
       }
       if (!record.expiresAt.isAfter(_now().toUtc())) {
         throw const AppFailure(AppFailureKind.invalidData);
       }
-      _pendingRecord = record;
+      if (_expectedIdentity != null && record.accountId != _expectedIdentity) {
+        issue = AuthIssue.identity;
+        throw const AppFailure(AppFailureKind.invalidData);
+      }
+      _pendingAuthorizationRecord = record;
       issue = AuthIssue.persist;
+      _committingAuthorization = true;
+      _publish(AuthPhase.authorizing);
       await _finishAuthorization(epoch);
     } catch (error) {
       if (!_isCurrentEpoch(epoch)) return;
       if (error is RequestCancelled) {
-        _publish(AuthPhase.signedOut);
+        _restoreSelection();
       } else {
-        _publish(
-          AuthPhase.signedOut,
-          issue: issue,
-          failure: _safeFailure(error),
-        );
+        _restoreSelection(issue: issue, failure: _safeFailure(error));
+      }
+    } finally {
+      if (_isCurrentEpoch(epoch)) {
+        _committingAuthorization = false;
+        _authorizationCancellation = null;
+        _publish(_state.phase, issue: _state.issue, failure: _state.failure);
       }
     }
   }
 
+  Future<void> reauthorize(String accountId) {
+    if (_accounts.account(accountId) == null || _state.isBusy) {
+      return Future.value();
+    }
+    return _signIn(expectedIdentity: accountId);
+  }
+
   void cancelSignIn() {
-    if (_state.phase != AuthPhase.authorizing) return;
+    if (_state.phase != AuthPhase.authorizing || _committingAuthorization) {
+      return;
+    }
     // A callback that completes after cancellation belongs to the old epoch.
     _startEpoch();
     _initialized = true;
-    _publish(AuthPhase.signedOut);
-    // An authorization write may already be in the platform store.
-    unawaited(_clearSession(_epoch, AuthPhase.signedOut));
+    _expectedIdentity = null;
+    _restoreSelection();
   }
 
   Future<void> signOut() {
     _disposed.throwIfCancelled();
-    _startEpoch();
-    _initialized = true;
-    _publish(AuthPhase.signingOut);
-    return _clearSession(_epoch, AuthPhase.signedOut);
+    if (!_initialized || _state.issue == AuthIssue.restore) {
+      return clearAllAccounts();
+    }
+    final id = _selectedId;
+    final pendingId = _committingAuthorization
+        ? _pendingAuthorizationRecord?.accountId
+        : null;
+    return _removeAccounts({?id, ?pendingId});
   }
 
-  Future<void> _clearSession(int epoch, AuthPhase phase) async {
+  Future<void> clearAllAccounts() {
+    _disposed.throwIfCancelled();
+    _startEpoch();
+    _initialized = true;
+    _selectedId = null;
+    _pendingRotations.clear();
+    _publish(AuthPhase.signingOut);
+    return _clearSession(
+      _epoch,
+      AuthPhase.signedOut,
+      (_) => SessionCollection(),
+    );
+  }
+
+  Future<void> _clearSession(
+    int epoch,
+    AuthPhase phase,
+    SessionCollection Function(SessionCollection) change,
+  ) async {
+    _retryAction = () {
+      _publish(AuthPhase.signingOut);
+      return _clearSession(_epoch, phase, change);
+    };
     try {
-      await _storage(() async {
-        _checkEpoch(epoch);
-        await _store.clear();
-      });
+      await _writeAccounts(epoch, change);
       _checkEpoch(epoch);
+      _retryAction = null;
       _publish(phase);
     } catch (error) {
       if (!_isCurrentEpoch(epoch)) return;
       _publish(phase, issue: AuthIssue.clear, failure: _safeFailure(error));
     }
+  }
+
+  Future<void> switchAccount(String accountId) => _selectAccount(accountId);
+
+  Future<void> useGuest() => _selectAccount(null);
+
+  Future<void> _selectAccount(String? id) async {
+    _disposed.throwIfCancelled();
+    await initialize();
+    if (_state.issue == AuthIssue.restore ||
+        _state.issue == AuthIssue.clear ||
+        _managingAccounts ||
+        _committingAuthorization ||
+        (id != null && _accounts.account(id) == null)) {
+      return;
+    }
+    if (id == _selectedId &&
+        _state.phase != AuthPhase.authorizing &&
+        _state.issue != AuthIssue.select &&
+        _pendingAuthorizationRecord == null) {
+      return;
+    }
+    final previous = _selectedId;
+    _startEpoch();
+    final epoch = _epoch;
+    _managingAccounts = true;
+    _publish(AuthPhase.switching);
+    try {
+      await _writeAccounts(epoch, (accounts) => accounts.select(id));
+      _checkEpoch(epoch);
+      _selectedId = id;
+      _retryAction = null;
+      _managingAccounts = false;
+      _restoreSelection();
+      if (_session != null) {
+        try {
+          await ensureSession();
+        } catch (_) {
+          /* State carries recovery. */
+        }
+      }
+    } catch (error) {
+      if (!_isCurrentEpoch(epoch)) return;
+      _selectedId = previous;
+      _managingAccounts = false;
+      _retryAction = () => _selectAccount(id);
+      _restoreSelection(issue: AuthIssue.select, failure: _safeFailure(error));
+    }
+  }
+
+  Future<void> removeAccount(String id) {
+    if (_accounts.account(id) == null ||
+        _managingAccounts ||
+        (_state.isBusy && id != _selectedId) ||
+        _state.issue == AuthIssue.restore ||
+        _state.issue == AuthIssue.clear) {
+      return Future.value();
+    }
+    return _removeAccounts({id});
+  }
+
+  Future<void> _removeAccounts(Set<String> ids) async {
+    final active = ids.contains(_selectedId) || ids.isEmpty;
+    final previousPhase = _state.phase;
+    if (active) {
+      _startEpoch();
+      _selectedId = null;
+      _initialized = true;
+    }
+    for (final id in ids) {
+      _pendingRotations.remove(id);
+    }
+    final epoch = _epoch;
+    _managingAccounts = true;
+    _publish(active ? AuthPhase.signingOut : _state.phase);
+    SessionCollection remove(SessionCollection accounts) {
+      for (final id in ids) {
+        accounts = accounts.remove(id);
+      }
+      return active ? accounts.select(null) : accounts;
+    }
+
+    await _clearSession(
+      epoch,
+      active ? AuthPhase.signedOut : previousPhase,
+      remove,
+    );
+    if (_isCurrentEpoch(epoch)) {
+      _managingAccounts = false;
+      _publish(_state.phase, issue: _state.issue, failure: _state.failure);
+    }
+  }
+
+  void _restoreSelection({AuthIssue? issue, AppFailure? failure}) {
+    _session?.invalidate();
+    _pendingRecord = _pendingRotations[_selectedId];
+    final record =
+        _pendingRotations[_selectedId] ??
+        _accounts.account(_selectedId)?.session;
+    _record = record;
+    _session = record == null ? null : _newSession(record);
+    _publish(
+      record != null
+          ? AuthPhase.signedIn
+          : _selectedId == null
+          ? AuthPhase.signedOut
+          : AuthPhase.requiresLogin,
+      issue: issue,
+      failure: failure,
+    );
   }
 
   @override
@@ -203,7 +380,8 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
     }
     if (_refreshing != null) {
       await _refreshing;
-    } else if (_pendingRecord != null ||
+    } else if (_pendingRotations.containsKey(_selectedId) ||
+        _pendingRecord != null ||
         _record!.expiresWithin(_now(), _expiryMargin)) {
       await refresh(session, rejectedRevision: session.credentialRevision);
     }
@@ -219,6 +397,11 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
   @override
   Future<void> refresh(ApiSession session, {required int rejectedRevision}) {
     _checkSession(session);
+    if (_state.issue == AuthIssue.clear) {
+      return Future.error(
+        _state.failure ?? const AppFailure(AppFailureKind.storage),
+      );
+    }
     // A late rejection also waits for a newer rotation already in progress.
     if (_refreshing != null) return _refreshing!;
     if (rejectedRevision < session.credentialRevision) return Future.value();
@@ -266,6 +449,7 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
         throw const AppFailure(AppFailureKind.invalidData);
       }
       _pendingRecord = record;
+      _pendingRotations[record.accountId] = record;
       issue = AuthIssue.persist;
       await _awaitActive(_persistPending(epoch), session.cancellation);
       _checkSession(session);
@@ -281,9 +465,7 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
       final failure = _safeFailure(error);
       if (issue == AuthIssue.refresh &&
           failure.kind == AppFailureKind.authenticationRequired) {
-        _startEpoch();
-        _publish(AuthPhase.requiresLogin, failure: failure);
-        await _clearSession(_epoch, AuthPhase.requiresLogin);
+        await _expireSelected(failure: failure);
       } else {
         _publish(AuthPhase.signedIn, issue: issue, failure: failure);
       }
@@ -305,17 +487,35 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
     if (rejectedRevision != session.credentialRevision) {
       throw const AppFailure(AppFailureKind.invalidData);
     }
+    await _expireSelected();
+  }
+
+  Future<void> _expireSelected({AppFailure? failure}) async {
+    final id = _selectedId!;
+    _pendingRotations.remove(id);
+    _pendingRecord = null;
     _startEpoch();
-    _publish(AuthPhase.requiresLogin);
-    await _clearSession(_epoch, AuthPhase.requiresLogin);
+    _managingAccounts = true;
+    final epoch = _epoch;
+    _publish(AuthPhase.requiresLogin, failure: failure);
+    await _clearSession(
+      _epoch,
+      AuthPhase.requiresLogin,
+      (accounts) => accounts.put(StoredAccount(id: id)).select(id),
+    );
+    if (_isCurrentEpoch(epoch)) {
+      _managingAccounts = false;
+      _publish(_state.phase, issue: _state.issue, failure: _state.failure);
+    }
   }
 
   Future<void> _persistPending(int epoch) async {
     final record = _pendingRecord!;
-    await _storage(() async {
-      _checkEpoch(epoch);
-      await _store.write(record);
-    });
+    await _writeAccounts(
+      epoch,
+      (accounts) =>
+          accounts.put(StoredAccount(id: record.accountId, session: record)),
+    );
     _checkEpoch(epoch);
     _record = record;
     _pendingRecord = null;
@@ -328,8 +528,19 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
   }
 
   Future<void> _finishAuthorization(int epoch) async {
-    await _persistPending(epoch);
+    final record = _pendingAuthorizationRecord!;
+    await _writeAccounts(
+      epoch,
+      (accounts) => accounts
+          .put(StoredAccount(id: record.accountId, session: record))
+          .select(record.accountId),
+    );
     _checkEpoch(epoch);
+    _selectedId = record.accountId;
+    _pendingAuthorizationRecord = null;
+    _record = record;
+    _session?.invalidate();
+    _session = _newSession(record);
     if (_record!.expiresWithin(_now(), _expiryMargin)) {
       try {
         await refresh(
@@ -347,28 +558,35 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
   Future<void> retry() async {
     _disposed.throwIfCancelled();
     if (_state.isBusy || _state.issue == null) return;
-    if (_state.issue == AuthIssue.clear) {
-      final phase = _state.phase;
-      _publish(AuthPhase.signingOut);
-      await _clearSession(_epoch, phase);
+    if (_retryAction != null &&
+        (_state.issue == AuthIssue.clear || _state.issue == AuthIssue.select)) {
+      await _retryAction!();
     } else if (_state.issue == AuthIssue.restore) {
       _initialized = false;
       _restoration = null;
       _publish(AuthPhase.initializing);
       await initialize();
-    } else if (_pendingRecord != null && _session == null) {
+    } else if (_pendingAuthorizationRecord != null) {
       final epoch = _epoch;
+      _committingAuthorization = true;
       _publish(AuthPhase.authorizing);
       try {
         await _finishAuthorization(epoch);
       } catch (error) {
         if (!_isCurrentEpoch(epoch)) return;
-        _publish(
-          AuthPhase.signedOut,
+        _restoreSelection(
           issue: AuthIssue.persist,
           failure: _safeFailure(error),
         );
+      } finally {
+        if (_isCurrentEpoch(epoch)) {
+          _committingAuthorization = false;
+          _publish(_state.phase, issue: _state.issue, failure: _state.failure);
+        }
       }
+    } else if (_state.issue == AuthIssue.authorize ||
+        _state.issue == AuthIssue.identity) {
+      await _signIn(expectedIdentity: _expectedIdentity);
     } else if (_session != null) {
       try {
         await refresh(
@@ -379,9 +597,38 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
         // The state already carries a safe failure for the explicit retry UI.
       }
     } else {
-      await signIn();
+      await _signIn(expectedIdentity: _expectedIdentity);
     }
   }
+
+  Future<void> _writeAccounts(
+    int epoch,
+    SessionCollection Function(SessionCollection) change,
+  ) => _storage(() async {
+    _checkEpoch(epoch);
+    var next = _accounts;
+    final rotations = Map<String, SessionRecord>.of(_pendingRotations);
+    for (final record in rotations.values) {
+      if (next.account(record.accountId) != null) {
+        next = next.put(StoredAccount(id: record.accountId, session: record));
+      }
+    }
+    next = change(next);
+    if (next.accounts.isEmpty) {
+      await _store.clear();
+    } else {
+      await _store.write(next);
+    }
+    // A started write must finish before a newer selection/removal transforms
+    // this durable snapshot. Its UI result still belongs to the old epoch.
+    _accounts = next;
+    for (final entry in rotations.entries) {
+      if (identical(_pendingRotations[entry.key], entry.value)) {
+        _pendingRotations.remove(entry.key);
+      }
+    }
+    _checkEpoch(epoch);
+  });
 
   ApiSession _newSession(SessionRecord record) => ApiSession(
     accountScope: sha256.convert(utf8.encode(record.accountId)).toString(),
@@ -420,6 +667,9 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
   }
 
   void _startEpoch() {
+    if (_pendingRecord != null) {
+      _pendingRotations[_pendingRecord!.accountId] = _pendingRecord!;
+    }
     _epoch++;
     _session?.invalidate();
     _authorizationCancellation?.cancel();
@@ -427,6 +677,10 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
     _session = null;
     _record = null;
     _pendingRecord = null;
+    _pendingAuthorizationRecord = null;
+    _committingAuthorization = false;
+    _managingAccounts = false;
+    _retryAction = null;
     _authorization = null;
     _refreshing = null;
   }
@@ -456,6 +710,14 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
       authorizationAvailable: _repository.authorizationAvailable,
       issue: issue,
       failure: failure,
+      accounts: List.unmodifiable([
+        for (final account in _accounts.accounts)
+          SavedAccount(id: account.id, requiresLogin: account.session == null),
+      ]),
+      selectedAccountId: _selectedId,
+      canCancelAuthorization:
+          phase == AuthPhase.authorizing && !_committingAuthorization,
+      managingAccounts: _managingAccounts,
     );
     _changes.add(_state);
   }

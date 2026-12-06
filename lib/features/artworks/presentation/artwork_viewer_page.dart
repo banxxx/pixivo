@@ -1,3 +1,5 @@
+import '../../settings/application/app_preferences_provider.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -7,12 +9,18 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/images/image_cache_service.dart';
 import '../../../core/images/image_cache_service_provider.dart';
+import '../../downloads/presentation/artwork_download_actions.dart';
+import '../../content_control/application/content_control_providers.dart';
+import '../../content_control/presentation/artwork_content_guard.dart';
 import '../application/artwork_account_scope.dart';
 import '../application/artwork_providers.dart';
 import '../domain/artwork_detail.dart';
+import '../domain/artwork.dart';
+import '../../ugoira/presentation/ugoira_player_page.dart';
 import '../domain/artwork_page.dart';
 import 'artwork_image_source.dart';
 import 'widgets/artwork_login_message.dart';
@@ -31,7 +39,10 @@ class ArtworkViewerPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final start = initialPage;
     if (artworkId.trim().isEmpty || start == null || start < 0) {
-      return _ViewerStatus(artworkId: artworkId, message: '页码无效');
+      return _ViewerStatus(
+        artworkId: artworkId,
+        message: context.l10n.artworkViewerPageMessage,
+      );
     }
     final scope = ref.watch(artworkAccountScopeProvider);
     final detail = ref.watch(artworkProvider(artworkId));
@@ -39,11 +50,23 @@ class ArtworkViewerPage extends ConsumerWidget {
       loading: () => _ViewerStatus(artworkId: artworkId, loading: true),
       error: (error, _) => _ViewerStatus(
         artworkId: artworkId,
-        message: '作品加载失败',
+        message: context.l10n.artworkDetailPageTitle3,
         requiresLogin: requiresArtworkLogin(error),
         onRetry: () => ref.invalidate(artworkProvider(artworkId)),
       ),
       data: (detail) {
+        if (detail.artwork.kind == ArtworkKind.ugoira) {
+          return UgoiraPlayerPage(artworkId: artworkId);
+        }
+        if (ref.watch(artworkContentGateProvider(detail.artwork)) != null) {
+          return Scaffold(
+            appBar: AppBar(title: Text(context.l10n.artworkViewerPageTitle)),
+            body: ArtworkContentGuard(
+              artwork: detail.artwork,
+              child: const SizedBox.shrink(),
+            ),
+          );
+        }
         final pages = {for (final page in detail.pages) page.index: page};
         if (pages.isEmpty) {
           pages[0] = ArtworkPage(
@@ -55,7 +78,10 @@ class ArtworkViewerPage extends ConsumerWidget {
         final availableCount = pages.keys.reduce(math.max) + 1;
         final count = math.max(detail.artwork.pageCount ?? 1, availableCount);
         if (start >= count) {
-          return _ViewerStatus(artworkId: artworkId, message: '页码无效');
+          return _ViewerStatus(
+            artworkId: artworkId,
+            message: context.l10n.artworkViewerPageMessage,
+          );
         }
         return _ArtworkGallery(
           key: ValueKey((artworkId, scope, start, detail)),
@@ -113,6 +139,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
   void _toggleControls() => setState(() => _showControls = !_showControls);
 
   void _prefetchAdjacent(ImageCacheService? service) {
+    if (!ref.read(allowImagePreloadProvider)) return;
     if (service == null ||
         (_prefetchedFrom == _page && identical(_prefetchService, service))) {
       return;
@@ -128,7 +155,9 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
     );
     if (uri == null || uri.scheme != 'https') return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !service.isClosed) unawaited(service.prefetch(uri));
+      if (mounted && !service.isClosed && ref.read(allowImagePreloadProvider)) {
+        unawaited(service.prefetch(uri));
+      }
     });
   }
 
@@ -220,7 +249,9 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
         ? null
         : _imageProvider(uri, page, service);
     if (provider == null) {
-      final message = page == null ? '第 ${index + 1} 页暂无图片资源' : '预览图暂不可用';
+      final message = page == null
+          ? context.l10n.artworkViewerPagePageOptions((index + 1).toString())
+          : context.l10n.artworkViewerPagePageOptions2;
       return PhotoViewGalleryPageOptions.customChild(
         childSize: MediaQuery.sizeOf(context),
         child: Center(
@@ -234,7 +265,10 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
     }
     return PhotoViewGalleryPageOptions(
       imageProvider: provider,
-      semanticLabel: '${widget.detail.artwork.title}，第 ${index + 1} 页',
+      semanticLabel: context.l10n.artworkViewerPageSemanticLabel(
+        (widget.detail.artwork.title).toString(),
+        (index + 1).toString(),
+      ),
       minScale: PhotoViewComputedScale.contained,
       initialScale: PhotoViewComputedScale.contained,
       maxScale: PhotoViewComputedScale.covered * 3,
@@ -243,10 +277,13 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('图片加载失败', style: TextStyle(color: Colors.white70)),
+            Text(
+              context.l10n.artworkViewerPageChildren,
+              style: TextStyle(color: Colors.white70),
+            ),
             TextButton(
               onPressed: () => _retryImage(index, uri!, provider, service),
-              child: const Text('重试图片'),
+              child: Text(context.l10n.retryImage),
             ),
           ],
         ),
@@ -257,7 +294,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
   @override
   Widget build(BuildContext context) {
     final service = ref.watch(imageCacheServiceProvider);
-    _prefetchAdjacent(service);
+    if (ref.watch(allowImagePreloadProvider)) _prefetchAdjacent(service);
     final page = widget.pages[_page];
     final original = _originalPages.contains(_page);
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -300,7 +337,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                     child: Row(
                       children: [
                         IconButton(
-                          tooltip: '返回',
+                          tooltip: context.l10n.back,
                           color: Colors.white,
                           onPressed: () =>
                               _leaveViewer(context, widget.detail.artwork.id),
@@ -309,22 +346,25 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                         Expanded(
                           child: Text(
                             '${_page + 1} / ${widget.pageCount}'
-                            '${widget.detail.snapshotSavedAt == null ? '' : ' · 本地快照'}',
+                            '${widget.detail.snapshotSavedAt == null ? '' : context.l10n.artworkViewerPageChild}',
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white),
                           ),
                         ),
+                        ArtworkSaveButton(
+                          detail: widget.detail,
+                          currentPage: _page,
+                          overlay: true,
+                        ),
                         if (widget.detail.snapshotSavedAt != null)
                           IconButton(
-                            tooltip: '刷新作品',
+                            tooltip: context.l10n.artworkViewerPageTooltip,
                             color: Colors.white,
                             onPressed: () => ref.invalidate(
                               artworkProvider(widget.detail.artwork.id),
                             ),
                             icon: const Icon(Icons.refresh),
-                          )
-                        else
-                          const SizedBox(width: 48),
+                          ),
                       ],
                     ),
                   ),
@@ -350,12 +390,14 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                                 _restartGallery();
                               },
                               icon: const Icon(Icons.high_quality_outlined),
-                              label: const Text('查看原图'),
+                              label: Text(context.l10n.artworkViewerPageLabel),
                             )
                           : Padding(
                               padding: const EdgeInsets.all(16),
                               child: Text(
-                                original ? '原图' : '预览图',
+                                original
+                                    ? context.l10n.originalImage
+                                    : context.l10n.artworkViewerPageChild2,
                                 style: const TextStyle(color: Colors.white70),
                               ),
                             ),
@@ -392,7 +434,7 @@ class _ViewerStatus extends StatelessWidget {
       backgroundColor: Colors.black,
       foregroundColor: Colors.white,
       leading: IconButton(
-        tooltip: '返回',
+        tooltip: context.l10n.back,
         onPressed: () => _leaveViewer(context, artworkId),
         icon: const Icon(Icons.arrow_back),
       ),
@@ -407,7 +449,10 @@ class _ViewerStatus extends StatelessWidget {
               children: [
                 Text(message!, style: const TextStyle(color: Colors.white70)),
                 if (onRetry != null)
-                  TextButton(onPressed: onRetry, child: const Text('重试')),
+                  TextButton(
+                    onPressed: onRetry,
+                    child: Text(context.l10n.retry),
+                  ),
               ],
             ),
     ),

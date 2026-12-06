@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/application/artwork_feed_state.dart';
@@ -45,9 +45,9 @@ class DiscoverPage extends ConsumerWidget {
           slivers: [
             SliverToBoxAdapter(
               child: PageHeader(
-                title: '发现',
+                title: context.l10n.navigationDiscover,
                 trailing: IconButton(
-                  tooltip: '搜索作品',
+                  tooltip: context.l10n.discoverPageTooltip,
                   onPressed: () => context.push('/search'),
                   icon: const Icon(Icons.search),
                 ),
@@ -61,49 +61,62 @@ class DiscoverPage extends ConsumerWidget {
                   runSpacing: 4,
                   children: [
                     OutlinedButton.icon(
+                      onPressed: () => context.push('/spotlights'),
+                      icon: const Icon(Icons.auto_stories_outlined),
+                      label: Text(context.l10n.discoverPageLabel),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/novels'),
+                      icon: const Icon(Icons.menu_book_outlined),
+                      label: Text(context.l10n.novels),
+                    ),
+                    OutlinedButton.icon(
                       onPressed: () => context.push('/latest'),
                       icon: const Icon(Icons.auto_awesome_outlined),
-                      label: const Text('新作广场'),
+                      label: Text(context.l10n.discoverPageLabel2),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => context.push('/following'),
                       icon: const Icon(Icons.people_outline_rounded),
-                      label: const Text('关注动态'),
+                      label: Text(context.l10n.followingPageTitle),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => context.push('/artists/recommended'),
                       icon: const Icon(Icons.person_add_alt_rounded),
-                      label: const Text('推荐作者'),
+                      label: Text(context.l10n.recommendedArtists),
                     ),
                   ],
                 ),
               ),
             ),
-            const SliverToBoxAdapter(child: _SectionHeading(title: '热门标签')),
+            SliverToBoxAdapter(
+              child: _SectionHeading(title: context.l10n.discoverPageTitle),
+            ),
             SliverToBoxAdapter(
               child: tags.when(
                 skipLoadingOnRefresh: false,
                 data: (items) => items.isEmpty
-                    ? const PageMessage(title: '暂无热门标签')
+                    ? PageMessage(title: context.l10n.discoverPageTitle2)
                     : _TrendingTags(tags: items),
-                loading: () => const _ModuleLoading(label: '正在加载热门标签'),
+                loading: () =>
+                    _ModuleLoading(label: context.l10n.discoverPageLabel3),
                 error: (error, _) => requiresArtworkLogin(error)
                     ? const ArtworkLoginMessage()
                     : PageMessage(
-                        title: '热门标签加载失败',
+                        title: context.l10n.discoverPageTitle3,
                         action: TextButton(
                           onPressed: () => _refreshTags(ref),
-                          child: const Text('重试热门标签'),
+                          child: Text(context.l10n.discoverPageChild),
                         ),
                       ),
               ),
             ),
             SliverToBoxAdapter(
               child: _SectionHeading(
-                title: '日榜精选',
+                title: context.l10n.discoverPageTitle4,
                 action: TextButton(
                   onPressed: () => context.push('/rankings'),
-                  child: const Text('全部排行'),
+                  child: Text(context.l10n.discoverPageChild2),
                 ),
               ),
             ),
@@ -164,7 +177,7 @@ class _TrendingTags extends StatelessWidget {
               child: SizedBox(
                 width: 140,
                 child: Material(
-                  color: AppColors.background,
+                  color: Theme.of(context).colorScheme.surface,
                   clipBehavior: Clip.antiAlias,
                   borderRadius: BorderRadius.circular(8),
                   child: InkWell(
@@ -185,12 +198,16 @@ class _TrendingTags extends StatelessWidget {
                           aspectRatio: 1,
                           child: tags[index].artwork != null
                               ? ArtworkImage(artwork: tags[index].artwork!)
-                              : const ColoredBox(
-                                  color: AppColors.accentSoft,
+                              : ColoredBox(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer,
                                   child: Center(
                                     child: Icon(
                                       Icons.tag,
-                                      color: AppColors.accent,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer,
                                     ),
                                   ),
                                 ),
@@ -239,16 +256,16 @@ class _RankingPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.isInitialLoading) {
-      return const _ModuleLoading(label: '正在加载日榜');
+      return _ModuleLoading(label: context.l10n.discoverPageLabel4);
     }
     if (state.initialError != null) {
       return requiresArtworkLogin(state.initialError)
           ? const ArtworkLoginMessage()
           : PageMessage(
-              title: '日榜加载失败',
+              title: context.l10n.discoverPageTitle5,
               action: TextButton(
                 onPressed: onRefresh,
-                child: const Text('重试日榜'),
+                child: Text(context.l10n.discoverPageChild3),
               ),
             );
     }
@@ -256,20 +273,25 @@ class _RankingPreview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (state.isRefreshing)
-          const LinearProgressIndicator(semanticsLabel: '正在刷新日榜'),
+          LinearProgressIndicator(
+            semanticsLabel: context.l10n.discoverPageSemanticsLabel,
+          ),
         if (state.refreshError != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text('日榜刷新失败'),
-                TextButton(onPressed: onRefresh, child: const Text('重试日榜')),
+                Text(context.l10n.discoverPageChildren),
+                TextButton(
+                  onPressed: onRefresh,
+                  child: Text(context.l10n.discoverPageChild3),
+                ),
               ],
             ),
           ),
         if (state.items.isEmpty)
-          const PageMessage(title: '日榜暂无作品')
+          PageMessage(title: context.l10n.discoverPageTitle6)
         else
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

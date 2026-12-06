@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/config/app_data_mode.dart';
 import '../application/auth_providers.dart';
 import '../application/auth_state.dart';
+import 'account_switcher.dart';
+import '../../settings/presentation/settings_sections.dart';
 
 class AccountPage extends ConsumerWidget {
   const AccountPage({super.key});
@@ -25,7 +28,8 @@ class AccountPage extends ConsumerWidget {
         account.issue != null &&
         !account.isBusy &&
         (account.phase != AuthPhase.requiresLogin ||
-            account.issue == AuthIssue.clear);
+            account.issue == AuthIssue.clear ||
+            account.issue == AuthIssue.identity);
     final canClear =
         account.hasSession ||
         account.phase == AuthPhase.requiresLogin ||
@@ -33,19 +37,22 @@ class AccountPage extends ConsumerWidget {
         account.issue == AuthIssue.persist;
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(actions: const [BrowseHomeAction(alwaysShow: true)]),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            Text('账号与安全', style: theme.textTheme.headlineMedium),
+            Text(
+              context.l10n.accountPageChildren,
+              style: theme.textTheme.headlineMedium,
+            ),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,6 +77,13 @@ class AccountPage extends ConsumerWidget {
                     _statusDescription(account, dataMode),
                     style: theme.textTheme.bodyMedium,
                   ),
+                  if (account.selectedAccountId != null && !account.isBusy) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Pixiv ID ${account.selectedAccountId}',
+                      style: theme.textTheme.labelLarge,
+                    ),
+                  ],
                   if (account.isBusy) ...[
                     const SizedBox(height: 20),
                     LinearProgressIndicator(
@@ -104,34 +118,77 @@ class AccountPage extends ConsumerWidget {
             ],
             if (canAuthorize) ...[
               FilledButton(
-                onPressed: controller.signIn,
+                onPressed: account.selectedAccountId == null
+                    ? controller.signIn
+                    : () => controller.reauthorize(account.selectedAccountId!),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                 ),
                 child: Text(
                   account.phase == AuthPhase.requiresLogin
-                      ? '重新登录'
-                      : '登录 Pixiv',
+                      ? context.l10n.artworkLoginMessageChild
+                      : context.l10n.artistFailureMessageChild,
                 ),
               ),
               const SizedBox(height: 12),
             ],
-            if (account.phase == AuthPhase.authorizing)
+            if (account.canCancelAuthorization)
               TextButton(
                 onPressed: controller.cancelSignIn,
                 style: TextButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
                 ),
-                child: const Text('取消授权'),
+                child: Text(context.l10n.accountPageChild),
               ),
+            if (account.accounts.isNotEmpty) ...[
+              OutlinedButton.icon(
+                onPressed:
+                    account.isBusy && account.phase != AuthPhase.refreshing
+                    ? null
+                    : () => showAccountSwitcher(context),
+                icon: const Icon(Icons.switch_account_outlined),
+                label: Text(
+                  context.l10n.accountPageLabel(
+                    (account.accounts.length).toString(),
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+              ),
+              if (account.hasSession && account.authorizationAvailable)
+                TextButton(
+                  onPressed: account.isBusy
+                      ? null
+                      : () =>
+                            controller.reauthorize(account.selectedAccountId!),
+                  child: Text(context.l10n.accountPageChild2),
+                ),
+              const SizedBox(height: 8),
+            ],
             if (canClear)
               TextButton(
-                onPressed: () => _confirmSignOut(context, ref),
+                onPressed:
+                    account.isBusy && account.phase != AuthPhase.refreshing
+                    ? null
+                    : () => _confirmSignOut(context, ref),
                 style: TextButton.styleFrom(
                   foregroundColor: theme.colorScheme.error,
                   minimumSize: const Size.fromHeight(50),
                 ),
-                child: Text(account.hasSession ? '退出登录' : '清除本机登录信息'),
+                child: Text(
+                  account.hasSession
+                      ? context.l10n.accountPageChild3
+                      : context.l10n.accountPageChild4,
+                ),
+              ),
+            if (account.accounts.isNotEmpty &&
+                account.issue != AuthIssue.restore)
+              TextButton(
+                onPressed: account.isBusy
+                    ? null
+                    : () => confirmClearAllAccounts(context, ref),
+                child: Text(context.l10n.accountPageChild5),
               ),
           ],
         ),
@@ -142,18 +199,24 @@ class AccountPage extends ConsumerWidget {
 
 Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
   final account = ref.read(authStateProvider);
-  final title = account.hasSession ? '退出登录' : '清除本机登录信息';
+  final title = account.hasSession
+      ? context.l10n.accountPageChild3
+      : context.l10n.accountPageChild4;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
-      content: const Text('将清除本机登录信息，并结束当前账号的请求。'),
+      content: Text(
+        account.issue == AuthIssue.restore
+            ? context.l10n.accountPageContent
+            : context.l10n.accountPageContent2,
+      ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
           style: TextButton.styleFrom(minimumSize: const Size(64, 50)),
-          child: const Text('取消'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(true),
@@ -161,7 +224,7 @@ Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
             foregroundColor: Theme.of(context).colorScheme.error,
             minimumSize: const Size(64, 50),
           ),
-          child: const Text('确认退出'),
+          child: Text(context.l10n.accountPageChild6),
         ),
       ],
     ),
@@ -177,49 +240,61 @@ Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
 }
 
 String _statusTitle(AuthState account) => switch (account.phase) {
-  AuthPhase.initializing => '正在恢复登录状态',
-  AuthPhase.signedOut when !account.authorizationAvailable => '登录功能准备中',
-  AuthPhase.signedOut => '尚未登录',
-  AuthPhase.authorizing => '正在等待授权',
-  AuthPhase.signedIn => '已登录',
-  AuthPhase.refreshing => '正在更新登录状态',
-  AuthPhase.signingOut => '正在清除登录信息',
-  AuthPhase.requiresLogin => '请重新登录',
+  AuthPhase.initializing => defaultAppStrings.accountPageStatusTitle,
+  AuthPhase.signedOut when !account.authorizationAvailable =>
+    defaultAppStrings.accountPageStatusTitle2,
+  AuthPhase.signedOut => defaultAppStrings.accountPageStatusTitle3,
+  AuthPhase.authorizing => defaultAppStrings.accountPageStatusTitle4,
+  AuthPhase.signedIn => defaultAppStrings.accountPageStatusTitle5,
+  AuthPhase.refreshing => defaultAppStrings.accountPageStatusTitle6,
+  AuthPhase.signingOut => defaultAppStrings.accountPageStatusTitle7,
+  AuthPhase.switching => defaultAppStrings.accountPageStatusTitle8,
+  AuthPhase.requiresLogin => defaultAppStrings.accountPageStatusTitle9,
 };
 
 String _statusDescription(AuthState account, AppDataMode dataMode) =>
     switch (account.phase) {
-      AuthPhase.initializing => '正在读取本机保存的登录信息。',
+      AuthPhase.initializing => defaultAppStrings.accountPageStatusDescription,
       AuthPhase.signedOut when !account.authorizationAvailable =>
         dataMode == AppDataMode.online
-            ? '登录暂时不可用，请检查应用配置。'
-            : 'Pixiv 登录正在准备中，当前可继续浏览本地示例作品。',
-      AuthPhase.signedOut => '登录后可使用账号相关功能。',
-      AuthPhase.authorizing => '请在授权页面完成登录，也可以取消本次操作。',
-      AuthPhase.signedIn => '账号已连接，应用会在需要时更新登录状态。',
-      AuthPhase.refreshing => '登录状态更新后，将继续加载作品。',
-      AuthPhase.signingOut => '正在结束当前账号的会话。',
-      AuthPhase.requiresLogin => '当前登录状态已失效，重新登录后继续使用账号功能。',
+            ? defaultAppStrings.accountPageStatusDescription2
+            : defaultAppStrings.accountPageStatusDescription3,
+      AuthPhase.signedOut => defaultAppStrings.accountPageStatusDescription4,
+      AuthPhase.authorizing => defaultAppStrings.accountPageStatusDescription5,
+      AuthPhase.signedIn => defaultAppStrings.accountPageStatusDescription6,
+      AuthPhase.refreshing => defaultAppStrings.accountPageStatusDescription7,
+      AuthPhase.signingOut => defaultAppStrings.accountPageStatusDescription8,
+      AuthPhase.switching => defaultAppStrings.accountPageStatusDescription9,
+      AuthPhase.requiresLogin =>
+        defaultAppStrings.accountPageStatusDescription10,
     };
 
 String _failureMessage(AuthState account) {
   switch (account.issue) {
     case AuthIssue.restore:
-      return '登录信息读取失败，请重试或清除本机登录信息。';
+      return defaultAppStrings.accountPageFailureMessage;
     case AuthIssue.persist:
-      return '登录信息保存失败，请重试保存。';
+      return defaultAppStrings.accountPageFailureMessage2;
     case AuthIssue.clear:
-      return '本机登录信息清除失败，请重新清除。';
+      return defaultAppStrings.accountPageFailureMessage3;
+    case AuthIssue.select:
+      return defaultAppStrings.accountPageFailureMessage4;
+    case AuthIssue.identity:
+      return defaultAppStrings.accountPageFailureMessage5;
     case AuthIssue.authorize:
     case AuthIssue.refresh:
       return switch (account.failure?.kind) {
-        AppFailureKind.network => '网络连接失败，请检查网络后重试。',
-        AppFailureKind.timeout => '连接超时，请重试。',
-        AppFailureKind.authenticationRequired => '登录已失效，请重新登录。',
-        AppFailureKind.permissionDenied => '当前授权未能完成，请重新尝试。',
-        AppFailureKind.rateLimited => '请求过于频繁，请稍后重试。',
-        AppFailureKind.serviceUnavailable => '服务暂时不可用，请稍后重试。',
-        _ => '登录状态更新失败，请重试。',
+        AppFailureKind.network => defaultAppStrings.accountPageFailureMessage6,
+        AppFailureKind.timeout => defaultAppStrings.accountPageFailureMessage7,
+        AppFailureKind.authenticationRequired =>
+          defaultAppStrings.accountPageFailureMessage8,
+        AppFailureKind.permissionDenied =>
+          defaultAppStrings.accountPageFailureMessage9,
+        AppFailureKind.rateLimited =>
+          defaultAppStrings.accountPageFailureMessage10,
+        AppFailureKind.serviceUnavailable =>
+          defaultAppStrings.accountPageFailureMessage11,
+        _ => defaultAppStrings.accountPageFailureMessage12,
       };
     case null:
       return '';
@@ -227,8 +302,10 @@ String _failureMessage(AuthState account) {
 }
 
 String _retryLabel(AuthIssue issue) => switch (issue) {
-  AuthIssue.restore => '重新读取',
-  AuthIssue.persist => '重试保存',
-  AuthIssue.clear => '重新清除',
-  AuthIssue.authorize || AuthIssue.refresh => '重试',
+  AuthIssue.restore => defaultAppStrings.reload,
+  AuthIssue.persist => defaultAppStrings.accountPageRetryLabel,
+  AuthIssue.clear => defaultAppStrings.accountPageRetryLabel2,
+  AuthIssue.select => defaultAppStrings.accountPageRetryLabel3,
+  AuthIssue.identity => defaultAppStrings.accountPageRetryLabel4,
+  AuthIssue.authorize || AuthIssue.refresh => defaultAppStrings.retry,
 };

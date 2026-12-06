@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../../shared/widgets/page_header.dart';
+import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_modal.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../settings/application/bookmark_preferences.dart';
 import '../../application/artwork_account_scope.dart';
@@ -17,12 +20,8 @@ Future<void> showBookmarkEditor(
   required Artwork artwork,
   required bool editing,
   BookmarkVisibility? initialVisibility,
-}) => showModalBottomSheet<void>(
+}) => showAppBottomSheet<void>(
   context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
   builder: (context) => BookmarkEditSheet(
     artwork: artwork,
     editing: editing,
@@ -57,10 +56,10 @@ class _BookmarkEditSheetState extends ConsumerState<BookmarkEditSheet> {
         ref.watch(currentUserIdProvider) != _userId;
     if (accountChanged) {
       return PageMessage(
-        title: '账号已变化，请重新打开收藏设置',
+        title: context.l10n.bookmarkEditSheetTitle,
         action: TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('关闭'),
+          child: Text(context.l10n.close),
         ),
       );
     }
@@ -76,18 +75,20 @@ class _BookmarkEditSheetState extends ConsumerState<BookmarkEditSheet> {
         .watch(provider)
         .when(
           data: editor,
-          loading: () => const Padding(
+          loading: () => Padding(
             padding: EdgeInsets.all(40),
             child: Center(
-              child: CircularProgressIndicator(semanticsLabel: '正在读取收藏设置'),
+              child: CircularProgressIndicator(
+                semanticsLabel: context.l10n.bookmarkEditSheetSemanticsLabel,
+              ),
             ),
           ),
           error: (error, _) => PageMessage(
-            title: '收藏设置读取失败',
+            title: context.l10n.bookmarkEditSheetTitle2,
             message: bookmarkFailureText(error),
             action: TextButton(
               onPressed: () => ref.invalidate(provider),
-              child: const Text('重试读取'),
+              child: Text(context.l10n.retryRead),
             ),
           ),
         );
@@ -129,9 +130,9 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
     final name = _input.text.trim();
     if (name.isEmpty) return true;
     final error = RegExp(r'\s').hasMatch(name)
-        ? '当前收藏接口不能保留标签内空格，请逐个添加'
+        ? context.l10n.bookmarkEditSheetAddTag
         : _tags.length >= 10 && !_tags.contains(name)
-        ? '每件作品最多添加 10 个收藏标签'
+        ? context.l10n.bookmarkEditSheetAddTag2
         : null;
     if (error != null) {
       setState(() => _inputError = error);
@@ -148,11 +149,11 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
   Future<void> _save() async {
     if (_saving || !_addTag()) return;
     if (_visibility == null) {
-      setState(() => _inputError = '请选择公开或私密收藏');
+      setState(() => _inputError = context.l10n.bookmarkEditSheetSave);
       return;
     }
     if (_tags.any((tag) => RegExp(r'\s').hasMatch(tag))) {
-      setState(() => _inputError = '现有标签包含空格，请先调整标签再保存');
+      setState(() => _inputError = context.l10n.bookmarkEditSheetSave2);
       return;
     }
     final scope = ref.read(artworkAccountScopeProvider);
@@ -193,7 +194,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
       Navigator.pop(context);
       if (preferenceFailed) {
         messenger?.showSnackBar(
-          const SnackBar(content: Text('收藏已保存，默认公开范围保存失败')),
+          SnackBar(content: Text(context.l10n.bookmarkEditSheetContent)),
         );
       }
       return;
@@ -213,7 +214,10 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('收藏设置', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              context.l10n.bookmarkEditSheetChildren,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
@@ -224,7 +228,9 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                     key: ValueKey('bookmark-visibility-${visibility.name}'),
                     showCheckmark: false,
                     label: Text(
-                      visibility == BookmarkVisibility.public ? '公开' : '私密',
+                      visibility == BookmarkVisibility.public
+                          ? context.l10n.publicVisibility
+                          : context.l10n.privateVisibility,
                     ),
                     avatar: visibility == BookmarkVisibility.private
                         ? const Icon(Icons.lock_outline, size: 18)
@@ -238,7 +244,9 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
             ),
             const SizedBox(height: 20),
             Text(
-              '收藏标签 ${_tags.length}/10',
+              context.l10n.bookmarkEditSheetChildren2(
+                (_tags.length).toString(),
+              ),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 8),
@@ -262,8 +270,8 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
               controller: _input,
               enabled: !_saving,
               decoration: InputDecoration(
-                labelText: '标签名称',
-                hintText: '逐个添加，最多 10 个',
+                labelText: context.l10n.bookmarkTagCreatePageLabelText,
+                hintText: context.l10n.bookmarkEditSheetHintText,
                 errorText: _inputError,
               ),
               textInputAction: TextInputAction.done,
@@ -273,7 +281,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
               key: const ValueKey('bookmark-add-tag'),
               onPressed: _saving ? null : _addTag,
               icon: const Icon(Icons.add),
-              label: const Text('添加标签'),
+              label: Text(context.l10n.bookmarkEditSheetLabel),
             ),
             if (suggestions.any((tag) => !_tags.contains(tag)))
               Wrap(
@@ -304,23 +312,39 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                 ),
               ),
             const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: _saving ? null : () => Navigator.pop(context),
-                    child: const Text('取消'),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cancel = AppButton(
+                  variant: AppButtonVariant.text,
+                  onPressed: _saving ? null : () => Navigator.pop(context),
+                  child: Text(context.l10n.cancel),
+                );
+                final save = AppButton(
+                  key: const ValueKey('bookmark-save'),
+                  busy: _saving,
+                  onPressed: _saving ? null : _save,
+                  child: Text(
+                    _saving
+                        ? context.l10n.artistFollowButtonBuild
+                        : context.l10n.bookmarkEditSheetChild,
+                    textAlign: TextAlign.center,
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    key: const ValueKey('bookmark-save'),
-                    onPressed: _saving ? null : _save,
-                    child: Text(_saving ? '正在保存' : '保存收藏'),
-                  ),
-                ),
-              ],
+                );
+                if (constraints.maxWidth < 360 &&
+                    MediaQuery.textScalerOf(context).scale(14) > 21) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [save, const SizedBox(height: 8), cancel],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: cancel),
+                    const SizedBox(width: 12),
+                    Expanded(child: save),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -332,12 +356,18 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
 String bookmarkFailureText(Object? error) {
   final kind = error is AppFailure ? error.kind : null;
   return switch (kind) {
-    AppFailureKind.authenticationRequired => '登录已失效，请重新登录',
-    AppFailureKind.permissionDenied => '暂时无法修改这件作品的收藏',
-    AppFailureKind.notFound => '这件作品已不可用',
-    AppFailureKind.rateLimited => '请求较频繁，请稍后重试',
-    AppFailureKind.network => '网络连接失败，请重试确认',
-    AppFailureKind.timeout => '连接超时，请重试确认',
-    _ => '收藏状态同步失败，请重试确认',
+    AppFailureKind.authenticationRequired =>
+      defaultAppStrings.bookmarkEditSheetBookmarkFailureText,
+    AppFailureKind.permissionDenied =>
+      defaultAppStrings.bookmarkEditSheetBookmarkFailureText2,
+    AppFailureKind.notFound =>
+      defaultAppStrings.bookmarkEditSheetBookmarkFailureText3,
+    AppFailureKind.rateLimited =>
+      defaultAppStrings.bookmarkEditSheetBookmarkFailureText4,
+    AppFailureKind.network =>
+      defaultAppStrings.bookmarkEditSheetBookmarkFailureText5,
+    AppFailureKind.timeout =>
+      defaultAppStrings.bookmarkEditSheetBookmarkFailureText6,
+    _ => defaultAppStrings.bookmarkEditSheetBookmarkFailureText7,
   };
 }

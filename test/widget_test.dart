@@ -1,3 +1,4 @@
+import 'package:pixivo/shared/widgets/app_switch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -213,9 +214,18 @@ void main() {
     expect(tester.getTopLeft(find.byType(ArtworkImage).first).dy, 0);
     await tester.tap(find.byTooltip('看图设置'));
     await settleImageWidgets(tester);
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.text('外观与语言'));
+    await settleImageWidgets(tester);
+    await tester.scrollUntilVisible(
+      find.byType(AppSwitch),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byType(AppSwitch));
     await settleImageWidgets(tester);
     expect(container.read(immersiveArtworkProvider), isFalse);
+    container.read(appRouterProvider).pop();
+    await settleImageWidgets(tester);
     container.read(appRouterProvider).pop();
     await settleImageWidgets(tester);
     expect(tester.getTopLeft(find.byType(ArtworkImage).first).dy, 24);

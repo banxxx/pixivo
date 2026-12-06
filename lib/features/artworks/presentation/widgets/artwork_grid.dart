@@ -1,11 +1,20 @@
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../../app/theme/app_theme.dart';
+import '../../../../shared/theme/app_layout.dart';
+
 import '../../domain/artwork.dart';
 import 'artwork_bookmark_control.dart';
 import 'artwork_image.dart';
+
+/// Keep a usable image and author row when system text grows.
+int artworkGridColumns(double availableWidth, double textScale) {
+  final minimum =
+      (availableWidth >= 600 ? 200.0 : 136.0) * textScale.clamp(1.0, 1.5);
+  return ((availableWidth + 12) / (minimum + 12)).floor().clamp(1, 6);
+}
 
 class ArtworkGrid extends StatelessWidget {
   const ArtworkGrid({
@@ -24,10 +33,15 @@ class ArtworkGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: AppLayout.of(context).pageInset,
+      ),
       sliver: SliverLayoutBuilder(
         builder: (context, constraints) => SliverMasonryGrid.count(
-          crossAxisCount: constraints.crossAxisExtent >= 700 ? 3 : 2,
+          crossAxisCount: artworkGridColumns(
+            constraints.crossAxisExtent,
+            MediaQuery.textScalerOf(context).scale(14) / 14,
+          ),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
           childCount: artworks.length,
@@ -59,18 +73,20 @@ class ArtworkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = artwork.title.isEmpty ? '未命名作品' : artwork.title;
+    final title = artwork.title.isEmpty
+        ? context.l10n.untitledArtwork
+        : artwork.title;
     final artistName = artwork.artist.name.isEmpty
-        ? '未知作者'
+        ? context.l10n.unknownArtist
         : artwork.artist.name;
     final artistId = artwork.artist.id;
     final selecting = selected != null;
     return Material(
-      color: AppColors.background,
+      color: Theme.of(context).colorScheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: AppColors.line),
+        borderRadius: BorderRadius.circular(AppLayout.of(context).imageRadius),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +97,7 @@ class ArtworkCard extends StatelessWidget {
                 ? onSelectionChanged
                 : () => context.push('/artworks/${artwork.id}'),
             child: Semantics(
-              label: '$title，$artistName',
+              label: context.l10n.artworkCardDescription(title, artistName),
               button: true,
               selected: selected,
               child: Column(
@@ -111,8 +127,10 @@ class ArtworkCard extends StatelessWidget {
                                       ? Icons.check_circle
                                       : Icons.circle_outlined,
                                   color: selected!
-                                      ? AppColors.accent
-                                      : AppColors.secondary,
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -122,11 +140,13 @@ class ArtworkCard extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
                     ),
                   ),
                 ],

@@ -1,6 +1,7 @@
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/features/auth/domain/auth_repository.dart';
 import 'package:pixivo/features/auth/domain/session_record.dart';
+import 'package:pixivo/features/auth/domain/session_collection.dart';
 import 'package:pixivo/features/auth/domain/session_store.dart';
 
 SessionRecord syntheticSessionRecord({
@@ -17,9 +18,28 @@ SessionRecord syntheticSessionRecord({
 
 /// Entirely in memory. Hooks allow tests to control completion ordering.
 final class MemorySessionStore implements SessionStore {
-  MemorySessionStore({this.value, this.onRead, this.onWrite, this.onClear});
+  MemorySessionStore({
+    SessionRecord? value,
+    SessionCollection? accounts,
+    this.onRead,
+    this.onWrite,
+    this.onClear,
+  }) : accounts =
+           accounts ??
+           (value == null
+               ? SessionCollection()
+               : SessionCollection.single(value));
 
-  SessionRecord? value;
+  SessionCollection accounts;
+  SessionRecord? get value => accounts.account(accounts.activeId)?.session;
+  set value(SessionRecord? value) {
+    accounts = value == null
+        ? SessionCollection()
+        : SessionCollection.single(value);
+  }
+
+  Future<void> Function(SessionCollection)? onWriteAccounts;
+  final accountWrites = <SessionCollection>[];
   Future<SessionRecord?> Function()? onRead;
   Future<void> Function(SessionRecord)? onWrite;
   Future<void> Function()? onClear;
@@ -29,19 +49,26 @@ final class MemorySessionStore implements SessionStore {
   final operations = <String>[];
 
   @override
-  Future<SessionRecord?> read() async {
+  Future<SessionCollection> read() async {
     readCount++;
     operations.add('read');
     final read = onRead;
-    return read == null ? value : await read();
+    if (read == null) return accounts;
+    final value = await read();
+    return value == null
+        ? SessionCollection()
+        : SessionCollection.single(value);
   }
 
   @override
-  Future<void> write(SessionRecord session) async {
-    writes.add(session);
+  Future<void> write(SessionCollection collection) async {
+    final session = collection.account(collection.activeId)?.session;
+    if (session != null) writes.add(session);
+    accountWrites.add(collection);
     operations.add('write');
-    await onWrite?.call(session);
-    value = session;
+    if (session != null) await onWrite?.call(session);
+    await onWriteAccounts?.call(collection);
+    accounts = collection;
   }
 
   @override

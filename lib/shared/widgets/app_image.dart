@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../app/theme/app_theme.dart';
 import '../../core/images/image_cache_service.dart';
 import '../../core/images/image_cache_service_provider.dart';
 
@@ -129,7 +129,7 @@ class _AppImageState extends ConsumerState<AppImage> {
                       : null,
                 ),
           errorBuilder: (context, error, stackTrace) => ColoredBox(
-            color: AppColors.line,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             child: Center(
               child: _pendingRetry == identity
                   ? const SizedBox.square(
@@ -137,7 +137,7 @@ class _AppImageState extends ConsumerState<AppImage> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : IconButton(
-                      tooltip: '重试图片',
+                      tooltip: context.l10n.retryImage,
                       onPressed: () => _retry(identity, provider, uri, service),
                       icon: const Icon(Icons.broken_image_outlined),
                     ),
@@ -153,9 +153,13 @@ class _MissingImage extends StatelessWidget {
   const _MissingImage();
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-    color: AppColors.line,
-    child: Center(child: Icon(Icons.broken_image_outlined)),
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: context.l10n.imageUnavailable,
+    child: ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: const Center(child: Icon(Icons.broken_image_outlined)),
+    ),
   );
 }
 
@@ -166,14 +170,14 @@ class _ImagePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.line,
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
     child: Center(
       child: SizedBox.square(
         dimension: 24,
         child: CircularProgressIndicator(
           value: progress,
           strokeWidth: 2,
-          semanticsLabel: '图片加载中',
+          semanticsLabel: context.l10n.imageLoading,
         ),
       ),
     ),

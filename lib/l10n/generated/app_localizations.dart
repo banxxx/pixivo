@@ -1,0 +1,6043 @@
+// ignore_for_file: deprecated_member_use
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
+
+  /// Settings overview introduction
+  ///
+  /// In zh, this message translates to:
+  /// **'账号、内容与使用体验'**
+  String get settingsOverviewDescription;
+
+  /// Appearance settings introduction
+  ///
+  /// In zh, this message translates to:
+  /// **'主题、阅读体验与显示语言'**
+  String get appearanceOverviewDescription;
+
+  /// Network settings introduction
+  ///
+  /// In zh, this message translates to:
+  /// **'图片连接方式与浏览流量偏好'**
+  String get networkOverviewDescription;
+
+  /// Decorative light and dark theme preview
+  ///
+  /// In zh, this message translates to:
+  /// **'主题预览'**
+  String get themePreviewLabel;
+
+  /// Appearance theme selector
+  ///
+  /// In zh, this message translates to:
+  /// **'主题'**
+  String get themeSettingLabel;
+
+  /// Compact system theme option
+  ///
+  /// In zh, this message translates to:
+  /// **'系统'**
+  String get systemAppearanceShort;
+
+  /// Novel reading font size setting
+  ///
+  /// In zh, this message translates to:
+  /// **'小说字号'**
+  String get novelFontSizeLabel;
+
+  /// Novel reading background setting
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读背景'**
+  String get novelBackgroundLabel;
+
+  /// English content language, written in its own language
+  ///
+  /// In zh, this message translates to:
+  /// **'English'**
+  String get english;
+
+  /// Artwork card screen reader label
+  ///
+  /// In zh, this message translates to:
+  /// **'{title}，{artist}'**
+  String artworkCardDescription(String title, String artist);
+
+  /// Default artist page failure
+  ///
+  /// In zh, this message translates to:
+  /// **'作者资料加载失败'**
+  String get artistLoadFailed;
+
+  /// Empty artwork results
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到作品'**
+  String get noArtworks;
+
+  /// Initial artwork loading failure
+  ///
+  /// In zh, this message translates to:
+  /// **'作品加载失败'**
+  String get artworkLoadFailed;
+
+  /// Profile identity fallback
+  ///
+  /// In zh, this message translates to:
+  /// **'已登录'**
+  String get signedIn;
+
+  /// Screen reader label for a missing image
+  ///
+  /// In zh, this message translates to:
+  /// **'图片不可用'**
+  String get imageUnavailable;
+
+  /// Bookmark operation in progress
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存收藏'**
+  String get bookmarkSaving;
+
+  /// Bookmark read in progress
+  ///
+  /// In zh, this message translates to:
+  /// **'正在确认收藏状态'**
+  String get bookmarkChecking;
+
+  /// Unknown bookmark state
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏状态未知'**
+  String get bookmarkUnknown;
+
+  /// Known unbookmarked state
+  ///
+  /// In zh, this message translates to:
+  /// **'未收藏'**
+  String get notBookmarked;
+
+  /// Failed to restore application preferences
+  ///
+  /// In zh, this message translates to:
+  /// **'设置读取失败，请重新读取'**
+  String get settingsReadFailed;
+
+  /// Failed to persist application preferences
+  ///
+  /// In zh, this message translates to:
+  /// **'设置保存失败，已保留原设置，请重试'**
+  String get settingsWriteFailed;
+
+  /// User canceled release check
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消检查'**
+  String get releaseCheckCanceled;
+
+  /// Release check failed
+  ///
+  /// In zh, this message translates to:
+  /// **'更新检查失败，请稍后重试'**
+  String get releaseCheckFailed;
+
+  /// UI copy from lib/app/router.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐作者'**
+  String get recommendedArtists;
+
+  /// UI copy from lib/app/router.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'私密关注'**
+  String get privateFollowing;
+
+  /// UI copy from lib/app/router.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关注作者'**
+  String get followedArtists;
+
+  /// UI copy from lib/app/router.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'粉丝'**
+  String get followers;
+
+  /// UI copy from lib/app/router.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'好 P 友'**
+  String get friends;
+
+  /// UI copy from lib/app/router.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'页面不存在'**
+  String get routerTitle;
+
+  /// UI copy from lib/app/router.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'返回推荐'**
+  String get routerChild;
+
+  /// UI copy from lib/app/widgets/app_shell.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐'**
+  String get navigationHome;
+
+  /// UI copy from lib/app/widgets/app_shell.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'发现'**
+  String get navigationDiscover;
+
+  /// UI copy from lib/app/widgets/app_shell.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'我的'**
+  String get navigationProfile;
+
+  /// UI copy from lib/features/artists/presentation/artist_failure_message.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看作者与关系'**
+  String get artistFailureMessageTitle;
+
+  /// UI copy from lib/features/artists/presentation/artist_failure_message.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录 Pixiv'**
+  String get artistFailureMessageChild;
+
+  /// UI copy from lib/features/artists/presentation/artist_failure_message.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作者不存在或资料已不可见'**
+  String get artistFailureMessageBuild;
+
+  /// UI copy from lib/features/artists/presentation/artist_failure_message.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法查看这部分资料'**
+  String get artistFailureMessageBuild2;
+
+  /// UI copy from lib/features/artists/presentation/artist_failure_message.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请求较频繁，请稍后再试'**
+  String get artistFailureMessageBuild3;
+
+  /// UI copy from lib/features/artists/presentation/artist_failure_message.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get retry;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'管理关注'**
+  String get artistFollowButtonChild;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'公开关注'**
+  String get artistFollowButtonTitle;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'其他人可以在你的关注列表中看到这位作者'**
+  String get artistFollowButtonSubtitle;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'仅自己可见'**
+  String get artistFollowButtonSubtitle2;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消关注'**
+  String get artistFollowButtonTitle2;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后关注'**
+  String get artistFollowButtonChild2;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存'**
+  String get artistFollowButtonBuild;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在确认'**
+  String get artistFollowButtonBuild2;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认关注状态'**
+  String get artistFollowButtonBuild3;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已私密关注'**
+  String get artistFollowButtonBuild4;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已关注'**
+  String get artistFollowButtonBuild5;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关注'**
+  String get artistFollowButtonBuild6;
+
+  /// UI copy from lib/features/artists/presentation/artist_follow_button.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'同步失败，重试确认'**
+  String get artistFollowButtonChild3;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'仅可查看自己的私密关注'**
+  String get artistListPageTitle;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载作者'**
+  String get artistListPageSemanticsLabel;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作者列表加载失败'**
+  String get artistListPageTitle2;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在刷新作者'**
+  String get artistListPageSemanticsLabel2;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新失败，已保留当前列表'**
+  String get artistListPageChildren;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试刷新'**
+  String get retryRefresh;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到作者'**
+  String get artistListPageTitle3;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无作者'**
+  String get artistListPageTitle4;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'分页数据暂时无法继续'**
+  String get artistListPageTitle5;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新刷新'**
+  String get refreshAgain;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'更多作者加载失败'**
+  String get artistListPageTitle6;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'继续加载'**
+  String get continueLoading;
+
+  /// UI copy from lib/features/artists/presentation/artist_list_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get loadMore;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作者主页'**
+  String get artistPageTitle;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作者漫画系列'**
+  String get artistPageTooltip;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'缺少作者信息'**
+  String get artistPageTitle2;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载作者资料'**
+  String get artistPageSemanticsLabel;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可展示的插画'**
+  String get artistPageEmptyTitle;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可展示的漫画'**
+  String get artistPageEmptyTitle2;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'插画'**
+  String get illustrations;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'漫画'**
+  String get manga;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'未知作者'**
+  String get unknownArtist;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'此作者已被官方屏蔽，作品显示为占位。'**
+  String get artistPageChildren;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'解除官方屏蔽'**
+  String get artistPageChild;
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart; placeholders: detail.followingCount
+  ///
+  /// In zh, this message translates to:
+  /// **'关注 {value1}'**
+  String artistPageChild2(String value1);
+
+  /// UI copy from lib/features/artists/presentation/artist_page.dart; placeholders: detail.myPixivCount
+  ///
+  /// In zh, this message translates to:
+  /// **'好 P 友 {value1}'**
+  String artistPageChild3(String value1);
+
+  /// UI copy from lib/features/artists/presentation/artist_row.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'查看作品'**
+  String get artistRowLabel;
+
+  /// UI copy from lib/features/artists/presentation/artist_row.dart; placeholders: works[index].title
+  ///
+  /// In zh, this message translates to:
+  /// **'查看作品 {value1}'**
+  String artistRowLabel2(String value1);
+
+  /// UI copy from lib/features/artists/presentation/following_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关注动态'**
+  String get followingPageTitle;
+
+  /// UI copy from lib/features/artists/presentation/following_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无关注动态'**
+  String get followingPageEmptyTitle;
+
+  /// UI copy from lib/features/artists/presentation/following_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关注画师后，在这里浏览他们的新作。'**
+  String get followingPageEmptyMessage;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作品详情'**
+  String get artworkDetailPageTitle;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到这件作品'**
+  String get artworkDetailPageTitle2;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作品加载失败'**
+  String get artworkDetailPageTitle3;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'未命名作品'**
+  String get untitledArtwork;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'评论'**
+  String get artworkDetailPageLabel;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart; placeholders: artwork.commentCount
+  ///
+  /// In zh, this message translates to:
+  /// **'评论 {value1}'**
+  String artworkDetailPageLabel2(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'播放动图'**
+  String get artworkDetailPageLabel3;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读漫画'**
+  String get artworkDetailPageLabel4;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'查看系列'**
+  String get artworkDetailPageLabel5;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐作品'**
+  String get artworkDetailPageChild;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载推荐作品'**
+  String get artworkDetailPageRetryLabel;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐作品加载失败'**
+  String get artworkDetailPageInitialErrorTitle;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时没有推荐作品'**
+  String get artworkDetailPageEmptyTitle;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'返回'**
+  String get back;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看图设置'**
+  String get artworkDetailPageLabel6;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'页码无效'**
+  String get artworkViewerPageMessage;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片查看'**
+  String get artworkViewerPageTitle;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart; placeholders: index + 1
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {value1} 页暂无图片资源'**
+  String artworkViewerPagePageOptions(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'预览图暂不可用'**
+  String get artworkViewerPagePageOptions2;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart; placeholders: widget.detail.artwork.title, index + 1
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1}，第 {value2} 页'**
+  String artworkViewerPageSemanticLabel(String value1, String value2);
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片加载失败'**
+  String get artworkViewerPageChildren;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试图片'**
+  String get retryImage;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **' · 本地快照'**
+  String get artworkViewerPageChild;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新作品'**
+  String get artworkViewerPageTooltip;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'查看原图'**
+  String get artworkViewerPageLabel;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'原图'**
+  String get originalImage;
+
+  /// UI copy from lib/features/artworks/presentation/artwork_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'预览图'**
+  String get artworkViewerPageChild2;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入标签名称'**
+  String get bookmarkTagCreatePageSave;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'至少选择一件已收藏作品'**
+  String get bookmarkTagCreatePageSave2;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前收藏接口不能保留标签内空格'**
+  String get bookmarkTagCreatePageSave3;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已存在同名标签'**
+  String get bookmarkTagCreatePageTitle;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'添加收藏标签？'**
+  String get bookmarkTagCreatePageTitle2;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart; placeholders: name, _selected.length
+  ///
+  /// In zh, this message translates to:
+  /// **'将“{value1}”加入所选 {value2} 件作品，同名标签会合并。每件作品最多 10 个收藏标签。'**
+  String bookmarkTagCreatePageContent(String value1, String value2);
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'返回修改'**
+  String get bookmarkTagCreatePageChild;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认添加'**
+  String get bookmarkTagCreatePageChild2;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号状态已变化，请重新选择作品'**
+  String get bookmarkTagCreatePageSave4;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签已满 10/10'**
+  String get bookmarkTagCreatePageSave5;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart; placeholders: _failures.length
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} 件作品未添加，已保留选择。请检查标签数量或重试。'**
+  String bookmarkTagCreatePageSave6(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏标签已保存'**
+  String get bookmarkTagCreatePageContent2;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新增收藏标签'**
+  String get bookmarkTagCreatePageTitle3;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart; placeholders: _selected.length
+  ///
+  /// In zh, this message translates to:
+  /// **'保存标签 · 已选 {value1} 项'**
+  String bookmarkTagCreatePageChild3(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签名称'**
+  String get bookmarkTagCreatePageLabelText;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'选择已收藏作品，每件作品最多 10 个标签'**
+  String get bookmarkTagCreatePageHelperText;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'公开收藏'**
+  String get bookmarkTagCreatePageLabel;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'私密收藏'**
+  String get bookmarkTagCreatePageLabel2;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全选已加载作品'**
+  String get bookmarkTagCreatePageChild4;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作品'**
+  String get bookmarkTagCreatePageChild5;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tag_create_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可选择的收藏作品'**
+  String get bookmarkTagCreatePageEmptyTitle;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tags_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏标签'**
+  String get bookmarkTagsPageTitle;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tags_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新增'**
+  String get bookmarkTagsPageChild;
+
+  /// UI copy from lib/features/artworks/presentation/bookmark_tags_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开作品的收藏设置可调整标签'**
+  String get bookmarkTagsPageChild2;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消选中的收藏？'**
+  String get bookmarksPageTitle;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart; placeholders: _selected.length
+  ///
+  /// In zh, this message translates to:
+  /// **'将取消 {value1} 件作品的 Pixiv 收藏。'**
+  String bookmarksPageContent(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认取消'**
+  String get bookmarksPageChild;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart; placeholders: _selected.length
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} 件作品未取消，已保留选择，可重试'**
+  String bookmarksPageContent2(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'我的收藏'**
+  String get myBookmarks;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消选择'**
+  String get bookmarksPageTooltip;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart; placeholders: _selected.length
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {value1} 项'**
+  String bookmarksPageTitle2(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get bookmarksPageChild2;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'选择'**
+  String get bookmarksPageChild3;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在取消收藏'**
+  String get bookmarksPageChild4;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart; placeholders: _selected.length
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏 {value1} 项'**
+  String bookmarksPageChild5(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'公开'**
+  String get publicVisibility;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'私密'**
+  String get privateVisibility;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'按收藏时间'**
+  String get bookmarksPageChildren;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'管理收藏标签'**
+  String get bookmarksPageChild6;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无收藏作品'**
+  String get bookmarksPageEmptyTitle;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'这个标签下暂无收藏作品'**
+  String get bookmarksPageEmptyTitle2;
+
+  /// UI copy from lib/features/artworks/presentation/bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'在作品旁点击爱心添加收藏。'**
+  String get bookmarksPageEmptyMessage;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart; placeholders: title
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后收藏 {value1}'**
+  String artworkBookmarkControlBuild(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart; placeholders: title
+  ///
+  /// In zh, this message translates to:
+  /// **'确认收藏状态 {value1}'**
+  String artworkBookmarkControlBuild2(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart; placeholders: title
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏 {value1}'**
+  String artworkBookmarkControlBuild3(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart; placeholders: title
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏 {value1}'**
+  String artworkBookmarkControlBuild4(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后收藏'**
+  String get signInToBookmark;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认收藏状态'**
+  String get confirmBookmark;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已收藏'**
+  String get bookmarked;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏作品'**
+  String get bookmarkArtwork;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑收藏'**
+  String get editBookmark;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试确认'**
+  String get artworkBookmarkControlChild;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_feed_view.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在刷新作品'**
+  String get artworkFeedViewSemanticsLabel;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_feed_view.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新失败，已保留当前作品'**
+  String get artworkFeedViewChild;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_feed_view.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'更多作品加载失败'**
+  String get artworkFeedViewTitle;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_feed_view.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试加载更多'**
+  String get retryLoadMore;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_login_message.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录已失效'**
+  String get artworkLoginMessageChildren;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_login_message.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看作品'**
+  String get artworkLoginMessageChildren2;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_login_message.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新登录'**
+  String get artworkLoginMessageChild;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_snapshot_notice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在显示本地快照'**
+  String get artworkSnapshotNoticeChildren;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_snapshot_notice.dart; placeholders: dateText, timeText
+  ///
+  /// In zh, this message translates to:
+  /// **'保存于 {value1} {value2} · 图片按本地缓存显示'**
+  String artworkSnapshotNoticeChildren2(String value1, String value2);
+
+  /// UI copy from lib/features/artworks/presentation/widgets/artwork_snapshot_notice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get refresh;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号已变化，请重新打开收藏设置'**
+  String get bookmarkEditSheetTitle;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get close;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取收藏设置'**
+  String get bookmarkEditSheetSemanticsLabel;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏设置读取失败'**
+  String get bookmarkEditSheetTitle2;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试读取'**
+  String get retryRead;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前收藏接口不能保留标签内空格，请逐个添加'**
+  String get bookmarkEditSheetAddTag;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每件作品最多添加 10 个收藏标签'**
+  String get bookmarkEditSheetAddTag2;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择公开或私密收藏'**
+  String get bookmarkEditSheetSave;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'现有标签包含空格，请先调整标签再保存'**
+  String get bookmarkEditSheetSave2;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏已保存，默认公开范围保存失败'**
+  String get bookmarkEditSheetContent;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏设置'**
+  String get bookmarkEditSheetChildren;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart; placeholders: _tags.length
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏标签 {value1}/10'**
+  String bookmarkEditSheetChildren2(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'逐个添加，最多 10 个'**
+  String get bookmarkEditSheetHintText;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'添加标签'**
+  String get bookmarkEditSheetLabel;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get cancel;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保存收藏'**
+  String get bookmarkEditSheetChild;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录已失效，请重新登录'**
+  String get bookmarkEditSheetBookmarkFailureText;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法修改这件作品的收藏'**
+  String get bookmarkEditSheetBookmarkFailureText2;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'这件作品已不可用'**
+  String get bookmarkEditSheetBookmarkFailureText3;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请求较频繁，请稍后重试'**
+  String get bookmarkEditSheetBookmarkFailureText4;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接失败，请重试确认'**
+  String get bookmarkEditSheetBookmarkFailureText5;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'连接超时，请重试确认'**
+  String get bookmarkEditSheetBookmarkFailureText6;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_edit_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏状态同步失败，请重试确认'**
+  String get bookmarkEditSheetBookmarkFailureText7;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号已变化，请重新打开收藏标签'**
+  String get bookmarkTagsSheetTitle;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部标签'**
+  String get bookmarkTagsSheetTitle2;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏标签加载失败'**
+  String get bookmarkTagsSheetTitle3;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试标签'**
+  String get bookmarkTagsSheetChild;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签刷新失败'**
+  String get bookmarkTagsSheetTitle4;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无收藏标签'**
+  String get bookmarkTagsSheetTitle5;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新刷新标签'**
+  String get bookmarkTagsSheetChild2;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试更多标签'**
+  String get bookmarkTagsSheetChild3;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'继续加载标签'**
+  String get bookmarkTagsSheetChild4;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多标签'**
+  String get bookmarkTagsSheetChild5;
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart; placeholders: state.items.length
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} 个标签'**
+  String bookmarkTagsSheetChild6(String value1);
+
+  /// UI copy from lib/features/artworks/presentation/widgets/bookmark_tags_sheet.dart; placeholders: state.items.length
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {value1} 个标签'**
+  String bookmarkTagsSheetChild7(String value1);
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号与安全'**
+  String get accountPageChildren;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消授权'**
+  String get accountPageChild;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart; placeholders: account.accounts.length
+  ///
+  /// In zh, this message translates to:
+  /// **'切换账号 · {value1}'**
+  String accountPageLabel(String value1);
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新授权当前账号'**
+  String get accountPageChild2;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'退出登录'**
+  String get accountPageChild3;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除本机登录信息'**
+  String get accountPageChild4;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除全部本机登录信息'**
+  String get accountPageChild5;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'将清除全部本机登录信息。历史与已保存文件仍单独管理。'**
+  String get accountPageContent;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'将移除当前账号的本机登录信息、结束请求并暂停下载。其他账号、历史、阅读进度与已保存文件会保留。'**
+  String get accountPageContent2;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认退出'**
+  String get accountPageChild6;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在恢复登录状态'**
+  String get accountPageStatusTitle;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录功能准备中'**
+  String get accountPageStatusTitle2;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未登录'**
+  String get accountPageStatusTitle3;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在等待授权'**
+  String get accountPageStatusTitle4;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已登录'**
+  String get accountPageStatusTitle5;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在更新登录状态'**
+  String get accountPageStatusTitle6;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在清除登录信息'**
+  String get accountPageStatusTitle7;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在切换账号'**
+  String get accountPageStatusTitle8;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请重新登录'**
+  String get accountPageStatusTitle9;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取本机保存的登录信息。'**
+  String get accountPageStatusDescription;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录暂时不可用，请检查应用配置。'**
+  String get accountPageStatusDescription2;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixiv 登录正在准备中，当前可继续浏览本地示例作品。'**
+  String get accountPageStatusDescription3;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后可使用账号相关功能。'**
+  String get accountPageStatusDescription4;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请在授权页面完成登录，也可以取消本次操作。'**
+  String get accountPageStatusDescription5;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号已连接，应用会在需要时更新登录状态。'**
+  String get accountPageStatusDescription6;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录状态更新后，将继续加载作品。'**
+  String get accountPageStatusDescription7;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在结束当前账号的会话。'**
+  String get accountPageStatusDescription8;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存选择，并暂停原账号的任务。'**
+  String get accountPageStatusDescription9;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前登录状态已失效，重新登录后继续使用账号功能。'**
+  String get accountPageStatusDescription10;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录信息读取失败，请重试或清除本机登录信息。'**
+  String get accountPageFailureMessage;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录信息保存失败，请重试保存。'**
+  String get accountPageFailureMessage2;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本机登录信息清除失败，请重新清除。'**
+  String get accountPageFailureMessage3;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号选择保存失败，已恢复原来的账号，请重试。'**
+  String get accountPageFailureMessage4;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'授权返回了不同的账号，请在浏览器中选择需要重新授权的原账号。'**
+  String get accountPageFailureMessage5;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接失败，请检查网络后重试。'**
+  String get accountPageFailureMessage6;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'连接超时，请重试。'**
+  String get accountPageFailureMessage7;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录已失效，请重新登录。'**
+  String get accountPageFailureMessage8;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前授权未能完成，请重新尝试。'**
+  String get accountPageFailureMessage9;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请求过于频繁，请稍后重试。'**
+  String get accountPageFailureMessage10;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'服务暂时不可用，请稍后重试。'**
+  String get accountPageFailureMessage11;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录状态更新失败，请重试。'**
+  String get accountPageFailureMessage12;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取'**
+  String get reload;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试保存'**
+  String get accountPageRetryLabel;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新清除'**
+  String get accountPageRetryLabel2;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试切换'**
+  String get accountPageRetryLabel3;
+
+  /// UI copy from lib/features/auth/presentation/account_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新授权'**
+  String get accountPageRetryLabel4;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'切换账号'**
+  String get accountSwitcherChild;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有保存的账号'**
+  String get accountSwitcherChild2;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'需要重新授权'**
+  String get accountSwitcherSubtitle;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号'**
+  String get accountSwitcherSubtitle2;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存登录信息'**
+  String get accountSwitcherSubtitle3;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'管理此账号'**
+  String get accountSwitcherTooltip;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'移除账号'**
+  String get accountSwitcherChild3;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保存操作失败，点击重试'**
+  String get accountSwitcherChild4;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'添加账号'**
+  String get accountSwitcherTitle;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'以游客身份使用'**
+  String get accountSwitcherTitle2;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保留已添加的账号，暂停当前账号下载'**
+  String get accountSwitcherSubtitle4;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart; placeholders: account.id
+  ///
+  /// In zh, this message translates to:
+  /// **'将移除 Pixiv ID {value1} 的本机登录信息。历史、阅读进度与下载文件会保留，重新添加同一账号后可继续使用。'**
+  String accountSwitcherContent(String value1);
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认移除'**
+  String get accountSwitcherChild5;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'将移除本机保存的所有账号并进入未登录状态。历史、阅读进度与下载文件仍由各自的管理页面清理。'**
+  String get accountSwitcherContent2;
+
+  /// UI copy from lib/features/auth/presentation/account_switcher.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除全部'**
+  String get accountSwitcherChild6;
+
+  /// UI copy from lib/features/comments/presentation/comment_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后才能操作评论'**
+  String get commentLabelsCommentFailureLabel;
+
+  /// UI copy from lib/features/comments/presentation/comment_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号无权进行这项评论操作'**
+  String get commentLabelsCommentFailureLabel2;
+
+  /// UI copy from lib/features/comments/presentation/comment_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作品或评论已不可用，请返回重新加载'**
+  String get commentLabelsCommentFailureLabel3;
+
+  /// UI copy from lib/features/comments/presentation/comment_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'操作过于频繁，请稍后重试'**
+  String get commentLabelsCommentFailureLabel4;
+
+  /// UI copy from lib/features/comments/presentation/comment_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'连接失败，请检查网络后重试'**
+  String get commentLabelsCommentFailureLabel5;
+
+  /// UI copy from lib/features/comments/presentation/comment_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'评论数据不完整，请重新加载'**
+  String get commentLabelsCommentFailureLabel6;
+
+  /// UI copy from lib/features/comments/presentation/comment_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'服务暂时不可用，请稍后重试'**
+  String get commentLabelsCommentFailureLabel7;
+
+  /// UI copy from lib/features/comments/presentation/comment_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败，请重试'**
+  String get commentLabelsCommentFailureLabel8;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作品评论'**
+  String get commentsPageTitle;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'评论回复'**
+  String get commentsPageTitle2;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载评论'**
+  String get commentsPageSemanticsLabel;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载'**
+  String get commentsPageChild;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有评论，写下你的想法吧。'**
+  String get commentsPageChild2;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多评论'**
+  String get commentsPageChild3;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'分页异常，重新加载'**
+  String get commentsPageChild4;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'用户不可用'**
+  String get commentsPageBuild;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'评论已删除或暂时不可用'**
+  String get commentsPageChildren;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart; placeholders: stamp.id
+  ///
+  /// In zh, this message translates to:
+  /// **'表情 {value1}'**
+  String commentsPageChild5(String value1);
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'查看回复 / 回复'**
+  String get commentsPageChild6;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'回复'**
+  String get commentsPageChild7;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'结束本次发送核对？'**
+  String get commentsPageTitle3;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'评论可能已经发送成功。继续编辑并再次发送可能造成重复评论，请先查看评论列表确认。'**
+  String get commentsPageContent;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'继续核对'**
+  String get commentsPageChild8;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保留草稿，结束核对'**
+  String get commentsPageChild9;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后发表评论'**
+  String get commentsPageTitle4;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录'**
+  String get commentsPageChild10;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'发送结果尚未确认，草稿已保留。核对不会重复发送。'**
+  String get commentsPageChildren2;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'核对发送结果'**
+  String get commentsPageChild11;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'结束核对'**
+  String get commentsPageChild12;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'评论已发送'**
+  String get commentsPageChildren3;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理评论，请稍候…'**
+  String get commentsPageChildren4;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart; placeholders: stampId
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择表情 {value1}'**
+  String commentsPageTitle5(String value1);
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'改为文字'**
+  String get commentsPageChild13;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'写下评论…'**
+  String get commentsPageHintText;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'写下回复…'**
+  String get commentsPageHintText2;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'选择表情'**
+  String get commentsPageTooltip;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'发送评论'**
+  String get commentsPageChild14;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'发送回复'**
+  String get commentsPageChild15;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'表情加载失败，重试'**
+  String get commentsPageChild16;
+
+  /// UI copy from lib/features/comments/presentation/comments_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用表情'**
+  String get commentsPageChild17;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_guard.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取内容偏好'**
+  String get artworkContentGuardChildren;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_guard.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'内容偏好读取失败'**
+  String get artworkContentGuardChildren2;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_guard.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已本地屏蔽'**
+  String get artworkContentGuardChildren3;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_guard.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已隐藏 AI 作品'**
+  String get artworkContentGuardChildren4;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_guard.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'此作品可能含敏感内容'**
+  String get artworkContentGuardChildren5;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_guard.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'限制模式已隐藏此作品'**
+  String get artworkContentGuardChildren6;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_guard.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已被官方屏蔽'**
+  String get artworkContentGuardChildren7;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_guard.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'显示'**
+  String get artworkContentGuardChild;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'内容操作'**
+  String get artworkContentMenuTooltip;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地隐藏此作品'**
+  String get artworkContentMenuChild;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地屏蔽此作者'**
+  String get artworkContentMenuChild2;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地屏蔽标签'**
+  String get artworkContentMenuChild3;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'在官方页面举报'**
+  String get artworkContentMenuChild4;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'前往官方页面举报'**
+  String get artworkContentMenuTitle;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开此作品的官方页面，在「…」菜单中选择「回报问题」。举报内容和提交由你在官方页面完成。'**
+  String get artworkContentMenuContent;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开官方作品页'**
+  String get artworkContentMenuChild5;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已打开官方作品页，请在页面中完成举报'**
+  String get artworkContentMenuSelect;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'未能打开官方页面，请重试'**
+  String get artworkContentMenuSelect2;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开官方页面失败，请重试'**
+  String get artworkContentMenuSelect3;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要本地屏蔽的标签'**
+  String get artworkContentMenuChildren;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加本地屏蔽'**
+  String get artworkContentMenuContent2;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败，请重试'**
+  String get artworkContentMenuContent3;
+
+  /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销'**
+  String get artworkContentMenuLabel;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽管理'**
+  String get blockingManagementPageTitle;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'官方屏蔽'**
+  String get blockingManagementPageText;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'官方黑名单'**
+  String get blockingManagementPageText2;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地屏蔽'**
+  String get blockingManagementPageText3;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'官方黑名单用于限制对方互动，可能改变双方关系和私信。当前版本尚未接入，添加和解除请在官方 Pixiv 中完成。\n\n本地屏蔽只隐藏本机图片，不会阻止对方互动。'**
+  String get blockingManagementPageChild;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'官方屏蔽仅在线模式可用。本地屏蔽可继续使用。'**
+  String get blockingManagementPageChild2;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看官方屏蔽'**
+  String get blockingManagementPageChild3;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'官方屏蔽用于内容过滤，不会阻止互动。用户和标签共同占用账号配额，具体上限以服务端返回为准。'**
+  String get blockingManagementPageChildren;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart; placeholders: value.count, value.limit
+  ///
+  /// In zh, this message translates to:
+  /// **'已用 {value1} / {value2}'**
+  String blockingManagementPageTitle2(String value1, String value2);
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'添加'**
+  String get blockingManagementPageLabel;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'配额已满，改用本地屏蔽'**
+  String get blockingManagementPageChild4;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'操作结果尚未确认，请重新读取'**
+  String get blockingManagementPageTitle3;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'官方屏蔽操作失败'**
+  String get blockingManagementPageTitle4;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有官方屏蔽项目。'**
+  String get blockingManagementPageChild5;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart; placeholders: entry.value
+  ///
+  /// In zh, this message translates to:
+  /// **'作者 ID：{value1}'**
+  String blockingManagementPageSubtitle(String value1);
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签'**
+  String get tags;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'解除'**
+  String get blockingManagementPageChild6;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请先在屏蔽管理中读取官方列表'**
+  String get blockingManagementPageContent;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加入官方屏蔽？'**
+  String get blockingManagementPageTitle5;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'解除官方屏蔽？'**
+  String get blockingManagementPageTitle6;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作者'**
+  String get blockingManagementPageContent2;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'将在支持的列表中隐藏对应作品，不阻止互动。'**
+  String get blockingManagementPageContent3;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'将在重新加载后恢复显示。'**
+  String get blockingManagementPageContent4;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart; placeholders: entry.kind == OfficialMuteKind.artist ? context.l10n.blockingManagementPageContent2 : context.l10n.tags, entry.label, muted ? context.l10n.blockingManagementPageContent3 : context.l10n.blockingManagementPageContent4, snapshot.count, snapshot.limit
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1}：{value2}\n{value3}\n已用 {value4} / {value5}'**
+  String blockingManagementPageContent5(
+    String value1,
+    String value2,
+    String value3,
+    String value4,
+    String value5,
+  );
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认屏蔽'**
+  String get blockingManagementPageChild7;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认解除'**
+  String get blockingManagementPageChild8;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已确认官方屏蔽'**
+  String get blockingManagementPageContent6;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已确认解除官方屏蔽'**
+  String get blockingManagementPageContent7;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'操作未确认成功，请在屏蔽管理中重新读取'**
+  String get blockingManagementPageContent8;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'添加官方屏蔽'**
+  String get blockingManagementPageChildren2;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索作者'**
+  String get blockingManagementPageChild9;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'精确标签'**
+  String get blockingManagementPageChild10;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作者昵称'**
+  String get blockingManagementPageLabelText;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签原名'**
+  String get blockingManagementPageLabelText2;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽标签'**
+  String get blockingManagementPageChild11;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作者搜索失败，请重新搜索'**
+  String get blockingManagementPageChildren3;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽'**
+  String get blockingManagementPageChild12;
+
+  /// UI copy from lib/features/content_control/presentation/blocking_management_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多作者'**
+  String get blockingManagementPageChild13;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'内容偏好'**
+  String get contentPreferencesPageTitle;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixiv 账号偏好'**
+  String get contentPreferencesPageChildren;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地预览'**
+  String get contentPreferencesPageTitle2;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号偏好仅在线模式可用。'**
+  String get contentPreferencesPageSubtitle;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后同步账号偏好'**
+  String get contentPreferencesPageTitle3;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在同步账号偏好'**
+  String get contentPreferencesPageSemanticsLabel;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'显示 AI 生成作品'**
+  String get contentPreferencesPageTitle4;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'等待从 Pixiv 读取'**
+  String get contentPreferencesPageSubtitle2;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'同步到当前 Pixiv 账号；搜索筛选仍按当次选择'**
+  String get contentPreferencesPageSubtitle3;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'限制模式'**
+  String get contentPreferencesPageTitle5;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'同步账号设置；开启后在 Pixivo 隐藏已标记的敏感图片'**
+  String get contentPreferencesPageSubtitle4;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保存结果尚未确认'**
+  String get contentPreferencesPageTitle6;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号偏好同步失败'**
+  String get contentPreferencesPageTitle7;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已保留上次确认的设置，重新读取后再操作。'**
+  String get contentPreferencesPageSubtitle5;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本机显示偏好'**
+  String get contentPreferencesPageChildren2;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存本机内容偏好'**
+  String get contentPreferencesPageSemanticsLabel2;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'在本机隐藏 AI 作品'**
+  String get contentPreferencesPageTitle8;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏明确标记为 AI 生成的作品；不修改账号设置和搜索参数'**
+  String get contentPreferencesPageSubtitle6;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'减少敏感内容'**
+  String get contentPreferencesPageTitle9;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'由限制模式约束，关闭限制模式后可调整'**
+  String get contentPreferencesPageSubtitle7;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'在作品列表中滤除已标记的敏感作品；历史记录保留'**
+  String get contentPreferencesPageSubtitle8;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'敏感内容确认'**
+  String get contentPreferencesPageTitle10;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'显示已标记的敏感图片前，先确认；本次显示仅对当前账号会话生效'**
+  String get contentPreferencesPageSubtitle9;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本机内容偏好读取失败'**
+  String get contentPreferencesPageTitle11;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败，已保留原设置'**
+  String get contentPreferencesPageTitle12;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请重试，失败时不会清空屏蔽规则。'**
+  String get contentPreferencesPageSubtitle10;
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart; placeholders: local.value.rules.length
+  ///
+  /// In zh, this message translates to:
+  /// **'本地规则 {value1} 项'**
+  String contentPreferencesPageSubtitle11(String value1);
+
+  /// UI copy from lib/features/content_control/presentation/content_preferences_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地规则影响作品流、搜索、排行、作者页、收藏和历史的图片显示，使用明确占位。不会删除记录、取消收藏或阻止互动。已下载文件保留。'**
+  String get contentPreferencesPageChild;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地屏蔽管理'**
+  String get hiddenRulesPageTitle;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽方式说明'**
+  String get hiddenRulesPageTooltip;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽方式'**
+  String get hiddenRulesPageTitle2;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地屏蔽只影响当前账号在本机的图片显示，可随时恢复。\n\n官方屏蔽（Mute）同步账号内容过滤；官方黑名单（Block）限制互动。它们与本地规则分别管理，当前版本尚未接入官方黑名单。'**
+  String get hiddenRulesPageChild;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get hiddenRulesPageChild2;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'添加本地规则'**
+  String get hiddenRulesPageTooltip2;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'规则读取或保存失败，已保留原设置'**
+  String get hiddenRulesPageTitle3;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有本地屏蔽规则。可以添加作品 ID、作者 ID 或精确标签，也可以从作品详情添加。'**
+  String get hiddenRulesPageChild3;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已解除本地屏蔽'**
+  String get hiddenRulesPageContent;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'规则类型'**
+  String get hiddenRulesPageLabelText;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'精确标签原名'**
+  String get hiddenRulesPageLabelText2;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'数字 ID'**
+  String get hiddenRulesPageLabelText3;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'只清理首尾空白，不合并大小写或同义标签'**
+  String get hiddenRulesPageHelperText;
+
+  /// UI copy from lib/features/content_control/presentation/hidden_rules_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'可从官方作品或作者链接取得'**
+  String get hiddenRulesPageHelperText2;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索作品'**
+  String get discoverPageTooltip;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'特辑'**
+  String get discoverPageLabel;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说'**
+  String get novels;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新作广场'**
+  String get discoverPageLabel2;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'热门标签'**
+  String get discoverPageTitle;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无热门标签'**
+  String get discoverPageTitle2;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载热门标签'**
+  String get discoverPageLabel3;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'热门标签加载失败'**
+  String get discoverPageTitle3;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试热门标签'**
+  String get discoverPageChild;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'日榜精选'**
+  String get discoverPageTitle4;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部排行'**
+  String get discoverPageChild2;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载日榜'**
+  String get discoverPageLabel4;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'日榜加载失败'**
+  String get discoverPageTitle5;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试日榜'**
+  String get discoverPageChild3;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在刷新日榜'**
+  String get discoverPageSemanticsLabel;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'日榜刷新失败'**
+  String get discoverPageChildren;
+
+  /// UI copy from lib/features/discover/presentation/discover_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'日榜暂无作品'**
+  String get discoverPageTitle6;
+
+  /// UI copy from lib/features/discover/presentation/latest_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时没有新作'**
+  String get latestPageEmptyTitle;
+
+  /// UI copy from lib/features/discover/presentation/latest_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后下拉刷新。'**
+  String get latestPageEmptyMessage;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜'**
+  String get rankingPageTitle;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'日榜'**
+  String get dailyRanking;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'周榜'**
+  String get weeklyRanking;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'月榜'**
+  String get monthlyRanking;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'最新榜单'**
+  String get rankingPageLabel;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'回到最新'**
+  String get rankingPageChild;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'这期榜单暂无作品'**
+  String get rankingPageEmptyTitle;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'可以切换榜单或选择其他日期。'**
+  String get rankingPageEmptyMessage;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'选择榜单日期'**
+  String get rankingPageTitle2;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'日期'**
+  String get rankingPageLabelText;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'使用日本时间的日历日期'**
+  String get rankingPageHelperText;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效日期，例如 2026-12-01'**
+  String get rankingPageValidator;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择今天或以前的日期'**
+  String get rankingPageValidator2;
+
+  /// UI copy from lib/features/discover/presentation/ranking_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确定'**
+  String get confirmAction;
+
+  /// UI copy from lib/features/downloads/presentation/artwork_download_actions.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入下载'**
+  String get artworkDownloadActionsContent;
+
+  /// UI copy from lib/features/downloads/presentation/artwork_download_actions.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载暂不可用'**
+  String get artworkDownloadActionsContent2;
+
+  /// UI copy from lib/features/downloads/presentation/artwork_download_actions.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'查看'**
+  String get artworkDownloadActionsLabel;
+
+  /// UI copy from lib/features/downloads/presentation/artwork_download_actions.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保存原图'**
+  String get artworkDownloadActionsTooltip;
+
+  /// UI copy from lib/features/downloads/presentation/artwork_download_actions.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'原图暂不可用，长按可选择其他规格'**
+  String get artworkDownloadActionsContent3;
+
+  /// UI copy from lib/features/downloads/presentation/artwork_download_actions.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'系统分享暂不可用'**
+  String get artworkDownloadActionsContent4;
+
+  /// UI copy from lib/features/downloads/presentation/artwork_download_actions.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在打开'**
+  String get artworkDownloadActionsLabel2;
+
+  /// UI copy from lib/features/downloads/presentation/artwork_download_actions.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'分享'**
+  String get share;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'大图'**
+  String get largeImage;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'中图'**
+  String get mediumImage;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'原始文件'**
+  String get originalFile;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'等待下载'**
+  String get downloadLabelsDownloadStatusLabel;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'等待 Wi-Fi'**
+  String get downloadLabelsDownloadStatusLabel2;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载中'**
+  String get downloadLabelsDownloadStatusLabel3;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停'**
+  String get paused;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'转码中'**
+  String get downloadLabelsDownloadStatusLabel4;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get completed;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载失败'**
+  String get downloadFailed;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消'**
+  String get canceled;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'文件缺失'**
+  String get downloadLabelsDownloadStatusLabel5;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接失败，请检查网络后重试'**
+  String get failureNetwork;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载超时，请重试'**
+  String get downloadLabelsDownloadFailureLabel;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'未获得保存权限或图片访问权限'**
+  String get downloadLabelsDownloadFailureLabel2;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片资源已不可用'**
+  String get downloadLabelsDownloadFailureLabel3;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地文件操作失败，请检查可用空间后重试'**
+  String get downloadLabelsDownloadFailureLabel4;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片文件不完整或格式无法识别'**
+  String get downloadLabelsDownloadFailureLabel5;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前设备暂不支持此操作'**
+  String get downloadLabelsDownloadFailureLabel6;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片转码失败，可重试或保留原始文件'**
+  String get downloadLabelsDownloadFailureLabel7;
+
+  /// UI copy from lib/features/downloads/presentation/download_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'操作未完成，请重试'**
+  String get failureOperation;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载选项'**
+  String get downloadOptionsSheetChildren;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'长按“保存原图”打开'**
+  String get downloadOptionsSheetChildren2;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载范围'**
+  String get downloadOptionsSheetChildren3;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'仅 1 页 · 单页作品，无需选择范围'**
+  String get downloadOptionsSheetChildren4;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get all;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前页'**
+  String get downloadOptionsSheetLabel;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get downloadOptionsSheetLabel2;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'起始页'**
+  String get downloadOptionsSheetLabelText;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'结束页'**
+  String get downloadOptionsSheetLabelText2;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片规格'**
+  String get downloadOptionsSheetChildren5;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'输出格式 · 本地转码'**
+  String get downloadOptionsSheetChildren6;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'透明区域使用白色背景，保留透明可选择 PNG 或 WebP。'**
+  String get downloadOptionsSheetChildren7;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart; placeholders: _count
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 1–{value1} 的有效页码，起始页应不大于结束页。'**
+  String downloadOptionsSheetChildren8(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'所选范围有页面缺少图片资源，请调整范围或刷新作品。'**
+  String get downloadOptionsSheetChildren9;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart; placeholders: _last! - _first! + 1
+  ///
+  /// In zh, this message translates to:
+  /// **'将下载 {value1} 页 · 大小下载后确定'**
+  String downloadOptionsSheetChildren10(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'开始下载'**
+  String get downloadOptionsSheetChild;
+
+  /// UI copy from lib/features/downloads/presentation/download_options_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载保存在 Pixivo 内，可从下载管理保存到相册。'**
+  String get downloadOptionsSheetChildren11;
+
+  /// UI copy from lib/features/downloads/presentation/download_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载设置'**
+  String get downloadSettingsPageTitle;
+
+  /// UI copy from lib/features/downloads/presentation/download_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'仅 Wi-Fi 下载'**
+  String get downloadSettingsPageTitle2;
+
+  /// UI copy from lib/features/downloads/presentation/download_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新任务等待 Wi-Fi，正在下载的任务继续'**
+  String get downloadSettingsPageSubtitle;
+
+  /// UI copy from lib/features/downloads/presentation/download_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'同时下载'**
+  String get downloadSettingsPageChildren;
+
+  /// UI copy from lib/features/downloads/presentation/download_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'默认图片规格'**
+  String get downloadSettingsPageChildren2;
+
+  /// UI copy from lib/features/downloads/presentation/download_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'存储位置'**
+  String get downloadSettingsPageTitle3;
+
+  /// UI copy from lib/features/downloads/presentation/download_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'应用私有目录'**
+  String get downloadSettingsPageSubtitle2;
+
+  /// UI copy from lib/features/downloads/presentation/download_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'离线图片'**
+  String get downloadViewerPageTitle;
+
+  /// UI copy from lib/features/downloads/presentation/download_viewer_page.dart; placeholders: _pages[_index].index + 1, _index + 1, _pages.length
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {value1} 页 · {value2} / {value3}'**
+  String downloadViewerPageTitle2(String value1, String value2, String value3);
+
+  /// UI copy from lib/features/downloads/presentation/download_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载文件不可用'**
+  String get downloadViewerPageChildren;
+
+  /// UI copy from lib/features/downloads/presentation/download_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请返回下载管理重新下载。'**
+  String get downloadViewerPageChildren2;
+
+  /// UI copy from lib/features/downloads/presentation/download_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新检查'**
+  String get downloadViewerPageChild;
+
+  /// UI copy from lib/features/downloads/presentation/download_viewer_page.dart; placeholders: _pages[index].index + 1
+  ///
+  /// In zh, this message translates to:
+  /// **'已下载图片，第 {value1} 页'**
+  String downloadViewerPageSemanticLabel(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/download_viewer_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片文件无法打开'**
+  String get downloadViewerPageChildren3;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'失败'**
+  String get downloadsPageTabLabel;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清理本地数据？'**
+  String get downloadsPageTitle;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'删除下载？'**
+  String get downloadsPageTitle2;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: jobs.length, downloadBytes(bytes)
+  ///
+  /// In zh, this message translates to:
+  /// **'删除 {value1} 项下载，约释放 {value2}。'**
+  String downloadsPageContent(String value1, String value2);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除浏览图片缓存，下次查看时重新加载。'**
+  String get downloadsPageContent2;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: jobs.isEmpty ? '' : context.l10n.downloadsPageContent((jobs.length).toString(), (downloadBytes(bytes)).toString()), clearImages ? context.l10n.downloadsPageContent2 : ''
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1}{value2}相册副本不受影响。'**
+  String downloadsPageContent3(String value1, String value2);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认清理'**
+  String get downloadsPageChild;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认删除'**
+  String get downloadsPageChild2;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保存到相册'**
+  String get downloadsPageTitle3;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: ids.length
+  ///
+  /// In zh, this message translates to:
+  /// **'将所选 {value1} 项下载的全部图片复制到系统相册。多页作品会保存为多张图片，系统可能请求添加照片权限。'**
+  String downloadsPageContent4(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'开始保存'**
+  String get downloadsPageChild3;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存到相册'**
+  String get downloadsPageContent5;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'部分图片未保存，请重试保留的选择'**
+  String get downloadsPageContent6;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载管理'**
+  String get downloads;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadBytes(state.usage.usedBytes)
+  ///
+  /// In zh, this message translates to:
+  /// **'下载占用 {value1}'**
+  String downloadsPageChildren(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本机可用空间暂不可用'**
+  String get downloadsPageChildren2;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadBytes(state.usage.availableBytes!)
+  ///
+  /// In zh, this message translates to:
+  /// **'本机可用 {value1}'**
+  String downloadsPageChildren3(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清理'**
+  String get downloadsPageChild4;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭提示'**
+  String get downloadsPageTooltip;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: state.exportCompleted, state.exportTotal
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存到相册 {value1} / {value2}'**
+  String downloadsPageChild5(String value1, String value2);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: visible.length, downloadBytes(visible.fold(0, (sum, job) => sum + job.byteCount))
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} 项 · {value2}'**
+  String downloadsPageChild6(String value1, String value2);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑'**
+  String get downloadsPageChild7;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片缓存清理失败，请重新选择图片缓存重试。'**
+  String get downloadsPageChild8;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'没有进行中的下载'**
+  String get downloadsPageTitle4;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有完成的下载'**
+  String get downloadsPageTitle5;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'没有失败的下载'**
+  String get downloadsPageTitle6;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: _selected.length
+  ///
+  /// In zh, this message translates to:
+  /// **'删除下载 {value1} 项'**
+  String downloadsPageLabel(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: job.artistName
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} · 动图 GIF'**
+  String downloadsPageChildren4(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadStatusLabel(status)
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} · GIF 动画文件'**
+  String downloadsPageChildren5(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: active.index + 1
+  ///
+  /// In zh, this message translates to:
+  /// **' · 第 {value1} 页'**
+  String downloadsPageChildren6(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadStatusLabel(status), job.completedPages, job.pages.length, active == null ? '' : context.l10n.downloadsPageChildren6((active.index + 1).toString())
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} · {value2} / {value3} 页{value4}'**
+  String downloadsPageChildren7(
+    String value1,
+    String value2,
+    String value3,
+    String value4,
+  );
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: job.receivedBytes, total ?? '—'
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} / {value2} 帧 · 离开播放器会取消'**
+  String downloadsPageChildren8(String value1, String value2);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: active!.remainingSeconds
+  ///
+  /// In zh, this message translates to:
+  /// **' · 约 {value1} 秒'**
+  String downloadsPageChildren9(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: failures.length - 5
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {value1} 页'**
+  String downloadsPageChildren10(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部失败页'**
+  String get downloadsPageChild9;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开'**
+  String get downloadsPageChild10;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get downloadsPageChild11;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get downloadsPageChild12;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消下载'**
+  String get downloadsPageChild13;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新导出'**
+  String get downloadsPageChild14;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试失败页'**
+  String get downloadsPageChild15;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get delete;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'失败页面'**
+  String get downloadsPageChild16;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: page.index + 1
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {value1} 页'**
+  String downloadsPageTitle7(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清理下载'**
+  String get downloadsPageChildren11;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: downloadBytes(bytes)
+  ///
+  /// In zh, this message translates to:
+  /// **'约可释放 {value1}'**
+  String downloadsPageChildren12(String value1);
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成作品'**
+  String get downloadsPageTitle8;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'失败与中断任务'**
+  String get downloadsPageTitle9;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片缓存'**
+  String get downloadsPageTitle10;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览时缓存的图片，大小待清理'**
+  String get downloadsPageSubtitle;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清理应用内下载文件，相册副本不受影响。'**
+  String get downloadsPageChildren13;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清理图片缓存'**
+  String get downloadsPageChild17;
+
+  /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: jobs.length
+  ///
+  /// In zh, this message translates to:
+  /// **'清理 {value1} 项'**
+  String downloadsPageChild18(String value1);
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'删除浏览记录？'**
+  String get historyPageTitle;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart; placeholders: ids.length
+  ///
+  /// In zh, this message translates to:
+  /// **'将删除选中的 {value1} 条本机浏览记录。'**
+  String historyPageContent(String value1);
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览历史'**
+  String get historyPageTitle2;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'历史设置'**
+  String get historyPageTooltip;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理浏览记录'**
+  String get historyPageSemanticsLabel;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'历史记录操作失败'**
+  String get historyPageTitle3;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请重试未完成的操作。'**
+  String get historyPageSubtitle;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览记录已暂停'**
+  String get historyPageChild;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有浏览记录'**
+  String get historyPageTitle4;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览记录已关闭'**
+  String get historyPageTitle5;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开作品详情后，可以在这里找回看过的作品。'**
+  String get historyPageMessage;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'可以在历史设置中开启记录。'**
+  String get historyPageMessage2;
+
+  /// UI copy from lib/features/history/presentation/history_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'删除选中的记录'**
+  String get historyPageLabel;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'确认清除'**
+  String get historySettingsPageChild;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已清除'**
+  String get historySettingsPageContent;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'历史与离线数据'**
+  String get historySettingsPageTitle;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理历史设置'**
+  String get historySettingsPageSemanticsLabel;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地数据操作失败'**
+  String get historySettingsPageTitle2;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'记录浏览历史'**
+  String get historySettingsPageTitle3;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开作品详情时保存，最多保留 500 件作品'**
+  String get historySettingsPageSubtitle;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'记录搜索历史'**
+  String get historySettingsPageTitle4;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保存已提交的搜索词，最多保留 50 条'**
+  String get historySettingsPageSubtitle2;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭记录后，已有历史可以继续查看或手动清除。'**
+  String get historySettingsPageChild2;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除浏览历史'**
+  String get historySettingsPageTitle5;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除浏览历史？'**
+  String get historySettingsPageTitle6;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'将清除当前账号在本机保存的全部浏览记录。'**
+  String get historySettingsPageMessage;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除搜索历史'**
+  String get historySettingsPageTitle7;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除搜索历史？'**
+  String get historySettingsPageTitle8;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'将清除当前账号在本机保存的全部搜索记录。'**
+  String get historySettingsPageMessage2;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除离线快照'**
+  String get historySettingsPageTitle9;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'移除本机保存的列表与详情数据'**
+  String get historySettingsPageSubtitle3;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除离线快照？'**
+  String get historySettingsPageTitle10;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'将清除当前账号的列表与详情快照，之后需要联网重新加载。'**
+  String get historySettingsPageMessage3;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地数据读写失败'**
+  String get historySettingsPageTitle11;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请重新执行未完成的操作。'**
+  String get historySettingsPageSubtitle4;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号离线数据清理失败'**
+  String get historySettingsPageTitle12;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'旧账号快照已隐藏，可重试清理本机数据。'**
+  String get historySettingsPageSubtitle5;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在重试'**
+  String get historySettingsPageChild3;
+
+  /// UI copy from lib/features/history/presentation/history_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试清理'**
+  String get historySettingsPageChild4;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'从右向左'**
+  String get mangaLabelsMangaModeLabel;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'从左向右'**
+  String get mangaLabelsMangaModeLabel2;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'连续滚动'**
+  String get mangaLabelsMangaModeLabel3;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请先登录后重试'**
+  String get failureSignIn;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号无法访问此内容'**
+  String get mangaLabelsMangaFailureLabel;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'内容不存在或已不可用'**
+  String get mangaLabelsMangaFailureLabel2;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请求过于频繁，请稍后重试'**
+  String get failureRateLimited;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'数据暂时无法读取，请重试'**
+  String get mangaLabelsMangaFailureLabel3;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本机保存失败，仍可继续阅读'**
+  String get mangaLabelsMangaFailureLabel4;
+
+  /// UI copy from lib/features/manga/presentation/manga_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载失败，请检查网络后重试'**
+  String get failureLoading;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作品页数无效'**
+  String get mangaReaderPageData;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'页码无效，请返回后重新选择'**
+  String get mangaReaderPageData2;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'漫画阅读'**
+  String get mangaReaderPageTitle;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'跳转页码'**
+  String get mangaReaderPageTitle2;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart; placeholders: widget.pages.length
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 1–{value1} 的页码'**
+  String mangaReaderPageOnPressed(String value1);
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'跳转'**
+  String get mangaReaderPageChild;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'缩略目录'**
+  String get mangaReaderPageChild2;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **' · 当前'**
+  String get mangaReaderPageChildren;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart; placeholders: index + 1, index == _page ? context.l10n.mangaReaderPageChildren : ''
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {value1} 页{value2}'**
+  String mangaReaderPageChildren2(String value1, String value2);
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本章已读完'**
+  String get mangaReaderPageChildren3;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已读完当前可用页面'**
+  String get mangaReaderPageChildren4;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'从头阅读'**
+  String get mangaReaderPageChild3;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'系列目录'**
+  String get mangaReaderPageTooltip;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地快照 · 图片未必已保存'**
+  String get mangaReaderPageChildren5;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'上一页'**
+  String get mangaReaderPageTooltip2;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart; placeholders: widget.pages.length
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1}（总数未知）'**
+  String mangaReaderPageChild4(String value1);
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下一页'**
+  String get mangaReaderPageTooltip3;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'读完本章'**
+  String get mangaReaderPageChild5;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'宽屏双页'**
+  String get mangaReaderPageLabel;
+
+  /// UI copy from lib/features/manga/presentation/manga_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'显示阅读控制'**
+  String get mangaReaderPageTooltip4;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'漫画系列'**
+  String get mangaSeriesPageTitle;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: series.workCount
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} 件作品'**
+  String mangaSeriesPageSubtitle(String value1);
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作者暂时没有可用漫画系列'**
+  String get mangaSeriesPageChild;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载系列'**
+  String get mangaSeriesPageChild2;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载'**
+  String get mangaSeriesPageChild3;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多系列'**
+  String get mangaSeriesPageChild4;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'分页游标重复，刷新后重试'**
+  String get mangaSeriesPageChild5;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新系列'**
+  String get mangaSeriesPageTooltip;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'查看作者'**
+  String get mangaSeriesPageTitle2;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: progress.pageIndex + 1
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读 · 第 {value1} 页'**
+  String mangaSeriesPageLabel(String value1);
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'从第一章阅读'**
+  String get mangaSeriesPageChild6;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'章节目录'**
+  String get mangaSeriesPageChild7;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已载入 · 正序'**
+  String get mangaSeriesPageChild8;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已载入 · 倒序'**
+  String get mangaSeriesPageChild9;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时没有可用章节'**
+  String get mangaSeriesPageChild10;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: chapter.id
+  ///
+  /// In zh, this message translates to:
+  /// **'作品 {value1}'**
+  String mangaSeriesPageTitle3(String value1);
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'页数未知'**
+  String get mangaSeriesPageSubtitle2;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: chapter.artwork!.pageCount
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} 页'**
+  String mangaSeriesPageSubtitle3(String value1);
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'章节不可见或已不可用'**
+  String get mangaSeriesPageSubtitle4;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载章节'**
+  String get mangaSeriesPageChild11;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试加载'**
+  String get mangaSeriesPageChild12;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多章节'**
+  String get mangaSeriesPageChild13;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'章节游标重复，请刷新系列后重试'**
+  String get mangaSeriesPageChildren;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正序仅调整已载入章节；继续加载后可查看更早章节'**
+  String get mangaSeriesPageChildren2;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后追更'**
+  String get mangaSeriesPageChild14;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消追更？'**
+  String get mangaSeriesPageTitle4;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本机阅读进度与作品收藏会保留。'**
+  String get mangaSeriesPageContent;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保留追更'**
+  String get mangaSeriesPageChild15;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消追更'**
+  String get mangaSeriesPageChild16;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对追更'**
+  String get mangaSeriesPageLabel2;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'核对追更结果'**
+  String get mangaSeriesPageLabel3;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'读取追更状态'**
+  String get mangaSeriesPageLabel4;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已追更'**
+  String get mangaSeriesPageLabel5;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'追更系列'**
+  String get mangaSeriesPageLabel6;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'结果尚未确认，请先核对再操作'**
+  String get mangaSeriesPageChildren3;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'上一章'**
+  String get mangaSeriesPageChild17;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下一章'**
+  String get mangaSeriesPageChild18;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'相邻章节不可见或已不可用'**
+  String get mangaSeriesPageChildren4;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已到当前最新章节'**
+  String get mangaSeriesPageChildren5;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已到第一章'**
+  String get mangaSeriesPageChildren6;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'继续定位相邻章节'**
+  String get mangaSeriesPageChild19;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前作品未出现在可用目录中'**
+  String get mangaSeriesPageChildren7;
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart; placeholders: mangaFailureLabel(state.failure)
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} · 重试'**
+  String mangaSeriesPageChild20(String value1);
+
+  /// UI copy from lib/features/manga/presentation/manga_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'返回系列目录'**
+  String get mangaSeriesPageChild21;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读书架'**
+  String get mangaShelfPageTitle;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读 · 本机'**
+  String get mangaShelfPageText;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'漫画追更'**
+  String get mangaShelfPageText2;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说 · 本机'**
+  String get mangaShelfPageText3;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说追更'**
+  String get mangaShelfPageText4;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读位置只保存在当前账号的本机；移除记录不会取消追更。'**
+  String get mangaShelfPageChildren;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开本地漫画阅读示例'**
+  String get mangaShelfPageChild;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读漫画或多图作品后，可从这里继续'**
+  String get mangaShelfPageChild2;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已读完 · '**
+  String get mangaShelfPageSubtitle;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **' · 未保存'**
+  String get mangaShelfPageSubtitle2;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart; placeholders: entry.completed ? context.l10n.mangaShelfPageSubtitle : '', entry.pageIndex + 1, entry.pageCount == null ? '' : ' / ${entry.pageCount}', reading.unsavedIds.contains(entry.artwork.id) ? context.l10n.mangaShelfPageSubtitle2 : ''
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1}第 {value2} 页{value3}{value4}'**
+  String mangaShelfPageSubtitle3(
+    String value1,
+    String value2,
+    String value3,
+    String value4,
+  );
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'移除阅读记录'**
+  String get mangaShelfPageTooltip;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'追更与 Pixiv 同步。更新提示依据已加载系列和本机阅读位置判断。'**
+  String get mangaShelfPageChildren2;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看漫画追更'**
+  String get mangaShelfPageChild3;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已知未读更新'**
+  String get mangaShelfPageLabel;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载系列中暂无已知未读更新'**
+  String get mangaShelfPageChild4;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未追更漫画系列，可从系列详情加入'**
+  String get mangaShelfPageChild5;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'章节数未知'**
+  String get mangaShelfPageSubtitle4;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'有未读章节'**
+  String get mangaShelfPageSubtitle5;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无未读更新'**
+  String get mangaShelfPageSubtitle6;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'尚无本机阅读记录'**
+  String get mangaShelfPageSubtitle7;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载追更'**
+  String get mangaShelfPageChild6;
+
+  /// UI copy from lib/features/manga/presentation/manga_shelf_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多追更'**
+  String get mangaShelfPageChild7;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart; placeholders: _selected.length
+  ///
+  /// In zh, this message translates to:
+  /// **'取消 {value1} 篇小说的收藏？'**
+  String novelBookmarksPageTitle(String value1);
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏'**
+  String get removeBookmark;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart; placeholders: failed.length
+  ///
+  /// In zh, this message translates to:
+  /// **'，{value1} 篇未成功，请逐项核对'**
+  String novelBookmarksPageRemove(String value1);
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart; placeholders: success, failed.isEmpty ? '' : context.l10n.novelBookmarksPageRemove((failed.length).toString())
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消 {value1} 篇{value2}'**
+  String novelBookmarksPageRemove2(String value1, String value2);
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说收藏'**
+  String get novelBookmarksPageTitle2;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看小说收藏'**
+  String get novelBookmarksPageChild;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get done;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对…'**
+  String get novelBookmarksPageChild2;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart; placeholders: _selected.length
+  ///
+  /// In zh, this message translates to:
+  /// **'取消所选收藏（{value1}）'**
+  String novelBookmarksPageChild3(String value1);
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'此范围暂无小说收藏'**
+  String get novelBookmarksPageChildren;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多收藏'**
+  String get novelBookmarksPageChild4;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说收藏标签'**
+  String get novelBookmarksPageChildren2;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'更多标签'**
+  String get novelBookmarksPageChild5;
+
+  /// UI copy from lib/features/novels/presentation/novel_bookmarks_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新标签可在小说详情的「标签与公开范围」中添加。全局重命名与删除暂未接入。'**
+  String get novelBookmarksPageChildren3;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说书架'**
+  String get novelBrowsePageTooltip;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索小说'**
+  String get novelBrowsePageLabelText;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'提交搜索'**
+  String get novelBrowsePageTooltip2;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签包含'**
+  String get novelBrowsePageChild;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签完全一致'**
+  String get novelBrowsePageChild2;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正文'**
+  String get novelBrowsePageChild3;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关键词'**
+  String get novelBrowsePageChild4;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'从旧到新'**
+  String get novelBrowsePageLabel;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新人榜'**
+  String get novelBrowsePageChild5;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'最新日期'**
+  String get novelBrowsePageChild6;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复最新排行'**
+  String get novelBrowsePageTooltip3;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无小说，换个条件试试'**
+  String get novelBrowsePageChild7;
+
+  /// UI copy from lib/features/novels/presentation/novel_browse_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多小说'**
+  String get novelBrowsePageChild8;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说详情'**
+  String get novelDetailPageTitle;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作者未提供'**
+  String get novelDetailPageChild;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'字数未知'**
+  String get novelDetailPageChildren;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart; placeholders: novel.textLength
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} 字'**
+  String novelDetailPageChildren2(String value1);
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart; placeholders: novel.bookmarkCount
+  ///
+  /// In zh, this message translates to:
+  /// **' · {value1} 收藏'**
+  String novelDetailPageChildren3(String value1);
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'开始阅读'**
+  String get novelDetailPageLabel;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读'**
+  String get novelDetailPageLabel2;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'核对中…'**
+  String get novelDetailPageLabel3;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get bookmark;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签与公开范围'**
+  String get novelDetailPageChild2;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏结果待确认，重新读取'**
+  String get novelDetailPageChild3;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无简介'**
+  String get novelDetailPageChildren4;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'所属系列'**
+  String get novelDetailPageTitle2;
+
+  /// UI copy from lib/features/novels/presentation/novel_detail_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说评论'**
+  String get novelDetailPageTitle3;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说阅读'**
+  String get novelReaderPageTitle;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'目录'**
+  String get novelReaderPageChildren;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正文开始'**
+  String get novelReaderPageTitle2;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'未命名章节'**
+  String get novelReaderPageTitle3;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart; placeholders: _sections.indexWhere((s) => s.contains(i)) + 1
+  ///
+  /// In zh, this message translates to:
+  /// **'分页 · 第 {value1} 段'**
+  String novelReaderPageTitle4(String value1);
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读设置'**
+  String get novelReaderPageChildren2;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'字号'**
+  String get novelReaderPageChildren3;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'纸白'**
+  String get paperTheme;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暖色'**
+  String get novelReaderPageLabel;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜间'**
+  String get nightTheme;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'应用设置'**
+  String get novelReaderPageChild;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说目录'**
+  String get novelReaderPageTooltip;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正文已更新，已回到开头；原进度位置不再直接套用。'**
+  String get novelReaderPageChild2;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart; placeholders: novelFailureLabel(reading.failure)
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} · 重试保存'**
+  String novelReaderPageChild3(String value1);
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'上一阅读段'**
+  String get novelReaderPageTooltip2;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart; placeholders: _section + 1, _sections.length
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} / {value2} 段'**
+  String novelReaderPageChildren4(String value1, String value2);
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下一阅读段'**
+  String get novelReaderPageTooltip3;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'上一篇'**
+  String get novelReaderPageChild4;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下一篇'**
+  String get novelReaderPageChild5;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下一篇不可见'**
+  String get novelReaderPageChild6;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已读完'**
+  String get novelReaderPageChild7;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标记读完'**
+  String get novelReaderPageChild8;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开正文外部链接？'**
+  String get novelReaderPageTitle5;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开链接'**
+  String get novelReaderPageContent;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'这篇小说暂无正文'**
+  String get novelReaderPageChildren5;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'目标页不存在'**
+  String get novelReaderPageContent2;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'插图暂时无法加载'**
+  String get novelReaderPageChildren6;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重试插图'**
+  String get novelReaderPageChild9;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'插图页不存在或已不可见'**
+  String get novelReaderPageData;
+
+  /// UI copy from lib/features/novels/presentation/novel_reader_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'查看插图作品'**
+  String get novelReaderPageChild10;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说系列'**
+  String get novelSeriesPageTitle;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'章节总数未知'**
+  String get novelSeriesPageChildren;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart; placeholders: series.count
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {value1} 篇'**
+  String novelSeriesPageChildren2(String value1);
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消小说系列追更？'**
+  String get novelSeriesPageTitle2;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本机阅读进度与收藏会继续保留。'**
+  String get novelSeriesPageContent;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加入追更'**
+  String get novelSeriesPageChild;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'从第一篇阅读'**
+  String get novelSeriesPageChild2;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'追更结果待确认，重新读取'**
+  String get novelSeriesPageChild3;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'反转已加载章节顺序'**
+  String get novelSeriesPageTitle3;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'仅调整已加载条目的显示顺序'**
+  String get novelSeriesPageSubtitle;
+
+  /// UI copy from lib/features/novels/presentation/novel_series_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用章节'**
+  String get novelSeriesPageChildren3;
+
+  /// UI copy from lib/features/novels/presentation/novel_shelf_section.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说阅读位置仅保存在当前账号本机。移除记录不会取消收藏或追更。'**
+  String get novelShelfSectionChildren;
+
+  /// UI copy from lib/features/novels/presentation/novel_shelf_section.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'发现小说'**
+  String get novelShelfSectionChild;
+
+  /// UI copy from lib/features/novels/presentation/novel_shelf_section.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'尚无小说阅读记录'**
+  String get novelShelfSectionChild2;
+
+  /// UI copy from lib/features/novels/presentation/novel_shelf_section.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'移除小说阅读记录'**
+  String get novelShelfSectionTooltip;
+
+  /// UI copy from lib/features/novels/presentation/novel_shelf_section.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看小说追更'**
+  String get novelShelfSectionChild3;
+
+  /// UI copy from lib/features/novels/presentation/novel_shelf_section.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说追更与 Pixiv 同步；更新筛选只作用于已加载系列。'**
+  String get novelShelfSectionChildren2;
+
+  /// UI copy from lib/features/novels/presentation/novel_shelf_section.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载小说中暂无已知未读更新'**
+  String get novelShelfSectionChildren3;
+
+  /// UI copy from lib/features/novels/presentation/novel_shelf_section.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未追更小说系列'**
+  String get novelShelfSectionChildren4;
+
+  /// UI copy from lib/features/novels/presentation/novel_shelf_section.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'内容暂不可用'**
+  String get novelShelfSectionSubtitle;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'此小说当前不可阅读'**
+  String get novelWidgetsChildren;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'此小说已按内容偏好隐藏'**
+  String get novelWidgetsChildren2;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取偏好'**
+  String get novelWidgetsChild;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本次显示'**
+  String get novelWidgetsChild2;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说内容已隐藏'**
+  String get novelWidgetsTitle;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **' · 已收藏'**
+  String get novelWidgetsSubtitle;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开详情查看状态'**
+  String get novelWidgetsSubtitle2;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每篇小说最多 10 个收藏标签'**
+  String get novelWidgetsSave;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号已变化，请关闭后重新打开收藏编辑。'**
+  String get novelWidgetsChild3;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑小说收藏'**
+  String get novelWidgetsChildren3;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'用空格分隔，最多 10 个；新标签随本次收藏保存'**
+  String get novelWidgetsHelperText;
+
+  /// UI copy from lib/features/novels/presentation/novel_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'结果待确认，重新读取'**
+  String get novelWidgetsChild4;
+
+  /// UI copy from lib/features/profile/presentation/profile_edit_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑资料'**
+  String get profileEditPageTitle;
+
+  /// UI copy from lib/features/profile/presentation/profile_edit_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请先登录后查看个人资料'**
+  String get profileEditPageChild;
+
+  /// UI copy from lib/features/profile/presentation/profile_edit_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'资料读取失败，重试'**
+  String get profileEditPageChild2;
+
+  /// UI copy from lib/features/profile/presentation/profile_edit_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未填写简介'**
+  String get profileEditPageChildren;
+
+  /// UI copy from lib/features/profile/presentation/profile_edit_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'昵称、头像、简介、个人链接和背景图在 Pixiv 官方网页中修改。返回应用后刷新资料。'**
+  String get profileEditPageChildren2;
+
+  /// UI copy from lib/features/profile/presentation/profile_edit_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'前往 Pixiv 编辑'**
+  String get profileEditPageLabel;
+
+  /// UI copy from lib/features/profile/presentation/profile_edit_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新资料'**
+  String get profileEditPageChild3;
+
+  /// UI copy from lib/features/profile/presentation/profile_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'设置'**
+  String get settings;
+
+  /// UI copy from lib/features/profile/presentation/profile_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载个人资料'**
+  String get profilePageSemanticsLabel;
+
+  /// UI copy from lib/features/profile/presentation/profile_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'资料加载失败，重试'**
+  String get profilePageChild;
+
+  /// UI copy from lib/features/profile/presentation/profile_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地预览模式'**
+  String get profilePageChildren;
+
+  /// UI copy from lib/features/profile/presentation/profile_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读与追更'**
+  String get profilePageTitle;
+
+  /// UI copy from lib/features/profile/presentation/profile_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地动图示例'**
+  String get profilePageTitle2;
+
+  /// UI copy from lib/features/profile/presentation/profile_page.dart; placeholders: detail!.publicBookmarkCount
+  ///
+  /// In zh, this message translates to:
+  /// **'公开收藏 {value1}'**
+  String profilePageChildren2(String value1);
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签部分匹配'**
+  String get searchFiltersSheetSearchTargetLabel;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标签精确匹配'**
+  String get searchFiltersSheetSearchTargetLabel2;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标题与说明'**
+  String get searchFiltersSheetSearchTargetLabel3;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'最新发布'**
+  String get searchFiltersSheetSearchSortLabel;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'最早发布'**
+  String get searchFiltersSheetSearchSortLabel2;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效的 YYYY-MM-DD 日期'**
+  String get searchFiltersSheetDateError;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'结束日期应晚于或等于开始日期'**
+  String get searchFiltersSheetEndDateError;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选作品'**
+  String get searchFiltersSheetChildren;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索范围'**
+  String get searchFiltersSheetChildren2;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'排列顺序'**
+  String get searchFiltersSheetChildren3;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'投稿日期'**
+  String get searchFiltersSheetChild;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'不限日期'**
+  String get searchFiltersSheetChild2;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'开始日期（可选）'**
+  String get searchFiltersSheetLabelText;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'结束日期（可选）'**
+  String get searchFiltersSheetLabelText2;
+
+  /// UI copy from lib/features/search/presentation/search_filters_sheet.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'应用筛选'**
+  String get searchFiltersSheetChild3;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史保存失败'**
+  String get searchPageContent;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索作品或标签'**
+  String get searchPageHintText;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清空搜索'**
+  String get searchPageTooltip;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选搜索'**
+  String get searchPageTooltip2;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'不限开始'**
+  String get searchPageChild;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'不限结束'**
+  String get searchPageChild2;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart; placeholders: _filters.startDate ?? context.l10n.searchPageChild, _filters.endDate ?? context.l10n.searchPageChild2
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} 至 {value2}'**
+  String searchPageChild3(String value1, String value2);
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索喜欢的作者'**
+  String get searchPageTitle;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索喜欢的作品'**
+  String get searchPageTitle2;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'输入作者名称开始搜索'**
+  String get searchPageMessage;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'输入关键词或标签开始搜索'**
+  String get searchPageMessage2;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史记录已关闭'**
+  String get searchPageMessage3;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史'**
+  String get searchPageChild4;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理搜索历史'**
+  String get searchPageSemanticsLabel;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史操作失败'**
+  String get searchPageTitle3;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史记录已暂停'**
+  String get searchPageChild5;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart; placeholders: entry.word
+  ///
+  /// In zh, this message translates to:
+  /// **'删除搜索记录 {value1}'**
+  String searchPageTooltip3(String value1);
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到作品'**
+  String get searchPageEmptyTitle;
+
+  /// UI copy from lib/features/search/presentation/search_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'试试其他关键词或调整筛选条件。'**
+  String get searchPageEmptyMessage;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关于 Pixivo'**
+  String get aboutPageTitle;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart; placeholders: v.label
+  ///
+  /// In zh, this message translates to:
+  /// **'版本 {value1}'**
+  String aboutPageData(String value1);
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取版本'**
+  String get aboutPageLoading;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'版本读取失败，重试'**
+  String get aboutPageChild;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'应用'**
+  String get aboutPageTitle2;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新'**
+  String get aboutPageChildren;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'开源许可'**
+  String get aboutPageTitle3;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'项目主页'**
+  String get aboutPageTitle4;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'说明与反馈'**
+  String get aboutPageTitle5;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私说明'**
+  String get aboutPageChildren2;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'使用说明'**
+  String get aboutPageChildren3;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈问题'**
+  String get aboutPageChildren4;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'发布渠道：GitHub Releases'**
+  String get aboutPageChildren5;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'未能读取'**
+  String get aboutPageChildren6;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart; placeholders: build.asData?.value.label ?? context.l10n.aboutPageChildren6
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本：{value1}'**
+  String aboutPageChildren7(String value1);
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取版本'**
+  String get aboutPageChild2;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消检查'**
+  String get aboutPageChild3;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用发布，或仓库暂不可公开访问。可稍后重试。'**
+  String get aboutPageChild4;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart; placeholders: release.tag
+  ///
+  /// In zh, this message translates to:
+  /// **'发现版本 {value1}，当前版本未知'**
+  String aboutPageChildren8(String value1);
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart; placeholders: release.tag
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本 {value1}'**
+  String aboutPageChildren9(String value1);
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本无需更新'**
+  String get aboutPageChildren10;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'查看发布页面'**
+  String get aboutPageLabel;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在点击时检查公开正式版本；不发送账号信息，不自动下载或安装。测试版与预发布版不参与比较。'**
+  String get aboutPageChildren11;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixivo 使用你授权的 Pixiv 会话请求内容和执行收藏、关注等操作。登录凭据由平台安全存储保管。\n\n浏览历史、搜索历史、阅读进度、下载任务与图片缓存在当前设备保存，并按账号隔离。你可以在设置中关闭记录或清理相应数据；导出到相册的副本由系统相册管理。\n\n图片请求发往当前登记的官方图片来源。检查更新会访问项目的公开 GitHub Releases，不附带 Pixiv 账号信息。应用未接入遥测或自动反馈上传。\n\n点击官方网页或项目链接后，由外部浏览器及相应网站处理请求。反馈在你主动打开的 GitHub 页面提交，请自行检查内容，避免包含账号、凭据或私人记录。'**
+  String get aboutPageBuild;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixivo 是独立开发的 Pixiv 内容浏览客户端，与 Pixiv 官方无隶属关系。部分功能依赖服务可用性与账号权限。\n\n作品及文章的权利属于各自权利人。保存、分享和再次使用内容前，请遵守作者许可与来源平台规则。\n\n本机缓存和阅读进度不是云端备份。删除应用或设备数据可能移除这些本机记录。\n\n当前仍处于开发验证阶段；发布版的完整条款和支持范围将随正式发布确认。'**
+  String get aboutPageBuild2;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈通过项目的 GitHub Issues 提交。请描述操作、预期结果、实际结果和应用版本。\n\n应用不会自动附带日志、账号、截图或设备记录。请在 GitHub 页面自行检查并提交内容。'**
+  String get aboutPageBuild3;
+
+  /// UI copy from lib/features/settings/presentation/about_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'前往 GitHub 反馈'**
+  String get aboutPageLabel2;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'外观与语言'**
+  String get appearanceAndLanguage;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'界面外观'**
+  String get appearancePageTitle;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随系统'**
+  String get followSystem;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'浅色'**
+  String get lightAppearance;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'深色'**
+  String get darkAppearance;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'动态效果'**
+  String get appearancePageTitle2;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'使用系统动画偏好'**
+  String get appearancePageTitle3;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'减少动态效果'**
+  String get appearancePageTitle4;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标准动画'**
+  String get appearancePageTitle5;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'减少页面转场并关闭动图自动播放'**
+  String get appearancePageSubtitle;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'语言'**
+  String get appearancePageTitle6;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'语言设置'**
+  String get languageSettings;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随系统（当前支持简体中文）'**
+  String get appearancePageSubtitle2;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'简体中文'**
+  String get simplifiedChinese;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读与看图'**
+  String get appearancePageTitle7;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片延伸至状态栏'**
+  String get appearancePageTitle8;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'立即应用到作品详情'**
+  String get appearancePageSubtitle3;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看图设置未能保存或读取'**
+  String get appearancePageTitle9;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小说字号与背景'**
+  String get appearancePageChildren;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'与阅读器共享设置，保存到当前账号本机。'**
+  String get appearancePageChildren2;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读设置未能保存或读取，重新读取'**
+  String get appearancePageChild;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'减小小说字号'**
+  String get appearancePageTooltip;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart; placeholders: p.fontSize.round()
+  ///
+  /// In zh, this message translates to:
+  /// **'字号 {value1}'**
+  String appearancePageChildren3(String value1);
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'增大小说字号'**
+  String get appearancePageTooltip2;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暖纸'**
+  String get sepiaTheme;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'界面语言'**
+  String get appearancePageTitle10;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本版本界面支持简体中文。系统使用其他语言时仍显示简体中文；内容语言可单独选择。'**
+  String get appearancePageSubtitle4;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'内容优先语言'**
+  String get appearancePageTitle11;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'日本語'**
+  String get japanese;
+
+  /// UI copy from lib/features/settings/presentation/appearance_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'完成后重新获取内容。只影响服务提供的可用文本，不自动翻译作品全文；返回放弃本次选择。'**
+  String get appearancePageSubtitle5;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'网络与图片'**
+  String get networkSettingsPageTitle;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片来源'**
+  String get networkSettingsPageTitle2;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixiv 官方图片源'**
+  String get networkSettingsPageTitle3;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前使用官方来源。镜像服务确认后再开放其他来源。'**
+  String get networkSettingsPageSubtitle;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'列表图片质量'**
+  String get networkSettingsPageTitle4;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'标准预览'**
+  String get networkSettingsPageTitle5;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清晰预览'**
+  String get networkSettingsPageTitle6;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'优先中图，缺少时使用可用预览'**
+  String get networkSettingsPageSubtitle2;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'优先大图，增加浏览流量'**
+  String get networkSettingsPageSubtitle3;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览流量'**
+  String get networkSettingsPageTitle7;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'移动网络预加载'**
+  String get networkSettingsPageTitle8;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'允许提前加载查看器相邻图片；关闭后仍可主动打开'**
+  String get networkSettingsPageSubtitle4;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'网络类型未知时暂停预加载。下载的仅 Wi-Fi 设置在“下载与存储”中管理。'**
+  String get networkSettingsPageSubtitle5;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'动图自动播放'**
+  String get networkSettingsPageTitle9;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'仅 Wi-Fi'**
+  String get networkSettingsPageTitle10;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'始终'**
+  String get networkSettingsPageTitle11;
+
+  /// UI copy from lib/features/settings/presentation/network_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'进入播放器后应用；后台恢复仍保持暂停。减少动态效果时不自动播放。'**
+  String get networkSettingsPageSubtitle6;
+
+  /// UI copy from lib/features/settings/presentation/settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'账号'**
+  String get settingsPageTitle;
+
+  /// UI copy from lib/features/settings/presentation/settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'内容'**
+  String get settingsPageTitle2;
+
+  /// UI copy from lib/features/settings/presentation/settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载与存储'**
+  String get settingsPageChildren;
+
+  /// UI copy from lib/features/settings/presentation/settings_sections.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览推荐'**
+  String get settingsSectionsChild;
+
+  /// UI copy from lib/features/settings/presentation/settings_sections.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开页面，请重试'**
+  String get settingsSectionsContent;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除当前账号的图片缓存？'**
+  String get storageSettingsPageTitle;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'正在查看的图片会重新加载。已下载文件、阅读进度和登录信息保留。'**
+  String get storageSettingsPageContent;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除'**
+  String get clear;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片缓存已清除'**
+  String get storageSettingsPageClear;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存清除失败，请重试'**
+  String get storageSettingsPageClear2;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get storageSettingsPageTitle2;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'仅 Wi-Fi、并发与图片规格'**
+  String get storageSettingsPageSubtitle;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'管理下载文件'**
+  String get storageSettingsPageChildren;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本机记录'**
+  String get storageSettingsPageTitle3;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'记录开关与元数据快照清理'**
+  String get storageSettingsPageSubtitle2;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存'**
+  String get storageSettingsPageTitle4;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'应用专用目录；本机文件不自动同步'**
+  String get storageSettingsPageSubtitle3;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'清除图片缓存'**
+  String get storageSettingsPageTitle5;
+
+  /// UI copy from lib/features/settings/presentation/storage_settings_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'只清除当前账号的图片缓存'**
+  String get storageSettingsPageSubtitle4;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'本地合成特辑，用于预览文章与关联作品流程'**
+  String get spotlightPageChild;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'特辑加载失败，重试'**
+  String get spotlightPageChild2;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无特辑'**
+  String get spotlightPageChild3;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新失败，重试'**
+  String get spotlightPageChild4;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'追加失败，重试'**
+  String get spotlightPageChild5;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多特辑'**
+  String get spotlightPageChild6;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'特辑文章'**
+  String get spotlightPageTitle;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'特辑详情'**
+  String get spotlightPageChildren;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'文章正文与关联作品在 Pixivision 官方页面阅读。'**
+  String get spotlightPageChildren2;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开官方文章'**
+  String get spotlightPageLabel;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'文章地址无效，请返回特辑列表'**
+  String get spotlightPageChildren3;
+
+  /// UI copy from lib/features/spotlights/presentation/spotlight_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'关联作品加载失败，重试'**
+  String get spotlightPageChild7;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'帧显示失败，重试'**
+  String get ugoiraFramePlayerChild;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart; placeholders: (value / 1000).toStringAsFixed(1)
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} 秒'**
+  String ugoiraFramePlayerSemanticFormatterCallback(String value1);
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'播放'**
+  String get ugoiraFramePlayerLabel;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart; placeholders: index + 1, metadata.frames.length
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} / {value2} 帧'**
+  String ugoiraFramePlayerChildren(String value1, String value2);
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_frame_player.dart; placeholders: (_position / 1000).toStringAsFixed(1), (metadata.durationMs / 1000).toStringAsFixed(1)
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} / {value2} 秒'**
+  String ugoiraFramePlayerChildren2(String value1, String value2);
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'动图信息无效，暂时无法播放'**
+  String get ugoiraLabelsUgoiraFailureLabel;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'资源包损坏或帧不完整，请重新加载'**
+  String get ugoiraLabelsUgoiraFailureLabel2;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'帧图片损坏或尺寸不一致，请重新加载'**
+  String get ugoiraLabelsUgoiraFailureLabel3;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'动图超过处理预算，请尝试较小的作品'**
+  String get ugoiraLabelsUgoiraFailureLabel4;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'网络暂不可用，请重试'**
+  String get ugoiraLabelsUgoiraFailureLabel5;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败，请检查存储空间后重试'**
+  String get ugoiraLabelsUgoiraFailureLabel6;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前环境暂不支持导出'**
+  String get ugoiraLabelsUgoiraFailureLabel7;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后可加载这件动图'**
+  String get ugoiraLabelsUgoiraFailureLabel8;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号无法访问这件动图'**
+  String get ugoiraLabelsUgoiraFailureLabel9;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'读取动图信息'**
+  String get ugoiraLabelsUgoiraPhaseLabel;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下载资源包'**
+  String get ugoiraLabelsUgoiraPhaseLabel2;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'校验与解包'**
+  String get ugoiraLabelsUgoiraPhaseLabel3;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'可以播放'**
+  String get ugoiraLabelsUgoiraPhaseLabel4;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_labels.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'导出 GIF'**
+  String get ugoiraLabelsUgoiraPhaseLabel5;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'动图播放'**
+  String get ugoiraPlayerPageTitle;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'作品加载失败，重试'**
+  String get ugoiraPlayerPageChild;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'这件作品不是动图'**
+  String get ugoiraPlayerPageChild2;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'循环播放 · 最长边 1024 像素 · 最多 256 色\n按原帧顺序导出，时间按 GIF 的 10 毫秒精度取整。'**
+  String get ugoiraPlayerPageChildren;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'文件保存在应用专用目录，可从下载管理离线打开并保存到相册。离开播放器或进入后台会取消未完成导出。'**
+  String get ugoiraPlayerPageChildren2;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'开始导出'**
+  String get ugoiraPlayerPageChild3;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart; placeholders: clip.width, clip.height, (clip.metadata.durationMs / 1000).toStringAsFixed(2)
+  ///
+  /// In zh, this message translates to:
+  /// **'{value1} × {value2} · {value3} 秒 · 原帧时序'**
+  String ugoiraPlayerPageChildren3(String value1, String value2, String value3);
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'进入后台会暂停播放；返回后由你继续。自动播放偏好在“网络与图片”中调整。'**
+  String get ugoiraPlayerPageChildren4;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消任务'**
+  String get ugoiraPlayerPageChild4;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'任务已取消，可重新加载或导出'**
+  String get ugoiraPlayerPageChild5;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'前往登录'**
+  String get ugoiraPlayerPageChild6;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载动图'**
+  String get ugoiraPlayerPageChild7;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'GIF 已保存到应用专用目录，可在下载管理中查看与删除'**
+  String get ugoiraPlayerPageChildren5;
+
+  /// UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'打开导出文件'**
+  String get ugoiraPlayerPageChild8;
+
+  /// UI copy from lib/shared/widgets/app_image.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'图片加载中'**
+  String get imageLoading;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['zh'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      return AppLocalizationsZh();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

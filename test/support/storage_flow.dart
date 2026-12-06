@@ -142,6 +142,18 @@ void registerStorageFlowTests() {
       isEmpty,
     );
     expect(
+      scenario.container
+          .read(appRouterProvider)
+          .routeInformationProvider
+          .value
+          .uri
+          .path,
+      '/home',
+    );
+    expect(find.byKey(const ValueKey('search-input')), findsNothing);
+    scenario.container.read(appRouterProvider).go('/search');
+    await _settle(tester);
+    expect(
       tester
           .widget<TextField>(find.byKey(const ValueKey('search-input')))
           .controller!
@@ -164,6 +176,8 @@ void registerStorageFlowTests() {
       accountId: _viewer,
     );
     await scenario.container.read(authStateProvider.notifier).signIn();
+    await _settle(tester);
+    scenario.container.read(appRouterProvider).go('/history');
     await _settle(tester);
     expect(find.text('合成单图'), findsOneWidget);
     expect(

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/page_header.dart';
@@ -9,6 +10,9 @@ import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../../artworks/presentation/widgets/artwork_feed_view.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../content_control/application/official_mute_provider.dart';
+import '../../content_control/domain/official_mute.dart';
+import '../../content_control/presentation/blocking_management_page.dart';
 import '../application/artist_providers.dart';
 import '../domain/artist_detail.dart';
 import 'artist_avatar.dart';
@@ -47,7 +51,17 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   @override
   Widget build(BuildContext context) {
     final appBar = AppBar(
-      title: const Text('作者主页'),
+      title: Text(context.l10n.artistPageTitle),
+      actions: [
+        if (widget.artistId.trim().isNotEmpty)
+          IconButton(
+            tooltip: context.l10n.artistPageTooltip,
+            onPressed: () => context.push(
+              '/artists/${Uri.encodeComponent(widget.artistId)}/series',
+            ),
+            icon: const Icon(Icons.library_books_outlined),
+          ),
+      ],
       leading: BackButton(
         onPressed: () {
           if (context.canPop()) {
@@ -61,7 +75,10 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     if (widget.artistId.trim().isEmpty) {
       return Scaffold(
         appBar: appBar,
-        body: const PageMessage(title: '缺少作者信息', icon: Icons.person_outline),
+        body: PageMessage(
+          title: context.l10n.artistPageTitle2,
+          icon: Icons.person_outline,
+        ),
       );
     }
     final query = FeedQuery.artistWorks(
@@ -91,11 +108,11 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
             SliverToBoxAdapter(
               child: detail.when(
                 data: (profile) => _ArtistProfile(detail: profile),
-                loading: () => const Padding(
+                loading: () => Padding(
                   padding: EdgeInsets.all(32),
                   child: Center(
                     child: CircularProgressIndicator(
-                      semanticsLabel: '正在加载作者资料',
+                      semanticsLabel: context.l10n.artistPageSemanticsLabel,
                     ),
                   ),
                 ),
@@ -126,8 +143,8 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
               onRefresh: controller.refresh,
               onLoadMore: controller.loadMore,
               emptyTitle: _contentType == ArtworkContentType.illustration
-                  ? '暂无可展示的插画'
-                  : '暂无可展示的漫画',
+                  ? context.l10n.artistPageEmptyTitle
+                  : context.l10n.artistPageEmptyTitle2,
               fillRemaining: false,
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -138,7 +155,9 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   }
 
   String _typeLabel(ArtworkContentType type, ArtistDetail? detail) {
-    final label = type == ArtworkContentType.illustration ? '插画' : '漫画';
+    final label = type == ArtworkContentType.illustration
+        ? context.l10n.illustrations
+        : context.l10n.manga;
     final count = type == ArtworkContentType.illustration
         ? detail?.illustrationCount
         : detail?.mangaCount;
@@ -158,6 +177,13 @@ class _ArtistProfile extends ConsumerWidget {
     final ownProfile =
         artistId != null && ref.watch(currentUserIdProvider) == artistId;
     final routeId = artistId == null ? null : Uri.encodeComponent(artistId);
+    final mute = ref.watch(officialMuteProvider);
+    final muteEntry = mute.value?.entries
+        .where(
+          (entry) =>
+              entry.kind == OfficialMuteKind.artist && entry.value == artistId,
+        )
+        .firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -177,7 +203,9 @@ class _ArtistProfile extends ConsumerWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Text(
-                      artist.name.trim().isEmpty ? '未知作者' : artist.name,
+                      artist.name.trim().isEmpty
+                          ? context.l10n.unknownArtist
+                          : artist.name,
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
@@ -185,6 +213,31 @@ class _ArtistProfile extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               ArtistFollowButton(artist: artist),
+              if (muteEntry != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      Text(context.l10n.artistPageChildren),
+                      TextButton(
+                        onPressed:
+                            mute.isSaving ||
+                                mute.isLoading ||
+                                mute.needsVerification
+                            ? null
+                            : () => confirmOfficialMute(
+                                context,
+                                ref,
+                                muteEntry,
+                                muted: false,
+                              ),
+                        child: Text(context.l10n.artistPageChild),
+                      ),
+                    ],
+                  ),
+                ),
               if (detail.description.trim().isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(detail.description),
@@ -201,15 +254,17 @@ class _ArtistProfile extends ConsumerWidget {
                           context.push('/artists/$routeId/following'),
                       child: Text(
                         detail.followingCount == null
-                            ? '关注'
-                            : '关注 ${detail.followingCount}',
+                            ? context.l10n.artistFollowButtonBuild6
+                            : context.l10n.artistPageChild2(
+                                (detail.followingCount).toString(),
+                              ),
                       ),
                     ),
                     TextButton(
                       key: const ValueKey('artist-followers'),
                       onPressed: () =>
                           context.push('/artists/$routeId/followers'),
-                      child: const Text('粉丝'),
+                      child: Text(context.l10n.followers),
                     ),
                     TextButton(
                       key: const ValueKey('artist-mypixiv'),
@@ -217,8 +272,10 @@ class _ArtistProfile extends ConsumerWidget {
                           context.push('/artists/$routeId/mypixiv'),
                       child: Text(
                         detail.myPixivCount == null
-                            ? '好 P 友'
-                            : '好 P 友 ${detail.myPixivCount}',
+                            ? context.l10n.friends
+                            : context.l10n.artistPageChild3(
+                                (detail.myPixivCount).toString(),
+                              ),
                       ),
                     ),
                     if (ownProfile)
@@ -227,7 +284,7 @@ class _ArtistProfile extends ConsumerWidget {
                         onPressed: () => context.push(
                           '/artists/$routeId/following?visibility=private',
                         ),
-                        child: const Text('私密关注'),
+                        child: Text(context.l10n.privateFollowing),
                       ),
                   ],
                 ),

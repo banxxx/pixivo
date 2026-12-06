@@ -25,6 +25,11 @@ ArtworkDto _$ArtworkDtoFromJson(Map<String, dynamic> json) => ArtworkDto(
   viewCount: _nonNegativeInt(json['total_view']),
   commentCount: _nonNegativeInt(json['total_comments']),
   visible: _boolean(json['visible']),
+  aiType: _nonNegativeInt(json['illust_ai_type']),
+  ageRestriction: _nonNegativeInt(json['x_restrict']),
+  sanityLevel: _nonNegativeInt(json['sanity_level']),
+  isMuted: _boolean(json['is_muted']),
+  series: _series(json['series']),
 );
 
 ImageUrlsDto _$ImageUrlsDtoFromJson(Map<String, dynamic> json) => ImageUrlsDto(

@@ -4,18 +4,23 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_failure.dart';
 import 'widgets/artwork_image.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../artists/presentation/artist_avatar.dart';
 import '../../settings/application/viewing_preferences.dart';
 import '../../history/application/history_controller.dart';
+import '../../downloads/presentation/artwork_download_actions.dart';
+import '../../content_control/application/content_control_providers.dart';
+import '../../content_control/presentation/artwork_content_guard.dart';
+import '../../content_control/presentation/artwork_content_menu.dart';
 import '../application/artwork_account_scope.dart';
 import '../application/artwork_feed_controller.dart';
 import '../application/artwork_providers.dart';
 import '../domain/artwork_detail.dart';
+import '../domain/artwork.dart';
 import '../domain/feed_query.dart';
 import 'widgets/artwork_feed_view.dart';
 import 'widgets/artwork_bookmark_control.dart';
@@ -63,40 +68,49 @@ class _ArtworkDetailPageState extends ConsumerState<ArtworkDetailPage> {
     final artwork = ref.watch(artworkProvider(artworkId));
     return artwork.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('作品详情')),
+        appBar: AppBar(title: Text(context.l10n.artworkDetailPageTitle)),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (error, stackTrace) {
         if (requiresArtworkLogin(error)) {
           return Scaffold(
-            appBar: AppBar(title: const Text('作品详情')),
+            appBar: AppBar(title: Text(context.l10n.artworkDetailPageTitle)),
             body: const ArtworkLoginMessage(),
           );
         }
         if (error is AppFailure && error.kind == AppFailureKind.notFound) {
           return Scaffold(
-            appBar: AppBar(title: const Text('作品详情')),
+            appBar: AppBar(title: Text(context.l10n.artworkDetailPageTitle)),
             body: PageMessage(
-              title: '找不到这件作品',
+              title: context.l10n.artworkDetailPageTitle2,
               action: TextButton(
                 onPressed: () => context.go('/home'),
-                child: const Text('返回推荐'),
+                child: Text(context.l10n.routerChild),
               ),
             ),
           );
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('作品详情')),
+          appBar: AppBar(title: Text(context.l10n.artworkDetailPageTitle)),
           body: PageMessage(
-            title: '作品加载失败',
+            title: context.l10n.artworkDetailPageTitle3,
             action: TextButton(
               onPressed: () => ref.invalidate(artworkProvider(artworkId)),
-              child: const Text('重试'),
+              child: Text(context.l10n.retry),
             ),
           ),
         );
       },
       data: (item) {
+        if (ref.watch(artworkContentGateProvider(item.artwork)) != null) {
+          return Scaffold(
+            appBar: AppBar(title: Text(context.l10n.artworkDetailPageTitle)),
+            body: ArtworkContentGuard(
+              artwork: item.artwork,
+              child: const SizedBox.shrink(),
+            ),
+          );
+        }
         _recordDisplayedArtwork(item);
         return _ArtworkContent(detail: item);
       },
@@ -113,9 +127,11 @@ class _ArtworkContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final artwork = detail.artwork;
     final firstPage = detail.pages.where((page) => page.index == 0).firstOrNull;
-    final title = artwork.title.isEmpty ? '未命名作品' : artwork.title;
+    final title = artwork.title.isEmpty
+        ? context.l10n.untitledArtwork
+        : artwork.title;
     final artistName = artwork.artist.name.isEmpty
-        ? '未知作者'
+        ? context.l10n.unknownArtist
         : artwork.artist.name;
     final immersive = ref.watch(immersiveArtworkProvider);
     final scope = ref.watch(artworkAccountScopeProvider);
@@ -126,7 +142,9 @@ class _ArtworkContent extends ConsumerWidget {
     );
     final topInset = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: immersive ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: immersive || Theme.of(context).brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: Stack(
           children: [
@@ -147,7 +165,9 @@ class _ArtworkContent extends ConsumerWidget {
                       label: title,
                       child: GestureDetector(
                         onTap: () => context.push(
-                          '/artworks/${Uri.encodeComponent(artwork.id)}/view?page=0',
+                          artwork.kind == ArtworkKind.ugoira
+                              ? '/artworks/${Uri.encodeComponent(artwork.id)}/ugoira'
+                              : '/artworks/${Uri.encodeComponent(artwork.id)}/view?page=0',
                         ),
                         child: AspectRatio(
                           aspectRatio:
@@ -234,7 +254,9 @@ class _ArtworkContent extends ConsumerWidget {
                                     ).toString(),
                                   ),
                                   style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.accent,
+                                    foregroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
                                     ),
@@ -243,12 +265,69 @@ class _ArtworkContent extends ConsumerWidget {
                                 ),
                             ],
                           ),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: ArtworkBookmarkControl(
-                              artwork: artwork,
-                              compact: false,
-                            ),
+                          Wrap(
+                            spacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              ArtworkBookmarkControl(
+                                artwork: artwork,
+                                compact: false,
+                              ),
+                              ArtworkShareButton(detail: detail),
+                              OutlinedButton.icon(
+                                key: ValueKey('artwork-comments-${artwork.id}'),
+                                onPressed: () => context.push(
+                                  '/artworks/${Uri.encodeComponent(artwork.id)}/comments',
+                                ),
+                                icon: const Icon(Icons.chat_bubble_outline),
+                                label: Text(
+                                  artwork.commentCount == null
+                                      ? context.l10n.artworkDetailPageLabel
+                                      : context.l10n.artworkDetailPageLabel2(
+                                          (artwork.commentCount).toString(),
+                                        ),
+                                ),
+                              ),
+                              ArtworkContentMenu(artwork: artwork),
+                              if (artwork.kind == ArtworkKind.ugoira)
+                                FilledButton.icon(
+                                  key: ValueKey('artwork-play-${artwork.id}'),
+                                  onPressed: () => context.push(
+                                    '/artworks/${Uri.encodeComponent(artwork.id)}/ugoira',
+                                  ),
+                                  icon: const Icon(Icons.play_arrow),
+                                  label: Text(
+                                    context.l10n.artworkDetailPageLabel3,
+                                  ),
+                                ),
+                              if (artwork.kind == ArtworkKind.manga ||
+                                  (artwork.pageCount ?? detail.pages.length) >
+                                      1)
+                                FilledButton.icon(
+                                  key: ValueKey('artwork-read-${artwork.id}'),
+                                  onPressed: () => context.push(
+                                    '/artworks/${Uri.encodeComponent(artwork.id)}/read',
+                                  ),
+                                  icon: const Icon(Icons.menu_book_outlined),
+                                  label: Text(
+                                    context.l10n.artworkDetailPageLabel4,
+                                  ),
+                                ),
+                              if (artwork.series != null)
+                                OutlinedButton.icon(
+                                  onPressed: () => context.push(
+                                    '/manga/series/${Uri.encodeComponent(artwork.series!.id)}',
+                                  ),
+                                  icon: const Icon(
+                                    Icons.library_books_outlined,
+                                  ),
+                                  label: Text(
+                                    artwork.series!.title.isEmpty
+                                        ? context.l10n.artworkDetailPageLabel5
+                                        : artwork.series!.title,
+                                  ),
+                                ),
+                            ],
                           ),
                         ],
                       ),
@@ -259,7 +338,7 @@ class _ArtworkContent extends ConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        '推荐作品',
+                        context.l10n.artworkDetailPageChild,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
@@ -268,9 +347,10 @@ class _ArtworkContent extends ConsumerWidget {
                     state: related,
                     onRefresh: relatedController.refresh,
                     onLoadMore: relatedController.loadMore,
-                    retryLabel: '重新加载推荐作品',
-                    initialErrorTitle: '推荐作品加载失败',
-                    emptyTitle: '暂时没有推荐作品',
+                    retryLabel: context.l10n.artworkDetailPageRetryLabel,
+                    initialErrorTitle:
+                        context.l10n.artworkDetailPageInitialErrorTitle,
+                    emptyTitle: context.l10n.artworkDetailPageEmptyTitle,
                     fillRemaining: false,
                   ),
                   SliverToBoxAdapter(
@@ -307,7 +387,7 @@ class _ArtworkContent extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _PictureButton(
-                    label: '返回',
+                    label: context.l10n.back,
                     icon: Icons.arrow_back,
                     onPressed: () {
                       if (context.canPop()) {
@@ -317,10 +397,17 @@ class _ArtworkContent extends ConsumerWidget {
                       }
                     },
                   ),
-                  _PictureButton(
-                    label: '看图设置',
-                    icon: Icons.tune,
-                    onPressed: () => context.push('/settings'),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ArtworkSaveButton(detail: detail, overlay: true),
+                      const SizedBox(width: 4),
+                      _PictureButton(
+                        label: context.l10n.artworkDetailPageLabel6,
+                        icon: Icons.tune,
+                        onPressed: () => context.push('/settings'),
+                      ),
+                    ],
                   ),
                 ],
               ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/page_header.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -39,7 +40,11 @@ class _ArtistListPageState extends ConsumerState<ArtistListPage> {
     final query = _query;
     return Scaffold(
       appBar: AppBar(
-        title: Text(query is FollowingArtistsQuery ? '关注作者' : widget.title),
+        title: Text(
+          query is FollowingArtistsQuery
+              ? context.l10n.followedArtists
+              : widget.title,
+        ),
         leading: BackButton(
           onPressed: () {
             if (context.canPop()) {
@@ -67,8 +72,8 @@ class _ArtistListPageState extends ConsumerState<ArtistListPage> {
                         ChoiceChip(
                           label: Text(
                             visibility == BookmarkVisibility.public
-                                ? '公开关注'
-                                : '私密关注',
+                                ? context.l10n.artistFollowButtonTitle
+                                : context.l10n.privateFollowing,
                           ),
                           selected: query.visibility == visibility,
                           onSelected: (_) => setState(
@@ -105,7 +110,10 @@ class ArtistListView extends ConsumerWidget {
           visibility: BookmarkVisibility.private,
         )
         when userId != currentUserId) {
-      return const PageMessage(title: '仅可查看自己的私密关注', icon: Icons.lock_outline);
+      return PageMessage(
+        title: context.l10n.artistListPageTitle,
+        icon: Icons.lock_outline,
+      );
     }
     final scope = ref.watch(artworkAccountScopeProvider);
     final state = ref.watch(artistListProvider(query));
@@ -133,10 +141,12 @@ class ArtistListView extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (state.isInitialLoading)
-              const SliverFillRemaining(
+              SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(
-                  child: CircularProgressIndicator(semanticsLabel: '正在加载作者'),
+                  child: CircularProgressIndicator(
+                    semanticsLabel: context.l10n.artistListPageSemanticsLabel,
+                  ),
                 ),
               )
             else if (state.initialError != null)
@@ -144,14 +154,16 @@ class ArtistListView extends ConsumerWidget {
                 hasScrollBody: false,
                 child: ArtistFailureMessage(
                   error: state.initialError!,
-                  title: '作者列表加载失败',
+                  title: context.l10n.artistListPageTitle2,
                   onRetry: controller.refresh,
                 ),
               )
             else ...[
               if (state.isRefreshing)
-                const SliverToBoxAdapter(
-                  child: LinearProgressIndicator(semanticsLabel: '正在刷新作者'),
+                SliverToBoxAdapter(
+                  child: LinearProgressIndicator(
+                    semanticsLabel: context.l10n.artistListPageSemanticsLabel2,
+                  ),
                 ),
               if (state.refreshError != null)
                 SliverToBoxAdapter(
@@ -160,10 +172,10 @@ class ArtistListView extends ConsumerWidget {
                     child: Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Text('刷新失败，已保留当前列表'),
+                        Text(context.l10n.artistListPageChildren),
                         TextButton(
                           onPressed: controller.refresh,
-                          child: const Text('重试刷新'),
+                          child: Text(context.l10n.retryRefresh),
                         ),
                       ],
                     ),
@@ -172,7 +184,9 @@ class ArtistListView extends ConsumerWidget {
               if (state.items.isEmpty)
                 SliverToBoxAdapter(
                   child: PageMessage(
-                    title: query is SearchArtistsQuery ? '没有找到作者' : '暂无作者',
+                    title: query is SearchArtistsQuery
+                        ? context.l10n.artistListPageTitle3
+                        : context.l10n.artistListPageTitle4,
                     icon: Icons.person_outline,
                   ),
                 )
@@ -221,14 +235,17 @@ class _ArtistListFooter extends StatelessWidget {
     }
     if (state.cursorLoopDetected) {
       return PageMessage(
-        title: '分页数据暂时无法继续',
-        action: TextButton(onPressed: onRefresh, child: const Text('重新刷新')),
+        title: context.l10n.artistListPageTitle5,
+        action: TextButton(
+          onPressed: onRefresh,
+          child: Text(context.l10n.refreshAgain),
+        ),
       );
     }
     if (state.loadMoreError != null) {
       return ArtistFailureMessage(
         error: state.loadMoreError!,
-        title: '更多作者加载失败',
+        title: context.l10n.artistListPageTitle6,
         onRetry: () => onLoadMore(),
       );
     }
@@ -238,7 +255,11 @@ class _ArtistListFooter extends StatelessWidget {
         child: Center(
           child: TextButton(
             onPressed: () => onLoadMore(),
-            child: Text(state.requiresManualLoad ? '继续加载' : '加载更多'),
+            child: Text(
+              state.requiresManualLoad
+                  ? context.l10n.continueLoading
+                  : context.l10n.loadMore,
+            ),
           ),
         ),
       );

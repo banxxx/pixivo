@@ -1,133 +1,226 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/theme/app_layout.dart';
+import '../../shared/theme/app_icon_palette.dart';
+import '../../shared/theme/app_motion.dart';
+import '../../shared/theme/app_surfaces.dart';
+
 abstract final class AppColors {
-  static const background = Color(0xFFFAF9F5);
+  static const background = Color(0xFFFFFFFF);
   static const ink = Color(0xFF17181A);
-  static const secondary = Color(0xFF7C828D);
+  static const secondary = Color(0xFF656D78);
   static const muted = Color(0xFFA7ADB7);
-  static const line = Color(0xFFECEBE6);
-  static const accent = Color(0xFF2F6BFF);
+  static const line = Color(0xFFE6EAF0);
+  // One-channel adjustment from the Pen blue keeps white text above 4.5:1.
+  static const accent = Color(0xFF2F6AFF);
   static const accentSoft = Color(0xFFEAF0FF);
   static const illustration = Color(0xFFF6C453);
 }
 
 abstract final class AppTheme {
-  static ThemeData get light {
-    final colors =
-        ColorScheme.fromSeed(
-          seedColor: AppColors.accent,
-          brightness: Brightness.light,
-        ).copyWith(
+  static ThemeData get light => build(brightness: Brightness.light);
+  static ThemeData get dark => build(brightness: Brightness.dark);
+
+  /// Both brightnesses share typography and controls. Callers may supply
+  /// reviewed variants without branching inside individual pages.
+  static ThemeData build({
+    required Brightness brightness,
+    Color? accent,
+    String? fontFamily,
+    AppLayout layout = const AppLayout(),
+    AppMotion motion = const AppMotion(),
+    AppSurfaces? surfaces,
+  }) {
+    var colors = ColorScheme.fromSeed(
+      seedColor: accent ?? AppColors.accent,
+      brightness: brightness,
+    );
+    if (brightness == Brightness.light) {
+      colors = colors.copyWith(
+        surface: AppColors.background,
+        onSurface: AppColors.ink,
+        onSurfaceVariant: AppColors.secondary,
+        outline: AppColors.secondary,
+        outlineVariant: AppColors.line,
+        surfaceContainerLow: const Color(0xFFF6F7F9),
+        surfaceContainerHighest: const Color(0xFFEDF0F5),
+        error: const Color(0xFFB3261E),
+      );
+      if (accent == null) {
+        // Custom seeds keep generated foregrounds rather than forcing white
+        // text over an arbitrary user color. Retain the reviewed default.
+        colors = colors.copyWith(
           primary: AppColors.accent,
           onPrimary: Colors.white,
           primaryContainer: AppColors.accentSoft,
-          onPrimaryContainer: AppColors.accent,
-          surface: AppColors.background,
-          onSurface: AppColors.ink,
-          onSurfaceVariant: AppColors.secondary,
-          outline: AppColors.secondary,
-          outlineVariant: AppColors.line,
-          error: const Color(0xFFFF4D4F),
+          onPrimaryContainer: const Color(0xFF2458D3),
         );
+      }
+    }
+    final surfaceRoles = surfaces ?? AppSurfaces.fromScheme(colors);
+    final buttonStyle = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(48, layout.controlHeight)),
+      tapTargetSize: MaterialTapTargetSize.padded,
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(
+          horizontal: layout.pageInset,
+          vertical: layout.gap,
+        ),
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(layout.buttonRadius),
+        ),
+      ),
+      animationDuration: motion.feedback,
+    );
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: colors,
-      scaffoldBackgroundColor: AppColors.background,
-      canvasColor: AppColors.background,
-      splashFactory: InkRipple.splashFactory,
-    );
-
-    return base.copyWith(
-      textTheme: base.textTheme.copyWith(
-        headlineMedium: const TextStyle(
-          fontSize: 28,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-          height: 1.25,
-        ),
-        headlineSmall: const TextStyle(
-          fontSize: 24,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-          height: 1.3,
-        ),
-        titleLarge: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-          height: 1.35,
-        ),
-        titleMedium: const TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
-          height: 1.4,
-        ),
-        titleSmall: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
-          height: 1.4,
-        ),
-        bodyLarge: const TextStyle(
-          fontSize: 16,
-          color: AppColors.ink,
-          height: 1.5,
-        ),
-        bodyMedium: const TextStyle(
-          fontSize: 14,
-          color: AppColors.ink,
-          height: 1.5,
-        ),
-        bodySmall: const TextStyle(
-          fontSize: 12,
-          color: AppColors.secondary,
-          height: 1.4,
-        ),
-        labelLarge: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
-          height: 1.4,
-        ),
-        labelMedium: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: AppColors.secondary,
-          height: 1.3,
-        ),
-        labelSmall: const TextStyle(
-          fontSize: 11,
-          color: AppColors.secondary,
-          height: 1.3,
+      fontFamily: fontFamily,
+      scaffoldBackgroundColor: colors.surface,
+      canvasColor: colors.surface,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
+      extensions: [
+        layout,
+        motion,
+        surfaceRoles,
+        AppIconPalette.fromScheme(colors),
+      ],
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+          tapTargetSize: MaterialTapTargetSize.padded,
         ),
       ),
-      appBarTheme: const AppBarThemeData(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.ink,
+      textButtonTheme: TextButtonThemeData(style: buttonStyle),
+      filledButtonTheme: FilledButtonThemeData(style: buttonStyle),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: buttonStyle),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surfaceRoles.modal,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(layout.modalRadius),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surfaceRoles.modal,
+        modalBackgroundColor: surfaceRoles.modal,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(layout.modalRadius),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+      ),
+      splashFactory: InkRipple.splashFactory,
+    );
+    TextStyle type(
+      TextStyle? original,
+      double size,
+      double height, {
+      FontWeight? weight,
+      bool secondary = false,
+    }) => (original ?? const TextStyle()).copyWith(
+      fontSize: size,
+      height: height,
+      fontWeight: weight,
+      color: secondary ? colors.onSurfaceVariant : colors.onSurface,
+    );
+    final text = base.textTheme;
+    return base.copyWith(
+      textTheme: text.copyWith(
+        headlineMedium: type(
+          text.headlineMedium,
+          28,
+          1.25,
+          weight: FontWeight.w700,
+        ),
+        headlineSmall: type(
+          text.headlineSmall,
+          24,
+          1.3,
+          weight: FontWeight.w700,
+        ),
+        titleLarge: type(text.titleLarge, 20, 1.35, weight: FontWeight.w700),
+        titleMedium: type(text.titleMedium, 17, 1.4, weight: FontWeight.w600),
+        titleSmall: type(text.titleSmall, 14, 1.4, weight: FontWeight.w600),
+        bodyLarge: type(text.bodyLarge, 16, 1.5),
+        bodyMedium: type(text.bodyMedium, 14, 1.5),
+        bodySmall: type(text.bodySmall, 12, 1.4, secondary: true),
+        labelLarge: type(text.labelLarge, 14, 1.4, weight: FontWeight.w600),
+        labelMedium: type(
+          text.labelMedium,
+          12,
+          1.3,
+          weight: FontWeight.w500,
+          secondary: true,
+        ),
+        labelSmall: type(text.labelSmall, 11, 1.3, secondary: true),
+      ),
+      appBarTheme: AppBarThemeData(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleSpacing: 16,
-        iconTheme: IconThemeData(size: 22, color: AppColors.ink),
-        titleTextStyle: TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
+        titleSpacing: layout.pageInset,
+        iconTheme: IconThemeData(size: 22, color: colors.onSurface),
+        titleTextStyle: type(
+          text.titleLarge,
+          20,
+          1.35,
+          weight: FontWeight.w600,
         ),
       ),
-      iconTheme: const IconThemeData(size: 22, color: AppColors.ink),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.line,
+      iconTheme: IconThemeData(size: 22, color: colors.onSurface),
+      dividerTheme: DividerThemeData(
+        color: colors.outlineVariant,
         thickness: 1,
         space: 1,
       ),
-      listTileTheme: const ListTileThemeData(
-        iconColor: AppColors.secondary,
-        textColor: AppColors.ink,
-        contentPadding: EdgeInsets.symmetric(horizontal: 16),
+      listTileTheme: ListTileThemeData(
+        iconColor: colors.onSurfaceVariant,
+        textColor: colors.onSurface,
+        contentPadding: EdgeInsets.symmetric(horizontal: layout.pageInset),
       ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: _PreferenceTransition(),
+          TargetPlatform.iOS: _PreferenceTransition(),
+          TargetPlatform.windows: _PreferenceTransition(),
+        },
+      ),
+    );
+  }
+}
+
+class _PreferenceTransition extends PageTransitionsBuilder {
+  const _PreferenceTransition();
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final builder = switch (Theme.of(context).platform) {
+      TargetPlatform.iOS =>
+        const PageTransitionsTheme().builders[TargetPlatform.iOS]!,
+      TargetPlatform.android => const PredictiveBackPageTransitionsBuilder(),
+      _ => const FadeForwardsPageTransitionsBuilder(),
+    };
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return builder.buildTransitions(
+      route,
+      context,
+      reduce ? kAlwaysCompleteAnimation : animation,
+      reduce ? kAlwaysDismissedAnimation : secondaryAnimation,
+      child,
     );
   }
 }

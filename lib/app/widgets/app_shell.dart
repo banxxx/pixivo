@@ -3,34 +3,44 @@ import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
 
-import '../theme/app_theme.dart';
+import '../../shared/theme/app_icons.dart';
+import '../../shared/theme/app_surfaces.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
-  static const _destinations = [
-    (label: '推荐', icon: Icons.home_outlined),
-    (label: '发现', icon: Icons.explore_outlined),
-    (label: '我的', icon: Icons.person_outline),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final destinations = [
+      (label: context.l10n.navigationHome, icon: AppIcons.home),
+      (label: context.l10n.navigationDiscover, icon: AppIcons.discover),
+      (label: context.l10n.navigationProfile, icon: AppIcons.profile),
+    ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: Theme.of(context).brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         extendBody: true,
         body: navigationShell,
         bottomNavigationBar: ClipRect(
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            filter: ImageFilter.blur(
+              sigmaX: AppSurfaces.of(context).navigationBlur,
+              sigmaY: AppSurfaces.of(context).navigationBlur,
+            ),
             child: DecoratedBox(
-              decoration: const BoxDecoration(
-                color: Color(0xB8FFFFFF),
-                border: Border(top: BorderSide(color: AppColors.line)),
+              decoration: BoxDecoration(
+                color: AppSurfaces.of(context).navigation,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
               ),
               child: SafeArea(
                 top: false,
@@ -40,12 +50,12 @@ class AppShell extends StatelessWidget {
                           .clamp(56.0, double.infinity),
                   child: Row(
                     children: [
-                      for (var index = 0; index < _destinations.length; index++)
+                      for (var index = 0; index < destinations.length; index++)
                         Expanded(
                           child: _NavigationItem(
                             key: ValueKey('main-navigation-$index'),
-                            label: _destinations[index].label,
-                            icon: _destinations[index].icon,
+                            label: destinations[index].label,
+                            icon: destinations[index].icon,
                             selected: navigationShell.currentIndex == index,
                             onTap: () => navigationShell.goBranch(
                               index,
@@ -82,7 +92,9 @@ class _NavigationItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.ink : AppColors.secondary;
+    final color = selected
+        ? Theme.of(context).colorScheme.onSurface
+        : Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Semantics(
       button: true,

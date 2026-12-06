@@ -339,13 +339,13 @@ void main() {
         final version = await database
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.read<int>('user_version'), 2);
+        expect(version.read<int>('user_version'), 5);
         final indexes = await database
             .customSelect(
               "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '%_recent'",
             )
             .get();
-        expect(indexes, hasLength(3));
+        expect(indexes, hasLength(4));
       } finally {
         await store.close();
       }

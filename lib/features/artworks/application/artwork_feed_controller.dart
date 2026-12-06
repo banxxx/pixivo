@@ -6,6 +6,8 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../../../core/pagination/page_list_controller.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../content_control/application/content_control_providers.dart';
+import '../../content_control/application/official_mute_provider.dart';
 import '../domain/artwork.dart';
 import '../domain/bookmark_visibility.dart';
 import '../domain/feed_query.dart';
@@ -28,6 +30,19 @@ final class ArtworkFeedController extends PageListController<Artwork> {
   ArtworkFeedState build() {
     final repository = ref.watch(artworkRepositoryProvider);
     final scope = ref.watch(artworkAccountScopeProvider);
+    final officialMutes = ref.watch(
+      officialMuteProvider.select((state) => state.value),
+    );
+    final localFilters = ref.watch(
+      contentControlsProvider.select(
+        (state) => (state.value.hideAi, state.value.reduceSensitive),
+      ),
+    );
+    final accountFilters = ref.watch(
+      accountContentProvider.select(
+        (state) => (state.value?.showAi, state.value?.restrictedMode),
+      ),
+    );
     if (query is BookmarksFeedQuery) {
       ref.watch(currentUserIdProvider);
       ref.listen(bookmarkCollectionsRevisionProvider, (_, _) {
@@ -37,10 +52,27 @@ final class ArtworkFeedController extends PageListController<Artwork> {
       });
     }
     return initialize(
-      identity: (repository, scope),
+      identity: (
+        repository,
+        scope,
+        localFilters,
+        accountFilters,
+        officialMutes,
+      ),
       readIdentity: () => (
         ref.read(artworkRepositoryProvider),
         ref.read(artworkAccountScopeProvider),
+        ref.read(
+          contentControlsProvider.select(
+            (state) => (state.value.hideAi, state.value.reduceSensitive),
+          ),
+        ),
+        ref.read(
+          accountContentProvider.select(
+            (state) => (state.value?.showAi, state.value?.restrictedMode),
+          ),
+        ),
+        ref.read(officialMuteProvider.select((state) => state.value)),
       ),
       loadPage: ({cursor, cancellation}) async {
         if (query
@@ -70,9 +102,21 @@ final class ArtworkFeedController extends PageListController<Artwork> {
         return page;
       },
       itemId: (item) => item.id,
-      includeItem: (item) => switch (query) {
-        RelatedFeedQuery(:final artworkId) => item.id != artworkId,
-        _ => true,
+      includeItem: (item) {
+        if (query case RelatedFeedQuery(:final artworkId)
+            when item.id == artworkId) {
+          return false;
+        }
+        if ((officialMutes?.matches(item) ?? item.isMuted == true) &&
+            query is! ArtistWorksFeedQuery) {
+          return false;
+        }
+        if (localFilters.$1 && item.isAiGenerated) return false;
+        if ((localFilters.$2 || accountFilters.$2 == true) &&
+            item.isSensitive) {
+          return false;
+        }
+        return true;
       },
     );
   }

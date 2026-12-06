@@ -221,7 +221,12 @@ class DemoArtworkRepository implements ArtworkRepository {
   }
 
   ArtworkDetail _findDetail(String id) {
-    final detail = _byId[id];
+    final detail =
+        _byId[id] ??
+        [
+          ...demoMangaDetails,
+          demoUgoiraDetail,
+        ].where((detail) => detail.artwork.id == id).firstOrNull;
     if (detail == null) {
       throw const AppFailure(AppFailureKind.notFound, endpoint: 'demoDetail');
     }

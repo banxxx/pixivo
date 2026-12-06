@@ -5,9 +5,10 @@ import 'app_database.dart';
 import 'local_data_store.dart';
 
 final class DriftLocalDataStore implements LocalDataStore {
-  DriftLocalDataStore(this.database);
+  DriftLocalDataStore(this.database, {this.beforeClose});
 
   final AppDatabase database;
+  final Future<void> Function()? beforeClose;
   bool _closed = false;
 
   Future<T> _run<T>(Future<T> Function() operation) async {
@@ -18,6 +19,92 @@ final class DriftLocalDataStore implements LocalDataStore {
       throw const AppFailure(AppFailureKind.storage);
     }
   }
+
+  @override
+  Future<List<StoredReadingState>> readReadingStates(String scope) =>
+      _run(() async {
+        final rows =
+            await (database.select(database.readingStates)
+                  ..where((row) => row.accountScope.equals(scope))
+                  ..orderBy([
+                    (row) => OrderingTerm.desc(row.updatedAt),
+                    (row) => OrderingTerm.asc(row.entryKey),
+                  ]))
+                .get();
+        return [
+          for (final row in rows)
+            StoredReadingState(
+              key: row.entryKey,
+              payload: row.payload,
+              updatedAt: DateTime.fromMillisecondsSinceEpoch(
+                row.updatedAt,
+                isUtc: true,
+              ),
+            ),
+        ];
+      });
+
+  @override
+  Future<void> writeReadingState(String scope, StoredReadingState value) =>
+      _run(
+        () => database.transaction(() async {
+          final previous =
+              await (database.select(database.readingStates)..where(
+                    (row) =>
+                        row.accountScope.equals(scope) &
+                        row.entryKey.equals(value.key),
+                  ))
+                  .getSingleOrNull();
+          if (previous != null &&
+              previous.updatedAt > value.updatedAt.millisecondsSinceEpoch) {
+            return;
+          }
+          await database
+              .into(database.readingStates)
+              .insertOnConflictUpdate(
+                ReadingStatesCompanion.insert(
+                  accountScope: scope,
+                  entryKey: value.key,
+                  payload: value.payload,
+                  updatedAt: value.updatedAt.millisecondsSinceEpoch,
+                ),
+              );
+          final expired =
+              await (database.select(database.readingStates)
+                    ..where(
+                      (row) =>
+                          row.accountScope.equals(scope) &
+                          row.entryKey.like(
+                            value.key.startsWith('novel:') ||
+                                    value.key == 'novel-preferences'
+                                ? 'novel:%'
+                                : 'artwork:%',
+                          ),
+                    )
+                    ..orderBy([
+                      (row) => OrderingTerm.desc(row.updatedAt),
+                      (row) => OrderingTerm.asc(row.entryKey),
+                    ])
+                    ..limit(10000, offset: readingProgressLimit))
+                  .get();
+          for (final entry in expired) {
+            await (database.delete(database.readingStates)..where(
+                  (row) =>
+                      row.accountScope.equals(scope) &
+                      row.entryKey.equals(entry.entryKey),
+                ))
+                .go();
+          }
+        }),
+      );
+
+  @override
+  Future<void> removeReadingState(String scope, String key) => _run(() async {
+    await (database.delete(database.readingStates)..where(
+          (row) => row.accountScope.equals(scope) & row.entryKey.equals(key),
+        ))
+        .go();
+  });
 
   Future<LocalHistoryPreferences> _readPreferences(String scope) async {
     final row = await (database.select(
@@ -34,6 +121,27 @@ final class DriftLocalDataStore implements LocalDataStore {
   @override
   Future<LocalHistoryPreferences> readPreferences(String scope) =>
       _run(() => _readPreferences(scope));
+
+  @override
+  Future<String?> readContentControls(String scope) => _run(() async {
+    final row = await (database.select(
+      database.contentControls,
+    )..where((row) => row.accountScope.equals(scope))).getSingleOrNull();
+    return row?.payload;
+  });
+
+  @override
+  Future<void> writeContentControls(String scope, String payload) =>
+      _run(() async {
+        await database
+            .into(database.contentControls)
+            .insertOnConflictUpdate(
+              ContentControlsCompanion.insert(
+                accountScope: scope,
+                payload: payload,
+              ),
+            );
+      });
 
   @override
   Future<void> writePreferences(String scope, LocalHistoryPreferences value) =>
@@ -277,7 +385,11 @@ final class DriftLocalDataStore implements LocalDataStore {
     if (_closed) return;
     _closed = true;
     try {
-      await database.close();
+      try {
+        await beforeClose?.call();
+      } finally {
+        await database.close();
+      }
     } catch (_) {
       throw const AppFailure(AppFailureKind.storage);
     }
