@@ -25,8 +25,9 @@ import 'package:pixivo/features/artworks/domain/bookmark_visibility.dart';
 import 'package:pixivo/features/artworks/presentation/bookmarks_page.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/auth/application/auth_state.dart';
-import 'package:pixivo/features/auth/presentation/account_page.dart';
+import 'package:pixivo/features/auth/presentation/login_page.dart';
 import 'package:pixivo/features/history/presentation/history_page.dart';
+import 'package:pixivo/features/artists/presentation/artist_page.dart';
 import 'package:pixivo/features/settings/presentation/settings_page.dart';
 
 const _userId = 'synthetic-profile-viewer';
@@ -55,28 +56,21 @@ void main() {
       expect(find.text('尚未登录'), findsOneWidget);
       expect(find.text('登录 Pixiv'), findsOneWidget);
       expect(find.text('合成个人资料'), findsNothing);
-      expect(find.text('关注作者'), findsNothing);
+      expect(find.text('关注画师'), findsNothing);
       expect(artists.detailCalls, isEmpty);
-      final downloads = find.ancestor(
-        of: find.text('下载管理'),
-        matching: find.byType(ListTile),
+      expect(
+        find.byKey(const ValueKey('profile-downloads')).hitTestable(),
+        findsOneWidget,
       );
-      expect(tester.widget<ListTile>(downloads).enabled, isTrue);
-      expect(tester.widget<ListTile>(downloads).onTap, isNotNull);
-      final history = find.ancestor(
-        of: find.text('浏览历史'),
-        matching: find.byType(ListTile),
+      expect(
+        find.byKey(const ValueKey('profile-history')).hitTestable(),
+        findsOneWidget,
       );
-      expect(tester.widget<ListTile>(history).enabled, isTrue);
-      expect(tester.widget<ListTile>(history).onTap, isNotNull);
       await tester.tap(find.text('登录 Pixiv'));
       await tester.pumpAndSettle();
-      final page = find.byType(AccountPage);
+      final page = find.byType(LoginPage);
       expect(page, findsOneWidget);
-      expect(
-        GoRouterState.of(tester.element(page)).uri.path,
-        '/settings/account',
-      );
+      expect(GoRouterState.of(tester.element(page)).uri.path, '/login');
       expect(tester.takeException(), isNull);
     },
   );
@@ -95,11 +89,11 @@ void main() {
     );
     await _mount(tester, artists: artists);
     expect(find.text('合成个人资料'), findsOneWidget);
-    expect(find.text('作品 5'), findsOneWidget);
-    expect(find.text('公开收藏 0'), findsOneWidget);
-    expect(find.text('关注 4'), findsOneWidget);
-    expect(find.text('粉丝 0'), findsNothing);
-    expect(find.text('账号与安全'), findsOneWidget);
+    expect(_stat('works', '5'), findsOneWidget);
+    expect(_stat('bookmarks', '0'), findsOneWidget);
+    expect(_stat('following', '4'), findsOneWidget);
+    expect(_stat('followers', '—'), findsOneWidget);
+    expect(find.byTooltip('设置'), findsOneWidget);
     expect(artists.detailCalls, [_userId]);
   });
 
@@ -113,9 +107,9 @@ void main() {
       ),
     );
     expect(find.text('合成个人资料'), findsOneWidget);
-    expect(find.textContaining('公开收藏 '), findsNothing);
-    expect(find.textContaining('作品 '), findsNothing);
-    expect(find.textContaining('关注 '), findsNothing);
+    expect(_stat('bookmarks', '—'), findsOneWidget);
+    expect(_stat('works', '—'), findsOneWidget);
+    expect(_stat('following', '—'), findsOneWidget);
     expect(find.text('我的收藏'), findsOneWidget);
     expect(find.text('私密收藏'), findsOneWidget);
   });
@@ -145,7 +139,7 @@ void main() {
       detail: const ArtistDetail(artist: _artist, publicBookmarkCount: 18),
     );
     final container = await _mount(tester, artists: artists);
-    expect(find.text('公开收藏 18'), findsOneWidget);
+    expect(_stat('bookmarks', '18'), findsOneWidget);
     expect(artists.detailCalls, [_userId]);
     final lateDetail = Completer<ArtistDetail>();
     artists.pendingDetail = lateDetail;
@@ -160,8 +154,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(currentUserIdProvider), isNull);
     expect(find.text('合成个人资料'), findsNothing);
-    expect(find.text('公开收藏 18'), findsNothing);
-    expect(find.text('关注作者'), findsNothing);
+    expect(_stat('bookmarks', '18'), findsNothing);
+    expect(find.text('关注画师'), findsNothing);
     expect(
       container.read(appRouterProvider).routeInformationProvider.value.uri.path,
       '/home',
@@ -177,7 +171,7 @@ void main() {
     lateDetail.complete(artists.detail);
     await tester.pumpAndSettle();
     expect(find.text('合成个人资料'), findsNothing);
-    expect(find.text('公开收藏 18'), findsNothing);
+    expect(_stat('bookmarks', '18'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -189,10 +183,9 @@ void main() {
     final destinations = <String, String>{
       '我的收藏': '/bookmarks',
       '私密收藏': '/bookmarks?visibility=private',
-      '关注作者': '/artists/$_userId/following',
-      '私密关注': '/artists/$_userId/following?visibility=private',
+      '关注画师': '/artists/$_userId/following',
+      '悄悄关注': '/artists/$_userId/following?visibility=private',
       '粉丝': '/artists/$_userId/followers',
-      '好 P 友': '/artists/$_userId/mypixiv',
       '浏览历史': '/history',
     };
     for (final entry in destinations.entries) {
@@ -261,15 +254,96 @@ void main() {
         ),
       ),
     );
-    expect(find.text('作品 129'), findsOneWidget);
-    expect(find.text('公开收藏 12345'), findsOneWidget);
+    expect(_stat('works', '129'), findsOneWidget);
+    expect(_stat('bookmarks', '12.3k'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.ensureVisible(find.text('下载管理'));
     await tester.pumpAndSettle();
     expect(find.text('下载管理').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'guest selection replaces account features with the Q3 local view',
+    (tester) async {
+      final artists = _Artists();
+      await _mount(
+        tester,
+        artists: artists,
+        auth: const AuthState(
+          phase: AuthPhase.signedOut,
+          authorizationAvailable: true,
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('profile-enter-guest')));
+      await tester.pumpAndSettle();
+      expect(find.text('游客模式'), findsOneWidget);
+      expect(find.text('正在使用本机体验'), findsOneWidget);
+      expect(find.text('本机内容'), findsOneWidget);
+      expect(find.text('账号功能'), findsOneWidget);
+      expect(find.byKey(const ValueKey('profile-bookmarks')), findsNothing);
+      expect(find.byKey(const ValueKey('profile-stat-works')), findsNothing);
+      expect(artists.detailCalls, isEmpty);
+      await tester.tap(find.text('收藏与关注'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'profile geometry follows Q1 and keeps profile routes reachable',
+    (tester) async {
+      final c = await _mount(
+        tester,
+        artists: _Artists(
+          detail: const ArtistDetail(
+            artist: _artist,
+            illustrationCount: 30,
+            mangaCount: 6,
+            publicBookmarkCount: 2400,
+            followingCount: 128,
+            followerCount: 355,
+            accountName: 'synthetic_profile',
+          ),
+        ),
+      );
+      expect(
+        tester.getRect(find.byKey(const ValueKey('profile-identity-panel'))),
+        const Rect.fromLTWH(20, 60, 350, 160),
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('profile-bookmarks'))).height,
+        52,
+      );
+      expect(find.text('@synthetic_profile'), findsOneWidget);
+      expect(_stat('followers', '355'), findsOneWidget);
+      expect(_stat('bookmarks', '2.4k'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('profile-stat-works')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ArtistPage), findsOneWidget);
+      await tester.ensureVisible(find.text('好 P 友'));
+      await tester.tap(find.text('好 P 友'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ArtistListPage), findsOneWidget);
+      expect(
+        GoRouterState.of(tester.element(find.byType(ArtistListPage))).uri.path,
+        '/artists/$_userId/mypixiv',
+      );
+      c.read(appRouterProvider).go('/profile');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('profile-edit')));
+      await tester.pumpAndSettle();
+      expect(find.text('在 Pixiv 修改资料'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
+
+Finder _stat(String name, String value) => find.descendant(
+  of: find.byKey(ValueKey('profile-stat-$name')),
+  matching: find.text(value),
+);
 
 Future<ProviderContainer> _mount(
   WidgetTester tester, {

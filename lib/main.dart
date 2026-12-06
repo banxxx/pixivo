@@ -29,6 +29,8 @@ void main() {
         viewingPreferencesOverride,
         bookmarkPreferencesOverride,
         appPreferencesOverride,
+        lastHomeOverride,
+        interactionHapticsOverride,
         networkAccessOverride,
       ],
       child: const PixivoApp(),

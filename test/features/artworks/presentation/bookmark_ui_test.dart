@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
+import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/features/settings/domain/interaction_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/theme/app_theme.dart';
@@ -412,6 +415,16 @@ Future<ProviderContainer> _mount(
     ],
   );
   addTearDown(container.dispose);
+  // Preserve coverage of the migrated I6 last-used preference flow.
+  await container
+      .read(appPreferencesProvider.notifier)
+      .update(
+        const AppPreferences(
+          interaction: InteractionPreferences(
+            bookmarkRange: DefaultBookmarkRange.lastUsed,
+          ),
+        ),
+      );
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,

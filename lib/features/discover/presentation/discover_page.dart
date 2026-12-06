@@ -12,6 +12,8 @@ import '../../artworks/presentation/widgets/artwork_image.dart';
 import '../../artworks/presentation/widgets/artwork_login_message.dart';
 import '../application/discovery_providers.dart';
 import '../domain/trending_tag.dart';
+import '../../settings/application/app_preferences_provider.dart';
+import '../../settings/domain/app_preferences.dart';
 
 class DiscoverPage extends ConsumerWidget {
   const DiscoverPage({super.key});
@@ -156,13 +158,18 @@ class _SectionHeading extends StatelessWidget {
   }
 }
 
-class _TrendingTags extends StatelessWidget {
+class _TrendingTags extends ConsumerWidget {
   const _TrendingTags({required this.tags});
 
   final List<TrendingTag> tags;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final original = ref.watch(
+      appPreferencesProvider.select(
+        (s) => s.value.contentLanguage == ContentLanguage.original,
+      ),
+    );
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -225,7 +232,8 @@ class _TrendingTags extends StatelessWidget {
                               ),
                               if (tags[index].translatedName
                                   case final translated?
-                                  when translated != tags[index].name)
+                                  when !original &&
+                                      translated != tags[index].name)
                                 Text(
                                   translated,
                                   maxLines: 1,

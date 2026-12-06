@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/app_preferences.dart';
+import '../domain/artwork_display_preferences.dart';
 
 final appPreferencesRepositoryProvider = Provider<AppPreferencesRepository?>(
   (ref) => null,
@@ -12,6 +13,11 @@ final appPreferencesProvider =
       AppPreferencesController.new,
     );
 
+final artworkDisplayPreferencesProvider = Provider<ArtworkDisplayPreferences>(
+  (ref) =>
+      ref.watch(appPreferencesProvider.select((s) => s.value.artworkDisplay)),
+);
+
 enum AppPreferencesError { read, write }
 
 final class AppPreferencesState {
@@ -20,11 +26,23 @@ final class AppPreferencesState {
     this.busy = false,
     this.error,
     this.restoreFailed = false,
+    this.restoring = false,
+    this.pendingPrivacyMode,
   });
   final AppPreferences value;
   final bool busy;
   final AppPreferencesError? error;
   final bool restoreFailed;
+  final bool restoring;
+  final bool? pendingPrivacyMode;
+
+  // Close the gate before an enabling write starts. A failed write restores
+  // the confirmed setting, but never replays records skipped in the meantime.
+  bool get historyRecordingAllowed =>
+      !restoring &&
+      !restoreFailed &&
+      !value.privacyMode &&
+      pendingPrivacyMode != true;
 }
 
 class AppPreferencesController extends Notifier<AppPreferencesState> {
@@ -51,14 +69,18 @@ class AppPreferencesController extends Notifier<AppPreferencesState> {
         }
       });
     }
-    return AppPreferencesState(busy: repo != null);
+    return AppPreferencesState(busy: repo != null, restoring: repo != null);
   }
 
   Future<bool> update(AppPreferences value) async {
     if (state.busy || state.restoreFailed) return false;
     final old = state.value;
     final generation = _generation;
-    state = AppPreferencesState(value: old, busy: true);
+    state = AppPreferencesState(
+      value: old,
+      busy: true,
+      pendingPrivacyMode: value.privacyMode,
+    );
     try {
       await ref.read(appPreferencesRepositoryProvider)?.write(value);
       if (!ref.mounted || generation != _generation) return false;

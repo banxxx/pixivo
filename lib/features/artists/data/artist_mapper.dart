@@ -46,6 +46,12 @@ final class ArtistMapper {
       followingCount: _count(profile['total_follow_users']),
       myPixivCount: _count(profile['total_mypixiv_users']),
       publicBookmarkCount: _count(profile['total_illust_bookmarks_public']),
+      followerCount: _count(profile['total_follower']),
+      accountName:
+          user['account'] is String &&
+              (user['account'] as String).trim().isNotEmpty
+          ? (user['account'] as String).trim()
+          : null,
     );
   }
 

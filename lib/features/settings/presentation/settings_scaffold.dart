@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/theme/app_layout.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import 'settings_sections.dart';
 
 /// The O-series uses a navigation strip above the large in-content heading.
@@ -26,7 +27,7 @@ class SettingsScaffold extends StatelessWidget {
             ? IconButton(
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.chevron_left, size: 22),
+                icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
               )
             : null,
         actions: actions ?? const [BrowseHomeAction()],

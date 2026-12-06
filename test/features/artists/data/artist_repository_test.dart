@@ -48,6 +48,7 @@ void main() {
         'user': {
           'id': 200000101,
           'name': '合成作者',
+          'account': 'synthetic_artist',
           'comment': '图像与日常\n第二行',
           'profile_image_urls': {
             'medium': 'https://images.example.invalid/avatar.webp',
@@ -56,6 +57,7 @@ void main() {
         'profile': {
           'total_illusts': 0,
           'total_manga': 4,
+          'total_follower': 0,
           'total_follow_users': -1,
           'total_mypixiv_users': '8',
           'background_image_url': 'https://images.example.invalid/cover.webp',
@@ -70,6 +72,8 @@ void main() {
       expect(detail.artist.isFollowed, isNull);
       expect(detail.artist.avatarUrl!.path, '/avatar.webp');
       expect(detail.description, '图像与日常\n第二行');
+      expect(detail.accountName, 'synthetic_artist');
+      expect(detail.followerCount, 0);
       expect(detail.backgroundImageUrl!.path, '/cover.webp');
       expect(detail.illustrationCount, 0);
       expect(detail.mangaCount, 4);

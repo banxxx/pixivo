@@ -20,6 +20,8 @@ final class StoredContentControlsRepository
           value['reduceSensitive'] is! bool ||
           value['confirmSensitive'] is! bool ||
           value['hideAi'] is! bool ||
+          (value.containsKey('hideBookmarked') &&
+              value['hideBookmarked'] is! bool) ||
           value['rules'] is! List) {
         throw const FormatException();
       }
@@ -44,6 +46,7 @@ final class StoredContentControlsRepository
         reduceSensitive: value['reduceSensitive'] as bool,
         confirmSensitive: value['confirmSensitive'] as bool,
         hideAi: value['hideAi'] as bool,
+        hideBookmarked: value['hideBookmarked'] as bool? ?? false,
         rules: rules,
       );
     } catch (_) {
@@ -60,6 +63,7 @@ final class StoredContentControlsRepository
           'reduceSensitive': value.reduceSensitive,
           'confirmSensitive': value.confirmSensitive,
           'hideAi': value.hideAi,
+          'hideBookmarked': value.hideBookmarked,
           'rules': [
             for (final rule in value.rules)
               {

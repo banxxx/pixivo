@@ -12,6 +12,574 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get mirrorAddTitle => '添加自定义镜像';
+
+  @override
+  String get mirrorEditTitle => '编辑自定义镜像';
+
+  @override
+  String mirrorAddSubtitle(int count) {
+    return '已添加 $count/5 · 测试通过后可保存';
+  }
+
+  @override
+  String mirrorEditSubtitle(int count, String state) {
+    return '已添加 $count/5 · $state';
+  }
+
+  @override
+  String get mirrorInUse => '当前正在使用';
+
+  @override
+  String get mirrorNotInUse => '已保存的图片源';
+
+  @override
+  String get mirrorName => '名称（选填）';
+
+  @override
+  String get mirrorNamePlaceholder => '如：我的图片源';
+
+  @override
+  String get mirrorNameHint => '留空时以镜像主机名显示';
+
+  @override
+  String get mirrorMapping => '接入方式';
+
+  @override
+  String get mirrorBase => '基础地址';
+
+  @override
+  String get mirrorTemplate => 'URL 模板';
+
+  @override
+  String get mirrorBaseLabel => 'HTTPS 基础地址';
+
+  @override
+  String get mirrorBasePlaceholder => 'https://images.example.com';
+
+  @override
+  String get mirrorTemplatePlaceholder =>
+      'https://images.example.com/?url={url_encoded}';
+
+  @override
+  String get mirrorBaseHint => '保留原图片路径，可填写服务要求的路径前缀。';
+
+  @override
+  String get mirrorTemplateHint =>
+      '支持 {path}、{url}、{url_encoded}、{url_base64}。';
+
+  @override
+  String get mirrorInvalid => '请输入有效的 HTTPS 地址或受支持的模板。';
+
+  @override
+  String get mirrorPreview => '公开样本请求预览';
+
+  @override
+  String get mirrorAdvanced => '认证与请求头（选填）';
+
+  @override
+  String get mirrorPublic => '无需认证 · 未设置请求头';
+
+  @override
+  String get mirrorAdvancedPending => '专用认证与额外请求头尚未接入。';
+
+  @override
+  String get mirrorTest => '测试连接';
+
+  @override
+  String get mirrorTestCancel => '取消测试';
+
+  @override
+  String get mirrorTestEmpty => '填写地址后可测试';
+
+  @override
+  String get mirrorTestIdle => '尚未测试';
+
+  @override
+  String get mirrorTestRunning => '正在验证图片加载';
+
+  @override
+  String get mirrorTestPassed => '测试通过';
+
+  @override
+  String get mirrorTestSaved => '当前配置已验证';
+
+  @override
+  String get mirrorTestTimeout => '连接超时';
+
+  @override
+  String get mirrorTestAuth => '认证或权限验证失败';
+
+  @override
+  String get mirrorTestImage => '响应不是有效图片';
+
+  @override
+  String get mirrorTestRedirect => '重定向目标不符';
+
+  @override
+  String get mirrorTestUnavailable => '暂时无法连接';
+
+  @override
+  String get mirrorTestCancelled => '测试已取消';
+
+  @override
+  String get mirrorTestStale => '验证结果已过期';
+
+  @override
+  String get mirrorUnconfigured => '公开测试样图尚未配置';
+
+  @override
+  String get mirrorUnconfiguredHint => '登记公开缩略图和原图后才可测试并添加。';
+
+  @override
+  String get mirrorTestEmptyHint => '支持直连图片服务；复杂规则可用 URL 模板。';
+
+  @override
+  String get mirrorTestIdleHint => '验证公开示例图片能否正常加载。';
+
+  @override
+  String get mirrorTestRunningHint => '正在检查公开示例图片，可随时取消。';
+
+  @override
+  String get mirrorTestPassedHint => '缩略图与原图均可加载；改动连接配置需重测。';
+
+  @override
+  String get mirrorTestTimeoutHint => '未能在时限内加载示例图片，请检查后重试。';
+
+  @override
+  String get mirrorTestAuthHint => '请检查镜像专用认证与访问权限。';
+
+  @override
+  String get mirrorTestImageHint => '请检查地址映射或服务是否提供图片。';
+
+  @override
+  String get mirrorTestRedirectHint => '请填写最终服务的 HTTPS 地址后重试。';
+
+  @override
+  String get mirrorTestRetryHint => '输入已保留，请重新测试当前连接配置。';
+
+  @override
+  String get mirrorBackup => '允许作为备用来源';
+
+  @override
+  String get mirrorBackupHint => '其他来源不可用时可使用此镜像';
+
+  @override
+  String get mirrorSaveUse => '保存并使用';
+
+  @override
+  String get mirrorSaveChanges => '保存修改';
+
+  @override
+  String get mirrorRemove => '移除此镜像';
+
+  @override
+  String get mirrorRemoveTitle => '移除此镜像？';
+
+  @override
+  String mirrorRemoveUsing(String name, String target) {
+    return '“$name”正在使用。\n移除后将改用$target。\n已下载的文件不受影响。';
+  }
+
+  @override
+  String mirrorRemoveUnused(String name) {
+    return '将移除“$name”。\n已下载的文件不受影响。';
+  }
+
+  @override
+  String get mirrorRemoveSwitch => '移除并切换';
+
+  @override
+  String get mirrorCapacity => '最多保存 5 个镜像，请先编辑或移除已有项。';
+
+  @override
+  String get mirrorDuplicate => '此镜像已存在，请编辑已有项。';
+
+  @override
+  String get mirrorConflict => '来源配置已变化，请返回并重新打开后重试。';
+
+  @override
+  String get mirrorStorageError => '保存失败，旧来源和配置已保留，请重试。';
+
+  @override
+  String get mirrorUnavailable => '来源配置尚未就绪，暂时不能保存。';
+
+  @override
+  String get mirrorAddHint => '填写 HTTPS 地址，测试通过后保存使用。';
+
+  @override
+  String get appearanceGroupTitle => '外观';
+
+  @override
+  String get appearanceLanguageUnavailable => '尚未提供';
+
+  @override
+  String get appearanceOriginalLanguage => '原始语言';
+
+  @override
+  String get appearanceContentChinese => '简体中文优先';
+
+  @override
+  String get appearanceContentEnglish => 'English 优先';
+
+  @override
+  String get appearanceContentJapanese => '日本語优先';
+
+  @override
+  String get appearanceTraditionalChinese => '繁體中文';
+
+  @override
+  String get appearanceContentLanguage => '内容语言';
+
+  @override
+  String get appearanceInterfaceLanguageSubtitle => '菜单与按钮的显示语言';
+
+  @override
+  String get appearanceContentLanguageSubtitle => '优先显示的作品信息语言';
+
+  @override
+  String get appearanceInterfaceLanguageNote => '仅更改菜单、按钮和提示文字的语言。';
+
+  @override
+  String get appearanceContentLanguageNote => '优先显示作品提供的对应语言文本，\n没有对应文本时保留原文。';
+
+  @override
+  String get appearanceLanguageSaveFailed => '语言设置未保存，已保留本次选择';
+
+  @override
+  String get appearanceReadingSaveFailed => '阅读设置未保存，请重试';
+
+  @override
+  String get appearanceReadingAccountChanged => '账号已切换，请关闭后重新调整阅读字号。';
+
+  @override
+  String get appearancePreferenceSaveFailed => '设置未保存，已恢复原值';
+
+  @override
+  String get appearanceFontSize => '字体大小';
+
+  @override
+  String get appearanceReadingFont => '阅读字号';
+
+  @override
+  String get appearanceReadingPaper => '阅读器纸张';
+
+  @override
+  String get appearanceFontSmall => '小';
+
+  @override
+  String get appearanceFontStandard => '标准';
+
+  @override
+  String get appearanceFontLarge => '大';
+
+  @override
+  String get appearanceFontPreview => '在故事里，遇见新的世界。';
+
+  @override
+  String get appearanceDisplayMode => '显示模式';
+
+  @override
+  String get appearanceReduceMotionNote => '减少页面切换与装饰动画';
+
+  @override
+  String get appearanceImmersive => '详情状态栏穿透';
+
+  @override
+  String get appearanceImmersiveNote => '仅影响作品详情页';
+
+  @override
+  String get storageDesignTitle => '下载与存储';
+
+  @override
+  String get storageDesignSubtitle => '下载规格、离线文件与缓存';
+
+  @override
+  String get storageUsageTitle => 'Pixivo 占用';
+
+  @override
+  String storageAvailable(String size) {
+    return '本机可用 $size';
+  }
+
+  @override
+  String storageDownloadLegend(String size) {
+    return '离线下载 $size';
+  }
+
+  @override
+  String storageCacheLegend(String size) {
+    return '图片缓存 $size';
+  }
+
+  @override
+  String get storageUsageScope =>
+      '统计当前账号的下载文件（含未完成文件）与当前图片缓存，不含安装包、数据库、其他账号及相册副本。数据为最近一次测量。';
+
+  @override
+  String get storageUsageUnavailable => '存储统计暂不可用';
+
+  @override
+  String get storageRefresh => '刷新存储统计';
+
+  @override
+  String get storageQuality => '下载清晰度';
+
+  @override
+  String get storageQualityNew => '仅影响新建的下载任务';
+
+  @override
+  String get storageQualityHelp => '仅影响新任务，单次下载仍可调整；缺少规格时提示选择，不自动降级。';
+
+  @override
+  String get storageWifiHelp => '移动数据下暂停新任务';
+
+  @override
+  String get storageConcurrentHelp => '超出的任务会排队';
+
+  @override
+  String get storageGroup => '存储';
+
+  @override
+  String get storageLocation => '应用专用目录 · pixivo_downloads';
+
+  @override
+  String get storageManage => '下载管理';
+
+  @override
+  String get storageManageHelp => '查看任务与离线文件';
+
+  @override
+  String get storageCacheManage => '缓存管理';
+
+  @override
+  String get storageCacheHelp => '图片与临时文件';
+
+  @override
+  String get storageClean => '清理下载';
+
+  @override
+  String get storageCleanHelp => '删除离线文件与下载记录';
+
+  @override
+  String storageCleanConfirm(int count) {
+    return '清理当前账号的 $count 个下载任务？';
+  }
+
+  @override
+  String get storageCleanMessage => '将停止所选任务并删除其离线文件和下载记录；相册副本与图片缓存保留。';
+
+  @override
+  String get storageCleanDone => '下载已清理';
+
+  @override
+  String get storageCleanFailed => '部分下载未清理，请到下载管理重试';
+
+  @override
+  String get storageUnavailable => '下载服务暂不可用';
+
+  @override
+  String storageMissingQuality(String quality) {
+    return '所选规格“$quality”不可用，请明确选择一种可用规格。';
+  }
+
+  @override
+  String get interactionTitle => '启动与交互';
+
+  @override
+  String get interactionSubtitle => '启动首屏、收藏方式与操作反馈';
+
+  @override
+  String get interactionStartup => '启动';
+
+  @override
+  String get interactionOpen => '打开应用时';
+
+  @override
+  String get interactionResume => '从后台返回时保留当前页面';
+
+  @override
+  String get interactionBookmarkGroup => '收藏行为';
+
+  @override
+  String get interactionBookmarkRange => '默认收藏范围';
+
+  @override
+  String get interactionLocal => '仅保存在本机';
+
+  @override
+  String get interactionLastRange => '上次使用';
+
+  @override
+  String get interactionDirect => '点击心形直接收藏';
+
+  @override
+  String get interactionDirectHelp => '关闭后点击打开收藏面板';
+
+  @override
+  String get interactionNotice => '收藏成功提示';
+
+  @override
+  String get interactionNoticeHelp => '显示收藏成功的轻提示';
+
+  @override
+  String get interactionHaptics => '震动反馈';
+
+  @override
+  String get interactionLikeHaptics => '点赞时震动';
+
+  @override
+  String get interactionLikeHelp => '操作成功后轻触反馈';
+
+  @override
+  String get interactionBookmarkHaptics => '收藏时震动';
+
+  @override
+  String get interactionBookmarkHelp => '添加收藏成功后轻触反馈';
+
+  @override
+  String get interactionExplanation => '长按心形始终可编辑收藏范围与标签。震动遵循系统设置，仅在操作成功后触发。';
+
+  @override
+  String get interactionSaveFailed => '设置未保存，已恢复原值';
+
+  @override
+  String get interactionSaved => '收藏成功';
+
+  @override
+  String get startupTitle => '启动首屏';
+
+  @override
+  String get startupRecommended => '推荐';
+
+  @override
+  String get startupIllustration => '插画';
+
+  @override
+  String get startupManga => '漫画';
+
+  @override
+  String get startupAnimation => '动图';
+
+  @override
+  String get startupNovel => '小说';
+
+  @override
+  String get startupDiscover => '发现';
+
+  @override
+  String get startupProfile => '我的';
+
+  @override
+  String get startupLast => '上次使用的主页';
+
+  @override
+  String get startupRecommendedHelp => '为你推荐的综合作品流';
+
+  @override
+  String get startupIllustrationHelp => '推荐中的插画分类';
+
+  @override
+  String get startupMangaHelp => '推荐中的漫画分类';
+
+  @override
+  String get startupAnimationHelp => '推荐中的动图分类';
+
+  @override
+  String get startupNovelHelp => '小说推荐与阅读入口';
+
+  @override
+  String get startupDiscoverHelp => '探索标签、特辑与作者';
+
+  @override
+  String get startupProfileHelp => '个人内容与本机入口';
+
+  @override
+  String get startupLastHelp => '记住推荐、发现或我的及所选分类';
+
+  @override
+  String get startupExplanation => '从后台返回继续当前页；外部作品链接优先打开。';
+
+  @override
+  String get profileCollectionSection => '收藏与关注';
+
+  @override
+  String get profileReadingSection => '阅读与下载';
+
+  @override
+  String get profileFollowedArtists => '关注画师';
+
+  @override
+  String get profilePrivateFollowing => '悄悄关注';
+
+  @override
+  String get profileReadingShelf => '追更列表';
+
+  @override
+  String get profileLocalContent => '本机内容';
+
+  @override
+  String get profileLocalHistoryDescription => '查看本机记录';
+
+  @override
+  String get profileLocalDownloadsDescription => '查看已保存的文件';
+
+  @override
+  String get profileSignInDescription => '登录后查看收藏与关注';
+
+  @override
+  String get profileEnterGuest => '以游客身份体验';
+
+  @override
+  String get profileGuestTitle => '游客';
+
+  @override
+  String get profileGuestBadge => '游客模式';
+
+  @override
+  String get profileGuestDescription => '正在使用本机体验';
+
+  @override
+  String get profileGuestSignInReason => '登录后同步收藏与关注';
+
+  @override
+  String get profileGuestSignIn => '去登录';
+
+  @override
+  String get profileAccountFeatures => '账号功能';
+
+  @override
+  String get profileAccountFeaturesDescription => '登录 Pixiv 后使用';
+
+  @override
+  String get profileWorkStat => '作品';
+
+  @override
+  String get profileBookmarkStat => '收藏';
+
+  @override
+  String get profileFollowingStat => '关注';
+
+  @override
+  String get profileFollowerStat => '粉丝';
+
+  @override
+  String get profileUnknownStat => '暂不可用';
+
+  @override
+  String get profileIntroduction => '个人简介';
+
+  @override
+  String get profileOfficialEditorTitle => '在 Pixiv 修改资料';
+
+  @override
+  String get profileOfficialEditorDescription =>
+      '头像、昵称和个人简介在 Pixiv 官方页面修改，返回后更新资料。';
+
+  @override
+  String get profileGuestFailed => '暂时无法进入游客模式，请重试';
+
+  @override
   String get settingsOverviewDescription => '账号、内容与使用体验';
 
   @override
@@ -3167,5 +3735,524 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ugoiraPlayerPageChild8 => '打开导出文件';
 
   @override
+  String get accountSecurityDescription => '登录、授权与设备安全';
+
+  @override
+  String get accountLoginSection => '登录';
+
+  @override
+  String get accountSecuritySection => '安全';
+
+  @override
+  String accountSavedCount(int count) {
+    return '已保存 $count 个 Pixiv 账号';
+  }
+
+  @override
+  String accountCount(int count) {
+    return '$count 个';
+  }
+
+  @override
+  String get accountAuthorizeDescription => '在 Pixiv 官方页面登录';
+
+  @override
+  String get accountAuthorizationValid => '授权有效';
+
+  @override
+  String get accountLogoutHint => '退出当前账号并返回未登录状态';
+
+  @override
+  String get accountAppLock => '应用锁';
+
+  @override
+  String get accountBiometrics => '生物识别';
+
+  @override
+  String get accountDeviceUnlockPending => '当前版本暂不可用';
+
+  @override
+  String get accountClearHint => '移除本机保存的登录信息';
+
+  @override
+  String get accountLogoutTitle => '退出当前账号？';
+
+  @override
+  String get accountLogoutDescription =>
+      '退出后将返回未登录状态。\nPixiv 上的收藏与关注不受影响，\n已保存到设备的文件仍可使用。';
+
+  @override
+  String get accountClearTitle => '清除本机登录信息？';
+
+  @override
+  String get accountClearDescription =>
+      '将移除本机保存的全部账号登录信息。\nPixiv 上的收藏与关注、已保存文件不受影响。';
+
+  @override
+  String get accountClearImages => '同时清除图片缓存';
+
+  @override
+  String get accountClearConfirm => '清除并退出';
+
+  @override
+  String get accountSwitcherDescription => '选择本次使用的账号';
+
+  @override
+  String get accountCurrentBadge => '当前';
+
+  @override
+  String get accountSwitchAction => '切换';
+
+  @override
+  String get accountAddPixiv => '添加 Pixiv 账号';
+
+  @override
+  String get loginUnofficial => '非官方 Pixiv 客户端';
+
+  @override
+  String get loginWelcome => '把喜欢的画，\n留在身边。';
+
+  @override
+  String get loginDescription => '发现插画、漫画与小说，收藏每一次心动。';
+
+  @override
+  String get loginWithPixiv => '使用 Pixiv 账号登录';
+
+  @override
+  String get loginAgreement => '继续即表示你已阅读并同意';
+
+  @override
+  String get loginTerms => '用户协议';
+
+  @override
+  String get loginPrivacy => '隐私政策';
+
+  @override
   String get imageLoading => '图片加载中';
+
+  @override
+  String get privacyTitle => '隐私与记录';
+
+  @override
+  String get privacySubtitle => '控制后台可见内容与本机历史';
+
+  @override
+  String get privacyActiveSubtitle => '隐私模式已开启，暂停新增历史';
+
+  @override
+  String get privacyProtection => '隐私保护';
+
+  @override
+  String get privacyBackground => '后台隐私遮罩';
+
+  @override
+  String get privacyBackgroundDescription => '在系统最近任务中隐藏页面内容';
+
+  @override
+  String get privacyMode => '隐私模式';
+
+  @override
+  String get privacyModeDescription => '不新增浏览与搜索历史';
+
+  @override
+  String get privacyExplanation => '隐私模式与后台遮罩独立设置；开启隐私模式不会自动删除已有历史。';
+
+  @override
+  String get privacyActiveExplanation =>
+      '原来的记录偏好已保留，关闭隐私模式后恢复。已有历史不会自动删除，可在下方清除。';
+
+  @override
+  String get privacyRecording => '记录偏好';
+
+  @override
+  String get privacyManage => '管理已有记录';
+
+  @override
+  String get privacyPausedOn => '隐私模式下暂停 · 原设置为开启';
+
+  @override
+  String get privacyPausedOff => '隐私模式下暂停 · 原设置为关闭';
+
+  @override
+  String get privacyBrowseLimit => '最多保留 500 件作品';
+
+  @override
+  String get privacySearchLimit => '最多保留 50 条搜索';
+
+  @override
+  String get privacyHistoryDescription => '查看和管理本机已有记录';
+
+  @override
+  String get privacyClearBrowsingDescription => '清除当前账号的本机浏览记录';
+
+  @override
+  String get privacyClearSearchDescription => '清除当前账号的本机搜索记录';
+
+  @override
+  String get privacyClearBrowsingTitle => '清除浏览历史？';
+
+  @override
+  String get privacyClearSearchTitle => '清除搜索历史？';
+
+  @override
+  String get privacyClearBrowsingBody =>
+      '将清除当前账号在本机的浏览历史。\n此操作无法恢复。\n收藏、下载与阅读进度保留。';
+
+  @override
+  String get privacyClearSearchBody => '将清除当前账号在本机的搜索历史。\n此操作无法恢复。\n浏览历史与收藏保留。';
+
+  @override
+  String get privacyContentHidden => '内容已隐藏';
+
+  @override
+  String get privacyPlatformFailure => '后台遮罩未能应用，请重试';
+
+  @override
+  String get privacySaveRetry => '重试保存';
+
+  @override
+  String get privacyPausedHistory => '隐私模式已开启，浏览记录暂停';
+
+  @override
+  String get contentDesignSubtitle => '决定推荐、搜索与详情中看到的内容';
+
+  @override
+  String get contentRecommendations => '推荐与搜索';
+
+  @override
+  String get contentFiltering => '过滤与屏蔽';
+
+  @override
+  String get contentOfficial => '官方';
+
+  @override
+  String get contentOfficialSync => '同步 Pixiv 账号设置';
+
+  @override
+  String get contentHideBookmarked => '隐藏已收藏作品';
+
+  @override
+  String get contentHideBookmarkedDescription => '推荐流中不再显示';
+
+  @override
+  String get contentReduceSensitiveDescription => '降低敏感内容出现频率';
+
+  @override
+  String get contentConfirmSensitiveDescription => '打开限制内容前先确认';
+
+  @override
+  String get contentRestrictedDescription => '只显示适合全年龄的内容';
+
+  @override
+  String get contentBlockingDescription => '官方屏蔽、黑名单与本地';
+
+  @override
+  String contentRuleCount(int count) {
+    return '$count 项';
+  }
+
+  @override
+  String get displayTitle => '作品展示';
+
+  @override
+  String get displaySubtitle => '调整作品流的布局与显示方式';
+
+  @override
+  String get displayTabletSubtitle => '平板布局 · 以当前窗口宽度适配';
+
+  @override
+  String get displayPureSubtitle => '纯图模式已开启，列表只展示图片';
+
+  @override
+  String get displayLayout => '布局';
+
+  @override
+  String get displayColumns => '瀑布流列数';
+
+  @override
+  String displayColumnCount(int count) {
+    return '$count 列';
+  }
+
+  @override
+  String displayEffectiveColumns(int count) {
+    return '当前字号下显示 $count 列';
+  }
+
+  @override
+  String get displayPhoneColumnsHelp => '当前为手机布局；平板布局的列数单独保存。';
+
+  @override
+  String get displayTabletColumnsHelp => '当前为平板布局；手机布局的列数单独保存。';
+
+  @override
+  String get displayContent => '显示内容';
+
+  @override
+  String get displayPure => '纯图模式';
+
+  @override
+  String get displayPureHelp => '隐藏文字、标签与卡片操作';
+
+  @override
+  String get displayPureOnHelp => '关闭后恢复原有信息设置';
+
+  @override
+  String get displayArtworkTitle => '作品标题';
+
+  @override
+  String get displayAuthor => '作者名称';
+
+  @override
+  String get displayBookmark => '收藏按钮';
+
+  @override
+  String get displayHiddenInPure => '纯图模式下隐藏';
+
+  @override
+  String get displayPosition => '信息位置';
+
+  @override
+  String get displayInfo => '标题、作者与收藏';
+
+  @override
+  String get displayType => '类型标签';
+
+  @override
+  String get displayBelow => '图片下方';
+
+  @override
+  String get displayInside => '图片内部';
+
+  @override
+  String get displayHidden => '隐藏';
+
+  @override
+  String get displayInfoHelp => '仅影响已开启显示的信息。图内使用渐变衬底。';
+
+  @override
+  String get displayTypeHelp => '图内标签位于左上角，与页数角标错开。';
+
+  @override
+  String get displayPurePreserved => '纯图模式下不显示；原设置已保留。';
+
+  @override
+  String get displayAnimation => '动图';
+
+  @override
+  String displayPageCount(int count) {
+    return '$count 页';
+  }
+
+  @override
+  String get networkBrowsing => '浏览与流量';
+
+  @override
+  String get networkQuality => '默认展示画质';
+
+  @override
+  String get networkQualityScope => '作品流与详情预览';
+
+  @override
+  String get networkAdaptive => '自适应';
+
+  @override
+  String get networkStandard => '标准';
+
+  @override
+  String get networkHigh => '高清';
+
+  @override
+  String get networkAdaptiveNote => '自适应：Wi-Fi 大图／移动网络中图；仅影响新加载图片。';
+
+  @override
+  String get networkStandardNote => '标准：使用中图节省流量；仅影响新加载的图片。';
+
+  @override
+  String get networkHighNote => '高清：使用大图显示更多细节；仅影响新加载的图片。';
+
+  @override
+  String get networkPreloadNote => '提前加载相邻作品的图片';
+
+  @override
+  String get networkAutoplayNote => '浏览时自动播放';
+
+  @override
+  String get networkReducedMotionNote => '减少动态效果已开启，动图不会自动播放。';
+
+  @override
+  String get networkBuiltIns => '内置镜像';
+
+  @override
+  String get networkUnconfigured => '内置镜像尚未配置';
+
+  @override
+  String get networkOfficialOnly => '当前使用官方图片源，尚无已登记的公开检测样本。';
+
+  @override
+  String get networkOfficialActive => '正在使用 · 尚未进行公开样本检测';
+
+  @override
+  String networkProbeProgress(int completed, int total) {
+    return '正在检测内置源 · 已完成 $completed/$total';
+  }
+
+  @override
+  String networkProbeFinished(int available, int total) {
+    return '刚刚检测 · $available/$total 可用';
+  }
+
+  @override
+  String get networkOffline => '当前离线 · 检测已暂停';
+
+  @override
+  String get networkOfflineStale => '当前离线 · 结果已过期';
+
+  @override
+  String get networkProbeStale => '网络或时间已变化 · 结果已过期';
+
+  @override
+  String get networkCellularManual => '移动网络 · 等待手动检测';
+
+  @override
+  String get networkManual => '等待手动检测';
+
+  @override
+  String get networkProbeAdjust => '检测期间可继续调整设置';
+
+  @override
+  String get networkReconnect => '保留上次结果 · 联网后可重试';
+
+  @override
+  String get networkProbeAuto => 'Wi-Fi 下自动检测，5 分钟内复用结果';
+
+  @override
+  String get networkProbeTraffic => '手动检测会使用少量流量';
+
+  @override
+  String get networkProbeCancel => '取消检测';
+
+  @override
+  String get networkProbeNow => '立即检测';
+
+  @override
+  String get networkProbeAgain => '重新检测';
+
+  @override
+  String get networkPreviousStale => '上次结果已过期';
+
+  @override
+  String get networkUntested => '尚未检测';
+
+  @override
+  String get networkChecking => '检测中';
+
+  @override
+  String networkAvailable(int milliseconds) {
+    return '可用 · $milliseconds ms';
+  }
+
+  @override
+  String get networkTimedOut => '连接超时';
+
+  @override
+  String get networkUnavailable => '样本暂不可用';
+
+  @override
+  String get networkIncomplete => '检测未完成';
+
+  @override
+  String get networkSelectionPending => '来源切换尚未接入，检测不会切换图片来源';
+
+  @override
+  String get networkCustom => '自定义镜像';
+
+  @override
+  String get networkAddCustom => '添加自定义镜像';
+
+  @override
+  String get networkEditorPending => '编辑与测试接入后开放，最多 5 个';
+
+  @override
+  String get networkFallback => '失败时自动换源';
+
+  @override
+  String get networkFallbackPending => '备用来源接入后开放';
+
+  @override
+  String get networkProbeInterrupted => '检测已取消 · 保留已完成项';
+
+  @override
+  String get networkAvailableWithoutTime => '可用';
+
+  @override
+  String networkPreviousCheck(int minutes) {
+    return '上次检测 $minutes 分钟前 · 联网后可重试';
+  }
+
+  @override
+  String networkProbeRecent(int minutes, int available, int total) {
+    return '$minutes 分钟前检测 · $available/$total 可用';
+  }
+
+  @override
+  String get networkCustomFull => '已达添加上限';
+
+  @override
+  String get networkCustomFullNote => '最多 5 个，可编辑或移除已有来源';
+
+  @override
+  String get networkFallbackEnabled => '尝试其他内置或已允许的自定义来源';
+
+  @override
+  String get networkFallbackFixed => '已关闭，仅使用选中的来源';
+
+  @override
+  String get networkFixedSource => '固定使用';
+
+  @override
+  String get networkPreferred => '首选';
+
+  @override
+  String get networkActual => '正在使用';
+
+  @override
+  String get networkRouteTemporarilyUnavailable => '暂不可用';
+
+  @override
+  String get networkBackupAllowed => '已验证 · 允许备用';
+
+  @override
+  String get networkBackupExcluded => '已验证 · 未参与备用';
+
+  @override
+  String get networkSourceNeedsTest => '配置已变化 · 需重新测试';
+
+  @override
+  String get networkEditSource => '编辑';
+
+  @override
+  String networkChooseSource(String name) {
+    return '选择 $name';
+  }
+
+  @override
+  String get networkSourceRestoreFailed => '图片来源设置恢复失败，请重试。';
+
+  @override
+  String get networkNoSource => '暂时没有可用来源';
+
+  @override
+  String get networkNoSourceNote => '请检查网络后重试，或选择其他已登记来源。';
+
+  @override
+  String get networkReloadImages => '重新加载';
+
+  @override
+  String get networkUnknownSource => '未登记来源';
+
+  @override
+  String networkSourceSwitched(String actual, String preferred) {
+    return '已切换至$actual，图片继续加载。\n首选来源仍为$preferred。';
+  }
 }

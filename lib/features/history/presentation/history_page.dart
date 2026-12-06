@@ -7,6 +7,7 @@ import '../../../shared/widgets/page_header.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/presentation/widgets/artwork_grid.dart';
 import '../application/history_controller.dart';
+import '../../settings/application/app_preferences_provider.dart';
 
 class HistoryPage extends ConsumerStatefulWidget {
   const HistoryPage({super.key});
@@ -80,6 +81,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     final state = ref.watch(historyControllerProvider);
     final scope = ref.watch(artworkAccountScopeProvider);
     final entries = state.browsing;
+    final privacy = ref.watch(
+      appPreferencesProvider.select((s) => s.value.privacyMode),
+    );
     final busy = state.isLoading || state.isSaving;
     return PopScope(
       canPop: !_selecting,
@@ -152,18 +156,25 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                       ),
                     ),
                   ),
-                if (!state.preferences.browsingEnabled && entries.isNotEmpty)
+                if ((privacy || !state.preferences.browsingEnabled) &&
+                    entries.isNotEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: Text(context.l10n.historyPageChild),
+                      child: Text(
+                        privacy
+                            ? context.l10n.privacyPausedHistory
+                            : context.l10n.historyPageChild,
+                      ),
                     ),
                   ),
                 if (entries.isEmpty && !state.isLoading)
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: PageMessage(
-                      title: state.preferences.browsingEnabled
+                      title: privacy
+                          ? context.l10n.privacyPausedHistory
+                          : state.preferences.browsingEnabled
                           ? context.l10n.historyPageTitle4
                           : context.l10n.historyPageTitle5,
                       message: state.preferences.browsingEnabled

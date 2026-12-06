@@ -92,6 +92,22 @@ flutter:
   uses-material-design: true
   assets:
     - assets/demo/
+    - assets/textures/
+    - assets/welcome/
+    - assets/fonts/OFL-Inter.txt
+    - assets/fonts/OFL-NotoSansSC.txt
+    - assets/fonts/OFL-NotoSansJP.txt
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Noto Sans SC
+      fonts:
+        - asset: assets/fonts/NotoSansSC.ttf
+    - family: Noto Sans JP
+      fonts:
+        - asset: assets/fonts/NotoSansJP.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

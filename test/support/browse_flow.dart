@@ -1,5 +1,8 @@
 import 'package:pixivo/shared/widgets/app_switch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
+import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/features/settings/domain/interaction_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view.dart';
@@ -31,6 +34,35 @@ import 'bookmark_actions.dart';
 
 /// Runs the same synthetic app flow under WidgetTester and device bindings.
 void registerBrowseFlowTests() {
+  testWidgets(
+    'original content hides translated tags and keeps original search target',
+    (tester) async {
+      _configureViewport(tester);
+      final container = await _mount(tester, _MemoryViewingPreferences());
+      addTearDown(container.dispose);
+      await tester.tap(find.byKey(const ValueKey('main-navigation-1')));
+      await _settle(tester);
+      expect(find.text('Synthetic translation'), findsOneWidget);
+      await container
+          .read(appPreferencesProvider.notifier)
+          .update(
+            container
+                .read(appPreferencesProvider)
+                .value
+                .copyWith(contentLanguage: ContentLanguage.original),
+          );
+      await _settle(tester);
+      expect(find.text('Synthetic translation'), findsNothing);
+      expect(find.byKey(const ValueKey('trending-tag-合成主题')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('trending-tag-合成主题')));
+      await _settle(tester);
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        '合成主题',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('browse, view multiple pages, save, and return across tabs', (
     tester,
   ) async {
@@ -120,8 +152,12 @@ void registerBrowseFlowTests() {
       if (!firstDisposed) first.dispose();
     });
     await _openSettings(tester);
-    expect(tester.widget<AppSwitch>(find.byType(AppSwitch)).value, isTrue);
-    await tester.tap(find.byType(AppSwitch));
+    final immersive = find.descendant(
+      of: find.byKey(const ValueKey('viewing-immersive-setting')),
+      matching: find.byType(AppSwitch),
+    );
+    expect(tester.widget<AppSwitch>(immersive).value, isTrue);
+    await tester.tap(immersive);
     await _settle(tester);
     expect(preferences.value, isFalse);
     expect(first.read(immersiveArtworkProvider), isFalse);
@@ -133,7 +169,7 @@ void registerBrowseFlowTests() {
     final restored = await _mount(tester, preferences);
     addTearDown(restored.dispose);
     await _openSettings(tester);
-    expect(tester.widget<AppSwitch>(find.byType(AppSwitch)).value, isFalse);
+    expect(tester.widget<AppSwitch>(immersive).value, isFalse);
     expect(restored.read(immersiveArtworkProvider), isFalse);
     expect(preferences.reads, 2);
     expect(tester.takeException(), isNull);
@@ -161,6 +197,15 @@ Future<ProviderContainer> _mount(
       ),
     ],
   );
+  await container
+      .read(appPreferencesProvider.notifier)
+      .update(
+        const AppPreferences(
+          interaction: InteractionPreferences(
+            bookmarkRange: DefaultBookmarkRange.lastUsed,
+          ),
+        ),
+      );
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const PixivoApp()),
   );
@@ -175,7 +220,9 @@ Future<void> _openSettings(WidgetTester tester) async {
   await _settle(tester);
   await tester.tap(find.text('外观与语言'));
   await _settle(tester);
-  await tester.ensureVisible(find.text('图片延伸至状态栏'));
+  await tester.ensureVisible(
+    find.byKey(const ValueKey('viewing-immersive-setting')),
+  );
   await _settle(tester);
 }
 
@@ -275,6 +322,12 @@ final class _SyntheticDiscoveryRepository implements DiscoveryRepository {
     CancellationSignal? cancellation,
   }) async {
     cancellation?.throwIfCancelled();
-    return [TrendingTag(name: '合成主题', artwork: _details().first.artwork)];
+    return [
+      TrendingTag(
+        name: '合成主题',
+        translatedName: 'Synthetic translation',
+        artwork: _details().first.artwork,
+      ),
+    ];
   }
 }

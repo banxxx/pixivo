@@ -8,10 +8,22 @@ import '../theme/app_surfaces.dart';
 
 /// Grouped panel; artwork covers intentionally use their own image component.
 class AppSurface extends StatelessWidget {
-  const AppSurface({required this.child, super.key}) : frosted = false;
-  const AppSurface.frosted({required this.child, super.key}) : frosted = true;
+  const AppSurface({required this.child, super.key})
+    : frosted = false,
+      emphasized = false,
+      showBorder = true;
+  const AppSurface.frosted({
+    required this.child,
+    this.emphasized = false,
+    this.showBorder = true,
+    super.key,
+  }) : frosted = true;
   final Widget child;
   final bool frosted;
+  final bool emphasized;
+
+  /// Nested language choice groups use the surface without an extra white rim.
+  final bool showBorder;
 
   @override
   Widget build(BuildContext context) {
@@ -24,9 +36,9 @@ class AppSurface extends StatelessWidget {
           borderRadius: radius,
           boxShadow: [
             BoxShadow(
-              color: surfaces.panelShadow,
-              offset: const Offset(0, 7),
-              blurRadius: 22,
+              color: emphasized ? surfaces.heroShadow : surfaces.panelShadow,
+              offset: Offset(0, emphasized ? 9 : 7),
+              blurRadius: emphasized ? 26 : 22,
             ),
           ],
         ),
@@ -41,6 +53,7 @@ class AppSurface extends StatelessWidget {
               color: surfaces.panel,
               animationDuration: motion.resolve(context, motion.feedback),
               child: Ink(
+                padding: EdgeInsets.zero,
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   gradient: LinearGradient(
@@ -49,9 +62,22 @@ class AppSurface extends StatelessWidget {
                     colors: surfaces.panelHighlights,
                     stops: const [0, .5, 1],
                   ),
-                  border: Border.all(color: surfaces.panelEdge),
+                  image: DecorationImage(
+                    image: const AssetImage('assets/textures/frost-noise.png'),
+                    fit: BoxFit.cover,
+                    opacity: surfaces.panelNoise,
+                  ),
                 ),
-                child: child,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: showBorder
+                        ? Border.all(color: surfaces.panelEdge)
+                        : null,
+                  ),
+                  child: child,
+                ),
               ),
             ),
           ),

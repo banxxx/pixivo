@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../shared/theme/app_icons.dart';
+import '../../shared/widgets/app_glyph.dart';
 import '../../shared/theme/app_surfaces.dart';
 
 class AppShell extends StatelessWidget {
@@ -16,9 +16,21 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final destinations = [
-      (label: context.l10n.navigationHome, icon: AppIcons.home),
-      (label: context.l10n.navigationDiscover, icon: AppIcons.discover),
-      (label: context.l10n.navigationProfile, icon: AppIcons.profile),
+      (
+        label: context.l10n.navigationHome,
+        icon: AppGlyph.home,
+        active: AppGlyph.homeFilled,
+      ),
+      (
+        label: context.l10n.navigationDiscover,
+        icon: AppGlyph.discover,
+        active: AppGlyph.discoverFilled,
+      ),
+      (
+        label: context.l10n.navigationProfile,
+        icon: AppGlyph.profile,
+        active: AppGlyph.profileFilled,
+      ),
     ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: Theme.of(context).brightness == Brightness.dark
@@ -27,44 +39,84 @@ class AppShell extends StatelessWidget {
       child: Scaffold(
         extendBody: true,
         body: navigationShell,
-        bottomNavigationBar: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(
-              sigmaX: AppSurfaces.of(context).navigationBlur,
-              sigmaY: AppSurfaces.of(context).navigationBlur,
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppSurfaces.of(context).navigation,
-                border: Border(
-                  top: BorderSide(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
+        bottomNavigationBar: Padding(
+          padding: const EdgeInsets.only(top: 20),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              boxShadow: [
+                BoxShadow(
+                  color: AppSurfaces.of(context).panelShadow,
+                  offset: const Offset(0, -3),
+                  blurRadius: 18,
                 ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: SizedBox(
-                  height:
-                      (MediaQuery.textScalerOf(context).scale(12) * 1.25 + 30)
-                          .clamp(56.0, double.infinity),
-                  child: Row(
-                    children: [
-                      for (var index = 0; index < destinations.length; index++)
-                        Expanded(
-                          child: _NavigationItem(
-                            key: ValueKey('main-navigation-$index'),
-                            label: destinations[index].label,
-                            icon: destinations[index].icon,
-                            selected: navigationShell.currentIndex == index,
-                            onTap: () => navigationShell.goBranch(
-                              index,
-                              initialLocation:
-                                  index == navigationShell.currentIndex,
-                            ),
-                          ),
+              ],
+            ),
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: AppSurfaces.of(context).navigationBlur,
+                  sigmaY: AppSurfaces.of(context).navigationBlur,
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppSurfaces.of(context).navigation,
+                    gradient: LinearGradient(
+                      begin: const Alignment(-.57, -.82),
+                      end: const Alignment(.57, .82),
+                      colors: AppSurfaces.of(context).panelHighlights,
+                      stops: const [0, .5, 1],
+                    ),
+                    image: DecorationImage(
+                      image: const AssetImage(
+                        'assets/textures/frost-noise.png',
+                      ),
+                      fit: BoxFit.cover,
+                      opacity: AppSurfaces.of(context).panelNoise,
+                    ),
+                    border: Border(
+                      top: BorderSide(
+                        color: AppSurfaces.of(context).panelEdge
+                            .withValues(alpha: .6),
+                      ),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 1, 24, 0),
+                      child: SizedBox(
+                        height:
+                            (MediaQuery.textScalerOf(context).scale(11) *
+                                        (16 / 11) +
+                                    33)
+                                .clamp(49.0, double.infinity),
+                        child: Row(
+                          children: [
+                            for (
+                              var index = 0;
+                              index < destinations.length;
+                              index++
+                            )
+                              Expanded(
+                                child: _NavigationItem(
+                                  key: ValueKey('main-navigation-$index'),
+                                  label: destinations[index].label,
+                                  icon: navigationShell.currentIndex == index
+                                      ? destinations[index].active
+                                      : destinations[index].icon,
+                                  selected:
+                                      navigationShell.currentIndex == index,
+                                  onTap: () => navigationShell.goBranch(
+                                    index,
+                                    initialLocation:
+                                        index == navigationShell.currentIndex,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                    ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -86,7 +138,7 @@ class _NavigationItem extends StatelessWidget {
   });
 
   final String label;
-  final IconData icon;
+  final AppGlyph icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -94,7 +146,7 @@ class _NavigationItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = selected
         ? Theme.of(context).colorScheme.onSurface
-        : Theme.of(context).colorScheme.onSurfaceVariant;
+        : AppSurfaces.of(context).navigationInactive;
 
     return Semantics(
       button: true,
@@ -115,18 +167,19 @@ class _NavigationItem extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 20, color: color),
-                    const SizedBox(height: 2),
+                    AppGlyphIcon(icon, size: 20, color: color),
+                    const SizedBox(height: 3),
                     Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontFamily: 'Noto Sans SC',
+                        fontSize: 11,
                         fontWeight: selected
                             ? FontWeight.w600
                             : FontWeight.w400,
-                        height: 1.25,
+                        height: 16 / 11,
                         color: color,
                       ),
                     ),

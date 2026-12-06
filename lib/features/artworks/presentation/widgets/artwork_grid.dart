@@ -1,22 +1,32 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../shared/theme/app_layout.dart';
-
+import '../../../artists/presentation/artist_avatar.dart';
+import '../../../settings/application/app_preferences_provider.dart';
+import '../../../settings/domain/artwork_display_preferences.dart';
 import '../../domain/artwork.dart';
 import 'artwork_bookmark_control.dart';
 import 'artwork_image.dart';
 
-/// Keep a usable image and author row when system text grows.
-int artworkGridColumns(double availableWidth, double textScale) {
-  final minimum =
-      (availableWidth >= 600 ? 200.0 : 136.0) * textScale.clamp(1.0, 1.5);
-  return ((availableWidth + 12) / (minimum + 12)).floor().clamp(1, 6);
-}
+int artworkGridColumns(
+  double availableWidth,
+  double textScale, {
+  double? windowWidth,
+  ArtworkDisplayPreferences preferences = const ArtworkDisplayPreferences(),
+}) => preferences.effectiveColumns(
+  windowWidth: windowWidth ?? availableWidth,
+  availableWidth: availableWidth,
+  textScale: textScale,
+);
 
-class ArtworkGrid extends StatelessWidget {
+class ArtworkGrid extends ConsumerStatefulWidget {
   const ArtworkGrid({
     required this.artworks,
     this.selectedIds,
@@ -24,169 +34,551 @@ class ArtworkGrid extends StatelessWidget {
     this.selectionEnabled = true,
     super.key,
   });
-
   final List<Artwork> artworks;
   final Set<String>? selectedIds;
   final ValueChanged<String>? onSelectionChanged;
   final bool selectionEnabled;
 
   @override
+  ConsumerState<ArtworkGrid> createState() => _ArtworkGridState();
+}
+
+class _ArtworkGridState extends ConsumerState<ArtworkGrid> {
+  final _keys = <String, GlobalKey>{};
+  final _idsForKey = <Key, String>{};
+  Object? _layout;
+  int _anchorGeneration = 0;
+  int _columns = 2;
+
+  void _retainVisibleAnchor() {
+    final generation = ++_anchorGeneration;
+    for (final artwork in widget.artworks) {
+      final itemContext = _keys[artwork.id]?.currentContext;
+      final box = itemContext?.findRenderObject();
+      final viewport = itemContext
+          ?.findAncestorRenderObjectOfType<RenderViewport>();
+      final position = itemContext == null
+          ? null
+          : Scrollable.maybeOf(itemContext)?.position;
+      if (box is! RenderBox ||
+          !box.hasSize ||
+          viewport == null ||
+          !viewport.hasSize ||
+          position == null) {
+        continue;
+      }
+      // At the top, keep new accessibility notices visible instead of scrolling
+      // past them to maintain the first image's previous screen coordinate.
+      if (position.pixels <= position.minScrollExtent + .5) return;
+      final viewportTop = viewport.localToGlobal(Offset.zero).dy;
+      final top = box.localToGlobal(Offset.zero).dy - viewportTop;
+      if (top + box.size.height <= 0 || top >= viewport.size.height) continue;
+      // Preserve the visible fraction of a partially clipped card when its
+      // image becomes shorter. A fixed negative pixel offset could hide it.
+      final clippedFraction = top < 0 ? top / box.size.height : null;
+      void restore(int estimatesLeft) {
+        if (!mounted ||
+            generation != _anchorGeneration ||
+            !position.hasPixels ||
+            !viewport.attached) {
+          return;
+        }
+        final current = _keys[artwork.id]?.currentContext?.findRenderObject();
+        if (current is! RenderBox || !current.attached || !current.hasSize) {
+          // A large width change can move the anchor outside masonry's cache.
+          // Use the nearest mounted card to bring it into the cache, then make
+          // the exact geometry correction on the next frame. Never refetch.
+          if (estimatesLeft == 0) return;
+          final anchorIndex = widget.artworks.indexWhere(
+            (a) => a.id == artwork.id,
+          );
+          if (anchorIndex < 0) return;
+          RenderBox? nearest;
+          var nearestIndex = 0, distance = widget.artworks.length + 1;
+          for (var i = 0; i < widget.artworks.length; i++) {
+            final candidate = _keys[widget.artworks[i].id]?.currentContext
+                ?.findRenderObject();
+            if (candidate is RenderBox &&
+                candidate.attached &&
+                candidate.hasSize &&
+                (i - anchorIndex).abs() < distance) {
+              nearest = candidate;
+              nearestIndex = i;
+              distance = (i - anchorIndex).abs();
+            }
+          }
+          if (nearest == null) return;
+          final estimatedTop =
+              nearest.localToGlobal(Offset.zero).dy -
+              viewport.localToGlobal(Offset.zero).dy +
+              (anchorIndex - nearestIndex) /
+                  _columns *
+                  (nearest.size.height + 12);
+          final target = clippedFraction == null
+              ? top
+              : clippedFraction * nearest.size.height;
+          final offset = (position.pixels + estimatedTop - target).clamp(
+            position.minScrollExtent,
+            position.maxScrollExtent,
+          );
+          if ((offset - position.pixels).abs() <= .5) return;
+          position.jumpTo(offset);
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => restore(estimatesLeft - 1),
+          );
+          return;
+        }
+        final now =
+            current.localToGlobal(Offset.zero).dy -
+            viewport.localToGlobal(Offset.zero).dy;
+        final target = clippedFraction == null
+            ? top
+            : clippedFraction * current.size.height;
+        final offset = (position.pixels + now - target).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        );
+        if ((offset - position.pixels).abs() > .5) position.jumpTo(offset);
+      }
+
+      WidgetsBinding.instance.addPostFrameCallback((_) => restore(2));
+      return;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final preferences = ref.watch(artworkDisplayPreferencesProvider);
+    final windowWidth = MediaQuery.sizeOf(context).width;
+    final textScale = MediaQuery.textScalerOf(context).scale(13) / 13;
+    final layout = (
+      windowWidth,
+      textScale,
+      preferences.compactColumns,
+      preferences.expandedColumns,
+      preferences.pureImages,
+      preferences.showTitle,
+      preferences.showAuthor,
+      preferences.showBookmark,
+      preferences.infoPosition,
+      preferences.typePosition,
+    );
+    if (_layout != null && _layout != layout) _retainVisibleAnchor();
+    _layout = layout;
+    final indexes = {
+      for (var i = 0; i < widget.artworks.length; i++) widget.artworks[i].id: i,
+    };
+    _keys.removeWhere((id, key) {
+      if (indexes.containsKey(id)) return false;
+      _idsForKey.remove(key);
+      return true;
+    });
     return SliverPadding(
       padding: EdgeInsets.symmetric(
         horizontal: AppLayout.of(context).pageInset,
       ),
       sliver: SliverLayoutBuilder(
-        builder: (context, constraints) => SliverMasonryGrid.count(
-          crossAxisCount: artworkGridColumns(
+        builder: (context, constraints) {
+          final columns = artworkGridColumns(
             constraints.crossAxisExtent,
-            MediaQuery.textScalerOf(context).scale(14) / 14,
-          ),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childCount: artworks.length,
-          itemBuilder: (context, index) => ArtworkCard(
-            key: ValueKey(artworks[index].id),
-            artwork: artworks[index],
-            selected: selectedIds?.contains(artworks[index].id),
-            onSelectionChanged: selectionEnabled
-                ? () => onSelectionChanged?.call(artworks[index].id)
-                : null,
-          ),
-        ),
+            MediaQuery.textScalerOf(context).scale(13) / 13,
+            windowWidth: windowWidth,
+            preferences: preferences,
+          );
+          _columns = columns;
+          return SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(
+                child: columns == preferences.preferredColumns(windowWidth)
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          context.l10n.displayEffectiveColumns(columns),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+              ),
+              // Preserve masonry state and then correct its cache-origin drift
+              // against the actual visible artwork, without touching feed data.
+              SliverMasonryGrid(
+                // Masonry 0.7 caches leading extents by column count. A width
+                // change with the same count leaves those extents stale, so
+                // rebuild its geometry while retaining our viewport anchor.
+                key: ValueKey(constraints.crossAxisExtent),
+                gridDelegate: SliverSimpleGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                ),
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final artwork = widget.artworks[index];
+                    final key = _keys.putIfAbsent(artwork.id, GlobalKey.new);
+                    _idsForKey[key] = artwork.id;
+                    return KeyedSubtree(
+                      key: key,
+                      child: ArtworkCard(
+                        key: ValueKey(artwork.id),
+                        artwork: artwork,
+                        selected: widget.selectedIds?.contains(artwork.id),
+                        onSelectionChanged: widget.selectionEnabled
+                            ? () => widget.onSelectionChanged?.call(artwork.id)
+                            : null,
+                      ),
+                    );
+                  },
+                  childCount: widget.artworks.length,
+                  findChildIndexCallback: (key) => indexes[_idsForKey[key]],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-class ArtworkCard extends StatelessWidget {
+class ArtworkCard extends ConsumerWidget {
   const ArtworkCard({
     required this.artwork,
     this.selected,
     this.onSelectionChanged,
     super.key,
   });
-
   final Artwork artwork;
   final bool? selected;
   final VoidCallback? onSelectionChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(artworkDisplayPreferencesProvider);
     final title = artwork.title.isEmpty
         ? context.l10n.untitledArtwork
         : artwork.title;
-    final artistName = artwork.artist.name.isEmpty
+    final artist = artwork.artist.name.isEmpty
         ? context.l10n.unknownArtist
         : artwork.artist.name;
-    final artistId = artwork.artist.id;
     final selecting = selected != null;
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppLayout.of(context).imageRadius),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final showTitle = !p.pureImages && p.showTitle;
+    final showAuthor = !p.pureImages && p.showAuthor;
+    final showBookmark = !p.pureImages && p.showBookmark && !selecting;
+    final typeBelow =
+        !p.pureImages && p.typePosition == ArtworkTypePosition.below;
+    final inside = p.infoPosition == ArtworkInfoPosition.inside;
+    final type = switch (artwork.kind) {
+      ArtworkKind.illustration => context.l10n.illustrations,
+      ArtworkKind.manga => context.l10n.manga,
+      ArtworkKind.ugoira => context.l10n.displayAnimation,
+      ArtworkKind.unknown => null,
+    };
+    final scale = MediaQuery.textScalerOf(context);
+    final titleHeight = math.max(
+      showTitle ? scale.scale(13) * 19 / 13 : 0.0,
+      typeBelow && type != null && !inside ? scale.scale(9) * 14 / 9 + 2 : 0.0,
+    );
+    final authorHeight = math.max(20.0, scale.scale(11) * 16 / 11);
+    final hasOutsideRow = !inside && (showAuthor || showBookmark);
+    final outsideTitle = !inside
+        ? titleHeight
+        : typeBelow && type != null
+        ? scale.scale(9) * 14 / 9 + 2
+        : 0.0;
+    final outsideBody = hasOutsideRow ? authorHeight : 0.0;
+    final outsideGap = outsideTitle > 0 && outsideBody > 0 ? 6.0 : 0.0;
+    final outsideHeight = outsideTitle + outsideGap + outsideBody;
+    final colors = Theme.of(context).colorScheme;
+    void open() => context.push('/artworks/${artwork.id}');
+    final VoidCallback? activate = selecting ? onSelectionChanged : open;
+
+    Widget titleRow({required bool overlay, required bool badge}) => InkWell(
+      onTap: activate,
+      child: Row(
         children: [
-          InkWell(
-            key: selecting ? ValueKey('bookmark-select-${artwork.id}') : null,
-            onTap: selecting
-                ? onSelectionChanged
-                : () => context.push('/artworks/${artwork.id}'),
-            child: Semantics(
-              label: context.l10n.artworkCardDescription(title, artistName),
-              button: true,
-              selected: selected,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Stack(
-                    children: [
-                      AspectRatio(
-                        aspectRatio: (artwork.size?.aspectRatio ?? 1.0).clamp(
-                          0.72,
-                          1.5,
-                        ),
-                        child: ArtworkImage(artwork: artwork),
-                      ),
-                      if (selecting)
-                        Positioned(
-                          top: 6,
-                          left: 6,
-                          child: IgnorePointer(
-                            child: Material(
-                              color: Theme.of(context).colorScheme.surface,
-                              shape: const CircleBorder(),
-                              child: Padding(
-                                padding: const EdgeInsets.all(4),
-                                child: Icon(
-                                  selected!
-                                      ? Icons.check_circle
-                                      : Icons.circle_outlined,
-                                  color: selected!
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                    child: ExcludeSemantics(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
+          if (badge && type != null) ...[
+            _TypeBadge(label: type),
+            if (showTitle) const SizedBox(width: 6),
+          ],
+          if (showTitle)
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 19 / 13,
+                  color: overlay ? Colors.white : colors.onSurface,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    final VoidCallback? openArtist = selecting
+        ? onSelectionChanged
+        : artwork.artist.id == null || artwork.artist.id!.trim().isEmpty
+        ? null
+        : () => context.push(
+            '/artists/${Uri.encodeComponent(artwork.artist.id!)}',
+          );
+    Widget authorAction({required bool overlay}) => Semantics(
+      label: artist,
+      button: true,
+      excludeSemantics: true,
+      onTap: openArtist,
+      enabled: openArtist != null,
+      child: InkWell(
+        key: ValueKey('artwork-artist-${artwork.id}'),
+        onTap: openArtist,
+        child: Align(
+          alignment: Alignment.bottomLeft,
+          child: SizedBox(
+            height: authorHeight,
+            child: Row(
+              children: [
+                ArtistAvatar(artist: artwork.artist, size: 20),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 16 / 11,
+                      color: overlay ? Colors.white : colors.onSurfaceVariant,
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final insideTitleHeight = showTitle || showBookmark
+        ? math.max(20.0, scale.scale(13) * 19 / 13)
+        : 0.0;
+    final insideAuthorHeight = showAuthor ? authorHeight : 0.0;
+    final insideGap = insideTitleHeight > 0 && showAuthor ? 6.0 : 0.0;
+    final insideHeight = insideTitleHeight + insideAuthorHeight + insideGap;
+    final pages = !p.pureImages && (artwork.pageCount ?? 0) > 1;
+    final foreground = Stack(
+      children: [
+        if (!p.pureImages && inside && insideHeight > 0) ...[
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                height: math.max(100, insideHeight + 54),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x000B0C0E),
+                      Color(0x940B0C0E),
+                      Color(0xF20B0C0E),
+                    ],
+                    stops: [0, .52, 1],
+                  ),
+                ),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    key: ValueKey('artwork-artist-${artwork.id}'),
-                    onTap: selecting
-                        ? onSelectionChanged
-                        : artistId == null || artistId.trim().isEmpty
-                        ? null
-                        : () => context.push(
-                            '/artists/${Uri.encodeComponent(artistId)}',
-                          ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          artistName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+          if (showAuthor)
+            Positioned(
+              left: 8,
+              right: pages || showBookmark ? 48 : 8,
+              bottom: 14,
+              height: math.max(48, authorHeight),
+              child: authorAction(overlay: true),
+            ),
+          if (showTitle)
+            Positioned(
+              left: 8,
+              right: showBookmark ? 56 : 8,
+              bottom: 14 + insideAuthorHeight + insideGap,
+              height: insideTitleHeight,
+              child: titleRow(overlay: true, badge: false),
+            ),
+          if (showBookmark)
+            Positioned(
+              right: 8,
+              bottom: 14 + insideHeight - 48,
+              width: 48,
+              height: 48,
+              child: ArtworkBookmarkControl(
+                artwork: artwork,
+                cardStyle: true,
+                overlay: true,
+                alignment: Alignment.topRight,
+              ),
+            ),
+        ],
+        if (!p.pureImages &&
+            p.typePosition == ArtworkTypePosition.inside &&
+            type != null)
+          Positioned(
+            top: 8,
+            left: selecting ? 44 : 8,
+            child: IgnorePointer(child: _TypeBadge(label: type)),
+          ),
+        if (pages)
+          Positioned(
+            right: 14,
+            bottom: 14,
+            child: IgnorePointer(child: _PageBadge(count: artwork.pageCount!)),
+          ),
+      ],
+    );
+    return Material(
+      color: colors.surface,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                key: selecting
+                    ? ValueKey('bookmark-select-${artwork.id}')
+                    : ValueKey('artwork-open-${artwork.id}'),
+                onTap: activate,
+                child: Semantics(
+                  label: context.l10n.artworkCardDescription(title, artist),
+                  button: true,
+                  selected: selected,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      AppLayout.of(context).imageRadius,
+                    ),
+                    child: AspectRatio(
+                      aspectRatio: (artwork.size?.aspectRatio ?? 1.0).clamp(
+                        .72,
+                        1.5,
+                      ),
+                      child: ArtworkImage(
+                        artwork: artwork,
+                        foreground: foreground,
                       ),
                     ),
                   ),
                 ),
-                if (!selecting) ArtworkBookmarkControl(artwork: artwork),
-              ],
-            ),
+              ),
+              if (outsideHeight > 0) SizedBox(height: 8 + outsideHeight + 4),
+            ],
           ),
+          if (!inside && showAuthor)
+            Positioned(
+              left: 0,
+              right: showBookmark ? 48 : 0,
+              bottom: 4,
+              height: math.max(48, authorHeight),
+              child: authorAction(overlay: false),
+            ),
+          if (!inside && showBookmark)
+            Positioned(
+              right: 0,
+              bottom: 4,
+              width: 48,
+              height: 48,
+              child: ArtworkBookmarkControl(
+                artwork: artwork,
+                cardStyle: true,
+                alignment: Alignment.bottomRight,
+              ),
+            ),
+          // The title's own action wins where compact rows and expanded hit areas meet.
+          if (outsideTitle > 0)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 4 + outsideBody + outsideGap,
+              height: outsideTitle,
+              child: inside
+                  ? Align(
+                      alignment: Alignment.centerLeft,
+                      child: _TypeBadge(label: type!),
+                    )
+                  : titleRow(overlay: false, badge: typeBelow),
+            ),
+          if (selecting)
+            Positioned(
+              top: 6,
+              left: 6,
+              child: IgnorePointer(
+                child: Material(
+                  color: colors.surface,
+                  shape: const CircleBorder(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      selected! ? Icons.check_circle : Icons.circle_outlined,
+                      color: selected!
+                          ? colors.primary
+                          : colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
+}
+
+class _TypeBadge extends StatelessWidget {
+  const _TypeBadge({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(5, 1, 5, 2),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF6C453),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(fontSize: 9, height: 13 / 9, color: Colors.white),
+    ),
+  );
+}
+
+class _PageBadge extends StatelessWidget {
+  const _PageBadge({required this.count});
+  final int count;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: context.l10n.displayPageCount(count),
+    child: ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        decoration: BoxDecoration(
+          color: const Color(0x3D000000),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.layers_outlined, size: 9, color: Colors.white),
+            const SizedBox(width: 2),
+            Text(
+              '$count',
+              style: const TextStyle(
+                fontSize: 9,
+                height: 14 / 9,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

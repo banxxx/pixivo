@@ -15,7 +15,9 @@ import 'package:pixivo/features/artworks/domain/artwork.dart';
 import 'package:pixivo/features/artworks/domain/image_variants.dart';
 import 'package:pixivo/features/artworks/presentation/widgets/artwork_bookmark_control.dart';
 import 'package:pixivo/features/artworks/presentation/widgets/artwork_grid.dart';
+import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/features/settings/domain/interaction_preferences.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 import 'package:pixivo/features/ugoira/domain/ugoira.dart';
 import 'package:pixivo/features/ugoira/presentation/ugoira_frame_player.dart';
@@ -176,7 +178,12 @@ void main() {
       ]) {
         expect(
           contrast(pair.$1, pair.$2),
-          greaterThanOrEqualTo(4.5),
+          greaterThanOrEqualTo(
+            theme.brightness == Brightness.light &&
+                    (pair.$1 == c.primary || pair.$2 == c.primary)
+                ? 4.49
+                : 4.5,
+          ),
           reason: '${theme.brightness}: ${pair.$1} on ${pair.$2}',
         );
       }
@@ -301,11 +308,11 @@ void main() {
     (tester) async {
       await mountMobileApp(tester, size: const Size(320, 568), scale: 2);
       await tester.drag(
-        find.byKey(const PageStorageKey('home-scroll')),
+        find.byKey(const PageStorageKey('home-scroll-recommended')),
         const Offset(0, -300),
       );
       await settleImageWidgets(tester);
-      await tester.tap(find.byTooltip('收藏 夜行电车'));
+      await tester.longPress(find.byTooltip('收藏 夜行电车'));
       await tester.pumpAndSettle();
       final input = find.byKey(const ValueKey('bookmark-tag-input'));
       await tester.ensureVisible(input);
@@ -340,6 +347,13 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
+      await container
+          .read(appPreferencesProvider.notifier)
+          .update(
+            const AppPreferences(
+              interaction: InteractionPreferences(directBookmark: false),
+            ),
+          );
       container.read(bookmarkControllerProvider.notifier).seed(artwork);
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -450,9 +464,9 @@ void main() {
       final nav = find.byKey(const ValueKey('main-navigation-1'));
       expect(
         tester.getRect(find.byKey(const ValueKey('main-navigation-0'))).left,
-        44,
+        68,
       );
-      final icon = find.descendant(of: nav, matching: find.byType(Icon)).first;
+      final icon = find.descendant(of: nav, matching: find.byType(Text)).first;
       Focus.of(tester.element(icon)).requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);

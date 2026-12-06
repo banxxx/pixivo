@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../core/config/app_data_mode.dart';
+import '../../../../shared/widgets/app_glyph.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../settings/application/bookmark_preferences.dart';
+import '../../../settings/application/app_preferences_provider.dart';
+import '../../../settings/application/interaction_preferences_provider.dart';
 import '../../application/artwork_account_scope.dart';
 import '../../application/bookmark_controller.dart';
 import '../../domain/artwork.dart';
@@ -15,11 +18,16 @@ class ArtworkBookmarkControl extends ConsumerWidget {
   const ArtworkBookmarkControl({
     required this.artwork,
     this.compact = true,
+    this.cardStyle = false,
+    this.overlay = false,
+    this.alignment = Alignment.center,
     super.key,
   });
 
   final Artwork artwork;
   final bool compact;
+  final bool cardStyle, overlay;
+  final Alignment alignment;
 
   Future<void> _toggle(BuildContext context, WidgetRef ref) async {
     final online = ref.read(appDataModeProvider) == AppDataMode.online;
@@ -31,10 +39,15 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     final scope = ref.read(artworkAccountScopeProvider);
     controller.seed(artwork);
     final state = ref.read(bookmarkProvider(artwork.id));
+    if (state.isSaving || state.isReconciling) return;
     if (state.needsConfirmation || state.isBookmarked == null) {
       await controller.reconcile(artwork.id);
       if (!context.mounted) return;
       _reportFailure(context, ref, scope);
+      return;
+    }
+    if (!ref.read(interactionPreferencesProvider).directBookmark) {
+      await _edit(context, ref);
       return;
     }
     if (state.isBookmarked == true) {
@@ -45,7 +58,11 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     }
     final preferences = ref.read(bookmarkPreferencesProvider);
     if (preferences.isRestoring) return;
-    final visibility = preferences.visibility;
+    if (preferences.failure == BookmarkPreferencesFailure.restore) {
+      await _edit(context, ref);
+      return;
+    }
+    final visibility = ref.read(effectiveBookmarkVisibilityProvider);
     if (visibility == null) {
       await showBookmarkEditor(context, artwork: artwork, editing: false);
       return;
@@ -56,8 +73,52 @@ class ArtworkBookmarkControl extends ConsumerWidget {
       visibility: visibility,
       tags: const [],
     );
+    if (!context.mounted || scope != ref.read(artworkAccountScopeProvider)) {
+      return;
+    }
+    final result = ref.read(bookmarkProvider(artwork.id));
+    if (result.confirmedBookmarked == true &&
+        result.error == null &&
+        !result.needsConfirmation) {
+      await ref
+          .read(bookmarkPreferencesProvider.notifier)
+          .setVisibility(visibility);
+    }
     if (!context.mounted) return;
     _reportFailure(context, ref, scope);
+  }
+
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    if (ref.read(appDataModeProvider) == AppDataMode.online &&
+        !ref.read(authStateProvider).hasSession) {
+      context.push('/settings/account');
+      return;
+    }
+    final controller = ref.read(bookmarkControllerProvider.notifier);
+    controller.seed(artwork);
+    final scope = ref.read(artworkAccountScopeProvider);
+    var state = ref.read(bookmarkProvider(artwork.id));
+    if (state.isSaving || state.isReconciling) return;
+    if (state.needsConfirmation || state.isBookmarked == null) {
+      await controller.reconcile(artwork.id);
+      if (!context.mounted || scope != ref.read(artworkAccountScopeProvider)) {
+        return;
+      }
+      state = ref.read(bookmarkProvider(artwork.id));
+      if (state.error != null ||
+          state.needsConfirmation ||
+          state.isBookmarked == null) {
+        _reportFailure(context, ref, scope);
+        return;
+      }
+    }
+    if (!context.mounted) return;
+    await showBookmarkEditor(
+      context,
+      artwork: artwork,
+      editing: state.isBookmarked == true,
+      initialVisibility: ref.read(effectiveBookmarkVisibilityProvider),
+    );
   }
 
   void _reportFailure(
@@ -82,17 +143,25 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     final signedOut = online && !ref.watch(authStateProvider).hasSession;
     final state = ref.watch(bookmarkProvider(artwork.id));
     final preferences = ref.watch(bookmarkPreferencesProvider);
+    final appPreferences = ref.watch(appPreferencesProvider);
     final saved = state.hasSnapshot ? state.isBookmarked : artwork.isBookmarked;
     final bookmarkCount = state.hasSnapshot
         ? state.bookmarkCount
         : artwork.bookmarkCount;
-    final busy =
-        state.isSaving || state.isReconciling || preferences.isRestoring;
+    final loading =
+        state.isSaving ||
+        state.isReconciling ||
+        preferences.isRestoring ||
+        preferences.isSaving ||
+        appPreferences.restoring;
+    final busy = loading || appPreferences.restoreFailed;
     final needsConfirmation = state.needsConfirmation || saved == null;
     final title = artwork.title.isEmpty
         ? context.l10n.untitledArtwork
         : artwork.title;
-    final tooltip = signedOut
+    final tooltip = appPreferences.restoreFailed
+        ? context.l10n.settingsReadFailed
+        : signedOut
         ? context.l10n.artworkBookmarkControlBuild((title).toString())
         : needsConfirmation
         ? context.l10n.artworkBookmarkControlBuild2((title).toString())
@@ -103,10 +172,20 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     final icon = needsConfirmation
         ? Icons.help_outline_rounded
         : Icons.favorite_border_rounded;
-    final Widget image = busy
+    final Widget image = loading
         ? const SizedBox.square(
             dimension: 18,
             child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : cardStyle && !needsConfirmation
+        ? AppGlyphIcon(
+            saved == true ? AppGlyph.heartFilled : AppGlyph.heartOutline,
+            size: 18,
+            color: saved == true
+                ? const Color(0xFFFF3E3E)
+                : overlay
+                ? Colors.white
+                : Theme.of(context).colorScheme.outline,
           )
         : Icon(
             saved == true ? Icons.favorite_rounded : icon,
@@ -130,16 +209,31 @@ class ArtworkBookmarkControl extends ConsumerWidget {
       liveRegion: true,
       onTap: onPressed,
       excludeSemantics: true,
-      child: child,
+      onLongPress: busy ? null : () => _edit(context, ref),
+      child: GestureDetector(
+        onLongPress: busy ? null : () => _edit(context, ref),
+        child: child,
+      ),
     );
     if (compact) {
       return accessible(
-        IconButton(
-          key: ValueKey('bookmark-${artwork.id}'),
-          tooltip: tooltip,
-          isSelected: saved,
-          icon: image,
-          onPressed: onPressed,
+        Tooltip(
+          message: tooltip,
+          triggerMode: TooltipTriggerMode.manual,
+          child: IconButton(
+            key: ValueKey('bookmark-${artwork.id}'),
+            isSelected: saved,
+            icon: image,
+            style: cardStyle
+                ? IconButton.styleFrom(
+                    alignment: alignment,
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.all(1),
+                    foregroundColor: overlay ? Colors.white : null,
+                  )
+                : null,
+            onPressed: onPressed,
+          ),
         ),
       );
     }
@@ -150,6 +244,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
         accessible(
           Tooltip(
             message: tooltip,
+            triggerMode: TooltipTriggerMode.manual,
             child: TextButton.icon(
               key: ValueKey('bookmark-${artwork.id}'),
               onPressed: onPressed,

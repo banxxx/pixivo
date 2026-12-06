@@ -43,30 +43,28 @@ void registerAccountFlowTests() {
     'switcher adds, selects, uses guest and removes saved identities',
     (tester) async {
       final s = await _mount(tester);
-      await tester.tap(find.text('切换账号 · 2'));
+      await tester.tap(find.byKey(const ValueKey('account-switch')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('account-$accountB')));
       await settleImageWidgets(tester);
       expect(s.auth.state.userId, accountB);
       expect(find.text('Pixiv ID $accountB'), findsOneWidget);
-      await tester.tap(find.text('切换账号 · 2'));
+      await tester.tap(find.byKey(const ValueKey('account-switch')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('以游客身份使用'));
+      await tester.tap(find.text('以游客身份体验'));
       await settleImageWidgets(tester);
       expect(s.auth.current, isNull);
       expect(s.auth.state.accounts, hasLength(2));
-      await tester.tap(find.text('切换账号 · 2'));
+      await tester.tap(find.byKey(const ValueKey('account-switch')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('添加账号'));
+      await tester.tap(find.text('添加 Pixiv 账号'));
       await settleImageWidgets(tester);
       expect(s.auth.state.userId, '91000003');
       expect(s.auth.state.accounts, hasLength(3));
-      await tester.tap(find.text('切换账号 · 3'));
+      await tester.tap(find.byKey(const ValueKey('account-switch')));
       await tester.pumpAndSettle();
       final row = find.byKey(const ValueKey('account-$accountA'));
-      await tester.tap(
-        find.descendant(of: row, matching: find.byTooltip('管理此账号')),
-      );
+      await tester.longPress(row);
       await tester.pumpAndSettle();
       await tester.tap(find.text('移除账号'));
       await tester.pumpAndSettle();
@@ -76,10 +74,13 @@ void registerAccountFlowTests() {
       expect(s.auth.state.accounts.map((a) => a.id), [accountB, '91000003']);
       await tester.tap(find.byTooltip('关闭'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('清除全部本机登录信息'), 200);
-      await tester.tap(find.text('清除全部本机登录信息'));
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('account-clear-all')),
+        200,
+      );
+      await tester.tap(find.byKey(const ValueKey('account-clear-all')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('清除全部'));
+      await tester.tap(find.byKey(const ValueKey('account-confirm-action')));
       await settleImageWidgets(tester);
       expect(s.store.accounts.accounts, isEmpty);
       expect(s.auth.current, isNull);
@@ -288,26 +289,27 @@ void registerAccountFlowTests() {
     'switcher remains scrollable with large text and multiple accounts',
     (tester) async {
       final s = await _mount(tester, largeText: true);
-      await tester.scrollUntilVisible(find.text('切换账号 · 2'), 180);
-      await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, '切换账号 · 2'),
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('account-switch')),
+        180,
       );
+      await tester.ensureVisible(find.byKey(const ValueKey('account-switch')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('切换账号 · 2'));
+      await tester.tap(find.byKey(const ValueKey('account-switch')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('以游客身份使用'),
+        find.text('以游客身份体验'),
         160,
         scrollable: find.byType(Scrollable).last,
       );
       await Scrollable.ensureVisible(
-        tester.element(find.widgetWithText(ListTile, '以游客身份使用')),
+        tester.element(find.text('以游客身份体验')),
         alignment: .5,
       );
       await tester.pumpAndSettle();
-      expect(find.text('以游客身份使用').hitTestable(), findsOneWidget);
+      expect(find.text('以游客身份体验').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('以游客身份使用'));
+      await tester.tap(find.text('以游客身份体验'));
       await settleImageWidgets(tester);
       expect(s.auth.current, isNull);
       await s.close(tester);

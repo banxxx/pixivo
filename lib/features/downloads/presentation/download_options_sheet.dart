@@ -83,7 +83,6 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
     _from = TextEditingController(text: '1');
     _to = TextEditingController(text: '$_count');
     _quality = widget.initialQuality;
-    _chooseAvailableQuality();
   }
 
   int? get _first => switch (_range) {
@@ -121,16 +120,8 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
     }).toList();
   }
 
-  void _chooseAvailableQuality() {
-    final available = _qualities;
-    if (available.isNotEmpty && !available.contains(_quality)) {
-      _quality = available.first;
-    }
-  }
-
   void _updateRange(_PageRange value) => setState(() {
     _range = value;
-    _chooseAvailableQuality();
   });
 
   @override
@@ -208,7 +199,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
                         labelText: context.l10n.downloadOptionsSheetLabelText,
                         hintText: '1–$_count',
                       ),
-                      onChanged: (_) => setState(_chooseAvailableQuality),
+                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -222,7 +213,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
                         labelText: context.l10n.downloadOptionsSheetLabelText2,
                         hintText: '1–$_count',
                       ),
-                      onChanged: (_) => setState(_chooseAvailableQuality),
+                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                 ],
@@ -284,6 +275,14 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
           else if (qualities.isEmpty)
             Text(
               context.l10n.downloadOptionsSheetChildren9,
+              style: TextStyle(color: theme.colorScheme.error),
+            )
+          else if (!qualities.contains(_quality))
+            Text(
+              context.l10n.storageMissingQuality(
+                downloadQualityLabel(_quality),
+              ),
+              key: const ValueKey('download-missing-quality'),
               style: TextStyle(color: theme.colorScheme.error),
             )
           else

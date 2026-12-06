@@ -18,6 +18,10 @@ import 'package:pixivo/features/history/domain/history_entry.dart';
 import 'package:pixivo/features/history/domain/history_repository.dart';
 import 'package:pixivo/features/history/presentation/history_page.dart';
 import 'package:pixivo/features/history/presentation/history_settings_page.dart';
+import 'package:pixivo/features/settings/presentation/storage_settings_page.dart';
+import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
+import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/shared/widgets/app_switch.dart';
 import 'package:pixivo/features/search/presentation/search_page.dart';
 
 final _scopeProvider = NotifierProvider<_Scope, ArtworkAccountScope>(
@@ -141,7 +145,7 @@ void main() {
     expect(repository.browsing, hasLength(1));
     await tester.tap(find.byKey(const ValueKey('clear-browsing')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认清除'));
+    await tester.tap(find.byKey(const ValueKey('history-confirm-action')));
     await tester.pumpAndSettle();
     expect(repository.browsing, isEmpty);
     expect(repository.searches, hasLength(1));
@@ -155,7 +159,7 @@ void main() {
     await _mount(
       tester,
       repository: repository,
-      page: const HistorySettingsPage(),
+      page: const StorageSettingsPage(),
     );
     await tester.tap(find.byKey(const ValueKey('clear-snapshots')));
     await tester.pumpAndSettle();
@@ -303,6 +307,98 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'privacy mode disables recording switches while keeping original choices',
+    (tester) async {
+      final repository = _HistoryRepository()
+        ..preferences = const HistoryPreferences(searchEnabled: false);
+      final c = await _mount(
+        tester,
+        page: const HistorySettingsPage(),
+        repository: repository,
+      );
+      await tester.tap(find.byKey(const ValueKey('privacy-mode')));
+      await tester.pumpAndSettle();
+      AppSwitch control(String key) => tester.widget<AppSwitch>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(AppSwitch),
+        ),
+      );
+      expect(control('record-browsing').value, isFalse);
+      expect(control('record-browsing').onChanged, isNull);
+      expect(find.text('隐私模式下暂停 · 原设置为开启'), findsOneWidget);
+      expect(find.text('隐私模式下暂停 · 原设置为关闭'), findsOneWidget);
+      expect(
+        c.read(historyControllerProvider).preferences.browsingEnabled,
+        isTrue,
+      );
+      await tester.tap(find.byKey(const ValueKey('privacy-mode')));
+      await tester.pumpAndSettle();
+      expect(control('record-browsing').value, isTrue);
+      expect(control('record-searches').value, isFalse);
+    },
+  );
+
+  testWidgets(
+    'privacy save failure retains value and explicit retry restores operation',
+    (tester) async {
+      final prefs = _PrivacyPreferences()..fail = true;
+      final c = await _mount(
+        tester,
+        page: const HistorySettingsPage(),
+        preferences: prefs,
+      );
+      await tester.tap(find.byKey(const ValueKey('privacy-mode')));
+      await tester.pumpAndSettle();
+      expect(c.read(appPreferencesProvider).value.privacyMode, isFalse);
+      expect(find.text('重试保存'), findsOneWidget);
+      prefs.fail = false;
+      await tester.tap(find.text('重试保存'));
+      await tester.pumpAndSettle();
+      expect(c.read(appPreferencesProvider).value.privacyMode, isTrue);
+    },
+  );
+
+  testWidgets(
+    'clear confirmation fails safely then retries and rejects an old account',
+    (tester) async {
+      final repository = _HistoryRepository()
+        ..browsing.add(_entry('saved'))
+        ..failWrites = true;
+      final c = await _mount(
+        tester,
+        page: const HistorySettingsPage(),
+        repository: repository,
+      );
+      Future<void> open() async {
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('clear-browsing')),
+        );
+        await tester.tap(find.byKey(const ValueKey('clear-browsing')));
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      await tester.tap(find.byKey(const ValueKey('history-confirm-action')));
+      await tester.pumpAndSettle();
+      expect(repository.browsing, hasLength(1));
+      expect(find.text('已清除'), findsNothing);
+      repository.failWrites = false;
+      await open();
+      c.read(_scopeProvider.notifier).nextAccount();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('history-confirm-action')));
+      await tester.pumpAndSettle();
+      expect(repository.browsing, hasLength(1));
+      await open();
+      await tester.tap(find.byKey(const ValueKey('history-confirm-action')));
+      await tester.pumpAndSettle();
+      expect(repository.browsing, isEmpty);
+      expect(find.text('已清除'), findsOneWidget);
+    },
+  );
+
   testWidgets('history settings stay scrollable with large text', (
     tester,
   ) async {
@@ -314,13 +410,13 @@ void main() {
       size: const Size(320, 640),
     );
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('clear-snapshots')),
+      find.byKey(const ValueKey('clear-searches')),
       180,
       scrollable: find.byType(Scrollable),
     );
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('clear-snapshots')).hitTestable(),
+      find.byKey(const ValueKey('clear-searches')).hitTestable(),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -332,6 +428,7 @@ Future<ProviderContainer> _mount(
   Widget page = const HistoryPage(),
   _HistoryRepository? repository,
   LocalDataStore? localStore,
+  AppPreferencesRepository? preferences,
   Size size = const Size(390, 844),
 }) async {
   tester.view.physicalSize = size;
@@ -340,6 +437,8 @@ Future<ProviderContainer> _mount(
   addTearDown(tester.view.resetDevicePixelRatio);
   final container = ProviderContainer(
     overrides: [
+      if (preferences != null)
+        appPreferencesRepositoryProvider.overrideWithValue(preferences),
       artworkAccountScopeProvider.overrideWith(
         (ref) => ref.watch(_scopeProvider),
       ),
@@ -432,17 +531,23 @@ class _HistoryRepository implements HistoryRepository {
   }
 
   @override
-  Future<void> recordArtwork(HistoryEntry entry) async {
+  Future<void> recordArtwork(
+    HistoryEntry entry, {
+    bool Function()? shouldWrite,
+  }) async {
     _checkWrite();
-    if (!preferences.browsingEnabled) return;
+    if (!preferences.browsingEnabled || shouldWrite?.call() == false) return;
     browsing.removeWhere((item) => item.artwork.id == entry.artwork.id);
     browsing.insert(0, entry);
   }
 
   @override
-  Future<void> recordSearch(SearchHistoryEntry entry) async {
+  Future<void> recordSearch(
+    SearchHistoryEntry entry, {
+    bool Function()? shouldWrite,
+  }) async {
     _checkWrite();
-    if (!preferences.searchEnabled) return;
+    if (!preferences.searchEnabled || shouldWrite?.call() == false) return;
     searches.removeWhere(
       (item) => item.word == entry.word && item.kind == entry.kind,
     );
@@ -501,4 +606,16 @@ class _CleanupStore extends Fake implements LocalDataStore {
 
   @override
   Future<void> close() async {}
+}
+
+class _PrivacyPreferences implements AppPreferencesRepository {
+  bool fail = false;
+  AppPreferences value = const AppPreferences();
+  @override
+  Future<AppPreferences> read() async => value;
+  @override
+  Future<void> write(AppPreferences next) async {
+    if (fail) throw StateError('synthetic');
+    value = next;
+  }
 }

@@ -7,6 +7,8 @@ import 'package:pixivo/features/artworks/application/artwork_account_scope.dart'
 import 'package:pixivo/features/history/application/history_controller.dart';
 import 'package:pixivo/features/history/domain/history_entry.dart';
 import 'package:pixivo/features/history/domain/history_repository.dart';
+import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
+import 'package:pixivo/features/settings/domain/app_preferences.dart';
 
 import '../../support/artwork_scenarios.dart';
 
@@ -274,6 +276,86 @@ void main() {
     },
   );
 
+  test(
+    'privacy pauses both histories while retaining per-account preferences',
+    () async {
+      final c = create();
+      final history = c.read(historyControllerProvider.notifier);
+      await history.recordArtwork(first);
+      await history.recordSearch('retained');
+      await history.setRecording(search: false);
+      await c
+          .read(appPreferencesProvider.notifier)
+          .update(const AppPreferences(privacyMode: true));
+      await history.recordArtwork(second);
+      await history.recordSearch('skipped');
+      await history.setRecording(search: true);
+      expect(
+        c.read(historyControllerProvider).browsing.single.artwork.id,
+        first.id,
+      );
+      expect(
+        c.read(historyControllerProvider).searches.single.word,
+        'retained',
+      );
+      expect(
+        c.read(historyControllerProvider).preferences.searchEnabled,
+        isFalse,
+      );
+      await c
+          .read(appPreferencesProvider.notifier)
+          .update(const AppPreferences());
+      await history.recordArtwork(second);
+      await history.recordSearch('still disabled');
+      expect(c.read(historyControllerProvider).browsing, hasLength(2));
+      expect(c.read(historyControllerProvider).searches, hasLength(1));
+    },
+  );
+
+  test('queued and in-flight writes stay discarded after privacy is switched off again', () async {
+    final repository = _Repository();
+    final c = create(repository: repository);
+    await _settle(c);
+    repository.writeGate = Completer<void>();
+    final history = c.read(historyControllerProvider.notifier);
+    final active = history.recordSearch('active');
+    final queued = history.recordArtwork(first);
+    await _settle(c);
+    expect(repository.searchWrites, ['active']);
+    await c
+        .read(appPreferencesProvider.notifier)
+        .update(const AppPreferences(privacyMode: true));
+    await c
+        .read(appPreferencesProvider.notifier)
+        .update(const AppPreferences());
+    repository.writeGate!.complete();
+    await Future.wait([active, queued]);
+    expect(repository.searches, isEmpty);
+    expect(repository.browsing, isEmpty);
+    await history.recordSearch('later');
+    expect(repository.searches.single.word, 'later');
+  });
+
+  test('privacy remains active when account scope changes', () async {
+    final c = create();
+    await c
+        .read(appPreferencesProvider.notifier)
+        .update(const AppPreferences(privacyMode: true));
+    c.updateOverrides([
+      historyRepositoryProvider.overrideWithValue(null),
+      historyClockProvider.overrideWithValue(() => now),
+      artworkAccountScopeProvider.overrideWithValue(
+        const ArtworkAccountScope(
+          accountScope: 'synthetic-next',
+          accountEpoch: 2,
+        ),
+      ),
+    ]);
+    await c.read(historyControllerProvider.notifier).recordSearch('skipped');
+    expect(c.read(historyControllerProvider).searches, isEmpty);
+    expect(c.read(appPreferencesProvider).value.privacyMode, isTrue);
+  });
+
   test('clearing snapshots leaves history and preferences available', () async {
     final repository = _Repository();
     final container = create(repository: repository);
@@ -329,8 +411,11 @@ class _Repository implements HistoryRepository {
   Future<List<HistoryEntry>> readBrowsingHistory() async => List.of(browsing);
 
   @override
-  Future<void> recordArtwork(HistoryEntry entry) async {
-    if (!preferences.browsingEnabled) return;
+  Future<void> recordArtwork(
+    HistoryEntry entry, {
+    bool Function()? shouldWrite,
+  }) async {
+    if (!preferences.browsingEnabled || shouldWrite?.call() == false) return;
     browsing.removeWhere((item) => item.artwork.id == entry.artwork.id);
     browsing.insert(0, entry);
   }
@@ -347,14 +432,17 @@ class _Repository implements HistoryRepository {
       List.of(searches);
 
   @override
-  Future<void> recordSearch(SearchHistoryEntry entry) async {
+  Future<void> recordSearch(
+    SearchHistoryEntry entry, {
+    bool Function()? shouldWrite,
+  }) async {
     searchWrites.add(entry.word);
     await writeGate?.future;
     if (failNextWrite) {
       failNextWrite = false;
       throw StateError('synthetic write failure');
     }
-    if (!preferences.searchEnabled) return;
+    if (!preferences.searchEnabled || shouldWrite?.call() == false) return;
     searches.removeWhere(
       (item) => item.word == entry.word && item.kind == entry.kind,
     );

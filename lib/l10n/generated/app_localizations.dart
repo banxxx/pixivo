@@ -95,6 +95,1098 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
 
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'添加自定义镜像'**
+  String get mirrorAddTitle;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑自定义镜像'**
+  String get mirrorEditTitle;
+
+  /// No description provided for @mirrorAddSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加 {count}/5 · 测试通过后可保存'**
+  String mirrorAddSubtitle(int count);
+
+  /// No description provided for @mirrorEditSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加 {count}/5 · {state}'**
+  String mirrorEditSubtitle(int count, String state);
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'当前正在使用'**
+  String get mirrorInUse;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存的图片源'**
+  String get mirrorNotInUse;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'名称（选填）'**
+  String get mirrorName;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'如：我的图片源'**
+  String get mirrorNamePlaceholder;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'留空时以镜像主机名显示'**
+  String get mirrorNameHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'接入方式'**
+  String get mirrorMapping;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'基础地址'**
+  String get mirrorBase;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'URL 模板'**
+  String get mirrorTemplate;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'HTTPS 基础地址'**
+  String get mirrorBaseLabel;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'https://images.example.com'**
+  String get mirrorBasePlaceholder;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'https://images.example.com/?url=\'{url_encoded}\''**
+  String get mirrorTemplatePlaceholder;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'保留原图片路径，可填写服务要求的路径前缀。'**
+  String get mirrorBaseHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'支持 \'{path}\'、\'{url}\'、\'{url_encoded}\'、\'{url_base64}\'。'**
+  String get mirrorTemplateHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效的 HTTPS 地址或受支持的模板。'**
+  String get mirrorInvalid;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'公开样本请求预览'**
+  String get mirrorPreview;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'认证与请求头（选填）'**
+  String get mirrorAdvanced;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'无需认证 · 未设置请求头'**
+  String get mirrorPublic;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'专用认证与额外请求头尚未接入。'**
+  String get mirrorAdvancedPending;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'测试连接'**
+  String get mirrorTest;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'取消测试'**
+  String get mirrorTestCancel;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'填写地址后可测试'**
+  String get mirrorTestEmpty;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未测试'**
+  String get mirrorTestIdle;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'正在验证图片加载'**
+  String get mirrorTestRunning;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'测试通过'**
+  String get mirrorTestPassed;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'当前配置已验证'**
+  String get mirrorTestSaved;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'连接超时'**
+  String get mirrorTestTimeout;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'认证或权限验证失败'**
+  String get mirrorTestAuth;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'响应不是有效图片'**
+  String get mirrorTestImage;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'重定向目标不符'**
+  String get mirrorTestRedirect;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法连接'**
+  String get mirrorTestUnavailable;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'测试已取消'**
+  String get mirrorTestCancelled;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'验证结果已过期'**
+  String get mirrorTestStale;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'公开测试样图尚未配置'**
+  String get mirrorUnconfigured;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'登记公开缩略图和原图后才可测试并添加。'**
+  String get mirrorUnconfiguredHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'支持直连图片服务；复杂规则可用 URL 模板。'**
+  String get mirrorTestEmptyHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'验证公开示例图片能否正常加载。'**
+  String get mirrorTestIdleHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查公开示例图片，可随时取消。'**
+  String get mirrorTestRunningHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'缩略图与原图均可加载；改动连接配置需重测。'**
+  String get mirrorTestPassedHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'未能在时限内加载示例图片，请检查后重试。'**
+  String get mirrorTestTimeoutHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查镜像专用认证与访问权限。'**
+  String get mirrorTestAuthHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查地址映射或服务是否提供图片。'**
+  String get mirrorTestImageHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写最终服务的 HTTPS 地址后重试。'**
+  String get mirrorTestRedirectHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'输入已保留，请重新测试当前连接配置。'**
+  String get mirrorTestRetryHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'允许作为备用来源'**
+  String get mirrorBackup;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'其他来源不可用时可使用此镜像'**
+  String get mirrorBackupHint;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并使用'**
+  String get mirrorSaveUse;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'保存修改'**
+  String get mirrorSaveChanges;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'移除此镜像'**
+  String get mirrorRemove;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'移除此镜像？'**
+  String get mirrorRemoveTitle;
+
+  /// No description provided for @mirrorRemoveUsing.
+  ///
+  /// In zh, this message translates to:
+  /// **'“{name}”正在使用。\n移除后将改用{target}。\n已下载的文件不受影响。'**
+  String mirrorRemoveUsing(String name, String target);
+
+  /// No description provided for @mirrorRemoveUnused.
+  ///
+  /// In zh, this message translates to:
+  /// **'将移除“{name}”。\n已下载的文件不受影响。'**
+  String mirrorRemoveUnused(String name);
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'移除并切换'**
+  String get mirrorRemoveSwitch;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'最多保存 5 个镜像，请先编辑或移除已有项。'**
+  String get mirrorCapacity;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'此镜像已存在，请编辑已有项。'**
+  String get mirrorDuplicate;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'来源配置已变化，请返回并重新打开后重试。'**
+  String get mirrorConflict;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败，旧来源和配置已保留，请重试。'**
+  String get mirrorStorageError;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'来源配置尚未就绪，暂时不能保存。'**
+  String get mirrorUnavailable;
+
+  /// Public image source editor
+  ///
+  /// In zh, this message translates to:
+  /// **'填写 HTTPS 地址，测试通过后保存使用。'**
+  String get mirrorAddHint;
+
+  /// O18 appearance group heading
+  ///
+  /// In zh, this message translates to:
+  /// **'外观'**
+  String get appearanceGroupTitle;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未提供'**
+  String get appearanceLanguageUnavailable;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'原始语言'**
+  String get appearanceOriginalLanguage;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'简体中文优先'**
+  String get appearanceContentChinese;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'English 优先'**
+  String get appearanceContentEnglish;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'日本語优先'**
+  String get appearanceContentJapanese;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'繁體中文'**
+  String get appearanceTraditionalChinese;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'内容语言'**
+  String get appearanceContentLanguage;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'菜单与按钮的显示语言'**
+  String get appearanceInterfaceLanguageSubtitle;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'优先显示的作品信息语言'**
+  String get appearanceContentLanguageSubtitle;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'仅更改菜单、按钮和提示文字的语言。'**
+  String get appearanceInterfaceLanguageNote;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'优先显示作品提供的对应语言文本，\n没有对应文本时保留原文。'**
+  String get appearanceContentLanguageNote;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'语言设置未保存，已保留本次选择'**
+  String get appearanceLanguageSaveFailed;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读设置未保存，请重试'**
+  String get appearanceReadingSaveFailed;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'账号已切换，请关闭后重新调整阅读字号。'**
+  String get appearanceReadingAccountChanged;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'设置未保存，已恢复原值'**
+  String get appearancePreferenceSaveFailed;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'字体大小'**
+  String get appearanceFontSize;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读字号'**
+  String get appearanceReadingFont;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读器纸张'**
+  String get appearanceReadingPaper;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'小'**
+  String get appearanceFontSmall;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get appearanceFontStandard;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'大'**
+  String get appearanceFontLarge;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'在故事里，遇见新的世界。'**
+  String get appearanceFontPreview;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'显示模式'**
+  String get appearanceDisplayMode;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'减少页面切换与装饰动画'**
+  String get appearanceReduceMotionNote;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'详情状态栏穿透'**
+  String get appearanceImmersive;
+
+  /// O18–O20 appearance and language settings
+  ///
+  /// In zh, this message translates to:
+  /// **'仅影响作品详情页'**
+  String get appearanceImmersiveNote;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'下载与存储'**
+  String get storageDesignTitle;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'下载规格、离线文件与缓存'**
+  String get storageDesignSubtitle;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixivo 占用'**
+  String get storageUsageTitle;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'本机可用 {size}'**
+  String storageAvailable(String size);
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'离线下载 {size}'**
+  String storageDownloadLegend(String size);
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'图片缓存 {size}'**
+  String storageCacheLegend(String size);
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'统计当前账号的下载文件（含未完成文件）与当前图片缓存，不含安装包、数据库、其他账号及相册副本。数据为最近一次测量。'**
+  String get storageUsageScope;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'存储统计暂不可用'**
+  String get storageUsageUnavailable;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新存储统计'**
+  String get storageRefresh;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'下载清晰度'**
+  String get storageQuality;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'仅影响新建的下载任务'**
+  String get storageQualityNew;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'仅影响新任务，单次下载仍可调整；缺少规格时提示选择，不自动降级。'**
+  String get storageQualityHelp;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'移动数据下暂停新任务'**
+  String get storageWifiHelp;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'超出的任务会排队'**
+  String get storageConcurrentHelp;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'存储'**
+  String get storageGroup;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'应用专用目录 · pixivo_downloads'**
+  String get storageLocation;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'下载管理'**
+  String get storageManage;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'查看任务与离线文件'**
+  String get storageManageHelp;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存管理'**
+  String get storageCacheManage;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'图片与临时文件'**
+  String get storageCacheHelp;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'清理下载'**
+  String get storageClean;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'删除离线文件与下载记录'**
+  String get storageCleanHelp;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'清理当前账号的 {count} 个下载任务？'**
+  String storageCleanConfirm(int count);
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'将停止所选任务并删除其离线文件和下载记录；相册副本与图片缓存保留。'**
+  String get storageCleanMessage;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'下载已清理'**
+  String get storageCleanDone;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'部分下载未清理，请到下载管理重试'**
+  String get storageCleanFailed;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'下载服务暂不可用'**
+  String get storageUnavailable;
+
+  /// O16–O17 download and storage settings
+  ///
+  /// In zh, this message translates to:
+  /// **'所选规格“{quality}”不可用，请明确选择一种可用规格。'**
+  String storageMissingQuality(String quality);
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'启动与交互'**
+  String get interactionTitle;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'启动首屏、收藏方式与操作反馈'**
+  String get interactionSubtitle;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'启动'**
+  String get interactionStartup;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'打开应用时'**
+  String get interactionOpen;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'从后台返回时保留当前页面'**
+  String get interactionResume;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏行为'**
+  String get interactionBookmarkGroup;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'默认收藏范围'**
+  String get interactionBookmarkRange;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'仅保存在本机'**
+  String get interactionLocal;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'上次使用'**
+  String get interactionLastRange;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'点击心形直接收藏'**
+  String get interactionDirect;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后点击打开收藏面板'**
+  String get interactionDirectHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏成功提示'**
+  String get interactionNotice;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'显示收藏成功的轻提示'**
+  String get interactionNoticeHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'震动反馈'**
+  String get interactionHaptics;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'点赞时震动'**
+  String get interactionLikeHaptics;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'操作成功后轻触反馈'**
+  String get interactionLikeHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏时震动'**
+  String get interactionBookmarkHaptics;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'添加收藏成功后轻触反馈'**
+  String get interactionBookmarkHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'长按心形始终可编辑收藏范围与标签。震动遵循系统设置，仅在操作成功后触发。'**
+  String get interactionExplanation;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'设置未保存，已恢复原值'**
+  String get interactionSaveFailed;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏成功'**
+  String get interactionSaved;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'启动首屏'**
+  String get startupTitle;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐'**
+  String get startupRecommended;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'插画'**
+  String get startupIllustration;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'漫画'**
+  String get startupManga;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'动图'**
+  String get startupAnimation;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'小说'**
+  String get startupNovel;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'发现'**
+  String get startupDiscover;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'我的'**
+  String get startupProfile;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'上次使用的主页'**
+  String get startupLast;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'为你推荐的综合作品流'**
+  String get startupRecommendedHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐中的插画分类'**
+  String get startupIllustrationHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐中的漫画分类'**
+  String get startupMangaHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐中的动图分类'**
+  String get startupAnimationHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'小说推荐与阅读入口'**
+  String get startupNovelHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'探索标签、特辑与作者'**
+  String get startupDiscoverHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'个人内容与本机入口'**
+  String get startupProfileHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'记住推荐、发现或我的及所选分类'**
+  String get startupLastHelp;
+
+  /// O13–O15 startup and interaction copy
+  ///
+  /// In zh, this message translates to:
+  /// **'从后台返回继续当前页；外部作品链接优先打开。'**
+  String get startupExplanation;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏与关注'**
+  String get profileCollectionSection;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读与下载'**
+  String get profileReadingSection;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'关注画师'**
+  String get profileFollowedArtists;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'悄悄关注'**
+  String get profilePrivateFollowing;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'追更列表'**
+  String get profileReadingShelf;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'本机内容'**
+  String get profileLocalContent;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'查看本机记录'**
+  String get profileLocalHistoryDescription;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'查看已保存的文件'**
+  String get profileLocalDownloadsDescription;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看收藏与关注'**
+  String get profileSignInDescription;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'以游客身份体验'**
+  String get profileEnterGuest;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'游客'**
+  String get profileGuestTitle;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'游客模式'**
+  String get profileGuestBadge;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'正在使用本机体验'**
+  String get profileGuestDescription;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后同步收藏与关注'**
+  String get profileGuestSignInReason;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'去登录'**
+  String get profileGuestSignIn;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'账号功能'**
+  String get profileAccountFeatures;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'登录 Pixiv 后使用'**
+  String get profileAccountFeaturesDescription;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'作品'**
+  String get profileWorkStat;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get profileBookmarkStat;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'关注'**
+  String get profileFollowingStat;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'粉丝'**
+  String get profileFollowerStat;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不可用'**
+  String get profileUnknownStat;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'个人简介'**
+  String get profileIntroduction;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'在 Pixiv 修改资料'**
+  String get profileOfficialEditorTitle;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'头像、昵称和个人简介在 Pixiv 官方页面修改，返回后更新资料。'**
+  String get profileOfficialEditorDescription;
+
+  /// Q1–Q4 profile design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法进入游客模式，请重试'**
+  String get profileGuestFailed;
+
   /// Settings overview introduction
   ///
   /// In zh, this message translates to:
@@ -6003,11 +7095,989 @@ abstract class AppLocalizations {
   /// **'打开导出文件'**
   String get ugoiraPlayerPageChild8;
 
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'登录、授权与设备安全'**
+  String get accountSecurityDescription;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'登录'**
+  String get accountLoginSection;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'安全'**
+  String get accountSecuritySection;
+
+  /// No description provided for @accountSavedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存 {count} 个 Pixiv 账号'**
+  String accountSavedCount(int count);
+
+  /// No description provided for @accountCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个'**
+  String accountCount(int count);
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'在 Pixiv 官方页面登录'**
+  String get accountAuthorizeDescription;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'授权有效'**
+  String get accountAuthorizationValid;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'退出当前账号并返回未登录状态'**
+  String get accountLogoutHint;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'应用锁'**
+  String get accountAppLock;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'生物识别'**
+  String get accountBiometrics;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本暂不可用'**
+  String get accountDeviceUnlockPending;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'移除本机保存的登录信息'**
+  String get accountClearHint;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'退出当前账号？'**
+  String get accountLogoutTitle;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'退出后将返回未登录状态。\nPixiv 上的收藏与关注不受影响，\n已保存到设备的文件仍可使用。'**
+  String get accountLogoutDescription;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'清除本机登录信息？'**
+  String get accountClearTitle;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'将移除本机保存的全部账号登录信息。\nPixiv 上的收藏与关注、已保存文件不受影响。'**
+  String get accountClearDescription;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'同时清除图片缓存'**
+  String get accountClearImages;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'清除并退出'**
+  String get accountClearConfirm;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'选择本次使用的账号'**
+  String get accountSwitcherDescription;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'当前'**
+  String get accountCurrentBadge;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'切换'**
+  String get accountSwitchAction;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'添加 Pixiv 账号'**
+  String get accountAddPixiv;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'非官方 Pixiv 客户端'**
+  String get loginUnofficial;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'把喜欢的画，\n留在身边。'**
+  String get loginWelcome;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'发现插画、漫画与小说，收藏每一次心动。'**
+  String get loginDescription;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'使用 Pixiv 账号登录'**
+  String get loginWithPixiv;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'继续即表示你已阅读并同意'**
+  String get loginAgreement;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'用户协议'**
+  String get loginTerms;
+
+  /// Account and login design copy
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私政策'**
+  String get loginPrivacy;
+
   /// UI copy from lib/shared/widgets/app_image.dart
   ///
   /// In zh, this message translates to:
   /// **'图片加载中'**
   String get imageLoading;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私与记录'**
+  String get privacyTitle;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'控制后台可见内容与本机历史'**
+  String get privacySubtitle;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私模式已开启，暂停新增历史'**
+  String get privacyActiveSubtitle;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私保护'**
+  String get privacyProtection;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'后台隐私遮罩'**
+  String get privacyBackground;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'在系统最近任务中隐藏页面内容'**
+  String get privacyBackgroundDescription;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私模式'**
+  String get privacyMode;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'不新增浏览与搜索历史'**
+  String get privacyModeDescription;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私模式与后台遮罩独立设置；开启隐私模式不会自动删除已有历史。'**
+  String get privacyExplanation;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'原来的记录偏好已保留，关闭隐私模式后恢复。已有历史不会自动删除，可在下方清除。'**
+  String get privacyActiveExplanation;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'记录偏好'**
+  String get privacyRecording;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'管理已有记录'**
+  String get privacyManage;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私模式下暂停 · 原设置为开启'**
+  String get privacyPausedOn;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私模式下暂停 · 原设置为关闭'**
+  String get privacyPausedOff;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最多保留 500 件作品'**
+  String get privacyBrowseLimit;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最多保留 50 条搜索'**
+  String get privacySearchLimit;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'查看和管理本机已有记录'**
+  String get privacyHistoryDescription;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'清除当前账号的本机浏览记录'**
+  String get privacyClearBrowsingDescription;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'清除当前账号的本机搜索记录'**
+  String get privacyClearSearchDescription;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'清除浏览历史？'**
+  String get privacyClearBrowsingTitle;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'清除搜索历史？'**
+  String get privacyClearSearchTitle;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'将清除当前账号在本机的浏览历史。\n此操作无法恢复。\n收藏、下载与阅读进度保留。'**
+  String get privacyClearBrowsingBody;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'将清除当前账号在本机的搜索历史。\n此操作无法恢复。\n浏览历史与收藏保留。'**
+  String get privacyClearSearchBody;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'内容已隐藏'**
+  String get privacyContentHidden;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'后台遮罩未能应用，请重试'**
+  String get privacyPlatformFailure;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'重试保存'**
+  String get privacySaveRetry;
+
+  /// Privacy and local history UI
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私模式已开启，浏览记录暂停'**
+  String get privacyPausedHistory;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'决定推荐、搜索与详情中看到的内容'**
+  String get contentDesignSubtitle;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐与搜索'**
+  String get contentRecommendations;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'过滤与屏蔽'**
+  String get contentFiltering;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'官方'**
+  String get contentOfficial;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'同步 Pixiv 账号设置'**
+  String get contentOfficialSync;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏已收藏作品'**
+  String get contentHideBookmarked;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐流中不再显示'**
+  String get contentHideBookmarkedDescription;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'降低敏感内容出现频率'**
+  String get contentReduceSensitiveDescription;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'打开限制内容前先确认'**
+  String get contentConfirmSensitiveDescription;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'只显示适合全年龄的内容'**
+  String get contentRestrictedDescription;
+
+  /// O9 content preferences design
+  ///
+  /// In zh, this message translates to:
+  /// **'官方屏蔽、黑名单与本地'**
+  String get contentBlockingDescription;
+
+  /// Known local rules only, not a total official blacklist count
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项'**
+  String contentRuleCount(int count);
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'作品展示'**
+  String get displayTitle;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'调整作品流的布局与显示方式'**
+  String get displaySubtitle;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'平板布局 · 以当前窗口宽度适配'**
+  String get displayTabletSubtitle;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'纯图模式已开启，列表只展示图片'**
+  String get displayPureSubtitle;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'布局'**
+  String get displayLayout;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'瀑布流列数'**
+  String get displayColumns;
+
+  /// Artwork feed display columns
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 列'**
+  String displayColumnCount(int count);
+
+  /// Artwork feed display columns
+  ///
+  /// In zh, this message translates to:
+  /// **'当前字号下显示 {count} 列'**
+  String displayEffectiveColumns(int count);
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'当前为手机布局；平板布局的列数单独保存。'**
+  String get displayPhoneColumnsHelp;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'当前为平板布局；手机布局的列数单独保存。'**
+  String get displayTabletColumnsHelp;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'显示内容'**
+  String get displayContent;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'纯图模式'**
+  String get displayPure;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏文字、标签与卡片操作'**
+  String get displayPureHelp;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后恢复原有信息设置'**
+  String get displayPureOnHelp;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'作品标题'**
+  String get displayArtworkTitle;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'作者名称'**
+  String get displayAuthor;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏按钮'**
+  String get displayBookmark;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'纯图模式下隐藏'**
+  String get displayHiddenInPure;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'信息位置'**
+  String get displayPosition;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'标题、作者与收藏'**
+  String get displayInfo;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'类型标签'**
+  String get displayType;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'图片下方'**
+  String get displayBelow;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'图片内部'**
+  String get displayInside;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏'**
+  String get displayHidden;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'仅影响已开启显示的信息。图内使用渐变衬底。'**
+  String get displayInfoHelp;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'图内标签位于左上角，与页数角标错开。'**
+  String get displayTypeHelp;
+
+  /// Artwork display settings O10–O12
+  ///
+  /// In zh, this message translates to:
+  /// **'纯图模式下不显示；原设置已保留。'**
+  String get displayPurePreserved;
+
+  /// Artwork type label
+  ///
+  /// In zh, this message translates to:
+  /// **'动图'**
+  String get displayAnimation;
+
+  /// Artwork page count badge
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 页'**
+  String displayPageCount(int count);
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览与流量'**
+  String get networkBrowsing;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'默认展示画质'**
+  String get networkQuality;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'作品流与详情预览'**
+  String get networkQualityScope;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'自适应'**
+  String get networkAdaptive;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get networkStandard;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'高清'**
+  String get networkHigh;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'自适应：Wi-Fi 大图／移动网络中图；仅影响新加载图片。'**
+  String get networkAdaptiveNote;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'标准：使用中图节省流量；仅影响新加载的图片。'**
+  String get networkStandardNote;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'高清：使用大图显示更多细节；仅影响新加载的图片。'**
+  String get networkHighNote;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'提前加载相邻作品的图片'**
+  String get networkPreloadNote;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览时自动播放'**
+  String get networkAutoplayNote;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'减少动态效果已开启，动图不会自动播放。'**
+  String get networkReducedMotionNote;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'内置镜像'**
+  String get networkBuiltIns;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'内置镜像尚未配置'**
+  String get networkUnconfigured;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'当前使用官方图片源，尚无已登记的公开检测样本。'**
+  String get networkOfficialOnly;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'正在使用 · 尚未进行公开样本检测'**
+  String get networkOfficialActive;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检测内置源 · 已完成 {completed}/{total}'**
+  String networkProbeProgress(int completed, int total);
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚检测 · {available}/{total} 可用'**
+  String networkProbeFinished(int available, int total);
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'当前离线 · 检测已暂停'**
+  String get networkOffline;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'当前离线 · 结果已过期'**
+  String get networkOfflineStale;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'网络或时间已变化 · 结果已过期'**
+  String get networkProbeStale;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'移动网络 · 等待手动检测'**
+  String get networkCellularManual;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'等待手动检测'**
+  String get networkManual;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'检测期间可继续调整设置'**
+  String get networkProbeAdjust;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'保留上次结果 · 联网后可重试'**
+  String get networkReconnect;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'Wi-Fi 下自动检测，5 分钟内复用结果'**
+  String get networkProbeAuto;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'手动检测会使用少量流量'**
+  String get networkProbeTraffic;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'取消检测'**
+  String get networkProbeCancel;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'立即检测'**
+  String get networkProbeNow;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'重新检测'**
+  String get networkProbeAgain;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'上次结果已过期'**
+  String get networkPreviousStale;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未检测'**
+  String get networkUntested;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'检测中'**
+  String get networkChecking;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'可用 · {milliseconds} ms'**
+  String networkAvailable(int milliseconds);
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'连接超时'**
+  String get networkTimedOut;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'样本暂不可用'**
+  String get networkUnavailable;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'检测未完成'**
+  String get networkIncomplete;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'来源切换尚未接入，检测不会切换图片来源'**
+  String get networkSelectionPending;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义镜像'**
+  String get networkCustom;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'添加自定义镜像'**
+  String get networkAddCustom;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑与测试接入后开放，最多 5 个'**
+  String get networkEditorPending;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'失败时自动换源'**
+  String get networkFallback;
+
+  /// Network and image settings O21–O24
+  ///
+  /// In zh, this message translates to:
+  /// **'备用来源接入后开放'**
+  String get networkFallbackPending;
+
+  /// Interrupted public sample probe
+  ///
+  /// In zh, this message translates to:
+  /// **'检测已取消 · 保留已完成项'**
+  String get networkProbeInterrupted;
+
+  /// Available sample with no measured duration
+  ///
+  /// In zh, this message translates to:
+  /// **'可用'**
+  String get networkAvailableWithoutTime;
+
+  /// Actual age of last probe
+  ///
+  /// In zh, this message translates to:
+  /// **'上次检测 {minutes} 分钟前 · 联网后可重试'**
+  String networkPreviousCheck(int minutes);
+
+  /// Actual age and result count
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟前检测 · {available}/{total} 可用'**
+  String networkProbeRecent(int minutes, int available, int total);
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'已达添加上限'**
+  String get networkCustomFull;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'最多 5 个，可编辑或移除已有来源'**
+  String get networkCustomFullNote;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'尝试其他内置或已允许的自定义来源'**
+  String get networkFallbackEnabled;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭，仅使用选中的来源'**
+  String get networkFallbackFixed;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'固定使用'**
+  String get networkFixedSource;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'首选'**
+  String get networkPreferred;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'正在使用'**
+  String get networkActual;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不可用'**
+  String get networkRouteTemporarilyUnavailable;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'已验证 · 允许备用'**
+  String get networkBackupAllowed;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'已验证 · 未参与备用'**
+  String get networkBackupExcluded;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'配置已变化 · 需重新测试'**
+  String get networkSourceNeedsTest;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑'**
+  String get networkEditSource;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'选择 {name}'**
+  String networkChooseSource(String name);
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'图片来源设置恢复失败，请重试。'**
+  String get networkSourceRestoreFailed;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时没有可用来源'**
+  String get networkNoSource;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查网络后重试，或选择其他已登记来源。'**
+  String get networkNoSourceNote;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载'**
+  String get networkReloadImages;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'未登记来源'**
+  String get networkUnknownSource;
+
+  /// Image source routing O25–O29
+  ///
+  /// In zh, this message translates to:
+  /// **'已切换至{actual}，图片继续加载。\n首选来源仍为{preferred}。'**
+  String networkSourceSwitched(String actual, String preferred);
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../settings/application/interaction_preferences_provider.dart';
+
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../../../core/pagination/page_list_controller.dart';
@@ -317,6 +319,13 @@ class NovelActionController extends Notifier<NovelActionState> {
       );
       if (desired != null || before.uncertain) {
         ref.read(novelRevisionProvider.notifier).changed();
+      }
+      if (key.kind == NovelActionKind.bookmark &&
+          desired == true &&
+          before.value == false &&
+          matches &&
+          writeError == null) {
+        ref.read(bookmarkFeedbackProvider.notifier).confirmedAddition();
       }
       return matches;
     } catch (error) {

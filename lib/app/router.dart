@@ -20,7 +20,9 @@ import '../features/artists/presentation/artist_page.dart';
 import '../features/artists/presentation/artist_list_page.dart';
 import '../features/artists/presentation/following_page.dart';
 import '../features/auth/presentation/account_page.dart';
+import '../features/auth/presentation/login_page.dart';
 import '../features/auth/application/auth_providers.dart';
+import '../features/auth/application/auth_state.dart';
 import '../features/discover/presentation/discover_page.dart';
 import '../features/discover/presentation/latest_page.dart';
 import '../features/discover/presentation/ranking_page.dart';
@@ -44,8 +46,14 @@ import '../features/manga/presentation/manga_series_page.dart';
 import '../features/manga/presentation/manga_shelf_page.dart';
 import '../features/ugoira/presentation/ugoira_player_page.dart';
 import 'widgets/app_shell.dart';
+import 'widgets/startup_page.dart';
+import '../features/settings/application/interaction_preferences_provider.dart';
+import '../features/settings/domain/interaction_preferences.dart';
+import '../features/settings/presentation/interaction_page.dart';
 import '../features/settings/presentation/appearance_page.dart';
+import '../features/settings/presentation/artwork_display_page.dart';
 import '../features/settings/presentation/network_settings_page.dart';
+import '../features/settings/presentation/image_source_editor_page.dart';
 import '../features/settings/presentation/storage_settings_page.dart';
 import '../features/settings/presentation/about_page.dart';
 import '../features/profile/presentation/profile_edit_page.dart';
@@ -56,8 +64,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final navigatorKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
     navigatorKey: navigatorKey,
-    initialLocation: '/home',
+    initialLocation: '/startup',
     routes: [
+      GoRoute(
+        path: '/startup',
+        builder: (context, state) => const StartupPage(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => LoginPage(
+          continueLocation: safeStartupContinuation(
+            state.uri.queryParameters['next'],
+          ),
+        ),
+      ),
       GoRoute(
         path: '/profile/edit',
         builder: (context, state) =>
@@ -87,7 +107,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/home',
-                builder: (context, state) => const HomePage(),
+                builder: (context, state) => HomePage(
+                  category:
+                      StartupDestination.fromRoot(state.uri) ??
+                      StartupDestination.recommended,
+                ),
               ),
             ],
           ),
@@ -327,12 +351,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const AppearancePage(),
           ),
           GoRoute(
+            path: 'display',
+            builder: (context, state) => const ArtworkDisplayPage(),
+          ),
+          GoRoute(
             path: 'language',
             builder: (context, state) => const LanguageSettingsPage(),
           ),
           GoRoute(
+            path: 'interaction',
+            builder: (context, state) => const InteractionPage(),
+          ),
+          GoRoute(
             path: 'network',
             builder: (context, state) => const NetworkSettingsPage(),
+            routes: [
+              GoRoute(
+                path: 'add',
+                builder: (context, state) => const ImageSourceEditorPage(),
+              ),
+              GoRoute(
+                path: 'edit/:sourceId',
+                builder: (context, state) => ImageSourceEditorPage(
+                  sourceId: state.pathParameters['sourceId'],
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: 'storage',
@@ -387,13 +431,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ),
   );
   var resetScheduled = false;
+  void rememberRoot() {
+    final location = router.routerDelegate.currentConfiguration.uri.toString();
+    if (StartupDestination.fromRoot(Uri.parse(location)) == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.mounted) ref.read(lastHomeProvider.notifier).remember(location);
+    });
+  }
+
+  router.routerDelegate.addListener(rememberRoot);
+  ref.onDispose(() => router.routerDelegate.removeListener(rememberRoot));
   ref.listen(
     authStateProvider.select(
-      (state) => (state.accountScope, state.accountEpoch),
+      (state) => (state.accountScope, state.accountEpoch, state.phase),
     ),
     (previous, next) {
       if (previous == null ||
-          previous == next ||
+          (previous.$1 == next.$1 && previous.$2 == next.$2) ||
+          previous.$3 == AuthPhase.initializing ||
           (previous.$2 == 0 && next.$2 == 0)) {
         return;
       }
@@ -403,11 +458,42 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           router.routerDelegate.currentConfiguration.isNotEmpty &&
           router.routerDelegate.currentConfiguration.last.matchedLocation ==
               '/settings/account';
+      final guestProfile =
+          previous.$1 == 'signed-out' &&
+          next.$1 == 'signed-out' &&
+          router.routerDelegate.currentConfiguration.isNotEmpty &&
+          router.routerDelegate.currentConfiguration.last.matchedLocation ==
+              '/profile';
+      final loginPage =
+          router.routerDelegate.currentConfiguration.isNotEmpty &&
+          router.routerDelegate.currentConfiguration.last.matchedLocation ==
+              '/login';
+      final continuation = safeStartupContinuation(
+        router.routerDelegate.currentConfiguration.uri.queryParameters['next'],
+      );
+      final startupPage =
+          router.routerDelegate.currentConfiguration.uri.path == '/startup';
+      if (startupPage) {
+        resetScheduled = false;
+        return;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         resetScheduled = false;
         if (!ref.mounted) return;
         navigatorKey.currentState?.popUntil((route) => route.settings is Page);
-        router.go(accountPage ? '/settings/account' : '/home');
+        router.go(
+          accountPage
+              ? '/settings/account'
+              : loginPage &&
+                    !ref.read(authStateProvider).hasSession &&
+                    !ref.read(authStateProvider).isGuest
+              ? '/login'
+              : guestProfile
+              ? '/profile'
+              : loginPage
+              ? continuation
+              : '/home',
+        );
       });
     },
   );

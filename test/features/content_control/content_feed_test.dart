@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/core/pagination/page_cursor.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
 import 'package:pixivo/features/artworks/application/artwork_feed_controller.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
+import 'package:pixivo/features/artworks/application/visible_artwork_feed_provider.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
@@ -69,6 +72,109 @@ void main() {
     repository.pending.last.complete(PageResult(items: [_artwork('normal')]));
     await next;
     expect(sub.read().items.single.id, 'normal');
+  });
+  test('hide saved works only projects recommendations without fetching or dropping loaded pages', () async {
+    await ready();
+    final home = container.listen(visibleArtworkFeedProvider(query), (_, _) {});
+    final searchQuery = FeedQuery.search(word: 'synthetic');
+    final search = container.listen(
+      visibleArtworkFeedProvider(searchQuery),
+      (_, _) {},
+    );
+    await _settle(container);
+    for (final pending in repository.pending) {
+      pending.complete(
+        PageResult(
+          items: [
+            _artwork('saved', saved: true),
+            _artwork('new', saved: false),
+            _artwork('unknown'),
+          ],
+          nextCursor: const _Cursor(),
+        ),
+      );
+    }
+    await _settle(container);
+    await container
+        .read(contentControlsProvider.notifier)
+        .setPreferences(hideBookmarked: true);
+    await _settle(container);
+    expect(home.read().items.map((a) => a.id), ['new', 'unknown']);
+    expect(search.read().items.map((a) => a.id), ['saved', 'new', 'unknown']);
+    expect(container.read(artworkFeedProvider(query)).items, hasLength(3));
+    expect(home.read().nextCursor, isA<_Cursor>());
+    expect(repository.pending, hasLength(2));
+    await container
+        .read(contentControlsProvider.notifier)
+        .setPreferences(hideBookmarked: false);
+    await _settle(container);
+    expect(home.read().items, hasLength(3));
+    expect(repository.pending, hasLength(2));
+  });
+  test(
+    'all saved results retain manual continuation and later visible items',
+    () async {
+      local.value = LocalContentControls(hideBookmarked: true);
+      await ready();
+      final home = container.listen(
+        visibleArtworkFeedProvider(query),
+        (_, _) {},
+      );
+      await _settle(container);
+      repository.pending.single.complete(
+        PageResult(
+          items: [_artwork('saved', saved: true)],
+          nextCursor: const _Cursor(),
+        ),
+      );
+      await _settle(container);
+      expect(home.read().items, isEmpty);
+      expect(home.read().canAutoLoadMore, isFalse);
+      expect(home.read().canLoadMore, isTrue);
+      final next = container
+          .read(artworkFeedProvider(query).notifier)
+          .loadMore();
+      repository.pending.last.complete(
+        PageResult(items: [_artwork('new', saved: false)]),
+      );
+      await next;
+      await _settle(container);
+      expect(home.read().items.single.id, 'new');
+      expect(home.read().nextCursor, isNull);
+    },
+  );
+  test('pending or failed bookmarks stay visible until confirmed, and unbookmark restores cached works', () async {
+    local.value = LocalContentControls(hideBookmarked: true);
+    await ready();
+    final home = container.listen(visibleArtworkFeedProvider(query), (_, _) {});
+    await _settle(container);
+    repository.pending.single.complete(
+      PageResult(items: [_artwork('new', saved: false)]),
+    );
+    await _settle(container);
+    final controller = container.read(bookmarkControllerProvider.notifier);
+    repository.bookmarkWrite = Completer<void>();
+    final failed = controller.setBookmarked('new', true);
+    await _settle(container);
+    expect(home.read().items, hasLength(1));
+    repository.bookmarkWrite!.completeError(
+      const AppFailure(AppFailureKind.permissionDenied),
+    );
+    await failed;
+    await _settle(container);
+    expect(home.read().items, hasLength(1));
+    repository.bookmarkWrite = Completer<void>();
+    final saved = controller.setBookmarked('new', true);
+    await _settle(container);
+    expect(home.read().items, hasLength(1));
+    repository.bookmarkWrite!.complete();
+    await saved;
+    await _settle(container);
+    expect(home.read().items, isEmpty);
+    await controller.setBookmarked('new', false);
+    await _settle(container);
+    expect(home.read().items.single.id, 'new');
+    expect(repository.pending, hasLength(1));
   });
   test(
     'filter changes cancel and discard earlier pages before starting fresh',
@@ -169,13 +275,14 @@ void main() {
   );
 }
 
-Artwork _artwork(String id, {int? ai, bool? muted}) => Artwork(
+Artwork _artwork(String id, {int? ai, bool? muted, bool? saved}) => Artwork(
   id: id,
   title: '合成作品',
   artist: const Artist(id: '200000009', name: '合成作者'),
   images: const ImageVariants(),
   aiType: ai,
   isMuted: muted,
+  isBookmarked: saved,
 );
 
 class _Cursor implements PageCursor {
@@ -187,6 +294,19 @@ class _Feed extends DemoArtworkRepository {
   final pending = <Completer<PageResult<Artwork>>>[];
   final signals = <CancellationSignal?>[];
   int detailReads = 0;
+  Completer<void>? bookmarkWrite;
+  @override
+  Future<void> addBookmark(
+    String artworkId, {
+    required BookmarkVisibility visibility,
+    List<String> tags = const [],
+    CancellationSignal? cancellation,
+  }) => bookmarkWrite!.future;
+  @override
+  Future<void> removeBookmark(
+    String artworkId, {
+    CancellationSignal? cancellation,
+  }) async {}
   @override
   Future<PageResult<Artwork>> fetchFeed(
     FeedQuery query, {

@@ -48,11 +48,14 @@ final class SecureSessionStore implements SessionStore {
       if (data['version'] != 2 ||
           data['accounts'] is! List ||
           !data.containsKey('activeId') ||
-          (data['activeId'] != null && data['activeId'] is! String)) {
+          (data['activeId'] != null && data['activeId'] is! String) ||
+          (data.containsKey('guestSelected') &&
+              data['guestSelected'] is! bool)) {
         throw const AppFailure(AppFailureKind.invalidData);
       }
       return SessionCollection(
         activeId: data['activeId'] as String?,
+        guestSelected: data['guestSelected'] as bool? ?? false,
         accounts: (data['accounts'] as List).map((entry) {
           if (entry is! Map<String, dynamic> ||
               entry['id'] is! String ||
@@ -78,6 +81,7 @@ final class SecureSessionStore implements SessionStore {
     final value = jsonEncode({
       'version': 2,
       'activeId': accounts.activeId,
+      'guestSelected': accounts.guestSelected,
       'accounts': [
         for (final account in accounts.accounts)
           {

@@ -179,8 +179,13 @@ final class LocalStorageSession {
   Future<List<StoredArtworkVisit>> readBrowsingHistory() =>
       _run((store) => store.readBrowsingHistory(_scope));
 
-  Future<void> recordArtwork(StoredArtworkVisit visit) =>
-      _run((store) => store.recordArtwork(_scope, visit));
+  Future<void> recordArtwork(
+    StoredArtworkVisit visit, {
+    bool Function()? shouldWrite,
+  }) => _run((store) async {
+    if (shouldWrite?.call() == false) return;
+    await store.recordArtwork(_scope, visit, shouldWrite: shouldWrite);
+  });
 
   Future<void> removeArtwork(String artworkId) =>
       _run((store) => store.removeArtwork(_scope, artworkId));
@@ -190,8 +195,13 @@ final class LocalStorageSession {
   Future<List<StoredSearchEntry>> readSearchHistory() =>
       _run((store) => store.readSearchHistory(_scope));
 
-  Future<void> recordSearch(StoredSearchEntry entry) =>
-      _run((store) => store.recordSearch(_scope, entry));
+  Future<void> recordSearch(
+    StoredSearchEntry entry, {
+    bool Function()? shouldWrite,
+  }) => _run((store) async {
+    if (shouldWrite?.call() == false) return;
+    await store.recordSearch(_scope, entry, shouldWrite: shouldWrite);
+  });
 
   Future<void> removeSearch(String word, String kind) =>
       _run((store) => store.removeSearch(_scope, word, kind));

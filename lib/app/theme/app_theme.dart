@@ -11,8 +11,7 @@ abstract final class AppColors {
   static const secondary = Color(0xFF656D78);
   static const muted = Color(0xFFA7ADB7);
   static const line = Color(0xFFE6EAF0);
-  // One-channel adjustment from the Pen blue keeps white text above 4.5:1.
-  static const accent = Color(0xFF2F6AFF);
+  static const accent = Color(0xFF2F6BFF);
   static const accentSoft = Color(0xFFEAF0FF);
   static const illustration = Color(0xFFF6C453);
 }
@@ -77,7 +76,8 @@ abstract final class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: colors,
-      fontFamily: fontFamily,
+      fontFamily: fontFamily ?? 'Noto Sans SC',
+      fontFamilyFallback: const ['Noto Sans JP', 'Inter'],
       scaffoldBackgroundColor: colors.surface,
       canvasColor: colors.surface,
       materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -127,6 +127,7 @@ abstract final class AppTheme {
       fontSize: size,
       height: height,
       fontWeight: weight,
+      letterSpacing: 0,
       color: secondary ? colors.onSurfaceVariant : colors.onSurface,
     );
     final text = base.textTheme;

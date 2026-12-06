@@ -96,7 +96,11 @@ void registerSettingsFlowTests() {
       router.go(path);
       await settleImageWidgets(tester);
       expect(router.canPop(), isFalse);
-      await tester.tap(find.text('浏览推荐'));
+      if (path == '/profile/edit') {
+        await tester.tap(find.byTooltip('返回'));
+      } else {
+        await tester.tap(find.text('浏览推荐'));
+      }
       await settleImageWidgets(tester);
       expect(find.byKey(const ValueKey('main-navigation-0')), findsOneWidget);
     }
@@ -109,24 +113,24 @@ void registerSettingsFlowTests() {
       final c = await mountSettingsApp(tester, reading: reading);
       c.read(appRouterProvider).push('/settings/appearance');
       await settleImageWidgets(tester);
-      await tester.scrollUntilVisible(
-        find.byTooltip('增大小说字号'),
-        400,
-        scrollable: find.byType(Scrollable).last,
-      );
+      await tapSettingsText(tester, '字体大小');
       await tester.tap(find.byTooltip('增大小说字号'));
+      await tapSettingsText(tester, '完成');
       await tester.pumpAndSettle();
       expect(reading.library.preferences.fontSize, 20);
-      await tapSettingsText(tester, '暖纸');
+      await tester.tap(find.byKey(const ValueKey('reading-theme-sepia')));
+      await tester.pumpAndSettle();
       expect(reading.library.preferences.theme, NovelTheme.sepia);
       reading.failSave = true;
+      await tapSettingsText(tester, '字体大小');
       await tester.tap(find.byTooltip('增大小说字号'));
+      await tapSettingsText(tester, '完成');
       await tester.pumpAndSettle();
       expect(reading.library.preferences.fontSize, 20);
-      expect(find.text('阅读设置未能保存或读取，重新读取'), findsOneWidget);
+      expect(find.text('阅读设置未保存，请重试'), findsOneWidget);
       reading.failSave = false;
-      await tapSettingsText(tester, '阅读设置未能保存或读取，重新读取');
-      expect(c.read(novelReadingProvider).library!.preferences.fontSize, 20);
+      await tapSettingsText(tester, '重试');
+      expect(c.read(novelReadingProvider).library!.preferences.fontSize, 21);
       expect(
         c.read(novelReadingProvider).library!.preferences.theme,
         NovelTheme.sepia,
@@ -149,16 +153,18 @@ void registerSettingsFlowTests() {
       Theme.of(tester.element(find.byType(AppearancePage))).brightness,
       Brightness.dark,
     );
-    await tapSettingsText(tester, '语言设置');
-    await tapSettingsText(tester, '日本語');
-    router.pop();
+    await tapSettingsText(tester, '内容语言');
+    await tapSettingsText(tester, '日本語优先');
+    await tester.tap(find.byTooltip('关闭'));
     await settleImageWidgets(tester);
     expect(repo.value.contentLanguage, ContentLanguage.simplifiedChinese);
-    await tapSettingsText(tester, '语言设置');
-    await tapSettingsText(tester, 'English');
+    await tapSettingsText(tester, '内容语言');
+    await tapSettingsText(tester, 'English 优先');
     await tapSettingsText(tester, '完成');
     expect(repo.value.contentLanguage, ContentLanguage.english);
     await tapSettingsText(tester, '减少动态效果');
+    await tapSettingsText(tester, '减少动态效果');
+    await tapSettingsText(tester, '完成');
     expect(
       MediaQuery.disableAnimationsOf(
         tester.element(find.byType(AppearancePage)),
@@ -175,10 +181,10 @@ void registerSettingsFlowTests() {
     c.read(appRouterProvider).push('/settings/appearance');
     await settleImageWidgets(tester);
     await tapSettingsText(tester, '深色');
-    expect(find.text('设置保存失败，已保留原设置，请重试'), findsWidgets);
+    expect(find.text('设置未保存，已恢复原值'), findsOneWidget);
     expect(repo.value.appearance, AppAppearance.system);
     repo.fail = false;
-    await tapSettingsText(tester, '深色');
+    await tapSettingsText(tester, '重试');
     expect(repo.value.appearance, AppAppearance.dark);
   });
   testWidgets(
@@ -194,6 +200,7 @@ void registerSettingsFlowTests() {
       );
       c.read(appRouterProvider).push('/settings/storage');
       await settleImageWidgets(tester);
+      await tapSettingsText(tester, '缓存管理');
       await tapSettingsText(tester, '清除图片缓存');
       await tapSettingsText(tester, '取消');
       expect(calls, 0);
@@ -260,7 +267,8 @@ void registerSettingsFlowTests() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settleImageWidgets(tester);
-    await tapSettingsText(tester, '刷新资料');
+    await tester.drag(find.byType(ListView).last, const Offset(0, 300));
+    await settleImageWidgets(tester);
     expect(tester.takeException(), null);
   });
   testWidgets(

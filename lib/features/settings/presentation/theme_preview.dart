@@ -12,19 +12,28 @@ class ThemePreview extends StatelessWidget {
     child: Padding(
       padding: EdgeInsets.fromLTRB(
         AppLayout.of(context).panelInset,
-        8,
+        0,
         AppLayout.of(context).panelInset,
         0,
       ),
       child: AppSurface.frosted(
+        key: const ValueKey('appearance-preview'),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                context.l10n.themePreviewLabel,
-                style: Theme.of(context).textTheme.labelSmall,
+              SizedBox(
+                height: 16,
+                child: Text(
+                  context.l10n.themePreviewLabel,
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 16 / 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
               const SizedBox(height: 6),
               Row(
@@ -61,59 +70,73 @@ class _PreviewTile extends StatelessWidget {
     final accent = Theme.of(context).colorScheme.primary;
     final ink = dark ? const Color(0xFFE6EAF0) : const Color(0xFF17181A);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      key: ValueKey(
+        dark ? 'appearance-preview-dark' : 'appearance-preview-light',
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF17181A) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ink.withValues(alpha: .04)),
+        boxShadow: dark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x0C29313D),
+                  offset: Offset(0, 2),
+                  blurRadius: 6,
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelSmall!
-                      .copyWith(color: ink),
+          SizedBox(
+            height: 14,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(fontSize: 10, height: 14 / 10, color: ink),
+                  ),
                 ),
-              ),
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent,
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 4),
           Container(
-            height: 4,
+            height: 5,
             decoration: BoxDecoration(
-              color: ink.withValues(alpha: .16),
+              color: dark ? const Color(0xFF555A63) : const Color(0xFFE4E6EA),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
           const SizedBox(height: 4),
-          FractionallySizedBox(
-            widthFactor: .5,
+          SizedBox(
+            width: 64,
             child: Container(
-              height: 4,
+              height: 5,
               decoration: BoxDecoration(
-                color: ink.withValues(alpha: .08),
+                color: dark ? const Color(0xFF3C4048) : const Color(0xFFEDF0F5),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: 4),
           Container(
-            height: 8,
+            height: 10,
             width: 54,
             decoration: BoxDecoration(
-              color: dark ? accent : accent.withValues(alpha: .1),
+              color: dark ? accent : const Color(0xFFEAF0FF),
               borderRadius: BorderRadius.circular(4),
             ),
           ),

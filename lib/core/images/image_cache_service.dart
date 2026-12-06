@@ -15,10 +15,13 @@ class ImageCacheService {
   ImageCacheService({
     required String accountScope,
     required int accountEpoch,
+    String sourceRevision = 'official-v1',
     PixivImageFileService? fileService,
     CacheInfoRepository? repository,
     FileSystem? fileSystem,
-  }) : _namespace = _digest('$accountScope\u0000$accountEpoch'),
+  }) : _namespace = _digest(
+         '$accountScope\u0000$accountEpoch\u0000$sourceRevision',
+       ),
        _fileService = fileService ?? PixivImageFileService() {
     if ((repository == null) != (fileSystem == null)) {
       throw ArgumentError('Supply both cache metadata and file storage.');
@@ -48,6 +51,13 @@ class ImageCacheService {
   Future<void>? _closing;
 
   bool get isClosed => _closed;
+
+  Future<int> diskUsageBytes() async {
+    _ensureOpen();
+    final bytes = await _manager.diskUsageBytes();
+    _ensureOpen();
+    return bytes;
+  }
 
   String cacheKey(Uri uri) => '$_namespace-${_digest(uri.toString())}';
 

@@ -45,12 +45,16 @@ final class StoredHistoryRepository implements HistoryRepository {
   }
 
   @override
-  Future<void> recordArtwork(HistoryEntry entry) => _storage.recordArtwork(
+  Future<void> recordArtwork(
+    HistoryEntry entry, {
+    bool Function()? shouldWrite,
+  }) => _storage.recordArtwork(
     StoredArtworkVisit(
       artworkId: entry.artwork.id,
       payload: _codec.encodeArtwork(entry.artwork),
       visitedAt: entry.visitedAt,
     ),
+    shouldWrite: shouldWrite,
   );
 
   @override
@@ -75,12 +79,16 @@ final class StoredHistoryRepository implements HistoryRepository {
   }
 
   @override
-  Future<void> recordSearch(SearchHistoryEntry entry) => _storage.recordSearch(
+  Future<void> recordSearch(
+    SearchHistoryEntry entry, {
+    bool Function()? shouldWrite,
+  }) => _storage.recordSearch(
     StoredSearchEntry(
       word: entry.word,
       kind: entry.kind.name,
       searchedAt: entry.searchedAt,
     ),
+    shouldWrite: shouldWrite,
   );
 
   @override

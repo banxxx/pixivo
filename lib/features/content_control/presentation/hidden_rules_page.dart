@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../artworks/application/artwork_account_scope.dart';
+import '../../settings/presentation/settings_row.dart';
 import '../application/content_control_providers.dart';
 import '../domain/content_controls.dart';
+import 'content_settings_components.dart';
 
 class HiddenRulesPage extends ConsumerWidget {
   const HiddenRulesPage({this.embedded = false, super.key});
@@ -49,18 +51,29 @@ class HiddenRulesPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 96),
         children: [
-          if (state.isRestoring || state.isSaving)
-            const LinearProgressIndicator(),
-          if (state.failure != null)
-            ListTile(
-              title: Text(context.l10n.hiddenRulesPageTitle3),
-              trailing: state.restoreFailed
-                  ? TextButton(
-                      onPressed: () => ref.invalidate(contentControlsProvider),
-                      child: Text(context.l10n.retry),
-                    )
-                  : null,
+          const LocalContentStatus(),
+          SettingsSwitch(
+            key: const ValueKey('local-hide-ai'),
+            title: context.l10n.contentPreferencesPageTitle8,
+            subtitle: context.l10n.contentPreferencesPageSubtitle6,
+            leading: const SettingsIcon(
+              glyph: AppGlyph.sparkles,
+              tone: AppIconTone.violet,
             ),
+            value: state.value.hideAi,
+            onChanged: enabled
+                ? (value) => ref
+                      .read(contentControlsProvider.notifier)
+                      .setPreferences(hideAi: value)
+                : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: Text(
+              context.l10n.contentPreferencesPageChild,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
           if (!state.isRestoring && state.value.rules.isEmpty)
             Padding(
               padding: EdgeInsets.all(24),

@@ -10,6 +10,9 @@ import '../../artworks/application/artwork_account_scope.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
+import '../../settings/application/app_preferences_provider.dart';
+import '../../settings/application/bookmark_preferences.dart';
+import '../../settings/application/interaction_preferences_provider.dart';
 
 String novelFailureLabel(Object? error) => switch (error) {
   AppFailure(kind: AppFailureKind.authenticationRequired) =>
@@ -138,6 +141,54 @@ class NovelRow extends ConsumerWidget {
   }
 }
 
+Future<void> toggleNovelBookmark(
+  BuildContext context,
+  WidgetRef ref,
+  Novel novel,
+) async {
+  final p = ref.read(appPreferencesProvider);
+  final range = ref.read(bookmarkPreferencesProvider);
+  if (p.restoring || p.restoreFailed || range.isRestoring || range.isSaving) {
+    return;
+  }
+  if (range.failure == BookmarkPreferencesFailure.restore) {
+    await editNovelBookmark(context, ref, novel);
+    return;
+  }
+  if (!p.value.interaction.directBookmark) {
+    await editNovelBookmark(context, ref, novel);
+    return;
+  }
+  final provider = novelActionProvider((
+    kind: NovelActionKind.bookmark,
+    id: novel.id,
+  ));
+  final controller = ref.read(provider.notifier);
+  final scope = ref.read(artworkAccountScopeProvider);
+  if (ref.read(provider).busy || ref.read(provider).uncertain) return;
+  if (ref.read(provider).value == null && !await controller.verify()) return;
+  if (!context.mounted || scope != ref.read(artworkAccountScopeProvider)) {
+    return;
+  }
+  if (ref.read(provider).value == true) {
+    await controller.set(false);
+    return;
+  }
+  final visibility = ref.read(effectiveBookmarkVisibilityProvider);
+  if (visibility == null) {
+    await editNovelBookmark(context, ref, novel);
+    return;
+  }
+  final saved = await controller.set(true, visibility: visibility);
+  if (context.mounted &&
+      scope == ref.read(artworkAccountScopeProvider) &&
+      saved) {
+    await ref
+        .read(bookmarkPreferencesProvider.notifier)
+        .setVisibility(visibility);
+  }
+}
+
 Future<void> editNovelBookmark(
   BuildContext context,
   WidgetRef ref,
@@ -172,7 +223,8 @@ class NovelBookmarkSheet extends ConsumerStatefulWidget {
 
 class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
   late final TextEditingController _tags;
-  late BookmarkVisibility _visibility;
+  late BookmarkVisibility? _visibility;
+  bool _saving = false;
   String? _error;
   late final ArtworkAccountScope _scope;
   NovelActionKey get _key =>
@@ -183,7 +235,8 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
     _scope = ref.read(artworkAccountScopeProvider);
     final detail = ref.read(novelActionProvider(_key)).detail!;
     _tags = TextEditingController(text: detail.tags.join(' '));
-    _visibility = detail.visibility ?? BookmarkVisibility.public;
+    _visibility =
+        detail.visibility ?? ref.read(effectiveBookmarkVisibilityProvider);
   }
 
   @override
@@ -193,7 +246,11 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
   }
 
   Future<void> _save() async {
-    if (_scope != ref.read(artworkAccountScopeProvider)) return;
+    if (_saving || _scope != ref.read(artworkAccountScopeProvider)) return;
+    if (_visibility == null) {
+      setState(() => _error = context.l10n.bookmarkEditSheetSave);
+      return;
+    }
     final tags = _tags.text.trim().isEmpty
         ? <String>[]
         : _tags.text.trim().split(RegExp(r'\s+')).toSet().toList();
@@ -201,10 +258,21 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
       setState(() => _error = context.l10n.novelWidgetsSave);
       return;
     }
+    setState(() => _saving = true);
     final result = await ref
         .read(novelActionProvider(_key).notifier)
-        .set(true, visibility: _visibility, tags: tags);
-    if (mounted && result) Navigator.pop(context);
+        .set(true, visibility: _visibility!, tags: tags);
+    if (!mounted || _scope != ref.read(artworkAccountScopeProvider)) return;
+    if (result) {
+      await ref
+          .read(bookmarkPreferencesProvider.notifier)
+          .setVisibility(_visibility!);
+      if (mounted && _scope == ref.read(artworkAccountScopeProvider)) {
+        Navigator.pop(context);
+      }
+    } else {
+      setState(() => _saving = false);
+    }
   }
 
   @override
@@ -244,8 +312,9 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                   label: Text(context.l10n.privateVisibility),
                 ),
               ],
-              selected: {_visibility},
-              onSelectionChanged: state.busy || state.uncertain
+              selected: {?_visibility},
+              emptySelectionAllowed: _visibility == null,
+              onSelectionChanged: _saving || state.busy || state.uncertain
                   ? null
                   : (v) => setState(() => _visibility = v.single),
             ),
@@ -270,7 +339,9 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
               ),
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: state.busy || state.uncertain ? null : _save,
+              onPressed: _saving || state.busy || state.uncertain
+                  ? null
+                  : _save,
               child: Text(
                 state.busy
                     ? context.l10n.novelBookmarksPageChild2

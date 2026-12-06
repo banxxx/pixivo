@@ -1,6 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-enum AppIconTone { sage, violet, green, sky, accent, amber }
+enum AppIconTone {
+  sage,
+  violet,
+  green,
+  sky,
+  accent,
+  amber,
+  rose,
+  coral,
+  neutral,
+  danger,
+}
 
 typedef AppIconColors = ({Color foreground, Color background});
 
@@ -10,6 +21,22 @@ class AppIconPalette extends ThemeExtension<AppIconPalette> {
 
   factory AppIconPalette.fromScheme(ColorScheme colors) {
     const light = <AppIconTone, AppIconColors>{
+      AppIconTone.danger: (
+        foreground: Color(0xFFFF4D4F),
+        background: Color(0xFFFDECEC),
+      ),
+      AppIconTone.neutral: (
+        foreground: Color(0xFF8792A4),
+        background: Color(0xFFF0F3F8),
+      ),
+      AppIconTone.rose: (
+        foreground: Color(0xFFFF3E3E),
+        background: Color(0xFFFDECEF),
+      ),
+      AppIconTone.coral: (
+        foreground: Color(0xFFD95F4B),
+        background: Color(0xFFFDECEF),
+      ),
       AppIconTone.sage: (
         foreground: Color(0xFF5E8A53),
         background: Color(0xFFEEF5EA),

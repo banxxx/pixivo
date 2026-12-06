@@ -44,6 +44,18 @@ import UIKit
       }
     }
     let infoChannel = FlutterMethodChannel(name: "com.poso.pixivo/app_info", binaryMessenger: registrar.messenger())
+    let privacyChannel = FlutterMethodChannel(name: "com.poso.pixivo/privacy", binaryMessenger: registrar.messenger())
+    privacyChannel.setMethodCallHandler { call, result in
+      guard call.method == "setEnabled" else { result(FlutterMethodNotImplemented); return }
+      guard let enabled = call.arguments as? Bool else {
+        result(FlutterError(code: "invalid_argument", message: "Expected a boolean", details: nil)); return
+      }
+      SceneDelegate.privacyEnabled = enabled
+      for scene in UIApplication.shared.connectedScenes {
+        (scene.delegate as? SceneDelegate)?.updatePrivacyCover(scene)
+      }
+      result(nil)
+    }
     infoChannel.setMethodCallHandler { call, result in
       guard call.method == "version" else { result(FlutterMethodNotImplemented); return }
       guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,

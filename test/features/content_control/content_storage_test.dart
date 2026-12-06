@@ -23,21 +23,27 @@ void main() {
       var repository = StoredContentControlsRepository(
         service.openSession('synthetic-A'),
       );
-      await repository.write(LocalContentControls(hideAi: true, rules: [rule]));
+      await repository.write(
+        LocalContentControls(hideAi: true, hideBookmarked: true, rules: [rule]),
+      );
       repository = StoredContentControlsRepository(
         service.openSession('synthetic-B'),
       );
       expect((await repository.read()).rules, isEmpty);
+      expect((await repository.read()).hideBookmarked, isFalse);
       repository = StoredContentControlsRepository(
         service.openSession('synthetic-A'),
       );
       expect((await repository.read()).rules, [rule]);
       expect((await repository.read()).hideAi, isTrue);
+      expect((await repository.read()).hideBookmarked, isTrue);
     },
   );
   for (final raw in [
     'broken',
     '{"version":2}',
+    '{"version":1,"reduceSensitive":false,"confirmSensitive":true,"hideAi":false,"hideBookmarked":null,"rules":[]}',
+    '{"version":1,"reduceSensitive":false,"confirmSensitive":true,"hideAi":false,"hideBookmarked":"true","rules":[]}',
     '{"version":1,"reduceSensitive":false,"confirmSensitive":true,"hideAi":false,"rules":[{"kind":"future","value":"x","label":"x"}]}',
   ]) {
     test('invalid policy never overwrites the stored record: $raw', () async {
@@ -52,6 +58,31 @@ void main() {
       expect(await session.readContentControls(), raw);
     });
   }
+  test(
+    'legacy policies default to showing saved works and preserve other fields',
+    () async {
+      final service = LocalStorageService(MemoryLocalDataStore());
+      addTearDown(service.close);
+      final session = service.openSession('synthetic-old');
+      await session.writeContentControls(
+        '{"version":1,"reduceSensitive":true,"confirmSensitive":false,"hideAi":true,"rules":[]}',
+      );
+      final repository = StoredContentControlsRepository(session);
+      final value = await repository.read();
+      expect(value.hideBookmarked, isFalse);
+      expect(
+        (value.reduceSensitive, value.confirmSensitive, value.hideAi),
+        (true, false, true),
+      );
+      await repository.write(value.copyWith(hideBookmarked: true));
+      final restored = await repository.read();
+      expect(restored.hideBookmarked, isTrue);
+      expect(
+        (restored.reduceSensitive, restored.confirmSensitive, restored.hideAi),
+        (true, false, true),
+      );
+    },
+  );
   test('SQLite survives process-style close and reopen without reading existing app data', () async {
     final dir = await Directory.systemTemp.createTemp('pixivo-s15-synthetic-');
     final file = File('${dir.path}/policies.sqlite');
@@ -60,7 +91,13 @@ void main() {
         DriftLocalDataStore(AppDatabase(NativeDatabase(file))),
       );
       await StoredContentControlsRepository(service.openSession('synthetic-A'))
-          .write(LocalContentControls(reduceSensitive: true, rules: [rule]));
+          .write(
+            LocalContentControls(
+              reduceSensitive: true,
+              hideBookmarked: true,
+              rules: [rule],
+            ),
+          );
       await service.close();
       service = LocalStorageService(
         DriftLocalDataStore(AppDatabase(NativeDatabase(file))),
@@ -70,6 +107,7 @@ void main() {
           service.openSession('synthetic-A'),
         ).read();
         expect(value.reduceSensitive, isTrue);
+        expect(value.hideBookmarked, isTrue);
         expect(value.rules, [rule]);
       } finally {
         await service.close();

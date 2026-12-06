@@ -257,9 +257,9 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
 
   Future<void> switchAccount(String accountId) => _selectAccount(accountId);
 
-  Future<void> useGuest() => _selectAccount(null);
+  Future<void> useGuest() => _selectAccount(null, guest: true);
 
-  Future<void> _selectAccount(String? id) async {
+  Future<void> _selectAccount(String? id, {bool guest = false}) async {
     _disposed.throwIfCancelled();
     await initialize();
     if (_state.issue == AuthIssue.restore ||
@@ -270,6 +270,7 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
       return;
     }
     if (id == _selectedId &&
+        _accounts.guestSelected == guest &&
         _state.phase != AuthPhase.authorizing &&
         _state.issue != AuthIssue.select &&
         _pendingAuthorizationRecord == null) {
@@ -281,7 +282,10 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
     _managingAccounts = true;
     _publish(AuthPhase.switching);
     try {
-      await _writeAccounts(epoch, (accounts) => accounts.select(id));
+      await _writeAccounts(
+        epoch,
+        (accounts) => accounts.select(id, guest: guest),
+      );
       _checkEpoch(epoch);
       _selectedId = id;
       _retryAction = null;
@@ -298,7 +302,7 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
       if (!_isCurrentEpoch(epoch)) return;
       _selectedId = previous;
       _managingAccounts = false;
-      _retryAction = () => _selectAccount(id);
+      _retryAction = () => _selectAccount(id, guest: guest);
       _restoreSelection(issue: AuthIssue.select, failure: _safeFailure(error));
     }
   }
@@ -614,7 +618,7 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
       }
     }
     next = change(next);
-    if (next.accounts.isEmpty) {
+    if (next.accounts.isEmpty && !next.guestSelected) {
       await _store.clear();
     } else {
       await _store.write(next);
@@ -718,6 +722,7 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
       canCancelAuthorization:
           phase == AuthPhase.authorizing && !_committingAuthorization,
       managingAccounts: _managingAccounts,
+      isGuest: phase == AuthPhase.signedOut && _accounts.guestSelected,
     );
     _changes.add(_state);
   }

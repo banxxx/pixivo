@@ -1,0 +1,301 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/images/image_source.dart';
+import '../domain/image_source_editor.dart';
+import '../domain/image_source_probe.dart';
+import '../domain/image_source_repository.dart';
+import 'image_probe_controller.dart';
+import 'image_source_controller.dart';
+
+final customImageFixturesProvider = Provider<CustomImageFixtures>(
+  (_) => CustomImageFixtures(revision: 'unconfigured'),
+);
+final customImageTestTransportProvider = Provider<CustomImageTestTransport?>(
+  (_) => null,
+);
+final customImageIdProvider = Provider<String Function()>(
+  (_) =>
+      () => 'custom-${DateTime.now().microsecondsSinceEpoch}',
+);
+// Public drafts survive navigation within this provider scope, never on disk.
+final imageSourceEditorProvider =
+    NotifierProvider.family<
+      ImageSourceEditorController,
+      ImageSourceEditorState,
+      String?
+    >(ImageSourceEditorController.new);
+
+final class ImageSourceEditorState {
+  const ImageSourceEditorState({
+    required this.draft,
+    required this.expectedRevision,
+    this.original,
+    this.status = CustomImageTestStatus.idle,
+    this.receipt,
+    this.saving = false,
+    this.failure,
+  });
+  final ImageSourceDraft draft;
+  final ImageSource? original;
+  final int expectedRevision;
+  final CustomImageTestStatus status;
+  final CustomImageTestReceipt? receipt;
+  final bool saving;
+  final ImageSourceWriteFailure? failure;
+  bool get running => status == CustomImageTestStatus.running;
+  bool get changed =>
+      original == null ||
+      draft.publicIdentity !=
+          ImageSourceDraft.fromSource(original!).publicIdentity;
+  bool get savedConnection =>
+      original?.selectable == true &&
+      original!.mapping.canonical == draft.mapping?.canonical;
+  Set<String> get hosts =>
+      original?.imageHosts ?? const {'i.pximg.net', 's.pximg.net'};
+  ImageSourceEditorState copyWith({
+    ImageSourceDraft? draft,
+    CustomImageTestStatus? status,
+    CustomImageTestReceipt? receipt,
+    bool clearReceipt = false,
+    bool? saving,
+    ImageSourceWriteFailure? failure,
+  }) => ImageSourceEditorState(
+    draft: draft ?? this.draft,
+    original: original,
+    expectedRevision: expectedRevision,
+    status: status ?? this.status,
+    receipt: clearReceipt ? null : receipt ?? this.receipt,
+    saving: saving ?? this.saving,
+    failure: failure,
+  );
+}
+
+class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
+  ImageSourceEditorController(this.id);
+  final String? id;
+  bool _foreground = false;
+  ImageProbeCancellation? _test;
+  Timer? _expiry;
+  @override
+  ImageSourceEditorState build() {
+    final current = ref.read(imageSourceControllerProvider);
+    final original = id == null
+        ? null
+        : ref.read(imageSourceRegistryProvider).source(id!);
+    ref.onDispose(() {
+      _test?.cancel();
+      _expiry?.cancel();
+    });
+    ref.listen(imageProbeNetworkProvider, (previous, next) {
+      if (previous?.asData?.value != next.asData?.value) invalidateTest();
+    });
+    ref.listen(customImageFixturesProvider, (_, _) => invalidateTest());
+    return ImageSourceEditorState(
+      draft: original == null
+          ? const ImageSourceDraft()
+          : ImageSourceDraft.fromSource(original),
+      original: original,
+      expectedRevision: current.configuration?.revision ?? -1,
+    );
+  }
+
+  ProbeNetwork get _network =>
+      ref.read(imageProbeNetworkProvider).asData?.value ?? const ProbeNetwork();
+  bool get configured =>
+      ref.read(customImageTestTransportProvider) != null &&
+      ref.read(customImageFixturesProvider).covers(state.hosts);
+  bool get canTest =>
+      _foreground &&
+      !state.running &&
+      !state.saving &&
+      state.draft.mapping != null &&
+      !_network.offline &&
+      configured;
+  bool get verified =>
+      state.savedConnection ||
+      (state.receipt?.valid(
+            draft: state.draft,
+            fixtures: ref.read(customImageFixturesProvider),
+            currentNetwork: _network,
+            now: ref.read(imageProbeClockProvider)(),
+          ) ??
+          false);
+  bool get canSave =>
+      !state.running &&
+      !state.saving &&
+      state.changed &&
+      state.draft.mapping != null &&
+      verified &&
+      state.expectedRevision >= 0 &&
+      ref.read(imageSourceControllerProvider).ready &&
+      !ref.read(imageSourceControllerProvider).busy;
+  void setForeground(bool value) {
+    if (!ref.mounted || value == _foreground) return;
+    _foreground = value;
+    if (!value) cancel();
+    if (state.receipt != null && !verified) invalidateTest();
+    state = state.copyWith();
+  }
+
+  void update(ImageSourceDraft draft) {
+    if (state.saving) return;
+    final different =
+        draft.mapping?.canonical != state.draft.mapping?.canonical;
+    if (different) invalidateTest();
+    state = state.copyWith(draft: draft);
+  }
+
+  void cancel() {
+    _test?.cancel();
+    _test = null;
+    if (ref.mounted && state.running)
+      state = state.copyWith(
+        status: CustomImageTestStatus.cancelled,
+        clearReceipt: true,
+      );
+  }
+
+  void invalidateTest() {
+    cancel();
+    _expiry?.cancel();
+    if (ref.mounted)
+      state = state.copyWith(
+        status: state.receipt != null
+            ? CustomImageTestStatus.stale
+            : CustomImageTestStatus.idle,
+        clearReceipt: true,
+      );
+  }
+
+  Future<void> test() async {
+    if (!canTest) return;
+    _expiry?.cancel();
+    final cancellation = _test = ImageProbeCancellation();
+    final draft = state.draft,
+        network = _network,
+        fixtures = ref.read(customImageFixturesProvider);
+    final source = ImageSource(
+      id: 'draft',
+      label: draft.label,
+      kind: ImageSourceKind.custom,
+      mapping: draft.mapping!,
+      revision: 'draft',
+      verifiedRevision: 'draft',
+      imageHosts: state.hosts,
+    );
+    state = state.copyWith(
+      status: CustomImageTestStatus.running,
+      clearReceipt: true,
+    );
+    CustomImageTestResult result;
+    try {
+      result =
+          await Future.any([
+            ref
+                .read(customImageTestTransportProvider)!
+                .test(source, fixtures, cancellation),
+            cancellation.whenCancelled.then(
+              (_) =>
+                  const CustomImageTestResult(CustomImageTestStatus.cancelled),
+            ),
+          ]).timeout(
+            CustomImageTestTransport.timeout,
+            onTimeout: () {
+              cancellation.cancel();
+              return const CustomImageTestResult(CustomImageTestStatus.timeout);
+            },
+          );
+    } catch (_) {
+      result = const CustomImageTestResult(CustomImageTestStatus.unavailable);
+    }
+    if (!ref.mounted || !identical(_test, cancellation) || !_foreground) return;
+    _test = null;
+    // Timeout cancels the transport but still displays its distinct result.
+    if (cancellation.isCancelled &&
+        result.status != CustomImageTestStatus.timeout)
+      return;
+    if (draft.mapping!.canonical != state.draft.mapping?.canonical ||
+        network != _network ||
+        fixtures.revision != ref.read(customImageFixturesProvider).revision)
+      return;
+    final passed = result.status == CustomImageTestStatus.passed;
+    state = state.copyWith(
+      status: result.status,
+      receipt: passed
+          ? CustomImageTestReceipt(
+              mapping: draft.mapping!.canonical,
+              hosts: state.hosts,
+              fixtureRevision: fixtures.revision,
+              network: network,
+              completedAt: ref.read(imageProbeClockProvider)(),
+            )
+          : null,
+    );
+    if (passed) _expiry = Timer(const Duration(minutes: 10), invalidateTest);
+  }
+
+  Future<bool> save() async {
+    if (!canSave) {
+      if (state.receipt != null && !verified) invalidateTest();
+      return false;
+    }
+    final draft = state.draft, original = state.original;
+    final sourceId = original?.id ?? ref.read(customImageIdProvider)();
+    final revision = state.savedConnection
+        ? original!.revision
+        : 'tested-${ref.read(imageProbeClockProvider)().microsecondsSinceEpoch}';
+    final source = ImageSource(
+      id: sourceId,
+      label: draft.label,
+      kind: ImageSourceKind.custom,
+      mapping: draft.mapping!,
+      revision: revision,
+      verifiedRevision: revision,
+      imageHosts: state.hosts,
+      allowBackup: draft.allowBackup,
+    );
+    state = state.copyWith(saving: true);
+    try {
+      await ref
+          .read(imageSourceControllerProvider.notifier)
+          .saveCustom(
+            source,
+            isNew: original == null,
+            expectedRevision: state.expectedRevision,
+          );
+      if (ref.mounted) state = state.copyWith(saving: false);
+      return true;
+    } on ImageSourceWriteException catch (error) {
+      if (ref.mounted)
+        state = state.copyWith(saving: false, failure: error.kind);
+      return false;
+    }
+  }
+
+  ImageSourceRemoval? removal() {
+    try {
+      return id == null
+          ? null
+          : ref.read(imageSourceControllerProvider.notifier).removal(id!);
+    } on ImageSourceWriteException catch (error) {
+      state = state.copyWith(failure: error.kind);
+      return null;
+    }
+  }
+
+  Future<bool> remove(ImageSourceRemoval plan) async {
+    if (state.saving || state.running) return false;
+    state = state.copyWith(saving: true);
+    try {
+      await ref.read(imageSourceControllerProvider.notifier).removeCustom(plan);
+      if (ref.mounted) state = state.copyWith(saving: false);
+      return true;
+    } on ImageSourceWriteException catch (error) {
+      if (ref.mounted)
+        state = state.copyWith(saving: false, failure: error.kind);
+      return false;
+    }
+  }
+}

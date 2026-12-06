@@ -82,12 +82,17 @@ class BrowseHomeAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final router = GoRouter.maybeOf(context);
-    if (router == null || (!alwaysShow && router.canPop())) {
-      return const SizedBox.shrink();
-    }
-    return TextButton(
-      onPressed: () => router.go('/home'),
-      child: Text(context.l10n.settingsSectionsChild),
+    if (router == null) return const SizedBox.shrink();
+    // A parent page survives while its child is pushed. Re-evaluate after a
+    // pop, so a directly entered settings stack still has a way back home.
+    return ListenableBuilder(
+      listenable: router.routerDelegate,
+      builder: (context, _) => !alwaysShow && router.canPop()
+          ? const SizedBox.shrink()
+          : TextButton(
+              onPressed: () => router.go('/home'),
+              child: Text(context.l10n.settingsSectionsChild),
+            ),
     );
   }
 }

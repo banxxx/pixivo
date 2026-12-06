@@ -114,7 +114,12 @@ void main() {
       );
       await _pumpUntil(
         tester,
-        () => find.text('登录后查看作品').evaluate().isNotEmpty,
+        () =>
+            find
+                .byKey(const ValueKey('welcome-sign-in'))
+                .evaluate()
+                .isNotEmpty &&
+            !container.read(authStateProvider).isBusy,
       );
       expect(metadata.requests, isEmpty);
       expect(oauth.requests, isEmpty);
@@ -127,9 +132,7 @@ void main() {
         isA<SnapshotArtworkRepository>(),
       );
 
-      await tester.tap(find.text('登录 Pixiv'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('登录 Pixiv'));
+      await tester.tap(find.byKey(const ValueKey('welcome-sign-in')));
       await _pumpUntil(
         tester,
         () => container.read(authStateProvider).phase == AuthPhase.signedIn,
@@ -147,8 +150,6 @@ void main() {
       expect(storage.value?.refreshToken, 'synthetic-online-refresh');
       expect(storage.value?.accountId, '200000001');
 
-      expect(find.text('浏览推荐'), findsOneWidget);
-      await tester.tap(find.text('浏览推荐'));
       await _pumpUntil(
         tester,
         () => find.text('在线装配合成作品').evaluate().isNotEmpty,
@@ -174,17 +175,21 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('main-navigation-2')));
       await tester.pumpAndSettle();
       expect(find.text('合成观看者'), findsOneWidget);
+      await tester.tap(find.byTooltip('设置'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('账号与安全'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('退出登录'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('确认退出'));
+      await tester.tap(find.byKey(const ValueKey('account-confirm-action')));
       await _pumpUntil(
         tester,
         () => container.read(authStateProvider).phase == AuthPhase.signedOut,
       );
       expect(storage.value, isNull);
       expect(container.read(authSessionManagerProvider)?.current, isNull);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
       expect(find.text('浏览推荐'), findsOneWidget);
       await tester.tap(find.text('浏览推荐'));

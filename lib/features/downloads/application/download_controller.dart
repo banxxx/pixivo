@@ -38,7 +38,7 @@ final class DownloadController extends Notifier<DownloadState> {
 
   Future<String?> enqueue(
     ArtworkDetail detail, {
-    DownloadQuality quality = DownloadQuality.original,
+    DownloadQuality? quality,
     DownloadFormat format = DownloadFormat.original,
     int fromPage = 0,
     int? toPage,
@@ -61,8 +61,8 @@ final class DownloadController extends Notifier<DownloadState> {
   Future<void> retry(String id) => _manager?.retry(id) ?? Future.value();
   Future<void> cancel(String id) => _manager?.cancel(id) ?? Future.value();
   Future<void> refresh() => _manager?.refresh() ?? Future.value();
-  Future<void> setPreferences(DownloadPreferences preferences) =>
-      _manager?.setPreferences(preferences) ?? Future.value();
+  Future<bool> setPreferences(DownloadPreferences preferences) =>
+      _manager?.setPreferences(preferences) ?? Future.value(false);
   Future<DownloadBatchResult> deleteJobs(Set<String> ids) =>
       _manager?.deleteJobs(ids) ?? Future.value(DownloadBatchResult());
   Future<DownloadBatchResult> exportJobs(Set<String> ids) =>

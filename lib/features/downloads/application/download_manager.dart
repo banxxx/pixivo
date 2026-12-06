@@ -17,6 +17,8 @@ final class DownloadState {
     this.preferences = const DownloadPreferences(),
     this.isLoading = false,
     this.isBusy = false,
+    this.isReady = false,
+    this.usageKnown = false,
     this.error,
     this.usage = const DownloadStorageUsage(),
     this.exportCompleted = 0,
@@ -27,6 +29,8 @@ final class DownloadState {
   final DownloadPreferences preferences;
   final bool isLoading;
   final bool isBusy;
+  final bool isReady;
+  final bool usageKnown;
   final DownloadFailure? error;
   final DownloadStorageUsage usage;
   final int exportCompleted;
@@ -78,6 +82,7 @@ final class DownloadManager {
   DownloadPreferences _preferences = const DownloadPreferences();
   DownloadFailure? _error;
   DownloadStorageUsage _usage = const DownloadStorageUsage();
+  bool _usageKnown = false;
   int _exportCompleted = 0;
   int _exportTotal = 0;
 
@@ -93,6 +98,8 @@ final class DownloadManager {
       preferences: _preferences,
       isLoading: !_loaded,
       isBusy: _busy > 0,
+      isReady: _initialized,
+      usageKnown: _usageKnown,
       error: _error,
       usage: _usage,
       exportCompleted: _exportCompleted,
@@ -235,11 +242,12 @@ final class DownloadManager {
 
   Future<String?> enqueue(
     ArtworkDetail detail, {
-    DownloadQuality quality = DownloadQuality.original,
+    DownloadQuality? quality,
     DownloadFormat format = DownloadFormat.original,
     int fromPage = 0,
     int? toPage,
   }) => _action(() async {
+    final selectedQuality = quality ?? _preferences.quality;
     final pagesByIndex = {for (final page in detail.pages) page.index: page};
     if (pagesByIndex.isEmpty && (detail.artwork.pageCount ?? 1) == 1) {
       pagesByIndex[0] = ArtworkPage(index: 0, images: detail.artwork.images);
@@ -256,7 +264,9 @@ final class DownloadManager {
     final selected = <DownloadPage>[];
     for (var index = fromPage; index <= last; index++) {
       final page = pagesByIndex[index];
-      final uri = page == null ? null : imageForDownload(page.images, quality);
+      final uri = page == null
+          ? null
+          : imageForDownload(page.images, selectedQuality);
       if (uri == null) {
         throw const DownloadFailure(DownloadFailureKind.notFound);
       }
@@ -264,7 +274,9 @@ final class DownloadManager {
     }
     final id = sha256
         .convert(
-          utf8.encode('${detail.artwork.id}:${quality.name}:${format.name}'),
+          utf8.encode(
+            '${detail.artwork.id}:${selectedQuality.name}:${format.name}',
+          ),
         )
         .toString();
     final previous = _jobs[id];
@@ -291,7 +303,7 @@ final class DownloadManager {
           artistName: detail.artwork.artist.name,
           thumbnail:
               detail.artwork.images.medium ?? detail.artwork.images.large,
-          quality: quality,
+          quality: selectedQuality,
           format: format,
           pages: sortedPages,
           createdAt: now,
@@ -305,7 +317,12 @@ final class DownloadManager {
   });
 
   Future<String?> saveOriginal(ArtworkDetail detail, {int currentPage = 0}) =>
-      enqueue(detail, fromPage: currentPage, toPage: currentPage);
+      enqueue(
+        detail,
+        quality: DownloadQuality.original,
+        fromPage: currentPage,
+        toPage: currentPage,
+      );
 
   /// The persisted task owns cancellation and commits only a validated GIF.
   /// Interrupted local encoding is restarted explicitly from the player.
@@ -802,22 +819,23 @@ final class DownloadManager {
     });
   }
 
-  Future<void> setPreferences(DownloadPreferences preferences) async {
-    await _action(() async {
-      if (preferences.maxConcurrent < 1 || preferences.maxConcurrent > 4) {
-        throw const DownloadFailure(DownloadFailureKind.invalidFile);
-      }
-      await _transport.configure(preferences);
-      try {
-        await _store.writePreferences(scope, preferences);
-      } catch (_) {
-        await _transport.configure(_preferences);
-        rethrow;
-      }
-      _preferences = preferences;
-      _publish();
-    });
-  }
+  Future<bool> setPreferences(DownloadPreferences preferences) async =>
+      await _action(() async {
+        if (preferences.maxConcurrent < 1 || preferences.maxConcurrent > 4) {
+          throw const DownloadFailure(DownloadFailureKind.invalidFile);
+        }
+        await _transport.configure(preferences);
+        try {
+          await _store.writePreferences(scope, preferences);
+        } catch (_) {
+          await _transport.configure(_preferences);
+          rethrow;
+        }
+        _preferences = preferences;
+        _publish();
+        return true;
+      }) ??
+      false;
 
   Future<void> refresh() async {
     if (!_initialized) {
@@ -1041,7 +1059,9 @@ final class DownloadManager {
   }
 
   Future<void> _updateUsage() async {
+    _usageKnown = false;
     _usage = await _files.usage(scopeDirectory);
+    _usageKnown = true;
     _publish();
   }
 

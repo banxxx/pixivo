@@ -19,18 +19,22 @@ void main() {
       );
       container.read(appRouterProvider).push('/settings/network');
       await settleImageWidgets(tester);
-      await tapSettingsText(tester, '清晰预览');
+      await tapSettingsText(tester, '高清');
       expect(preferences.value.listQuality, ListImageQuality.large);
       await tester.ensureVisible(
         find.byKey(const ValueKey('cellular-preload-setting')),
       );
-      await tester.tap(find.byType(AppSwitch));
+      final preload = find.descendant(
+        of: find.byKey(const ValueKey('cellular-preload-setting')),
+        matching: find.byType(AppSwitch),
+      );
+      await tester.tap(preload);
       await tester.pumpAndSettle();
       expect(preferences.value.cellularPreload, true);
       preferences.fail = true;
-      await tester.tap(find.byType(AppSwitch));
+      await tester.tap(preload);
       await tester.pumpAndSettle();
-      expect(tester.widget<AppSwitch>(find.byType(AppSwitch)).value, true);
+      expect(tester.widget<AppSwitch>(preload).value, true);
       expect(preferences.value.cellularPreload, true);
       preferences.fail = false;
       await tapSettingsText(tester, '仅 Wi-Fi');

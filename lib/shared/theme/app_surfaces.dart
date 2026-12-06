@@ -9,7 +9,7 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     required this.modal,
     required this.navigation,
     required this.scrim,
-    this.navigationBlur = 12,
+    this.navigationBlur = 28,
     this.panelBlur = 20,
     this.panelEdge = const Color(0xFFFFFFFF),
     this.panelHighlights = const [
@@ -18,6 +18,9 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
       Color(0x14D5DCE5),
     ],
     this.panelShadow = const Color(0x0629313D),
+    this.heroShadow = const Color(0x0829313D),
+    this.navigationInactive = const Color(0xFF77797E),
+    this.panelNoise = .0008,
   });
 
   factory AppSurfaces.fromScheme(ColorScheme colors) => AppSurfaces(
@@ -25,7 +28,7 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
         ? const Color(0xE6FFFFFF)
         : colors.surfaceContainerLow.withValues(alpha: .94),
     modal: colors.surface,
-    navigation: colors.surface.withValues(alpha: .85),
+    navigation: colors.surface.withValues(alpha: .9),
     scrim: const Color(0x5217181A),
     panelEdge: colors.brightness == Brightness.light
         ? Colors.white
@@ -40,12 +43,20 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     panelShadow: colors.brightness == Brightness.light
         ? const Color(0x0629313D)
         : Colors.black.withValues(alpha: .12),
+    heroShadow: colors.brightness == Brightness.light
+        ? const Color(0x0829313D)
+        : Colors.black.withValues(alpha: .16),
+    navigationInactive: colors.brightness == Brightness.light
+        ? const Color(0xFF77797E)
+        : colors.onSurfaceVariant,
   );
 
   final Color panel, modal, navigation, scrim;
   final double navigationBlur;
   final double panelBlur;
   final Color panelEdge, panelShadow;
+  final Color heroShadow, navigationInactive;
+  final double panelNoise;
   final List<Color> panelHighlights;
 
   static AppSurfaces of(BuildContext context) =>
@@ -62,6 +73,9 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     double? panelBlur,
     Color? panelEdge,
     Color? panelShadow,
+    Color? heroShadow,
+    Color? navigationInactive,
+    double? panelNoise,
     List<Color>? panelHighlights,
   }) => AppSurfaces(
     panel: panel ?? this.panel,
@@ -72,6 +86,9 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     panelBlur: panelBlur ?? this.panelBlur,
     panelEdge: panelEdge ?? this.panelEdge,
     panelShadow: panelShadow ?? this.panelShadow,
+    heroShadow: heroShadow ?? this.heroShadow,
+    navigationInactive: navigationInactive ?? this.navigationInactive,
+    panelNoise: panelNoise ?? this.panelNoise,
     panelHighlights: panelHighlights ?? this.panelHighlights,
   );
 
@@ -87,6 +104,13 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
       panelBlur: lerpDouble(panelBlur, other.panelBlur, t)!,
       panelEdge: Color.lerp(panelEdge, other.panelEdge, t)!,
       panelShadow: Color.lerp(panelShadow, other.panelShadow, t)!,
+      heroShadow: Color.lerp(heroShadow, other.heroShadow, t)!,
+      navigationInactive: Color.lerp(
+        navigationInactive,
+        other.navigationInactive,
+        t,
+      )!,
+      panelNoise: lerpDouble(panelNoise, other.panelNoise, t)!,
       panelHighlights: [
         for (var i = 0; i < 3; i++)
           Color.lerp(panelHighlights[i], other.panelHighlights[i], t)!,

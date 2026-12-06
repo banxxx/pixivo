@@ -7,6 +7,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../../artists/application/artist_providers.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../settings/application/interaction_preferences_provider.dart';
 import '../domain/artwork.dart';
 import '../domain/artwork_repository.dart';
 import '../domain/bookmark_detail.dart';
@@ -404,6 +405,7 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
             operation.confirmed,
             desired,
           );
+          if (desired && operation.confirmed == false) operation.added = true;
           operation.confirmed = desired;
           operation.confirmedVisibility = desired ? visibility : null;
           operation.confirmedTags = desired ? tags : const [];
@@ -411,6 +413,7 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
           _collectionsChanged();
         } catch (error) {
           if (!_isCurrent(operation)) return;
+          operation.uncertain = true;
           final failure = _failure(error);
           if (_mayHaveCommitted(error)) {
             _publish(operation, reconciling: true);
@@ -525,6 +528,14 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
   }) {
     if (!_isCurrent(operation)) return;
     _operations.remove(operation.id);
+    if (error == null &&
+        !needsConfirmation &&
+        operation.added &&
+        !operation.uncertain &&
+        operation.confirmed == true &&
+        operation.desired) {
+      ref.read(bookmarkFeedbackProvider.notifier).confirmedAddition();
+    }
     _put(
       operation.id,
       BookmarkState(
@@ -615,6 +626,8 @@ final class _BookmarkOperation {
   BookmarkVisibility desiredVisibility;
   List<String>? desiredTags;
   int revision;
+  bool added = false;
+  bool uncertain = false;
 
   void complete() {
     if (!completion.isCompleted) completion.complete();

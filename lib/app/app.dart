@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
 import '../shared/theme/app_motion.dart';
+import '../shared/theme/app_font_licenses.dart';
 
 import 'router.dart';
 import 'theme/app_theme.dart';
@@ -10,12 +11,15 @@ import '../features/history/application/local_storage_providers.dart';
 import '../features/downloads/application/download_controller.dart';
 import '../features/settings/application/app_preferences_provider.dart';
 import '../features/settings/domain/app_preferences.dart';
+import '../features/settings/presentation/background_privacy_cover.dart';
+import '../features/settings/presentation/interaction_feedback_host.dart';
 
 class PixivoApp extends ConsumerWidget {
   const PixivoApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    AppFontLicenses.register();
     ref.watch(localStorageSessionProvider);
     ref.watch(downloadControllerProvider);
     final preferences = ref.watch(appPreferencesProvider).value;
@@ -65,7 +69,11 @@ class PixivoApp extends ConsumerWidget {
               (preferences.motion == MotionPreference.system &&
                   MediaQuery.disableAnimationsOf(context)),
         ),
-        child: SafeArea(top: false, bottom: false, child: child!),
+        child: InteractionFeedbackHost(
+          child: BackgroundPrivacyCover(
+            child: SafeArea(top: false, bottom: false, child: child!),
+          ),
+        ),
       ),
     );
   }

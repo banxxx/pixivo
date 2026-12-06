@@ -97,6 +97,7 @@ final class ContentControlsController extends Notifier<ContentControlsState> {
     bool? reduceSensitive,
     bool? confirmSensitive,
     bool? hideAi,
+    bool? hideBookmarked,
   }) {
     if ((reduceSensitive != null || confirmSensitive != null) &&
         ref.read(effectiveRestrictedModeProvider)) {
@@ -107,6 +108,7 @@ final class ContentControlsController extends Notifier<ContentControlsState> {
         reduceSensitive: reduceSensitive,
         confirmSensitive: confirmSensitive,
         hideAi: hideAi,
+        hideBookmarked: hideBookmarked,
       ),
       allowed: () =>
           (reduceSensitive == null && confirmSensitive == null) ||

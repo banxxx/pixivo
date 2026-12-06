@@ -19,12 +19,26 @@ import 'package:pixivo/features/artworks/domain/artwork_detail.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/artworks/domain/image_variants.dart';
 import 'package:pixivo/features/settings/application/viewing_preferences.dart';
+import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
+import 'package:pixivo/features/settings/domain/interaction_preferences.dart';
 import 'package:pixivo/features/artworks/presentation/widgets/artwork_image.dart';
 
 import 'support/image_loading.dart';
 import 'support/bookmark_actions.dart';
 
 Future<void> mountApp(WidgetTester tester, ProviderContainer container) async {
+  // These flows explicitly exercise the editor; production defaults to direct
+  // saving after O13. Keep that deliberate fixture choice in memory.
+  await container
+      .read(appPreferencesProvider.notifier)
+      .update(
+        container
+            .read(appPreferencesProvider)
+            .value
+            .copyWith(
+              interaction: const InteractionPreferences(directBookmark: false),
+            ),
+      );
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -103,7 +117,7 @@ void main() {
     await tester.tap(find.byTooltip('收藏 夜行电车'));
     await confirmBookmarkVisibility(tester);
     await tester.drag(
-      find.byKey(const PageStorageKey('home-scroll')),
+      find.byKey(const PageStorageKey('home-scroll-recommended')),
       const Offset(0, -300),
     );
     await settleImageWidgets(tester);
@@ -111,7 +125,7 @@ void main() {
         .state<ScrollableState>(
           find
               .descendant(
-                of: find.byKey(const PageStorageKey('home-scroll')),
+                of: find.byKey(const PageStorageKey('home-scroll-recommended')),
                 matching: find.byType(Scrollable),
               )
               .first,
@@ -136,7 +150,7 @@ void main() {
         .state<ScrollableState>(
           find
               .descendant(
-                of: find.byKey(const PageStorageKey('home-scroll')),
+                of: find.byKey(const PageStorageKey('home-scroll-recommended')),
                 matching: find.byType(Scrollable),
               )
               .first,
@@ -216,12 +230,17 @@ void main() {
     await settleImageWidgets(tester);
     await tester.tap(find.text('外观与语言'));
     await settleImageWidgets(tester);
+    final immersive = find.descendant(
+      of: find.byKey(const ValueKey('viewing-immersive-setting')),
+      matching: find.byType(AppSwitch),
+    );
     await tester.scrollUntilVisible(
-      find.byType(AppSwitch),
+      immersive,
       300,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.byType(AppSwitch));
+    await tester.pumpAndSettle();
+    await tester.tap(immersive);
     await settleImageWidgets(tester);
     expect(container.read(immersiveArtworkProvider), isFalse);
     container.read(appRouterProvider).pop();

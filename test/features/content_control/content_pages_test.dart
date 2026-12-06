@@ -16,6 +16,7 @@ import 'package:pixivo/features/content_control/domain/content_controls.dart';
 import 'package:pixivo/features/content_control/presentation/artwork_content_guard.dart';
 import 'package:pixivo/features/content_control/presentation/blocking_management_page.dart';
 import 'package:pixivo/features/content_control/presentation/content_preferences_page.dart';
+import 'package:pixivo/features/content_control/presentation/content_settings_components.dart';
 import 'package:pixivo/features/content_control/presentation/hidden_rules_page.dart';
 
 import '../../support/content_fakes.dart';
@@ -215,10 +216,10 @@ void main() {
       await tester.ensureVisible(
         find.byKey(const ValueKey('local-reduce-sensitive')),
       );
-      final reduce = tester.widget<SwitchListTile>(
+      final reduce = tester.widget<ContentSettingsRow>(
         find.byKey(const ValueKey('local-reduce-sensitive')),
       );
-      final confirm = tester.widget<SwitchListTile>(
+      final confirm = tester.widget<ContentSettingsRow>(
         find.byKey(const ValueKey('local-confirm-sensitive')),
       );
       expect(reduce.value, isTrue);
@@ -237,6 +238,67 @@ void main() {
         size: const Size(320, 720),
       );
       await tester.scrollUntilVisible(find.text('屏蔽管理'), 280);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('O9 toggles persist and a failed save keeps its original value', (
+    tester,
+  ) async {
+    await mount(tester, const ContentPreferencesPage());
+    final toggle = find.byKey(const ValueKey('local-hide-bookmarked'));
+    local.failWrite = true;
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(local.value.hideBookmarked, isFalse);
+    expect(find.text('保存失败，已保留原设置'), findsOneWidget);
+    local.failWrite = false;
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(local.value.hideBookmarked, isTrue);
+    expect(tester.widget<ContentSettingsRow>(toggle).value, isTrue);
+  });
+  testWidgets(
+    'O9 failed remote verification locks official controls and rereads without replaying',
+    (tester) async {
+      await mount(tester, const ContentPreferencesPage());
+      account.failRead = true;
+      final toggle = find.byKey(const ValueKey('account-show-ai'));
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text('保存结果尚未确认'), findsOneWidget);
+      expect(tester.widget<ContentSettingsRow>(toggle).onChanged, isNull);
+      expect(account.writes, 1);
+      account.failRead = false;
+      await tester.tap(find.text('重新读取'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<ContentSettingsRow>(toggle).value, isFalse);
+      expect(tester.widget<ContentSettingsRow>(toggle).onChanged, isNotNull);
+      expect(account.writes, 1);
+    },
+  );
+  testWidgets(
+    'O9 unreadable local policy blocks writes and explicit retry restores controls',
+    (tester) async {
+      local.failRead = true;
+      await mount(tester, const ContentPreferencesPage());
+      final toggle = find.byKey(const ValueKey('local-hide-bookmarked'));
+      expect(tester.widget<ContentSettingsRow>(toggle).onChanged, isNull);
+      expect(local.writes, 0);
+      local.failRead = false;
+      await tester.tap(find.text('重新读取'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<ContentSettingsRow>(toggle).onChanged, isNotNull);
+    },
+  );
+  testWidgets(
+    'local AI remains editable in blocking management without changing remote preference',
+    (tester) async {
+      await mount(tester, const BlockingManagementPage());
+      await tester.tap(find.byKey(const ValueKey('local-hide-ai')));
+      await tester.pumpAndSettle();
+      expect(local.value.hideAi, isTrue);
+      expect(account.writes, 0);
       expect(tester.takeException(), isNull);
     },
   );

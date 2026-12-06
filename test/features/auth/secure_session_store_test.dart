@@ -81,6 +81,27 @@ void main() {
   });
 
   test(
+    'guest choice survives reload and old v2 data stays signed out',
+    () async {
+      await store.write(SessionCollection(guestSelected: true));
+      expect((await SecureSessionStore().read()).guestSelected, isTrue);
+      platform.values[SecureSessionStore.sessionKey] = jsonEncode({
+        'version': 2,
+        'activeId': null,
+        'accounts': <Object>[],
+      });
+      expect((await store.read()).guestSelected, isFalse);
+      platform.values[SecureSessionStore.sessionKey] = jsonEncode({
+        'version': 2,
+        'activeId': null,
+        'accounts': <Object>[],
+        'guestSelected': 'true',
+      });
+      await expectLater(store.read(), throwsA(isA<AppFailure>()));
+    },
+  );
+
+  test(
     'malformed and unknown records fail without destroying stored data',
     () async {
       final valid = _jsonRecord();

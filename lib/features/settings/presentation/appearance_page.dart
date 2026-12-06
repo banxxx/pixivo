@@ -2,241 +2,326 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_segmented_control.dart';
+import '../../../shared/widgets/app_switch.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../artworks/application/artwork_account_scope.dart';
 import '../application/app_preferences_provider.dart';
-import '../domain/app_preferences.dart';
 import '../application/viewing_preferences.dart';
+import '../domain/app_preferences.dart';
+import 'appearance_components.dart';
+import 'appearance_language_sheet.dart';
+import 'appearance_reading_controls.dart';
+import 'privacy_settings_components.dart';
 import 'settings_sections.dart';
 import 'settings_scaffold.dart';
 import 'settings_row.dart';
 import 'theme_preview.dart';
-import '../../artworks/application/artwork_account_scope.dart';
-import '../../novels/application/novel_reading_providers.dart';
-import '../../novels/domain/novel_reading.dart';
 
-class AppearancePage extends ConsumerWidget {
+class AppearancePage extends ConsumerStatefulWidget {
   const AppearancePage({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    listenPreferenceErrors(context, ref);
+  ConsumerState<AppearancePage> createState() => _AppearanceState();
+}
+
+class _AppearanceState extends ConsumerState<AppearancePage> {
+  AppPreferences Function(AppPreferences)? _retry;
+  bool? _viewingRetry;
+
+  Future<void> _save(AppPreferences Function(AppPreferences) change) async {
+    final state = ref.read(appPreferencesProvider);
+    if (state.busy || state.restoreFailed) return;
+    setState(() => _retry = null);
+    final ok = await ref
+        .read(appPreferencesProvider.notifier)
+        .update(change(state.value));
+    if (mounted && !ok) setState(() => _retry = change);
+  }
+
+  Future<void> _immersive(bool value) async {
+    final state = ref.read(viewingPreferencesProvider);
+    if (state.isRestoring ||
+        state.isSaving ||
+        state.failure == ViewingPreferencesFailure.restore) {
+      return;
+    }
+    setState(() => _viewingRetry = null);
+    await ref.read(viewingPreferencesProvider.notifier).setEnabled(value);
+    if (mounted &&
+        ref.read(viewingPreferencesProvider).failure ==
+            ViewingPreferencesFailure.save) {
+      setState(() => _viewingRetry = value);
+    }
+  }
+
+  Future<void> _language(bool content) => showAppBottomSheet<void>(
+    context: context,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    builder: (_) => AppearanceLanguageSheet(content: content),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.l10n;
     final state = ref.watch(appPreferencesProvider), p = state.value;
-    final controller = ref.read(appPreferencesProvider.notifier);
     final enabled = !state.busy && !state.restoreFailed;
     final viewing = ref.watch(viewingPreferencesProvider);
-    return SettingsScaffold(
-      title: context.l10n.appearanceAndLanguage,
-      subtitle: context.l10n.appearanceOverviewDescription,
+    final colors = Theme.of(context).colorScheme;
+    Widget languageRow({
+      required String key,
+      required String title,
+      required String subtitle,
+      required AppGlyph glyph,
+      required String value,
+      required bool content,
+    }) => PrivacySettingsRow(
+      key: ValueKey(key),
+      title: title,
+      subtitle: subtitle,
+      glyph: glyph,
+      tone: AppIconTone.sky,
+      onTap: enabled ? () => _language(content) : null,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 72),
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: 13,
+                height: 19 / 13,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          AppGlyphIcon(AppGlyph.chevronRight, size: 18, color: colors.outline),
+        ],
+      ),
+    );
+    return Stack(
       children: [
-        const PreferenceStatus(),
-        const ThemePreview(),
-        SettingsSection(
-          title: context.l10n.appearancePageTitle,
+        SettingsScaffold(
+          title: s.appearanceAndLanguage,
+          subtitle: s.appearanceOverviewDescription,
           children: [
-            SettingsRow(
-              title: context.l10n.themeSettingLabel,
-              leading: const SettingsIcon(
-                glyph: AppGlyph.appearance,
-                tone: AppIconTone.amber,
-              ),
-              control: AppSegmentedControl<AppAppearance>(
-                options: {
-                  AppAppearance.system: context.l10n.systemAppearanceShort,
-                  AppAppearance.light: context.l10n.lightAppearance,
-                  AppAppearance.dark: context.l10n.darkAppearance,
-                },
-                value: p.appearance,
-                onChanged: enabled
-                    ? (v) => controller.update(p.copyWith(appearance: v))
-                    : null,
-              ),
-            ),
-            SettingsSwitch(
-              key: const ValueKey('viewing-immersive-setting'),
-              title: context.l10n.appearancePageTitle8,
-              subtitle: context.l10n.appearancePageSubtitle3,
-              leading: const SettingsIcon(
-                icon: Icons.fullscreen,
-                tone: AppIconTone.sky,
-              ),
-              value: viewing.immersiveArtwork,
-              onChanged: viewing.isRestoring || viewing.isSaving
-                  ? null
-                  : ref.read(immersiveArtworkProvider.notifier).setEnabled,
-            ),
-            if (viewing.isSaving) const LinearProgressIndicator(),
-            if (viewing.failure != null)
-              ListTile(
-                title: Text(context.l10n.appearancePageTitle9),
-                trailing: TextButton(
-                  onPressed: () => ref.invalidate(viewingPreferencesProvider),
-                  child: Text(context.l10n.reload),
-                ),
-              ),
-          ],
-        ),
-        SettingsSection(
-          title: context.l10n.appearancePageTitle2,
-          children: [
+            const ThemePreview(),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-              child: AppSegmentedControl<MotionPreference>(
-                options: {
-                  MotionPreference.system: context.l10n.followSystem,
-                  MotionPreference.reduce: context.l10n.appearancePageTitle4,
-                  MotionPreference.full: context.l10n.appearancePageTitle5,
-                },
-                value: p.motion,
-                onChanged: enabled
-                    ? (v) => controller.update(p.copyWith(motion: v))
-                    : null,
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Column(
+                children: [
+                  AppearanceGroup(
+                    title: s.appearanceGroupTitle,
+                    children: [
+                      AppearanceControlRow(
+                        key: const ValueKey('appearance-theme-row'),
+                        title: s.themeSettingLabel,
+                        subtitle: s.appearanceDisplayMode,
+                        glyph: AppGlyph.appearance,
+                        tone: AppIconTone.amber,
+                        control: AppSegmentedControl<AppAppearance>(
+                          compact: true,
+                          options: {
+                            AppAppearance.system: s.systemAppearanceShort,
+                            AppAppearance.light: s.lightAppearance,
+                            AppAppearance.dark: s.darkAppearance,
+                          },
+                          value: p.appearance,
+                          onChanged: enabled
+                              ? (v) => _save(
+                                  (latest) => latest.copyWith(appearance: v),
+                                )
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      AppearanceReadingControls(
+                        key: ValueKey(ref.watch(artworkAccountScopeProvider)),
+                      ),
+                      const SizedBox(height: 1),
+                      AppearanceControlRow(
+                        key: const ValueKey('appearance-motion-row'),
+                        title: s.appearancePageTitle4,
+                        subtitle: s.appearanceReduceMotionNote,
+                        glyph: AppGlyph.activity,
+                        tone: AppIconTone.accent,
+                        width: 48,
+                        onLabelTap: enabled
+                            ? () => showAppBottomSheet<void>(
+                                context: context,
+                                showDragHandle: false,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) => const _MotionSheet(),
+                              )
+                            : null,
+                        control: Semantics(
+                          label: s.appearancePageTitle4,
+                          child: AppSwitch(
+                            value: MediaQuery.disableAnimationsOf(context),
+                            onChanged: enabled
+                                ? (value) => _save(
+                                    (latest) => latest.copyWith(
+                                      motion: value
+                                          ? MotionPreference.reduce
+                                          : MotionPreference.full,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
+                      PrivacySettingsRow(
+                        key: const ValueKey('viewing-immersive-setting'),
+                        title: s.appearanceImmersive,
+                        subtitle: s.appearanceImmersiveNote,
+                        glyph: AppGlyph.scan,
+                        tone: AppIconTone.sky,
+                        value: viewing.immersiveArtwork,
+                        onChanged:
+                            viewing.isRestoring ||
+                                viewing.isSaving ||
+                                viewing.failure ==
+                                    ViewingPreferencesFailure.restore
+                            ? null
+                            : _immersive,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  AppearanceGroup(
+                    title: s.appearancePageTitle6,
+                    children: [
+                      languageRow(
+                        key: 'appearance-interface-language',
+                        title: s.appearancePageTitle10,
+                        subtitle: s.appearanceInterfaceLanguageSubtitle,
+                        glyph: AppGlyph.language,
+                        value: p.followSystemLanguage
+                            ? s.followSystem
+                            : s.simplifiedChinese,
+                        content: false,
+                      ),
+                      const SizedBox(height: 1),
+                      languageRow(
+                        key: 'appearance-content-language',
+                        title: s.appearanceContentLanguage,
+                        subtitle: s.appearanceContentLanguageSubtitle,
+                        glyph: AppGlyph.globe,
+                        value: switch (p.contentLanguage) {
+                          ContentLanguage.original =>
+                            s.appearanceOriginalLanguage,
+                          ContentLanguage.simplifiedChinese =>
+                            s.simplifiedChinese,
+                          ContentLanguage.japanese => s.japanese,
+                          ContentLanguage.english => s.english,
+                        },
+                        content: true,
+                      ),
+                    ],
+                  ),
+                  if (state.restoreFailed) const PreferenceStatus(),
+                  if (state.busy || viewing.isSaving || viewing.isRestoring)
+                    const LinearProgressIndicator(),
+                  if (viewing.failure != null) ...[
+                    const SizedBox(height: 10),
+                    AppNotice(
+                      message: s.appearancePageTitle9,
+                      action: _viewingRetry != null ? s.retry : s.reload,
+                      onAction: viewing.isSaving
+                          ? null
+                          : () {
+                              final retry = _viewingRetry;
+                              if (retry != null) {
+                                _immersive(retry);
+                              } else {
+                                ref.invalidate(viewingPreferencesProvider);
+                              }
+                            },
+                    ),
+                  ],
+                  if (_retry != null) const SizedBox(height: 80),
+                ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Text(switch (p.motion) {
-                MotionPreference.system => context.l10n.appearancePageTitle3,
-                MotionPreference.reduce => context.l10n.appearancePageSubtitle,
-                MotionPreference.full => context.l10n.appearancePageTitle5,
-              }, style: Theme.of(context).textTheme.bodySmall),
-            ),
           ],
         ),
-        SettingsSection(
-          title: context.l10n.appearancePageTitle7,
-          children: [
-            _NovelPreferences(
-              key: ValueKey(ref.watch(artworkAccountScopeProvider)),
+        if (_retry != null)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: MediaQuery.paddingOf(context).bottom + 16,
+            child: AppNotice(
+              message: s.appearancePreferenceSaveFailed,
+              action: s.retry,
+              onAction: enabled ? () => _save(_retry!) : null,
             ),
-          ],
-        ),
-        SettingsSection(
-          title: context.l10n.appearancePageTitle6,
-          children: [
-            SettingsLink(
-              context.l10n.languageSettings,
-              '/settings/language',
-              leading: const SettingsIcon(
-                glyph: AppGlyph.language,
-                tone: AppIconTone.sky,
-              ),
-              subtitle: p.followSystemLanguage
-                  ? context.l10n.appearancePageSubtitle2
-                  : context.l10n.simplifiedChinese,
-            ),
-          ],
-        ),
+          ),
       ],
     );
   }
 }
 
-class _NovelPreferences extends ConsumerStatefulWidget {
-  const _NovelPreferences({super.key});
+class _MotionSheet extends ConsumerStatefulWidget {
+  const _MotionSheet();
   @override
-  ConsumerState<_NovelPreferences> createState() => _NovelPreferencesState();
+  ConsumerState<_MotionSheet> createState() => _MotionSheetState();
 }
 
-class _NovelPreferencesState extends ConsumerState<_NovelPreferences> {
-  bool _saving = false;
-
-  Future<void> _save(NovelReadingPreferences value) async {
-    if (_saving) return;
-    setState(() => _saving = true);
-    await ref.read(novelReadingProvider.notifier).savePreferences(value);
-    if (mounted) setState(() => _saving = false);
+class _MotionSheetState extends ConsumerState<_MotionSheet> {
+  MotionPreference? _retry;
+  Future<void> _save(MotionPreference motion) async {
+    final state = ref.read(appPreferencesProvider);
+    if (state.busy || state.restoreFailed) return;
+    setState(() => _retry = null);
+    final ok = await ref
+        .read(appPreferencesProvider.notifier)
+        .update(state.value.copyWith(motion: motion));
+    if (mounted && !ok) setState(() => _retry = motion);
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(novelReadingProvider);
-    final p = state.library?.preferences;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final s = context.l10n;
+    final state = ref.watch(appPreferencesProvider);
+    return AppearanceSheetFrame(
+      title: s.appearancePageTitle2,
+      busy: state.busy,
+      footer: AppButton(
+        onPressed: state.busy ? null : () => Navigator.pop(context),
+        child: Text(s.done),
+      ),
       children: [
-        if (state.isLoading || _saving) const LinearProgressIndicator(),
-        if (state.failure != null)
-          TextButton(
-            onPressed: _saving
+        for (final entry in {
+          MotionPreference.system: s.followSystem,
+          MotionPreference.reduce: s.appearancePageTitle4,
+          MotionPreference.full: s.appearancePageTitle5,
+        }.entries)
+          AppearanceChoice(
+            label: entry.value,
+            selected: state.value.motion == entry.key,
+            onTap: state.busy || state.restoreFailed
                 ? null
-                : () => ref.invalidate(novelReadingProvider),
-            child: Text(context.l10n.appearancePageChild),
+                : () => _save(entry.key),
           ),
-        if (p != null) ...[
-          SettingsRow(
-            title: context.l10n.novelFontSizeLabel,
-            leading: const SettingsIcon(
-              icon: Icons.text_fields,
-              tone: AppIconTone.violet,
-            ),
-            control: Row(
-              children: [
-                IconButton(
-                  tooltip: context.l10n.appearancePageTooltip,
-                  onPressed: _saving || p.fontSize <= 14
-                      ? null
-                      : () => _save(
-                          NovelReadingPreferences(
-                            fontSize: (p.fontSize - 1).clamp(14, 32),
-                            theme: p.theme,
-                          ),
-                        ),
-                  icon: const Icon(Icons.remove, size: 18),
-                ),
-                Expanded(
-                  child: Text(
-                    context.l10n.appearancePageChildren3(
-                      p.fontSize.round().toString(),
-                    ),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.l10n.appearancePageTooltip2,
-                  onPressed: _saving || p.fontSize >= 32
-                      ? null
-                      : () => _save(
-                          NovelReadingPreferences(
-                            fontSize: (p.fontSize + 1).clamp(14, 32),
-                            theme: p.theme,
-                          ),
-                        ),
-                  icon: const Icon(Icons.add, size: 18),
-                ),
-              ],
-            ),
-          ),
-          SettingsRow(
-            title: context.l10n.novelBackgroundLabel,
-            leading: const SettingsIcon(
-              glyph: AppGlyph.book,
-              tone: AppIconTone.amber,
-            ),
-            control: AppSegmentedControl<NovelTheme>(
-              options: {
-                NovelTheme.paper: context.l10n.paperTheme,
-                NovelTheme.sepia: context.l10n.sepiaTheme,
-                NovelTheme.night: context.l10n.nightTheme,
-              },
-              value: p.theme,
-              onChanged: _saving
-                  ? null
-                  : (theme) => _save(
-                      NovelReadingPreferences(
-                        fontSize: p.fontSize,
-                        theme: theme,
-                      ),
-                    ),
-            ),
-          ),
-        ],
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-          child: Text(
-            context.l10n.appearancePageChildren2,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+        Text(
+          s.appearancePageTitle3,
+          style: Theme.of(context).textTheme.bodySmall,
         ),
+        if (state.restoreFailed) const PreferenceStatus(),
+        if (_retry != null)
+          AppNotice(
+            message: s.appearancePreferenceSaveFailed,
+            action: s.retry,
+            onAction: state.busy || state.restoreFailed
+                ? null
+                : () => _save(_retry!),
+          ),
       ],
     );
   }
@@ -305,6 +390,8 @@ class _LanguageState extends ConsumerState<LanguageSettingsPage> {
               for (final language in ContentLanguage.values)
                 SettingsChoice(
                   title: Text(switch (language) {
+                    ContentLanguage.original =>
+                      context.l10n.appearanceOriginalLanguage,
                     ContentLanguage.simplifiedChinese =>
                       context.l10n.simplifiedChinese,
                     ContentLanguage.japanese => context.l10n.japanese,

@@ -91,7 +91,7 @@ void registerStorageFlowTests() {
     await tester.tap(find.text('风景'));
     await _settle(tester);
     expect(find.text('正在显示本地快照'), findsOneWidget);
-    reopened.container.read(appRouterProvider).push('/settings/history');
+    reopened.container.read(appRouterProvider).push('/settings/storage');
     await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('clear-snapshots')));
     await _settle(tester);

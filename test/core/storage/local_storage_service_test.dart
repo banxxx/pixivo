@@ -433,8 +433,11 @@ final class _ControlledStore implements LocalDataStore {
       memory.readBrowsingHistory(scope);
 
   @override
-  Future<void> recordArtwork(String scope, StoredArtworkVisit visit) =>
-      memory.recordArtwork(scope, visit);
+  Future<void> recordArtwork(
+    String scope,
+    StoredArtworkVisit visit, {
+    bool Function()? shouldWrite,
+  }) => memory.recordArtwork(scope, visit, shouldWrite: shouldWrite);
 
   @override
   Future<void> removeArtwork(String scope, String artworkId) =>
@@ -448,8 +451,11 @@ final class _ControlledStore implements LocalDataStore {
       memory.readSearchHistory(scope);
 
   @override
-  Future<void> recordSearch(String scope, StoredSearchEntry entry) =>
-      memory.recordSearch(scope, entry);
+  Future<void> recordSearch(
+    String scope,
+    StoredSearchEntry entry, {
+    bool Function()? shouldWrite,
+  }) => memory.recordSearch(scope, entry, shouldWrite: shouldWrite);
 
   @override
   Future<void> removeSearch(String scope, String word, String kind) =>

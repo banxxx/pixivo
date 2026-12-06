@@ -25,7 +25,7 @@ final _accountProvider = NotifierProvider<_Account, ArtworkAccountScope>(
 );
 
 void main() {
-  testWidgets('single image options use only existing variants and JPG', (
+  testWidgets('missing quality requires explicit choice and keeps JPG', (
     tester,
   ) async {
     DownloadOptions? selected;
@@ -43,6 +43,18 @@ void main() {
           .selected,
       isTrue,
     );
+    expect(
+      find.byKey(const ValueKey('download-missing-quality')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('download-confirm')))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.widgetWithText(ChoiceChip, '大图'));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('download-confirm')));
     await tester.pumpAndSettle();
     expect(selected?.quality, DownloadQuality.large);

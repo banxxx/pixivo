@@ -1,12 +1,14 @@
 import 'theme_preferences.dart';
+import 'artwork_display_preferences.dart';
+import 'interaction_preferences.dart';
 
 enum AppAppearance { system, light, dark }
 
 enum MotionPreference { system, reduce, full }
 
-enum ContentLanguage { simplifiedChinese, japanese, english }
+enum ContentLanguage { original, simplifiedChinese, japanese, english }
 
-enum ListImageQuality { medium, large }
+enum ListImageQuality { medium, large, adaptive }
 
 enum AnimationAutoplay { never, wifi, always }
 
@@ -19,7 +21,11 @@ final class AppPreferences {
     this.listQuality = ListImageQuality.medium,
     this.cellularPreload = false,
     this.autoplay = AnimationAutoplay.never,
+    this.privacyMode = false,
+    this.backgroundPrivacy = true,
     this.theme = const ThemePreferences(),
+    this.artworkDisplay = const ArtworkDisplayPreferences(),
+    this.interaction = const InteractionPreferences(),
   });
   final AppAppearance appearance;
   final MotionPreference motion;
@@ -28,8 +34,13 @@ final class AppPreferences {
   final ListImageQuality listQuality;
   final bool cellularPreload;
   final AnimationAutoplay autoplay;
+  final bool privacyMode;
+  final bool backgroundPrivacy;
   final ThemePreferences theme;
-  String get acceptLanguage => switch (contentLanguage) {
+  final ArtworkDisplayPreferences artworkDisplay;
+  final InteractionPreferences interaction;
+  String? get acceptLanguage => switch (contentLanguage) {
+    ContentLanguage.original => null,
     ContentLanguage.simplifiedChinese => 'zh-CN',
     ContentLanguage.japanese => 'ja',
     ContentLanguage.english => 'en',
@@ -42,7 +53,11 @@ final class AppPreferences {
     ListImageQuality? listQuality,
     bool? cellularPreload,
     AnimationAutoplay? autoplay,
+    bool? privacyMode,
+    bool? backgroundPrivacy,
     ThemePreferences? theme,
+    ArtworkDisplayPreferences? artworkDisplay,
+    InteractionPreferences? interaction,
   }) => AppPreferences(
     appearance: appearance ?? this.appearance,
     motion: motion ?? this.motion,
@@ -51,7 +66,11 @@ final class AppPreferences {
     listQuality: listQuality ?? this.listQuality,
     cellularPreload: cellularPreload ?? this.cellularPreload,
     autoplay: autoplay ?? this.autoplay,
+    privacyMode: privacyMode ?? this.privacyMode,
+    backgroundPrivacy: backgroundPrivacy ?? this.backgroundPrivacy,
     theme: theme ?? this.theme,
+    artworkDisplay: artworkDisplay ?? this.artworkDisplay,
+    interaction: interaction ?? this.interaction,
   );
 }
 

@@ -135,6 +135,53 @@ void main() {
       expect(local.value.rules.toSet(), {artworkRule, second});
     },
   );
+  test('hide saved works commits only after persistence and recovers after failure', () async {
+    await ready();
+    final gate = Completer<void>();
+    local.beforeWrite = () => gate.future;
+    local.failWrite = true;
+    final pending = controls().setPreferences(hideBookmarked: true);
+    await _settle(container);
+    expect(container.read(contentControlsProvider).isSaving, isTrue);
+    expect(
+      container.read(contentControlsProvider).value.hideBookmarked,
+      isFalse,
+    );
+    gate.complete();
+    expect(await pending, isFalse);
+    expect(
+      container.read(contentControlsProvider).value.hideBookmarked,
+      isFalse,
+    );
+    local.failWrite = false;
+    local.beforeWrite = null;
+    expect(await controls().setPreferences(hideBookmarked: true), isTrue);
+    expect(
+      container.read(contentControlsProvider).value.hideBookmarked,
+      isTrue,
+    );
+  });
+  test(
+    'late hide-saved writes cannot apply to a newly selected account',
+    () async {
+      await ready();
+      final gate = Completer<void>();
+      local.beforeWrite = () => gate.future;
+      final old = controls().setPreferences(hideBookmarked: true);
+      await _settle(container);
+      local = SyntheticContentControls();
+      epoch++;
+      configure();
+      await ready();
+      gate.complete();
+      expect(await old, isFalse);
+      expect(
+        container.read(contentControlsProvider).value.hideBookmarked,
+        isFalse,
+      );
+      expect(local.writes, 0);
+    },
+  );
   test(
     'failed local writes retain both policy and revealed session state',
     () async {

@@ -9,12 +9,20 @@ abstract interface class LocalDataStore {
   Future<void> removeReadingState(String scope, String key);
 
   Future<List<StoredArtworkVisit>> readBrowsingHistory(String scope);
-  Future<void> recordArtwork(String scope, StoredArtworkVisit visit);
+  Future<void> recordArtwork(
+    String scope,
+    StoredArtworkVisit visit, {
+    bool Function()? shouldWrite,
+  });
   Future<void> removeArtwork(String scope, String artworkId);
   Future<void> clearBrowsing(String scope);
 
   Future<List<StoredSearchEntry>> readSearchHistory(String scope);
-  Future<void> recordSearch(String scope, StoredSearchEntry entry);
+  Future<void> recordSearch(
+    String scope,
+    StoredSearchEntry entry, {
+    bool Function()? shouldWrite,
+  });
   Future<void> removeSearch(String scope, String word, String kind);
   Future<void> clearSearches(String scope);
 

@@ -13,12 +13,17 @@ class AppImage extends ConsumerStatefulWidget {
     required this.uri,
     this.sourceWidth,
     this.fit = BoxFit.cover,
+    this.foreground,
     super.key,
   });
 
   final Uri? uri;
   final int? sourceWidth;
   final BoxFit fit;
+
+  /// Painted only after a frame decodes; loading, retry and safety controls
+  /// must never be covered by presentation overlays.
+  final Widget? foreground;
 
   @override
   ConsumerState<AppImage> createState() => _AppImageState();
@@ -115,7 +120,12 @@ class _AppImageState extends ConsumerState<AppImage> {
           excludeFromSemantics: true,
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
               frame != null || wasSynchronouslyLoaded
-              ? child
+              ? widget.foreground == null
+                    ? child
+                    : Stack(
+                        fit: StackFit.expand,
+                        children: [child, widget.foreground!],
+                      )
               : const _ImagePlaceholder(),
           loadingBuilder: (context, child, progress) => progress == null
               ? child

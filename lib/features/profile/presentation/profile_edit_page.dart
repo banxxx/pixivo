@@ -1,11 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_icon_palette.dart';
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_surface.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../artists/application/artist_providers.dart';
-import '../../artists/presentation/artist_avatar.dart';
+import '../../artists/domain/artist_detail.dart';
 import '../../settings/presentation/settings_sections.dart';
+import 'profile_components.dart';
 
 class ProfileEditPage extends ConsumerStatefulWidget {
   const ProfileEditPage({super.key});
@@ -17,6 +23,7 @@ class _ProfileEditState extends ConsumerState<ProfileEditPage>
     with WidgetsBindingObserver {
   String? _openedFor;
   bool _opening = false;
+
   @override
   void initState() {
     super.initState();
@@ -39,76 +46,186 @@ class _ProfileEditState extends ConsumerState<ProfileEditPage>
     }
   }
 
+  Future<void> _refresh(String id) async {
+    ref.invalidate(artistDetailProvider(id));
+    try {
+      await ref.read(artistDetailProvider(id).future);
+    } catch (_) {
+      // The failed panel offers an explicit retry.
+    }
+  }
+
+  Future<void> _open(String id) async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    _openedFor = id;
+    final ok = await openSettingsLink(
+      context,
+      ref,
+      Uri.https('www.pixiv.net', '/settings/profile'),
+    );
+    if (!ok) _openedFor = null;
+    if (mounted) setState(() => _opening = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final id = ref.watch(currentUserIdProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.l10n.profileEditPageTitle),
-        actions: const [BrowseHomeAction()],
+        toolbarHeight: 52,
+        automaticallyImplyLeading: false,
+        leadingWidth: 64,
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go('/profile'),
+          icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+        ),
       ),
-      body: id == null
-          ? Center(child: Text(context.l10n.profileEditPageChild))
-          : ref
-                .watch(artistDetailProvider(id))
-                .when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (_, _) => Center(
-                    child: TextButton(
-                      onPressed: () => ref.invalidate(artistDetailProvider(id)),
-                      child: Text(context.l10n.profileEditPageChild2),
+      body: SafeArea(
+        top: false,
+        child: id == null
+            ? Center(child: Text(context.l10n.profileEditPageChild))
+            : RefreshIndicator(
+                onRefresh: () => _refresh(id),
+                child: ref
+                    .watch(artistDetailProvider(id))
+                    .when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (_, _) => Center(
+                        child: TextButton(
+                          onPressed: () => _refresh(id),
+                          child: Text(context.l10n.profileEditPageChild2),
+                        ),
+                      ),
+                      data: (detail) => _content(context, id, detail),
                     ),
+              ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, String id, ArtistDetail detail) {
+    final colors = Theme.of(context).colorScheme;
+    final tint = AppIconPalette.of(context).tones[AppIconTone.accent]!;
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            context.l10n.profileEditPageTitle,
+            style: const TextStyle(
+              fontSize: 28,
+              height: 41 / 28,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        AppSurface.frosted(
+          emphasized: true,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ProfileIdentity(detail: detail),
+                const SizedBox(height: 22),
+                Text(
+                  context.l10n.profileIntroduction,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 17 / 12,
+                    color: colors.onSurfaceVariant,
                   ),
-                  data: (detail) => ListView(
-                    padding: const EdgeInsets.all(24),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  detail.description.isEmpty
+                      ? context.l10n.profileEditPageChildren
+                      : detail.description,
+                  style: const TextStyle(fontSize: 14, height: 22 / 14),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        AppSurface.frosted(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: tint.background,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: AppGlyphIcon(
+                        AppGlyph.externalLink,
+                        color: tint.foreground,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        context.l10n.profileOfficialEditorTitle,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          height: 23 / 16,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  context.l10n.profileOfficialEditorDescription,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.65,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                AppButton(
+                  busy: _opening,
+                  onPressed: () => _open(id),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: ArtistAvatar(artist: detail.artist, size: 72),
+                      Flexible(
+                        child: Text(
+                          context.l10n.profileEditPageLabel,
+                          style: const TextStyle(fontWeight: FontWeight.w400),
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        detail.artist.name,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        detail.description.isEmpty
-                            ? context.l10n.profileEditPageChildren
-                            : detail.description,
-                      ),
-                      const SizedBox(height: 24),
-                      Text(context.l10n.profileEditPageChildren2),
-                      const SizedBox(height: 20),
-                      FilledButton.icon(
-                        onPressed: _opening
-                            ? null
-                            : () async {
-                                setState(() => _opening = true);
-                                _openedFor = id;
-                                final ok = await openSettingsLink(
-                                  context,
-                                  ref,
-                                  Uri.https(
-                                    'www.pixiv.net',
-                                    '/settings/profile',
-                                  ),
-                                );
-                                if (!ok) _openedFor = null;
-                                if (mounted) setState(() => _opening = false);
-                              },
-                        icon: const Icon(Icons.open_in_new),
-                        label: Text(context.l10n.profileEditPageLabel),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            ref.invalidate(artistDetailProvider(id)),
-                        child: Text(context.l10n.profileEditPageChild3),
+                      const SizedBox(width: 8),
+                      AppGlyphIcon(
+                        AppGlyph.externalLink,
+                        size: 16,
+                        color: colors.onPrimary,
                       ),
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

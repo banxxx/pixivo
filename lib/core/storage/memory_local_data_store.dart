@@ -85,9 +85,16 @@ final class MemoryLocalDataStore implements LocalDataStore {
       });
 
   @override
-  Future<void> recordArtwork(String scope, StoredArtworkVisit visit) async {
+  Future<void> recordArtwork(
+    String scope,
+    StoredArtworkVisit visit, {
+    bool Function()? shouldWrite,
+  }) async {
     _checkOpen();
-    if (!(_preferences[scope]?.browsingEnabled ?? true)) return;
+    if (!(_preferences[scope]?.browsingEnabled ?? true) ||
+        shouldWrite?.call() == false) {
+      return;
+    }
     final visits = _visits.putIfAbsent(scope, () => {});
     final previous = visits[visit.artworkId];
     if (previous != null && previous.visitedAt.isAfter(visit.visitedAt)) return;
@@ -124,9 +131,15 @@ final class MemoryLocalDataStore implements LocalDataStore {
       });
 
   @override
-  Future<void> recordSearch(String scope, StoredSearchEntry entry) async {
+  Future<void> recordSearch(
+    String scope,
+    StoredSearchEntry entry, {
+    bool Function()? shouldWrite,
+  }) async {
     _checkOpen();
-    if (entry.word.isEmpty || !(_preferences[scope]?.searchEnabled ?? true)) {
+    if (entry.word.isEmpty ||
+        !(_preferences[scope]?.searchEnabled ?? true) ||
+        shouldWrite?.call() == false) {
       return;
     }
     final searches = _searches.putIfAbsent(scope, () => {});

@@ -10,6 +10,8 @@ import '../application/novel_providers.dart';
 import '../application/novel_reading_providers.dart';
 import '../domain/novel.dart';
 import 'novel_widgets.dart';
+import '../../settings/application/app_preferences_provider.dart';
+import '../../settings/application/bookmark_preferences.dart';
 
 class NovelDetailPage extends ConsumerWidget {
   const NovelDetailPage({required this.id, super.key});
@@ -47,6 +49,15 @@ class _Detail extends ConsumerWidget {
         .library
         ?.forNovel(novel.id);
     final saved = state.value ?? novel.isBookmarked;
+    final preferences = ref.watch(appPreferencesProvider);
+    final range = ref.watch(bookmarkPreferencesProvider);
+    final bookmarkBusy =
+        state.busy ||
+        state.uncertain ||
+        preferences.restoring ||
+        preferences.restoreFailed ||
+        range.isRestoring ||
+        range.isSaving;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -90,17 +101,13 @@ class _Detail extends ConsumerWidget {
           spacing: 8,
           children: [
             OutlinedButton.icon(
-              onPressed: state.busy || state.uncertain
+              key: const ValueKey('novel-bookmark'),
+              onLongPress: bookmarkBusy
                   ? null
-                  : () async {
-                      if (state.value == null && !await controller.verify()) {
-                        return;
-                      }
-                      if (!context.mounted) return;
-                      await controller.set(
-                        !(ref.read(provider).value ?? false),
-                      );
-                    },
+                  : () => editNovelBookmark(context, ref, novel),
+              onPressed: bookmarkBusy
+                  ? null
+                  : () => toggleNovelBookmark(context, ref, novel),
               icon: Icon(
                 saved == true ? Icons.favorite : Icons.favorite_border,
               ),

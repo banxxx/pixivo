@@ -10,6 +10,8 @@ final class ArtistDetail {
     this.followingCount,
     this.myPixivCount,
     this.publicBookmarkCount,
+    this.followerCount,
+    this.accountName,
   });
 
   final Artist artist;
@@ -20,4 +22,6 @@ final class ArtistDetail {
   final int? followingCount;
   final int? myPixivCount;
   final int? publicBookmarkCount;
+  final int? followerCount;
+  final String? accountName;
 }

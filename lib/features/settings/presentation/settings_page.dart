@@ -35,6 +35,14 @@ class SettingsPage extends ConsumerWidget {
                 tone: AppIconTone.sage,
               ),
             ),
+            SettingsLink(
+              context.l10n.privacyTitle,
+              '/settings/history',
+              leading: const SettingsIcon(
+                glyph: AppGlyph.eyeOff,
+                tone: AppIconTone.sky,
+              ),
+            ),
           ],
         ),
         SettingsSection(
@@ -46,6 +54,22 @@ class SettingsPage extends ConsumerWidget {
               leading: const SettingsIcon(
                 glyph: AppGlyph.sliders,
                 tone: AppIconTone.violet,
+              ),
+            ),
+            SettingsLink(
+              context.l10n.displayTitle,
+              '/settings/display',
+              leading: const SettingsIcon(
+                glyph: AppGlyph.images,
+                tone: AppIconTone.sky,
+              ),
+            ),
+            SettingsLink(
+              context.l10n.interactionTitle,
+              '/settings/interaction',
+              leading: const SettingsIcon(
+                glyph: AppGlyph.pointerClick,
+                tone: AppIconTone.sky,
               ),
             ),
           ],

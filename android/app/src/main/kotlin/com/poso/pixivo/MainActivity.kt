@@ -1,13 +1,60 @@
 package com.poso.pixivo
 
 import android.os.StatFs
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var privacyEnabled = true
+    private var privacyPaused = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        applyPrivacy()
+    }
+
+    private fun applyPrivacy() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Recents only: foreground screenshots and screen sharing still work.
+            setRecentsScreenshotEnabled(!privacyEnabled)
+        } else if (privacyEnabled && privacyPaused) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    override fun onPause() {
+        privacyPaused = true
+        applyPrivacy()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        privacyPaused = false
+        applyPrivacy()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.poso.pixivo/privacy")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "setEnabled") result.notImplemented()
+                else {
+                    val enabled = call.arguments as? Boolean
+                    if (enabled == null) result.error("invalid_argument", "Expected a boolean", null)
+                    else {
+                        privacyEnabled = enabled
+                        applyPrivacy()
+                        result.success(null)
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.poso.pixivo/app_info")
             .setMethodCallHandler { call, result ->
                 if (call.method != "version") result.notImplemented()

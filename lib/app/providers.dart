@@ -9,6 +9,7 @@ import '../core/config/app_data_mode.dart';
 import '../core/images/image_cache_service.dart';
 import '../core/images/pixiv_image_file_service.dart';
 import '../core/images/image_cache_service_provider.dart';
+import '../features/settings/application/image_source_controller.dart';
 import '../core/network/api_session.dart';
 import '../core/network/pixiv_api_client.dart';
 import '../core/storage/app_database.dart';
@@ -56,6 +57,8 @@ import '../features/novels/application/novel_providers.dart';
 import '../features/novels/data/remote_novel_repository.dart';
 import '../features/settings/application/app_preferences_provider.dart';
 import '../features/settings/data/app_preferences_repository.dart';
+import '../features/settings/application/interaction_preferences_provider.dart';
+import '../features/settings/data/interaction_platform.dart';
 import '../features/spotlights/application/spotlight_providers.dart';
 import '../features/spotlights/data/spotlight_repository.dart';
 
@@ -65,6 +68,12 @@ export 'download_providers.dart' show nativeDownloadManagerOverride;
 
 final appPreferencesOverride = appPreferencesRepositoryProvider.overrideWith(
   (ref) => StoredAppPreferences(),
+);
+final lastHomeOverride = lastHomeRepositoryProvider.overrideWith(
+  (ref) => StoredLastHome(),
+);
+final interactionHapticsOverride = interactionHapticsProvider.overrideWithValue(
+  const PlatformInteractionHaptics(),
 );
 final networkAccessOverride = networkAccessProvider.overrideWith((ref) async* {
   final connectivity = Connectivity();
@@ -92,11 +101,22 @@ final networkAccessOverride = networkAccessProvider.overrideWith((ref) async* {
 
 final imageCacheOverride = imageCacheServiceProvider.overrideWith((ref) {
   final scope = ref.watch(artworkAccountScopeProvider);
+  final plan = ref.watch(imageRoutePlanProvider);
+  final retry = ref.watch(
+    imageSourceControllerProvider.select((s) => s.retryGeneration),
+  );
+  final sourceScope = ref.watch(imageSourceScopeProvider);
+  if (plan == null) return null;
+  final sourceController = ref.read(imageSourceControllerProvider.notifier);
   final service = ImageCacheService(
     accountScope: scope.accountScope,
     accountEpoch: scope.accountEpoch,
+    sourceRevision: '${plan.cacheIdentity}:$retry',
     fileService: PixivImageFileService(
       allowedHosts: {'i.pximg.net', 's.pximg.net'},
+      routePlan: plan,
+      onRouteResult: (result) =>
+          sourceController.report(plan, sourceScope, result),
     ),
   );
   ref.onDispose(() {
@@ -252,12 +272,13 @@ final authenticatedArtworkScopeOverride = artworkAccountScopeProvider
 
 final pixivApiClientProvider = Provider<PixivApiClient>((ref) {
   final configuration = ref.watch(pixivAuthConfigurationProvider);
+  final language = ref.watch(
+    appPreferencesProvider.select((s) => s.value.acceptLanguage),
+  );
   final client = PixivApiClient(
     sessions: ref.watch(apiSessionSourceProvider),
     compatibilityHeaders: {
-      'Accept-Language': ref.watch(
-        appPreferencesProvider.select((s) => s.value.acceptLanguage),
-      ),
+      'Accept-Language': ?language,
       if (configuration.isConfigured) 'User-Agent': configuration.userAgent,
     },
   );

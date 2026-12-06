@@ -53,8 +53,19 @@ class AuthController extends Notifier<AuthState> {
   Future<void> reauthorize(String id) =>
       ref.read(authSessionManagerProvider)?.reauthorize(id) ?? Future.value();
 
-  Future<void> useGuest() =>
-      ref.read(authSessionManagerProvider)?.useGuest() ?? Future.value();
+  Future<void> useGuest() async {
+    final manager = ref.read(authSessionManagerProvider);
+    if (manager != null) {
+      await manager.useGuest();
+    } else {
+      // The local demo has no account store and never opens platform storage.
+      state = AuthState(
+        phase: AuthPhase.signedOut,
+        accountEpoch: state.accountEpoch + 1,
+        isGuest: true,
+      );
+    }
+  }
 
   Future<void> clearAllAccounts() =>
       ref.read(authSessionManagerProvider)?.clearAllAccounts() ??

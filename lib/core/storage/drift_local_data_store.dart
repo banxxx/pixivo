@@ -20,6 +20,22 @@ final class DriftLocalDataStore implements LocalDataStore {
     }
   }
 
+  Future<void> _recordIfAllowed(
+    bool Function()? allowed,
+    Future<void> Function() action,
+  ) => _run(() async {
+    try {
+      await database.transaction(() async {
+        if (allowed?.call() == false) return;
+        await action();
+        // A privacy change while SQLite was writing rolls the transaction back,
+        // including deduplication and limit pruning of earlier history.
+        if (allowed?.call() == false) throw const _HistoryWriteSkipped();
+      });
+    } on _HistoryWriteSkipped {
+      // Pausing a record is not a storage failure.
+    }
+  });
   @override
   Future<List<StoredReadingState>> readReadingStates(String scope) =>
       _run(() async {
@@ -180,37 +196,40 @@ final class DriftLocalDataStore implements LocalDataStore {
       });
 
   @override
-  Future<void> recordArtwork(String scope, StoredArtworkVisit visit) => _run(
-    () => database.transaction(() async {
-      if (!(await _readPreferences(scope)).browsingEnabled) return;
-      final previous =
-          await (database.select(database.browsingVisits)..where(
-                (row) =>
-                    row.accountScope.equals(scope) &
-                    row.artworkId.equals(visit.artworkId),
-              ))
-              .getSingleOrNull();
-      final timestamp = visit.visitedAt.microsecondsSinceEpoch;
-      if (previous != null && previous.visitedAt > timestamp) return;
-      await database
-          .into(database.browsingVisits)
-          .insertOnConflictUpdate(
-            BrowsingVisitsCompanion.insert(
-              accountScope: scope,
-              artworkId: visit.artworkId,
-              payload: visit.payload,
-              visitedAt: timestamp,
-            ),
-          );
-      await database.customStatement(
-        'DELETE FROM browsing_visits WHERE account_scope = ? '
-        'AND artwork_id IN (SELECT artwork_id FROM browsing_visits '
-        'WHERE account_scope = ? ORDER BY visited_at DESC, artwork_id ASC '
-        'LIMIT -1 OFFSET ?)',
-        [scope, scope, browsingHistoryLimit],
-      );
-    }),
-  );
+  Future<void> recordArtwork(
+    String scope,
+    StoredArtworkVisit visit, {
+    bool Function()? shouldWrite,
+  }) => _recordIfAllowed(shouldWrite, () async {
+    if (!(await _readPreferences(scope)).browsingEnabled) return;
+    final previous =
+        await (database.select(database.browsingVisits)..where(
+              (row) =>
+                  row.accountScope.equals(scope) &
+                  row.artworkId.equals(visit.artworkId),
+            ))
+            .getSingleOrNull();
+    final timestamp = visit.visitedAt.microsecondsSinceEpoch;
+    if (previous != null && previous.visitedAt > timestamp) return;
+    if (shouldWrite?.call() == false) return;
+    await database
+        .into(database.browsingVisits)
+        .insertOnConflictUpdate(
+          BrowsingVisitsCompanion.insert(
+            accountScope: scope,
+            artworkId: visit.artworkId,
+            payload: visit.payload,
+            visitedAt: timestamp,
+          ),
+        );
+    await database.customStatement(
+      'DELETE FROM browsing_visits WHERE account_scope = ? '
+      'AND artwork_id IN (SELECT artwork_id FROM browsing_visits '
+      'WHERE account_scope = ? ORDER BY visited_at DESC, artwork_id ASC '
+      'LIMIT -1 OFFSET ?)',
+      [scope, scope, browsingHistoryLimit],
+    );
+  });
 
   @override
   Future<void> removeArtwork(String scope, String artworkId) => _run(() async {
@@ -252,41 +271,43 @@ final class DriftLocalDataStore implements LocalDataStore {
       });
 
   @override
-  Future<void> recordSearch(String scope, StoredSearchEntry entry) => _run(
-    () => database.transaction(() async {
-      if (entry.word.isEmpty ||
-          !(await _readPreferences(scope)).searchEnabled) {
-        return;
-      }
-      final previous =
-          await (database.select(database.searchEntries)..where(
-                (row) =>
-                    row.accountScope.equals(scope) &
-                    row.word.equals(entry.word) &
-                    row.kind.equals(entry.kind),
-              ))
-              .getSingleOrNull();
-      final timestamp = entry.searchedAt.microsecondsSinceEpoch;
-      if (previous != null && previous.searchedAt > timestamp) return;
-      await database
-          .into(database.searchEntries)
-          .insertOnConflictUpdate(
-            SearchEntriesCompanion.insert(
-              accountScope: scope,
-              word: entry.word,
-              kind: entry.kind,
-              searchedAt: timestamp,
-            ),
-          );
-      await database.customStatement(
-        'DELETE FROM search_entries WHERE account_scope = ? '
-        'AND rowid IN (SELECT rowid FROM search_entries '
-        'WHERE account_scope = ? ORDER BY searched_at DESC, word ASC, kind ASC '
-        'LIMIT -1 OFFSET ?)',
-        [scope, scope, searchHistoryLimit],
-      );
-    }),
-  );
+  Future<void> recordSearch(
+    String scope,
+    StoredSearchEntry entry, {
+    bool Function()? shouldWrite,
+  }) => _recordIfAllowed(shouldWrite, () async {
+    if (entry.word.isEmpty || !(await _readPreferences(scope)).searchEnabled) {
+      return;
+    }
+    final previous =
+        await (database.select(database.searchEntries)..where(
+              (row) =>
+                  row.accountScope.equals(scope) &
+                  row.word.equals(entry.word) &
+                  row.kind.equals(entry.kind),
+            ))
+            .getSingleOrNull();
+    final timestamp = entry.searchedAt.microsecondsSinceEpoch;
+    if (previous != null && previous.searchedAt > timestamp) return;
+    if (shouldWrite?.call() == false) return;
+    await database
+        .into(database.searchEntries)
+        .insertOnConflictUpdate(
+          SearchEntriesCompanion.insert(
+            accountScope: scope,
+            word: entry.word,
+            kind: entry.kind,
+            searchedAt: timestamp,
+          ),
+        );
+    await database.customStatement(
+      'DELETE FROM search_entries WHERE account_scope = ? '
+      'AND rowid IN (SELECT rowid FROM search_entries '
+      'WHERE account_scope = ? ORDER BY searched_at DESC, word ASC, kind ASC '
+      'LIMIT -1 OFFSET ?)',
+      [scope, scope, searchHistoryLimit],
+    );
+  });
 
   @override
   Future<void> removeSearch(String scope, String word, String kind) =>
@@ -398,3 +419,7 @@ final class DriftLocalDataStore implements LocalDataStore {
 
 DateTime _date(int microseconds) =>
     DateTime.fromMicrosecondsSinceEpoch(microseconds, isUtc: true);
+
+class _HistoryWriteSkipped implements Exception {
+  const _HistoryWriteSkipped();
+}

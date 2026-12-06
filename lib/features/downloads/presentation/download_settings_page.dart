@@ -54,7 +54,7 @@ class DownloadSettingsContent extends ConsumerWidget {
     final state = ref.watch(downloadControllerProvider);
     final controller = ref.read(downloadControllerProvider.notifier);
     final preferences = state.preferences;
-    final enabled = !state.isLoading && !state.isBusy;
+    final enabled = state.isReady && !state.isLoading && !state.isBusy;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(

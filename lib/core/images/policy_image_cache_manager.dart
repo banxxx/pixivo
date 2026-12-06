@@ -34,6 +34,39 @@ final class PolicyImageCacheManager extends CacheManager {
   Future<void> get idle =>
       Future.wait(_downloads.values.map((download) => download.done.future));
 
+  /// Measures only files indexed by this cache; it never scans other folders.
+  Future<int> diskUsageBytes() async {
+    if (_closed) throw const RequestCancelled();
+    // CacheStore owns repository initialization. Await it before querying.
+    await store.getCacheSize();
+    final objects = await config.repo.getAllObjects();
+    final paths = <String>{};
+    var bytes = 0;
+    for (final object in objects) {
+      if (_closed) throw const RequestCancelled();
+      final path = object.relativePath;
+      if (path == '.' ||
+          path == '..' ||
+          !RegExp(r'^[A-Za-z0-9_.-]+$').hasMatch(path)) {
+        throw const FormatException('Invalid cache file name');
+      }
+      if (!paths.add(path)) continue;
+      final target = await store.fileSystem.createFile(path);
+      final type = await target.fileSystem.type(
+        target.path,
+        followLinks: false,
+      );
+      if (type == file.FileSystemEntityType.notFound) continue;
+      if (type != file.FileSystemEntityType.file) {
+        throw const FormatException('Invalid cache file type');
+      }
+      final stat = await target.stat();
+      if (stat.type == file.FileSystemEntityType.file) bytes += stat.size;
+    }
+    if (_closed) throw const RequestCancelled();
+    return bytes;
+  }
+
   void stopRequests() {
     _closed = true;
     while (_queue.isNotEmpty) {
@@ -127,18 +160,14 @@ final class PolicyImageCacheManager extends CacheManager {
         previous = await store.retrieveCacheData(download.key);
       }
     }
-    final response = await _fileService.get(
+    await _fileService.load<void>(
       download.url,
       headers: {
         ...download.headers,
         if (previous?.eTag != null) 'If-None-Match': previous!.eTag!,
       },
+      consume: (response) => _consumeResponse(download, previous, response),
     );
-    try {
-      await _consumeResponse(download, previous, response);
-    } finally {
-      await response.cancel();
-    }
   }
 
   Future<void> _consumeResponse(
@@ -263,6 +292,9 @@ final class PolicyImageCacheManager extends CacheManager {
           return bytes;
         })
         .pipe(target.openWrite());
+    if (response.contentLength != null && response.contentLength != received) {
+      throw const AppFailure(AppFailureKind.invalidData, endpoint: 'image');
+    }
     return received;
   }
 

@@ -37,6 +37,7 @@ final class AuthState {
     this.selectedAccountId,
     this.canCancelAuthorization = false,
     this.managingAccounts = false,
+    this.isGuest = false,
   });
 
   final AuthPhase phase;
@@ -50,6 +51,7 @@ final class AuthState {
   final String? selectedAccountId;
   final bool canCancelAuthorization;
   final bool managingAccounts;
+  final bool isGuest;
 
   bool get hasSession =>
       phase == AuthPhase.signedIn || phase == AuthPhase.refreshing;

@@ -71,6 +71,41 @@ void main() {
     expect(repository.objects, hasLength(1));
   });
 
+  test('usage counts current cache files and ignores missing indexed files', () async {
+    expect(await service.diskUsageBytes(), 0);
+    await service.prefetch(uri);
+    expect(await service.diskUsageBytes(), 3);
+    final stored = repository.objects.single;
+    // Two metadata entries for the same file cannot double its measured bytes.
+    await repository.insert(
+      CacheObject(
+        'https://images.example.invalid/copy',
+        key: 'synthetic-copy',
+        relativePath: stored.relativePath,
+        validTill: DateTime.utc(2027),
+        length: 9999,
+      ),
+    );
+    expect(await service.diskUsageBytes(), 3);
+    await (await files.createFile(stored.relativePath)).delete();
+    expect(await service.diskUsageBytes(), 0);
+    await service.dispose();
+    expect(service.diskUsageBytes, throwsA(isA<RequestCancelled>()));
+  });
+
+  test('usage rejects paths outside the scoped cache', () async {
+    await repository.insert(
+      CacheObject(
+        'https://images.example.invalid/invalid',
+        relativePath: '../outside',
+        validTill: DateTime.utc(2027),
+      ),
+    );
+    await expectLater(service.diskUsageBytes(), throwsFormatException);
+    // Disposal must not be asked to process the deliberately corrupt fixture.
+    await repository.deleteDataFile();
+  });
+
   test(
     'explicit image cleanup disposes the old cache and enables new loads',
     () async {

@@ -154,6 +154,8 @@ void main() {
 
   test('guest mode preserves accounts across a new manager', () async {
     await manager.useGuest();
+    expect(manager.state.isGuest, isTrue);
+    expect(store.accounts.guestSelected, isTrue);
     expect(manager.current, isNull);
     expect(manager.state.phase, AuthPhase.signedOut);
     expect(manager.state.accounts, hasLength(2));
@@ -166,14 +168,46 @@ void main() {
     addTearDown(restored.dispose);
     await restored.initialize();
     expect(restored.current, isNull);
+    expect(restored.state.isGuest, isTrue);
     await restored.switchAccount('B');
+    expect(restored.state.isGuest, isFalse);
     expect(restored.state.userId, 'B');
   });
+
+  test(
+    'first guest choice persists and a failed selection remains retryable',
+    () async {
+      final empty = MemorySessionStore(accounts: SessionCollection());
+      final fresh = AuthSessionManager(
+        repository: repository,
+        store: empty,
+        now: () => now,
+      );
+      addTearDown(fresh.dispose);
+      await fresh.initialize();
+      expect(fresh.state.isGuest, isFalse);
+      empty.onWriteAccounts = (_) async =>
+          throw const AppFailure(AppFailureKind.storage);
+      await fresh.useGuest();
+      expect(fresh.state.isGuest, isFalse);
+      expect(fresh.state.issue, AuthIssue.select);
+      empty.onWriteAccounts = null;
+      await fresh.retry();
+      expect(fresh.state.isGuest, isTrue);
+      expect(empty.accounts.guestSelected, isTrue);
+      final epoch = fresh.state.accountEpoch;
+      await fresh.useGuest();
+      expect(fresh.state.accountEpoch, epoch);
+      await fresh.clearAllAccounts();
+      expect(fresh.state.isGuest, isFalse);
+    },
+  );
 
   test(
     'sign-out removes only the selected account and never auto selects another',
     () async {
       await manager.signOut();
+      expect(manager.state.isGuest, isFalse);
       expect(manager.state.phase, AuthPhase.signedOut);
       expect(manager.state.selectedAccountId, isNull);
       expect(store.accounts.accounts.single.id, 'B');

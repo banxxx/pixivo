@@ -24,6 +24,62 @@ void main() {
       setUp(() => store = factory.value());
       tearDown(() => store.close());
 
+      test('recording guard preserves existing history without accepting a new row', () async {
+        await store.recordArtwork('synthetic', _visit('saved', 1));
+        await store.recordArtwork(
+          'synthetic',
+          _visit('blocked', 2),
+          shouldWrite: () => false,
+        );
+        await store.recordSearch(
+          'synthetic',
+          StoredSearchEntry(
+            word: 'blocked',
+            kind: 'artworks',
+            searchedAt: _baseTime,
+          ),
+          shouldWrite: () => false,
+        );
+        expect(
+          (await store.readBrowsingHistory('synthetic')).single.artworkId,
+          'saved',
+        );
+        expect(await store.readSearchHistory('synthetic'), isEmpty);
+      });
+
+      if (factory.key == 'drift') {
+        test(
+          'privacy closing during the transaction rolls back the replacement',
+          () async {
+            await store.recordArtwork(
+              'synthetic',
+              _visit('saved', 1, payload: 'old'),
+            );
+            var checks = 0;
+            await store.recordArtwork(
+              'synthetic',
+              _visit('saved', 2, payload: 'new'),
+              shouldWrite: () => ++checks < 3,
+            );
+            expect(
+              (await store.readBrowsingHistory('synthetic')).single.payload,
+              'old',
+            );
+            checks = 0;
+            await store.recordSearch(
+              'synthetic',
+              StoredSearchEntry(
+                word: 'blocked',
+                kind: 'artworks',
+                searchedAt: _baseTime,
+              ),
+              shouldWrite: () => ++checks < 3,
+            );
+            expect(await store.readSearchHistory('synthetic'), isEmpty);
+          },
+        );
+      }
+
       test(
         'new accounts have independent default recording preferences',
         () async {

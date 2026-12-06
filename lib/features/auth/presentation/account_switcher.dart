@@ -1,16 +1,27 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/images/image_cache_service_provider.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/app_surface.dart';
+import '../../artists/application/artist_providers.dart';
+import '../../artists/presentation/artist_avatar.dart';
+import '../../artworks/domain/artist.dart';
+import '../../settings/presentation/settings_row.dart';
 import '../application/auth_providers.dart';
 import '../application/auth_state.dart';
+import 'account_components.dart';
+import 'account_confirmation.dart';
 
 Future<void> showAccountSwitcher(BuildContext context) =>
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
       builder: (_) => const AccountSwitcher(),
     );
 
@@ -21,134 +32,392 @@ class AccountSwitcher extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(authStateProvider);
     final controller = ref.read(authStateProvider.notifier);
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final strings = context.l10n;
     final enabled =
         (!state.isBusy || state.phase == AuthPhase.refreshing) &&
         state.issue != AuthIssue.clear &&
         state.issue != AuthIssue.restore;
-    Future<void> select(String? id) async {
-      if (id == null) {
+    final profiles = {
+      if (state.hasSession)
+        for (final account in state.accounts)
+          account.id: ref.watch(artistDetailProvider(account.id)).asData?.value,
+    };
+    Future<void> select(String? selected) async {
+      if (selected == null) {
         await controller.useGuest();
       } else {
-        await controller.switchAccount(id);
+        await controller.switchAccount(selected);
       }
       if (context.mounted &&
           ModalRoute.of(context)?.isCurrent == true &&
-          ref.read(authStateProvider).selectedAccountId == id &&
+          ref.read(authStateProvider).selectedAccountId == selected &&
           ref.read(authStateProvider).issue != AuthIssue.select) {
         Navigator.of(context).pop();
       }
     }
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * .85,
-      ),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.l10n.accountSwitcherChild,
-                  style: theme.textTheme.headlineSmall,
+    Future<void> manage(SavedAccount account) async {
+      final epoch = state.accountEpoch;
+      final action = await showAppDialog<String>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          title: Text(strings.accountSwitcherTooltip),
+          children: [
+            if (state.authorizationAvailable)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(dialogContext, 'authorize'),
+                child: Text(strings.accountPageRetryLabel4),
+              ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, 'remove'),
+              child: Text(strings.accountSwitcherChild3),
+            ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(strings.cancel),
+            ),
+          ],
+        ),
+      );
+      if (!context.mounted ||
+          epoch != ref.read(authStateProvider).accountEpoch) {
+        return;
+      }
+      if (action == 'authorize') {
+        Navigator.of(context).pop();
+        await controller.reauthorize(account.id);
+      } else if (action == 'remove') {
+        await _confirmRemove(context, ref, account);
+      }
+    }
+
+    final large = MediaQuery.textScalerOf(context).scale(15) > 20;
+    final availableHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewPaddingOf(context).top -
+        12;
+    final desiredHeight = large
+        ? availableHeight
+        : 296.0 + state.accounts.length * 96;
+    return SizedBox(
+      height: math.min(availableHeight, math.max(392.0, desiredHeight)),
+      child: AccountModalSurface(
+        sheet: true,
+        child: Column(
+          children: [
+            SizedBox(
+              height: 20,
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
                 ),
               ),
-              IconButton(
-                tooltip: context.l10n.close,
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            strings.accountSwitcherChild,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              height: 35 / 24,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          strings.accountSwitcherDescription,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 17 / 12,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: strings.close,
+                    onPressed: () => Navigator.pop(context),
+                    icon: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colors.surface.withValues(alpha: .8),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x1029313D),
+                            blurRadius: 10,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: AppGlyphIcon(
+                        AppGlyph.close,
+                        size: 18,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  8,
+                  20,
+                  math.max(34.0, MediaQuery.paddingOf(context).bottom),
+                ),
+                children: [
+                  if (state.accounts.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Text(strings.accountSwitcherChild2),
+                    ),
+                  for (final account in state.accounts) ...[
+                    Builder(
+                      builder: (context) {
+                        final selected = account.id == state.selectedAccountId;
+                        final detail = profiles[account.id];
+                        final artist = detail?.artist ?? Artist(id: account.id);
+                        final name = artist.name.isNotEmpty
+                            ? artist.name
+                            : 'Pixiv ID ${account.id}';
+                        final meta = account.requiresLogin
+                            ? strings.accountSwitcherSubtitle
+                            : detail?.accountName != null
+                            ? '@${detail!.accountName!}'
+                            : selected
+                            ? strings.accountSwitcherSubtitle2
+                            : strings.accountSwitcherSubtitle3;
+                        final row = Tooltip(
+                          message: strings.accountSwitcherTooltip,
+                          child: InkWell(
+                            key: ValueKey('account-${account.id}'),
+                            onTap: enabled ? () => select(account.id) : null,
+                            onLongPress: enabled ? () => manage(account) : null,
+                            borderRadius: BorderRadius.circular(16),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 80),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    ArtistAvatar(artist: artist),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Wrap(
+                                            spacing: 6,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              Text(
+                                                name,
+                                                style: const TextStyle(
+                                                  fontSize: 15,
+                                                  height: 22 / 15,
+                                                  fontWeight: FontWeight.w400,
+                                                ),
+                                              ),
+                                              if (selected)
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: colors.primary,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    strings.accountCurrentBadge,
+                                                    style: TextStyle(
+                                                      fontSize: 9,
+                                                      height: 13 / 9,
+                                                      color: colors.onPrimary,
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            meta,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              height: 17 / 12,
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    if (selected)
+                                      AppGlyphIcon(
+                                        AppGlyph.circleCheck,
+                                        size: 22,
+                                        color: colors.primary,
+                                      )
+                                    else
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 6,
+                                        ),
+                                        child: Text(
+                                          strings.accountSwitchAction,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            height: 17 / 12,
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                        return selected
+                            ? Material(
+                                color: colors.primaryContainer,
+                                borderRadius: BorderRadius.circular(16),
+                                child: row,
+                              )
+                            : AppSurface.frosted(child: row);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (state.issue == AuthIssue.clear ||
+                      state.issue == AuthIssue.select)
+                    TextButton(
+                      onPressed: state.isBusy ? null : controller.retry,
+                      child: Text(strings.accountSwitcherChild4),
+                    ),
+                  if (state.isBusy) const LinearProgressIndicator(),
+                  AppSurface.frosted(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        children: [
+                          _Option(
+                            title: strings.accountAddPixiv,
+                            icon: const AppGlyphIcon(AppGlyph.plus, size: 17),
+                            tone: AppIconTone.accent,
+                            onTap: enabled && state.authorizationAvailable
+                                ? () {
+                                    Navigator.pop(context);
+                                    controller.signIn();
+                                  }
+                                : null,
+                          ),
+                          _Option(
+                            title: strings.profileEnterGuest,
+                            glyph: AppGlyph.discoverFilled,
+                            tone: AppIconTone.sky,
+                            onTap: enabled ? () => select(null) : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Option extends StatelessWidget {
+  const _Option({
+    required this.title,
+    required this.tone,
+    this.onTap,
+    this.icon,
+    this.glyph,
+  });
+  final String title;
+  final AppIconTone tone;
+  final VoidCallback? onTap;
+  final Widget? icon;
+  final AppGlyph? glyph;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              glyph != null
+                  ? SettingsIcon(glyph: glyph, tone: tone)
+                  : Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: IconTheme(
+                        data: IconThemeData(color: colors.primary),
+                        child: icon!,
+                      ),
+                    ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontSize: 14, height: 20 / 14),
+                ),
+              ),
+              const SizedBox(width: 12),
+              AppGlyphIcon(
+                AppGlyph.chevronRight,
+                size: 16,
+                color: colors.outline.withValues(alpha: .55),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          if (state.accounts.isEmpty)
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text(context.l10n.accountSwitcherChild2),
-            ),
-          for (final account in state.accounts) ...[
-            Material(
-              color: account.id == state.selectedAccountId
-                  ? theme.colorScheme.primaryContainer
-                  : theme.colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(16),
-              child: ListTile(
-                key: ValueKey('account-${account.id}'),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                leading: Icon(
-                  account.id == state.selectedAccountId
-                      ? Icons.check_circle_outline
-                      : Icons.person_outline,
-                ),
-                title: Text('Pixiv ID ${account.id}'),
-                subtitle: Text(
-                  account.requiresLogin
-                      ? context.l10n.accountSwitcherSubtitle
-                      : account.id == state.selectedAccountId
-                      ? context.l10n.accountSwitcherSubtitle2
-                      : context.l10n.accountSwitcherSubtitle3,
-                ),
-                onTap: enabled ? () => select(account.id) : null,
-                trailing: PopupMenuButton<String>(
-                  tooltip: context.l10n.accountSwitcherTooltip,
-                  enabled: enabled,
-                  onSelected: (value) async {
-                    if (value == 'authorize') {
-                      Navigator.of(context).pop();
-                      await controller.reauthorize(account.id);
-                    } else {
-                      await _confirmRemove(context, ref, account);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    if (state.authorizationAvailable)
-                      PopupMenuItem(
-                        value: 'authorize',
-                        child: Text(context.l10n.accountPageRetryLabel4),
-                      ),
-                    PopupMenuItem(
-                      value: 'remove',
-                      child: Text(context.l10n.accountSwitcherChild3),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (state.issue == AuthIssue.clear || state.issue == AuthIssue.select)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: TextButton(
-                onPressed: state.isBusy ? null : controller.retry,
-                child: Text(context.l10n.accountSwitcherChild4),
-              ),
-            ),
-          if (state.isBusy) const LinearProgressIndicator(),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.person_add_alt),
-            title: Text(context.l10n.accountSwitcherTitle),
-            onTap: enabled && state.authorizationAvailable
-                ? () {
-                    Navigator.of(context).pop();
-                    controller.signIn();
-                  }
-                : null,
-          ),
-          ListTile(
-            leading: const Icon(Icons.explore_outlined),
-            title: Text(context.l10n.accountSwitcherTitle2),
-            subtitle: Text(context.l10n.accountSwitcherSubtitle4),
-            onTap: enabled ? () => select(null) : null,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -191,26 +460,31 @@ Future<void> confirmClearAllAccounts(
   WidgetRef ref,
 ) async {
   final epoch = ref.read(authStateProvider).accountEpoch;
-  final confirmed = await showDialog<bool>(
+  final strings = context.l10n;
+  final result = await showAppDialog<AccountConfirmationResult>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text(context.l10n.accountPageChild5),
-      content: Text(context.l10n.accountSwitcherContent2),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(context.l10n.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(context.l10n.accountSwitcherChild6),
-        ),
-      ],
-    ),
+    useSafeArea: false,
+    builder: (_) => const AccountConfirmation(clearAll: true),
   );
-  if (confirmed == true &&
-      context.mounted &&
-      ref.read(authStateProvider).accountEpoch == epoch) {
-    await ref.read(authStateProvider.notifier).clearAllAccounts();
+  if (result == null ||
+      !context.mounted ||
+      ref.read(authStateProvider).accountEpoch != epoch) {
+    return;
   }
+  if (result.clearImages) {
+    try {
+      await ref.read(clearImageCacheProvider)();
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(strings.storageSettingsPageClear2)),
+        );
+      }
+      return;
+    }
+    if (!context.mounted || ref.read(authStateProvider).accountEpoch != epoch) {
+      return;
+    }
+  }
+  await ref.read(authStateProvider.notifier).clearAllAccounts();
 }

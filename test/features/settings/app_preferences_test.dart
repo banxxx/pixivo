@@ -83,6 +83,31 @@ void main() {
     expect(next, isNot(same(original)));
     expect(original.requireSession, throwsA(isA<RequestCancelled>()));
     expect(next.requireSession(), same(source.current));
+    await c
+        .read(appPreferencesProvider.notifier)
+        .update(
+          const AppPreferences(contentLanguage: ContentLanguage.original),
+        );
+    expect(c.read(pixivApiClientProvider), isNot(same(next)));
+    expect(next.requireSession, throwsA(isA<RequestCancelled>()));
+  });
+  test('original content round trips without changing old defaults or language values', () {
+    for (final value in ContentLanguage.values) {
+      final restored = StoredAppPreferences.decode(
+        StoredAppPreferences.encode(AppPreferences(contentLanguage: value)),
+      );
+      expect(restored.contentLanguage, value);
+      expect(restored.acceptLanguage, switch (value) {
+        ContentLanguage.original => null,
+        ContentLanguage.simplifiedChinese => 'zh-CN',
+        ContentLanguage.japanese => 'ja',
+        ContentLanguage.english => 'en',
+      });
+    }
+    expect(
+      StoredAppPreferences.decode('{"version":1}').contentLanguage,
+      ContentLanguage.simplifiedChinese,
+    );
   });
   test('app preferences round trip all persisted fields', () {
     const value = AppPreferences(
@@ -93,6 +118,8 @@ void main() {
       listQuality: ListImageQuality.large,
       cellularPreload: true,
       autoplay: AnimationAutoplay.wifi,
+      privacyMode: true,
+      backgroundPrivacy: false,
     );
     final saved = StoredAppPreferences.decode(
       StoredAppPreferences.encode(value),
@@ -104,6 +131,69 @@ void main() {
     expect(saved.listQuality, ListImageQuality.large);
     expect(saved.cellularPreload, true);
     expect(saved.autoplay, AnimationAutoplay.wifi);
+    expect(saved.privacyMode, isTrue);
+    expect(saved.backgroundPrivacy, isFalse);
+  });
+  test(
+    'old preferences default privacy independently and reject invalid flags',
+    () {
+      for (final version in [1, 2]) {
+        final restored = StoredAppPreferences.decode('{"version":$version}');
+        expect(restored.privacyMode, isFalse);
+        expect(restored.backgroundPrivacy, isTrue);
+        for (final flag in ['privacyMode', 'backgroundPrivacy']) {
+          expect(
+            () => StoredAppPreferences.decode(
+              '{"version":$version,"$flag":"true"}',
+            ),
+            throwsFormatException,
+          );
+        }
+      }
+    },
+  );
+  test('restoring or failed preferences closes history gate until a successful restore', () async {
+    final repo = FakeAppPreferences()..pending = Completer<AppPreferences>();
+    final c = ProviderContainer(
+      overrides: [appPreferencesRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(c.dispose);
+    expect(c.read(appPreferencesProvider).historyRecordingAllowed, isFalse);
+    repo.pending!.completeError(StateError('synthetic'));
+    await flush();
+    expect(c.read(appPreferencesProvider).historyRecordingAllowed, isFalse);
+    repo.pending = null;
+    c.invalidate(appPreferencesProvider);
+    c.read(appPreferencesProvider);
+    await flush();
+    expect(c.read(appPreferencesProvider).historyRecordingAllowed, isTrue);
+  });
+  test('privacy survives controller reconstruction and failed saves restore its gate', () async {
+    final repo = FakeAppPreferences();
+    final c = ProviderContainer(
+      overrides: [appPreferencesRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(c.dispose);
+    c.read(appPreferencesProvider);
+    await flush();
+    repo.failWrite = true;
+    final pending = c
+        .read(appPreferencesProvider.notifier)
+        .update(const AppPreferences(privacyMode: true));
+    expect(c.read(appPreferencesProvider).historyRecordingAllowed, isFalse);
+    expect(await pending, isFalse);
+    expect(c.read(appPreferencesProvider).historyRecordingAllowed, isTrue);
+    repo.failWrite = false;
+    await c
+        .read(appPreferencesProvider.notifier)
+        .update(
+          const AppPreferences(privacyMode: true, backgroundPrivacy: false),
+        );
+    c.invalidate(appPreferencesProvider);
+    c.read(appPreferencesProvider);
+    await flush();
+    expect(c.read(appPreferencesProvider).historyRecordingAllowed, isFalse);
+    expect(c.read(appPreferencesProvider).value.backgroundPrivacy, isFalse);
   });
   for (final raw in [
     '{}',

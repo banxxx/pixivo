@@ -9,11 +9,16 @@ import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/artist.dart';
 import '../../artworks/domain/artwork.dart';
+import '../../settings/application/app_preferences_provider.dart';
 import '../domain/history_entry.dart';
 import '../domain/history_repository.dart';
 
 /// App composition supplies storage. Isolated previews keep data in memory.
 final historyRepositoryProvider = Provider<HistoryRepository?>((ref) => null);
+
+final historyRecordingAllowedProvider = Provider<bool>(
+  (ref) => ref.watch(appPreferencesProvider).historyRecordingAllowed,
+);
 
 final historyClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
@@ -65,6 +70,7 @@ final class HistoryController extends Notifier<HistoryState> {
   Future<void> _tail = Future.value();
   final Set<Completer<void>> _pending = {};
   int _generation = 0;
+  int _recordingGeneration = 0;
 
   @override
   HistoryState build() {
@@ -73,6 +79,11 @@ final class HistoryController extends Notifier<HistoryState> {
     _scope = ref.watch(artworkAccountScopeProvider);
     _repository = repository ?? _MemoryHistoryRepository();
     final generation = ++_generation;
+    // Listen without rebuilding: app privacy changes must not replace the
+    // memory repository or discard this account's saved recording choices.
+    ref.listen(appPreferencesProvider, (previous, preferences) {
+      if (!preferences.historyRecordingAllowed) _recordingGeneration++;
+    });
     _releasePending();
     _tail = Future.value();
     ref.onDispose(() {
@@ -104,11 +115,17 @@ final class HistoryController extends Notifier<HistoryState> {
   Future<void> reload() => _enqueue((_) async {}, loading: true);
 
   Future<void> recordArtwork(Artwork artwork) {
+    if (!ref.read(historyRecordingAllowedProvider)) return Future.value();
     final entry = HistoryEntry(
       artwork: artwork,
       visitedAt: ref.read(historyClockProvider)(),
     );
-    return _enqueue((repository) => repository.recordArtwork(entry));
+    final allowed = _recordingGuard();
+    return _enqueue((repository) async {
+      if (allowed()) {
+        await repository.recordArtwork(entry, shouldWrite: allowed);
+      }
+    });
   }
 
   Future<void> recordSearch(
@@ -116,13 +133,28 @@ final class HistoryController extends Notifier<HistoryState> {
     SearchHistoryKind kind = SearchHistoryKind.artworks,
   }) {
     final normalized = word.trim().replaceAll(RegExp(r'\s+'), ' ');
-    if (normalized.isEmpty) return Future.value();
+    if (normalized.isEmpty || !ref.read(historyRecordingAllowedProvider)) {
+      return Future.value();
+    }
     final entry = SearchHistoryEntry(
       word: normalized,
       kind: kind,
       searchedAt: ref.read(historyClockProvider)(),
     );
-    return _enqueue((repository) => repository.recordSearch(entry));
+    final allowed = _recordingGuard();
+    return _enqueue((repository) async {
+      if (allowed()) await repository.recordSearch(entry, shouldWrite: allowed);
+    });
+  }
+
+  bool Function() _recordingGuard() {
+    final generation = _generation;
+    final recordingGeneration = _recordingGeneration;
+    final scope = _scope;
+    return () =>
+        _isCurrent(generation, scope) &&
+        recordingGeneration == _recordingGeneration &&
+        ref.read(historyRecordingAllowedProvider);
   }
 
   Future<void> removeArtwork(String artworkId) =>
@@ -149,11 +181,15 @@ final class HistoryController extends Notifier<HistoryState> {
   }
 
   Future<void> setRecording({bool? browsing, bool? search}) {
+    if (!ref.read(historyRecordingAllowedProvider)) return Future.value();
     final generation = _generation;
     final scope = _scope;
     return _enqueue((repository) async {
       final current = await repository.readPreferences();
-      if (!_isCurrent(generation, scope)) return;
+      if (!_isCurrent(generation, scope) ||
+          !ref.read(historyRecordingAllowedProvider)) {
+        return;
+      }
       await repository.writePreferences(
         HistoryPreferences(
           browsingEnabled: browsing ?? current.browsingEnabled,
@@ -259,8 +295,11 @@ final class _MemoryHistoryRepository implements HistoryRepository {
       List.unmodifiable(_browsing);
 
   @override
-  Future<void> recordArtwork(HistoryEntry entry) async {
-    if (!_preferences.browsingEnabled) return;
+  Future<void> recordArtwork(
+    HistoryEntry entry, {
+    bool Function()? shouldWrite,
+  }) async {
+    if (!_preferences.browsingEnabled || shouldWrite?.call() == false) return;
     _browsing.removeWhere((item) => item.artwork.id == entry.artwork.id);
     final artwork = entry.artwork;
     _browsing.insert(
@@ -303,8 +342,11 @@ final class _MemoryHistoryRepository implements HistoryRepository {
       List.unmodifiable(_searches);
 
   @override
-  Future<void> recordSearch(SearchHistoryEntry entry) async {
-    if (!_preferences.searchEnabled) return;
+  Future<void> recordSearch(
+    SearchHistoryEntry entry, {
+    bool Function()? shouldWrite,
+  }) async {
+    if (!_preferences.searchEnabled || shouldWrite?.call() == false) return;
     _searches.removeWhere(
       (item) => item.word == entry.word && item.kind == entry.kind,
     );

@@ -13,6 +13,7 @@ import 'package:pixivo/features/auth/application/auth_session_manager.dart';
 import 'package:pixivo/features/auth/application/auth_state.dart';
 import 'package:pixivo/features/auth/domain/session_record.dart';
 import 'package:pixivo/features/auth/presentation/account_page.dart';
+import 'package:pixivo/features/auth/presentation/login_page.dart';
 
 import '../../support/auth_fakes.dart';
 
@@ -106,7 +107,7 @@ void main() {
 
     await tester.tap(find.text('退出登录'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认退出'));
+    await tester.tap(find.byKey(const ValueKey('account-confirm-action')));
     await tester.pumpAndSettle();
     expect(find.text('尚未登录'), findsOneWidget);
     expect(manager.current, isNull);
@@ -172,7 +173,7 @@ void main() {
     await _mountAccount(tester, manager: manager);
     await tester.tap(find.text('退出登录'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认退出'));
+    await tester.tap(find.byKey(const ValueKey('account-confirm-action')));
     await tester.pumpAndSettle();
     expect(find.text('本机登录信息清除失败，请重新清除。'), findsOneWidget);
     expect(find.text('登录 Pixiv'), findsNothing);
@@ -198,7 +199,7 @@ void main() {
     expect(find.text('重试保存'), findsOneWidget);
     await tester.tap(find.text('清除本机登录信息'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认退出'));
+    await tester.tap(find.byKey(const ValueKey('account-confirm-action')));
     await tester.pumpAndSettle();
     expect(manager.current, isNull);
     expect(store.value, isNull);
@@ -248,7 +249,7 @@ void main() {
     await manager.signIn();
     await tester.pump();
     final replacement = manager.current;
-    await tester.tap(find.text('确认退出'));
+    await tester.tap(find.byKey(const ValueKey('account-confirm-action')));
     await tester.pumpAndSettle();
     expect(manager.current, same(replacement));
     expect(manager.state.hasSession, isTrue);
@@ -265,9 +266,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('本地预览模式'), findsOneWidget);
-    await tester.tap(find.text('登录功能准备中'));
+    await tester.tap(find.text('登录 Pixiv'));
     await tester.pumpAndSettle();
-    expect(find.byType(AccountPage), findsOneWidget);
+    expect(find.byType(LoginPage), findsOneWidget);
     expect(router.canPop(), isTrue);
     router.pop();
     await tester.pumpAndSettle();
@@ -297,13 +298,22 @@ void main() {
       store: MemorySessionStore(value: syntheticSessionRecord()),
     );
     await _mountAccount(tester, manager: manager);
-    await tester.scrollUntilVisible(find.text('退出登录'), 200);
-    await tester.tap(find.text('退出登录'));
+    final signOut = find.byKey(const ValueKey('account-sign-out'));
+    await tester.scrollUntilVisible(signOut, 200);
     await tester.pumpAndSettle();
-    expect(find.text('确认退出'), findsOneWidget);
+    expect(signOut.hitTestable(), findsOneWidget);
+    await tester.tap(signOut);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('account-confirm-action')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('取消'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('account-confirm-action')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

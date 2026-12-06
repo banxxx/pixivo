@@ -3,208 +3,249 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../core/errors/app_failure.dart';
-import '../../../core/storage/local_storage_service.dart';
+import '../../../shared/theme/app_layout.dart';
+import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/application/artwork_account_scope.dart';
+import '../../settings/application/app_preferences_provider.dart';
+import '../../settings/application/background_privacy_provider.dart';
+import '../../settings/domain/app_preferences.dart';
+import '../../settings/presentation/privacy_settings_components.dart';
+import '../../settings/presentation/settings_row.dart';
+import '../../settings/presentation/settings_scaffold.dart';
+import '../../settings/presentation/settings_sections.dart';
 import '../application/history_controller.dart';
-import '../application/local_storage_providers.dart';
+import 'history_confirmation.dart';
+import 'storage_cleanup_issue.dart';
 
-class HistorySettingsPage extends ConsumerWidget {
+class HistorySettingsPage extends ConsumerStatefulWidget {
   const HistorySettingsPage({super.key});
+  @override
+  ConsumerState<HistorySettingsPage> createState() => _PrivacyState();
+}
 
-  Future<void> _clear(
-    BuildContext context,
-    WidgetRef ref, {
-    required String title,
-    required String message,
-    required Future<void> Function() action,
-  }) async {
+class _PrivacyState extends ConsumerState<HistorySettingsPage> {
+  AppPreferences Function(AppPreferences)? _retryPreference;
+  bool _confirming = false;
+
+  Future<void> _save(AppPreferences Function(AppPreferences) change) async {
+    final saved = await ref
+        .read(appPreferencesProvider.notifier)
+        .update(change(ref.read(appPreferencesProvider).value));
+    if (mounted) setState(() => _retryPreference = saved ? null : change);
+  }
+
+  Future<void> _clear(bool browsing) async {
+    if (_confirming) return;
     final scope = ref.read(artworkAccountScopeProvider);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.historySettingsPageChild),
-          ),
-        ],
-      ),
-    );
-    if (!context.mounted ||
-        confirmed != true ||
-        scope != ref.read(artworkAccountScopeProvider)) {
-      return;
-    }
-    await action();
-    if (!context.mounted || scope != ref.read(artworkAccountScopeProvider)) {
-      return;
-    }
-    if (ref.read(historyControllerProvider).error == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.historySettingsPageContent)),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(historyControllerProvider);
-    final controller = ref.read(historyControllerProvider.notifier);
-    final busy = state.isLoading || state.isSaving;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.historySettingsPageTitle),
-        leading: BackButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/settings');
-            }
-          },
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          children: [
-            const _StorageCleanupIssue(),
-            if (busy)
-              LinearProgressIndicator(
-                semanticsLabel: context.l10n.historySettingsPageSemanticsLabel,
-              ),
-            if (state.error != null)
-              ListTile(
-                title: Text(context.l10n.historySettingsPageTitle2),
-                subtitle: Text(context.l10n.historyPageSubtitle),
-                trailing: TextButton(
-                  onPressed: busy ? null : controller.reload,
-                  child: Text(context.l10n.reload),
-                ),
-              ),
-            SwitchListTile(
-              key: const ValueKey('record-browsing'),
-              title: Text(context.l10n.historySettingsPageTitle3),
-              subtitle: Text(context.l10n.historySettingsPageSubtitle),
-              value: state.preferences.browsingEnabled,
-              onChanged: busy
-                  ? null
-                  : (enabled) => controller.setRecording(browsing: enabled),
-            ),
-            SwitchListTile(
-              key: const ValueKey('record-searches'),
-              title: Text(context.l10n.historySettingsPageTitle4),
-              subtitle: Text(context.l10n.historySettingsPageSubtitle2),
-              value: state.preferences.searchEnabled,
-              onChanged: busy
-                  ? null
-                  : (enabled) => controller.setRecording(search: enabled),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: Text(context.l10n.historySettingsPageChild2),
-            ),
-            ListTile(
-              key: const ValueKey('clear-browsing'),
-              leading: const Icon(Icons.history),
-              title: Text(context.l10n.historySettingsPageTitle5),
-              enabled: !busy && state.browsing.isNotEmpty,
-              onTap: () => _clear(
-                context,
-                ref,
-                title: context.l10n.historySettingsPageTitle6,
-                message: context.l10n.historySettingsPageMessage,
-                action: controller.clearBrowsing,
-              ),
-            ),
-            ListTile(
-              key: const ValueKey('clear-searches'),
-              leading: const Icon(Icons.search),
-              title: Text(context.l10n.historySettingsPageTitle7),
-              enabled: !busy && state.searches.isNotEmpty,
-              onTap: () => _clear(
-                context,
-                ref,
-                title: context.l10n.historySettingsPageTitle8,
-                message: context.l10n.historySettingsPageMessage2,
-                action: controller.clearSearches,
-              ),
-            ),
-            ListTile(
-              key: const ValueKey('clear-snapshots'),
-              leading: const Icon(Icons.offline_bolt_outlined),
-              title: Text(context.l10n.historySettingsPageTitle9),
-              subtitle: Text(context.l10n.historySettingsPageSubtitle3),
-              enabled: !busy,
-              onTap: () => _clear(
-                context,
-                ref,
-                title: context.l10n.historySettingsPageTitle10,
-                message: context.l10n.historySettingsPageMessage3,
-                action: controller.clearSnapshots,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StorageCleanupIssue extends ConsumerStatefulWidget {
-  const _StorageCleanupIssue();
-
-  @override
-  ConsumerState<_StorageCleanupIssue> createState() =>
-      _StorageCleanupIssueState();
-}
-
-class _StorageCleanupIssueState extends ConsumerState<_StorageCleanupIssue> {
-  bool _retrying = false;
-
-  Future<void> _retry() async {
-    setState(() => _retrying = true);
+    setState(() => _confirming = true);
     try {
-      await ref.read(localStorageServiceProvider).retryCleanup();
-    } on AppFailure {
-      // The service keeps the safe error visible until cleanup succeeds.
+      final accepted = await showAppDialog<bool>(
+        context: context,
+        useSafeArea: false,
+        builder: (_) => HistoryConfirmation(browsing: browsing),
+      );
+      if (!mounted ||
+          accepted != true ||
+          scope != ref.read(artworkAccountScopeProvider)) {
+        return;
+      }
+      final controller = ref.read(historyControllerProvider.notifier);
+      if (browsing) {
+        await controller.clearBrowsing();
+      } else {
+        await controller.clearSearches();
+      }
+      if (!mounted || scope != ref.read(artworkAccountScopeProvider)) return;
+      if (ref.read(historyControllerProvider).error == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.historySettingsPageContent)),
+        );
+      }
     } finally {
-      if (mounted) setState(() => _retrying = false);
+      if (mounted) setState(() => _confirming = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final issue = ref.watch(localStorageIssueProvider).asData?.value;
-    if (issue == null) return const SizedBox.shrink();
-    if (issue.kind == LocalStorageIssueKind.operation) {
-      return ListTile(
-        title: Text(context.l10n.historySettingsPageTitle11),
-        subtitle: Text(context.l10n.historySettingsPageSubtitle4),
-        trailing: TextButton(
-          onPressed: ref.read(localStorageServiceProvider).acknowledgeIssue,
-          child: Text(context.l10n.hiddenRulesPageChild2),
+    final strings = context.l10n;
+    final settings = ref.watch(appPreferencesProvider);
+    final history = ref.watch(historyControllerProvider);
+    final platformFailed = ref.watch(backgroundPrivacyProvider);
+    final controller = ref.read(historyControllerProvider.notifier);
+    final privacy = settings.value.privacyMode;
+    final settingBusy = settings.busy || settings.restoreFailed;
+    final busy = history.isLoading || history.isSaving || _confirming;
+    final recordingBusy = busy || settingBusy || privacy;
+    String pausedLabel(bool wasOn) =>
+        wasOn ? strings.privacyPausedOn : strings.privacyPausedOff;
+    return SettingsScaffold(
+      title: strings.privacyTitle,
+      subtitle: privacy
+          ? strings.privacyActiveSubtitle
+          : strings.privacySubtitle,
+      children: [
+        const PreferenceStatus(),
+        if (settings.error == AppPreferencesError.write &&
+            _retryPreference != null)
+          TextButton(
+            onPressed: settings.busy ? null : () => _save(_retryPreference!),
+            child: Text(strings.privacySaveRetry),
+          ),
+        const StorageCleanupIssue(),
+        const HistoryOperationStatus(),
+        if (platformFailed)
+          ListTile(
+            title: Text(strings.privacyPlatformFailure),
+            trailing: TextButton(
+              onPressed: ref.read(backgroundPrivacyProvider.notifier).retry,
+              child: Text(strings.reload),
+            ),
+          ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppLayout.of(context).panelInset,
+            12,
+            AppLayout.of(context).panelInset,
+            10,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PrivacySettingsGroup(
+                title: strings.privacyProtection,
+                children: [
+                  PrivacySettingsRow(
+                    key: const ValueKey('background-privacy'),
+                    title: strings.privacyBackground,
+                    subtitle: strings.privacyBackgroundDescription,
+                    glyph: AppGlyph.eyeOff,
+                    tone: AppIconTone.sky,
+                    value: settings.value.backgroundPrivacy,
+                    onChanged: settingBusy
+                        ? null
+                        : (v) => _save((p) => p.copyWith(backgroundPrivacy: v)),
+                  ),
+                  PrivacySettingsRow(
+                    key: const ValueKey('privacy-mode'),
+                    title: strings.privacyMode,
+                    subtitle: strings.privacyModeDescription,
+                    glyph: AppGlyph.lock,
+                    tone: AppIconTone.sage,
+                    value: privacy,
+                    onChanged: settingBusy
+                        ? null
+                        : (v) => _save((p) => p.copyWith(privacyMode: v)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Text(
+                privacy
+                    ? strings.privacyActiveExplanation
+                    : strings.privacyExplanation,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.6,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 20),
+              PrivacySettingsGroup(
+                title: strings.privacyRecording,
+                children: [
+                  PrivacySettingsRow(
+                    key: const ValueKey('record-browsing'),
+                    title: strings.historySettingsPageTitle3,
+                    subtitle: privacy
+                        ? pausedLabel(history.preferences.browsingEnabled)
+                        : strings.privacyBrowseLimit,
+                    glyph: AppGlyph.history,
+                    tone: AppIconTone.sky,
+                    paused: privacy,
+                    value: !privacy && history.preferences.browsingEnabled,
+                    onChanged: recordingBusy
+                        ? null
+                        : (v) => controller.setRecording(browsing: v),
+                  ),
+                  PrivacySettingsRow(
+                    key: const ValueKey('record-searches'),
+                    title: strings.historySettingsPageTitle4,
+                    subtitle: privacy
+                        ? pausedLabel(history.preferences.searchEnabled)
+                        : strings.privacySearchLimit,
+                    glyph: AppGlyph.search,
+                    tone: AppIconTone.violet,
+                    paused: privacy,
+                    value: !privacy && history.preferences.searchEnabled,
+                    onChanged: recordingBusy
+                        ? null
+                        : (v) => controller.setRecording(search: v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              PrivacySettingsGroup(
+                title: strings.privacyManage,
+                children: [
+                  PrivacySettingsRow(
+                    title: strings.historyPageTitle2,
+                    subtitle: strings.privacyHistoryDescription,
+                    glyph: AppGlyph.history,
+                    tone: AppIconTone.accent,
+                    chevron: true,
+                    onTap: () => context.push('/history'),
+                  ),
+                  PrivacySettingsRow(
+                    key: const ValueKey('clear-browsing'),
+                    title: strings.historySettingsPageTitle5,
+                    subtitle: strings.privacyClearBrowsingDescription,
+                    glyph: AppGlyph.trash,
+                    tone: AppIconTone.danger,
+                    onTap: busy ? null : () => _clear(true),
+                  ),
+                  PrivacySettingsRow(
+                    key: const ValueKey('clear-searches'),
+                    title: strings.historySettingsPageTitle7,
+                    subtitle: strings.privacyClearSearchDescription,
+                    glyph: AppGlyph.trash,
+                    tone: AppIconTone.danger,
+                    onTap: busy ? null : () => _clear(false),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      );
-    }
-    return ListTile(
-      title: Text(context.l10n.historySettingsPageTitle12),
-      subtitle: Text(context.l10n.historySettingsPageSubtitle5),
-      trailing: TextButton(
-        onPressed: _retrying ? null : _retry,
-        child: Text(
-          _retrying
-              ? context.l10n.historySettingsPageChild3
-              : context.l10n.historySettingsPageChild4,
-        ),
-      ),
+      ],
+    );
+  }
+}
+
+class HistoryOperationStatus extends ConsumerWidget {
+  const HistoryOperationStatus({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(historyControllerProvider);
+    final busy = state.isLoading || state.isSaving;
+    return Column(
+      children: [
+        if (busy)
+          LinearProgressIndicator(
+            semanticsLabel: context.l10n.historySettingsPageSemanticsLabel,
+          ),
+        if (state.error != null)
+          ListTile(
+            title: Text(context.l10n.historySettingsPageTitle2),
+            subtitle: Text(context.l10n.historyPageSubtitle),
+            trailing: TextButton(
+              onPressed: busy
+                  ? null
+                  : ref.read(historyControllerProvider.notifier).reload,
+              child: Text(context.l10n.reload),
+            ),
+          ),
+      ],
     );
   }
 }

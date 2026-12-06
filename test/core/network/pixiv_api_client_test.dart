@@ -12,6 +12,7 @@ import 'package:pixivo/core/network/api_session.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/core/network/pixiv_api_client.dart';
 import 'package:pixivo/core/network/pixiv_endpoint.dart';
+import 'package:pixivo/features/settings/domain/app_preferences.dart';
 
 TypeMatcher<AppFailure> _failure(AppFailureKind kind) =>
     isA<AppFailure>().having((failure) => failure.kind, 'kind', kind);
@@ -104,6 +105,23 @@ void main() {
   }
 
   group('request encoding and session boundary', () {
+    test(
+      'original content does not send an empty or invented language header',
+      () async {
+        final client = createClient(
+          compatibilityHeaders: {
+            'Accept-Language': ?const AppPreferences(
+              contentLanguage: ContentLanguage.original,
+            ).acceptLanguage,
+          },
+        );
+        await client.get(PixivEndpoint.search, session: session);
+        expect(
+          adapter.requests.single.headers.containsKey('Accept-Language'),
+          isFalse,
+        );
+      },
+    );
     test(
       'content language reaches API requests as the selected header',
       () async {

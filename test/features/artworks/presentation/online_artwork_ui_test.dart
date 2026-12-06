@@ -87,6 +87,7 @@ void main() {
       ),
       phase: AuthPhase.requiresLogin,
     );
+    container.read(appRouterProvider).go('/home');
     await _mount(tester, container, const PixivoApp());
     expect(find.text('登录已失效'), findsOneWidget);
     await tester.tap(find.text('重新登录'));
@@ -100,6 +101,7 @@ void main() {
   ) async {
     final repository = _SyntheticRepository(failure: AppFailureKind.network);
     final container = createContainer(repository: repository);
+    container.read(appRouterProvider).go('/home');
     await _mount(tester, container, const PixivoApp());
     expect(find.text('作品加载失败'), findsOneWidget);
     expect(find.text('登录后查看作品'), findsNothing);

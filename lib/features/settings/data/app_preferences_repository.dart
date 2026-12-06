@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/app_preferences.dart';
+import '../domain/artwork_display_preferences.dart';
+import '../domain/interaction_preferences.dart';
 import '../domain/theme_preferences.dart';
 
 final class StoredAppPreferences implements AppPreferencesRepository {
@@ -81,11 +83,54 @@ final class StoredAppPreferences implements AppPreferencesRepository {
       ),
       cellularPreload: flag('cellularPreload', defaults.cellularPreload),
       autoplay: choice('autoplay', AnimationAutoplay.values, defaults.autoplay),
+      privacyMode: flag('privacyMode', defaults.privacyMode),
+      backgroundPrivacy: flag('backgroundPrivacy', defaults.backgroundPrivacy),
       theme: ThemePreferences(
         accentArgb:
             accent is int && accent >= 0xff000000 && accent <= 0xffffffff
             ? accent
             : null,
+      ),
+      artworkDisplay: _decodeDisplay(raw['artworkDisplay']),
+      interaction: _decodeInteraction(raw['interaction']),
+    );
+  }
+
+  // Optional in existing v1/v2 records. Invalid display fields recover
+  // independently because none of them govern content or network access.
+  static ArtworkDisplayPreferences _decodeDisplay(Object? raw) {
+    const defaults = ArtworkDisplayPreferences();
+    if (raw is! Map<String, dynamic>) return defaults;
+    int columns(String key, int low, int high, int fallback) {
+      final value = raw[key];
+      return value is int && value >= low && value <= high ? value : fallback;
+    }
+
+    bool flag(String key, bool fallback) =>
+        raw[key] is bool ? raw[key] as bool : fallback;
+    T choice<T extends Enum>(String key, List<T> choices, T fallback) =>
+        choices.firstWhere((v) => v.name == raw[key], orElse: () => fallback);
+    return ArtworkDisplayPreferences(
+      compactColumns: columns('compactColumns', 1, 3, defaults.compactColumns),
+      expandedColumns: columns(
+        'expandedColumns',
+        2,
+        5,
+        defaults.expandedColumns,
+      ),
+      pureImages: flag('pureImages', defaults.pureImages),
+      showTitle: flag('showTitle', defaults.showTitle),
+      showAuthor: flag('showAuthor', defaults.showAuthor),
+      showBookmark: flag('showBookmark', defaults.showBookmark),
+      infoPosition: choice(
+        'infoPosition',
+        ArtworkInfoPosition.values,
+        defaults.infoPosition,
+      ),
+      typePosition: choice(
+        'typePosition',
+        ArtworkTypePosition.values,
+        defaults.typePosition,
       ),
     );
   }
@@ -99,9 +144,74 @@ final class StoredAppPreferences implements AppPreferencesRepository {
     'listQuality': v.listQuality.name,
     'cellularPreload': v.cellularPreload,
     'autoplay': v.autoplay.name,
+    'privacyMode': v.privacyMode,
+    'backgroundPrivacy': v.backgroundPrivacy,
     'theme': {'accentArgb': v.theme.accentArgb},
+    'interaction': {
+      'startup': v.interaction.startup.name,
+      'bookmarkRange': v.interaction.bookmarkRange.name,
+      'directBookmark': v.interaction.directBookmark,
+      'bookmarkNotice': v.interaction.bookmarkNotice,
+      'likeHaptics': v.interaction.likeHaptics,
+      'bookmarkHaptics': v.interaction.bookmarkHaptics,
+    },
+    'artworkDisplay': {
+      'compactColumns': v.artworkDisplay.compactColumns,
+      'expandedColumns': v.artworkDisplay.expandedColumns,
+      'pureImages': v.artworkDisplay.pureImages,
+      'showTitle': v.artworkDisplay.showTitle,
+      'showAuthor': v.artworkDisplay.showAuthor,
+      'showBookmark': v.artworkDisplay.showBookmark,
+      'infoPosition': v.artworkDisplay.infoPosition.name,
+      'typePosition': v.artworkDisplay.typePosition.name,
+    },
   });
   @override
   Future<void> write(AppPreferences value) =>
       _preferences.setString(key, encode(value));
+
+  static InteractionPreferences _decodeInteraction(Object? raw) {
+    // Older installations keep their account-scoped remembered range.
+    if (raw == null) {
+      return const InteractionPreferences(
+        bookmarkRange: DefaultBookmarkRange.lastUsed,
+      );
+    }
+    if (raw is! Map<String, dynamic>) {
+      throw const FormatException('Invalid interaction preferences');
+    }
+    T choice<T extends Enum>(String key, List<T> values, T fallback) {
+      if (!raw.containsKey(key)) return fallback;
+      return values.firstWhere(
+        (v) => v.name == raw[key],
+        orElse: () =>
+            throw const FormatException('Invalid interaction preference'),
+      );
+    }
+
+    bool flag(String key) {
+      if (!raw.containsKey(key)) return true;
+      if (raw[key] is! bool) {
+        throw const FormatException('Invalid interaction preference');
+      }
+      return raw[key] as bool;
+    }
+
+    return InteractionPreferences(
+      startup: choice(
+        'startup',
+        StartupDestination.values,
+        StartupDestination.recommended,
+      ),
+      bookmarkRange: choice(
+        'bookmarkRange',
+        DefaultBookmarkRange.values,
+        DefaultBookmarkRange.public,
+      ),
+      directBookmark: flag('directBookmark'),
+      bookmarkNotice: flag('bookmarkNotice'),
+      likeHaptics: flag('likeHaptics'),
+      bookmarkHaptics: flag('bookmarkHaptics'),
+    );
+  }
 }

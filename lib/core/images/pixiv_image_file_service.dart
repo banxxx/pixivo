@@ -6,6 +6,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import '../errors/app_failure.dart';
 import '../network/cancellation_signal.dart';
+import 'image_source.dart';
 
 final class ImageTransferBudgetExceeded implements Exception {
   const ImageTransferBudgetExceeded();
@@ -19,6 +20,8 @@ final class PixivImageFileService extends FileService {
     HttpClientAdapter? adapter,
     Set<String> allowedHosts = const {'i.pximg.net'},
     Map<String, String> headers = const {'Referer': 'https://www.pixiv.net/'},
+    this.routePlan,
+    this.onRouteResult,
   }) : _allowedHosts = Set.unmodifiable(allowedHosts),
        _headers = Map.unmodifiable(headers) {
     for (final entry in headers.entries) {
@@ -44,6 +47,8 @@ final class PixivImageFileService extends FileService {
 
   final Set<String> _allowedHosts;
   final Map<String, String> _headers;
+  final ImageRoutePlan? routePlan;
+  final void Function(ImageRouteResult result)? onRouteResult;
   final Set<_ImageTransfer> _transfers = {};
   late final Dio _dio;
   bool _closed = false;
@@ -57,15 +62,170 @@ final class PixivImageFileService extends FileService {
 
   void validateUri(Uri uri) => _validateUri(uri);
 
+  /// A candidate owns the entire response consumption. A failed partial file
+  /// is removed by the consumer before the next candidate is attempted.
+  Future<T> load<T>(
+    String url, {
+    Map<String, String>? headers,
+    int? maxBytes,
+    required Future<T> Function(PixivImageResponse response) consume,
+  }) async {
+    _ensureOpen();
+    final original = Uri.tryParse(url);
+    _validateUri(original);
+    final plan = routePlan;
+    if (plan == null) {
+      final response = await _getDirect(
+        url,
+        headers: headers,
+        maxBytes: maxBytes,
+      );
+      try {
+        return await consume(response);
+      } finally {
+        await response.cancel();
+      }
+    }
+    final image = RegisteredImageUri(original!, _allowedHosts);
+    final candidates = plan.candidates(image);
+    final attempted = <String>[];
+    final failures = <String, AppFailureKind>{};
+    Object failure = const AppFailure(
+      AppFailureKind.serviceUnavailable,
+      endpoint: 'image',
+    );
+    for (final source in candidates) {
+      _ensureOpen();
+      attempted.add(source.id);
+      try {
+        final target = source.mapping.map(image);
+        final response = await _getDirect(
+          target.toString(),
+          // A validator from a cached fallback must never validate another source.
+          headers: candidates.length == 1 ? headers : const {},
+          maxBytes: maxBytes,
+          origins: source.kind == ImageSourceKind.official
+              ? null
+              : {
+                  target.origin,
+                  ...source.redirectOrigins.map((o) => o.toString()),
+                },
+        );
+        try {
+          if (response.statusCode == 304 &&
+              (candidates.length != 1 ||
+                  !(headers?.keys.any(
+                        (k) => k.toLowerCase() == 'if-none-match',
+                      ) ??
+                      false))) {
+            throw const AppFailure(
+              AppFailureKind.invalidData,
+              endpoint: 'image',
+            );
+          }
+          final result = await consume(response);
+          _ensureOpen();
+          onRouteResult?.call(
+            ImageRouteResult(
+              attempted: attempted,
+              actualId: source.id,
+              failures: failures,
+            ),
+          );
+          return result;
+        } finally {
+          await response.cancel();
+        }
+      } catch (error) {
+        failure = _safeError(error);
+        if (failure is AppFailure) failures[source.id] = failure.kind;
+        if (failure is RequestCancelled ||
+            failure is ImageTransferBudgetExceeded) {
+          throw failure;
+        }
+        if (failure is AppFailure &&
+            (failure.endpoint == 'image-content' ||
+                source.kind == ImageSourceKind.official &&
+                    const {
+                      AppFailureKind.authenticationRequired,
+                      AppFailureKind.permissionDenied,
+                      AppFailureKind.notFound,
+                    }.contains(failure.kind) ||
+                failure.kind == AppFailureKind.storage ||
+                failure.kind == AppFailureKind.unknown)) {
+          throw failure;
+        }
+      }
+    }
+    _ensureOpen();
+    onRouteResult?.call(
+      ImageRouteResult(attempted: attempted, failed: true, failures: failures),
+    );
+    throw failure;
+  }
+
   @override
   Future<PixivImageResponse> get(
     String url, {
     Map<String, String>? headers,
     int? maxBytes,
   }) async {
+    // Streaming callers own their retries. Cache callers use load() so a body
+    // failure can restart cleanly without mixing bytes from two candidates.
+    if (routePlan != null) {
+      final original = Uri.tryParse(url);
+      _validateUri(original);
+      final candidates = routePlan!.candidates(
+        RegisteredImageUri(original!, _allowedHosts),
+      );
+      if (candidates.isEmpty) {
+        throw const AppFailure(
+          AppFailureKind.serviceUnavailable,
+          endpoint: 'image',
+        );
+      }
+      final source = candidates.first;
+      final target = source.mapping.map(
+        RegisteredImageUri(original, _allowedHosts),
+      );
+      return _getDirect(
+        target.toString(),
+        maxBytes: maxBytes,
+        origins: source.kind == ImageSourceKind.official
+            ? null
+            : {
+                target.origin,
+                ...source.redirectOrigins.map((o) => o.toString()),
+              },
+      );
+    }
+    return _getDirect(url, headers: headers, maxBytes: maxBytes);
+  }
+
+  Future<PixivImageResponse> _getDirect(
+    String url, {
+    Map<String, String>? headers,
+    int? maxBytes,
+    Set<String>? origins,
+  }) async {
     _ensureOpen();
     var destination = Uri.tryParse(url);
-    _validateUri(destination);
+    void validate(Uri? uri) {
+      if (origins == null) {
+        _validateUri(uri);
+        return;
+      }
+      if (uri == null ||
+          uri.scheme != 'https' ||
+          !origins.contains(uri.origin) ||
+          uri.userInfo.isNotEmpty ||
+          uri.hasFragment ||
+          uri.path.isEmpty) {
+        throw const AppFailure(AppFailureKind.invalidData, endpoint: 'image');
+      }
+    }
+
+    validate(destination);
     final requestHeaders = <String, String>{..._headers};
     for (final entry in (headers ?? const <String, String>{}).entries) {
       if (entry.key.toLowerCase() != 'if-none-match' ||
@@ -80,7 +240,7 @@ final class PixivImageFileService extends FileService {
     try {
       for (var redirects = 0; ; redirects++) {
         _ensureOpen();
-        _validateUri(destination);
+        validate(destination);
         transfer.token = CancelToken();
         final response = await _dio.getUri<ResponseBody>(
           destination!,
@@ -114,6 +274,14 @@ final class PixivImageFileService extends FileService {
         }
 
         final metadata = _ImageResponseMetadata(response.headers, destination);
+        if (origins != null &&
+            status != 304 &&
+            !(response.headers.value('content-type') ?? '')
+                .toLowerCase()
+                .startsWith('image/')) {
+          await _discard(body, transfer.token);
+          throw const AppFailure(AppFailureKind.invalidData, endpoint: 'image');
+        }
         if (maxBytes != null && (metadata.contentLength ?? 0) > maxBytes) {
           transfer.token.cancel();
           await body.stream.listen((_) {}).cancel();
@@ -206,7 +374,7 @@ final class PixivImageFileService extends FileService {
   Future<void> _discard(ResponseBody body, CancelToken token) async {
     token.cancel();
     try {
-      await body.stream.drain<void>();
+      await body.stream.listen((_) {}).cancel();
     } catch (_) {
       // Redirect and error response bodies are deliberately discarded.
     }
@@ -267,7 +435,7 @@ final class PixivImageFileService extends FileService {
     if (_closed) return;
     _closed = true;
     for (final transfer in _transfers.toList()) {
-      transfer.token.cancel();
+      unawaited(_cancelTransfer(transfer));
     }
     _dio.close(force: true);
   }

@@ -33,22 +33,28 @@ final class LocalContentControls {
     this.reduceSensitive = false,
     this.confirmSensitive = true,
     this.hideAi = false,
+    this.hideBookmarked = false,
     Iterable<HiddenContentRule> rules = const [],
   }) : rules = List.unmodifiable(rules.toSet());
   final bool reduceSensitive;
   final bool confirmSensitive;
   final bool hideAi;
+
+  /// Only affects recommendation streams; saved collections remain intact.
+  final bool hideBookmarked;
   final List<HiddenContentRule> rules;
 
   LocalContentControls copyWith({
     bool? reduceSensitive,
     bool? confirmSensitive,
     bool? hideAi,
+    bool? hideBookmarked,
     Iterable<HiddenContentRule>? rules,
   }) => LocalContentControls(
     reduceSensitive: reduceSensitive ?? this.reduceSensitive,
     confirmSensitive: confirmSensitive ?? this.confirmSensitive,
     hideAi: hideAi ?? this.hideAi,
+    hideBookmarked: hideBookmarked ?? this.hideBookmarked,
     rules: rules ?? this.rules,
   );
 }
