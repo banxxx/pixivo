@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../application/app_preferences_provider.dart';
+import '../../translation/application/translation_controller.dart';
 import '../domain/app_preferences.dart';
 import 'settings_row.dart';
 import 'settings_scaffold.dart';
@@ -13,6 +14,12 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appPreferencesProvider);
+    final translation = ref.watch(translationControllerProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) {
+        ref.read(translationControllerProvider.notifier).load();
+      }
+    });
     final appearance = state.busy || state.restoreFailed
         ? null
         : switch (state.value.appearance) {
@@ -99,6 +106,28 @@ class SettingsPage extends ConsumerWidget {
               '/settings/network',
               leading: const SettingsIcon(
                 glyph: AppGlyph.globe,
+                tone: AppIconTone.sky,
+              ),
+            ),
+            SettingsLink(
+              context.l10n.translationTitle,
+              '/settings/translation',
+              value: translation.loading || translation.mustReload
+                  ? null
+                  : translation.directory.active?.selectedModel ??
+                        (translation.directory.vendors.isEmpty
+                            ? context.l10n.translationUnconfigured
+                            : context.l10n.translationPending),
+              leading: const SettingsIcon(
+                glyph: AppGlyph.sparkles,
+                tone: AppIconTone.violet,
+              ),
+            ),
+            SettingsLink(
+              context.l10n.feedbackTitle,
+              '/settings/feedback',
+              leading: const SettingsIcon(
+                glyph: AppGlyph.feedbackCheck,
                 tone: AppIconTone.sky,
               ),
             ),

@@ -7,6 +7,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import '../errors/app_failure.dart';
 import '../network/cancellation_signal.dart';
 import 'image_source.dart';
+import 'image_request_config.dart';
 
 final class ImageTransferBudgetExceeded implements Exception {
   const ImageTransferBudgetExceeded();
@@ -22,6 +23,7 @@ final class PixivImageFileService extends FileService {
     Map<String, String> headers = const {'Referer': 'https://www.pixiv.net/'},
     this.routePlan,
     this.onRouteResult,
+    this.resolveRequest,
   }) : _allowedHosts = Set.unmodifiable(allowedHosts),
        _headers = Map.unmodifiable(headers) {
     for (final entry in headers.entries) {
@@ -49,6 +51,26 @@ final class PixivImageFileService extends FileService {
   final Map<String, String> _headers;
   final ImageRoutePlan? routePlan;
   final void Function(ImageRouteResult result)? onRouteResult;
+  final Future<ImageRequestConfig?> Function(ImageSource source)?
+  resolveRequest;
+
+  Future<ImageRequestConfig?> _request(ImageSource source) async {
+    if (source.requestId == null) return null;
+    try {
+      final value = await resolveRequest?.call(source);
+      _ensureOpen();
+      if (value == null ||
+          !value.protected ||
+          value.draft.issues(source.mapping).isNotEmpty) {
+        throw const AppFailure(AppFailureKind.storage, endpoint: 'image');
+      }
+      return value;
+    } catch (_) {
+      _ensureOpen();
+      throw const AppFailure(AppFailureKind.storage, endpoint: 'image');
+    }
+  }
+
   final Set<_ImageTransfer> _transfers = {};
   late final Dio _dio;
   bool _closed = false;
@@ -99,11 +121,13 @@ final class PixivImageFileService extends FileService {
       attempted.add(source.id);
       try {
         final target = source.mapping.map(image);
+        final request = await _request(source);
         final response = await _getDirect(
           target.toString(),
           // A validator from a cached fallback must never validate another source.
           headers: candidates.length == 1 ? headers : const {},
           maxBytes: maxBytes,
+          request: request,
           origins: source.kind == ImageSourceKind.official
               ? null
               : {
@@ -191,6 +215,7 @@ final class PixivImageFileService extends FileService {
       return _getDirect(
         target.toString(),
         maxBytes: maxBytes,
+        request: await _request(source),
         origins: source.kind == ImageSourceKind.official
             ? null
             : {
@@ -207,6 +232,7 @@ final class PixivImageFileService extends FileService {
     Map<String, String>? headers,
     int? maxBytes,
     Set<String>? origins,
+    ImageRequestConfig? request,
   }) async {
     _ensureOpen();
     var destination = Uri.tryParse(url);
@@ -241,10 +267,16 @@ final class PixivImageFileService extends FileService {
       for (var redirects = 0; ; redirects++) {
         _ensureOpen();
         validate(destination);
+        final prepared = request?.prepare(
+          destination!,
+          requestHeaders,
+          redirect: redirects > 0,
+        );
+        if (prepared != null) destination = prepared.uri;
         transfer.token = CancelToken();
         final response = await _dio.getUri<ResponseBody>(
           destination!,
-          options: Options(headers: requestHeaders),
+          options: Options(headers: prepared?.headers ?? requestHeaders),
           cancelToken: transfer.token,
         );
         _ensureOpen();

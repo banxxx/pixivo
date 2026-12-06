@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/cancellation_signal.dart';
@@ -16,6 +18,9 @@ final releaseRepositoryProvider = Provider<ReleaseRepository>(
 );
 final externalLinkLauncherProvider = Provider<Future<bool> Function(Uri)>(
   (ref) => throw StateError('A settings link launcher must be injected.'),
+);
+final releaseCheckTimeoutProvider = Provider<Duration>(
+  (_) => const Duration(seconds: 30),
 );
 final releaseCheckProvider =
     NotifierProvider.autoDispose<ReleaseCheckController, ReleaseCheckState>(
@@ -53,16 +58,25 @@ class ReleaseCheckController extends Notifier<ReleaseCheckState> {
   Future<void> check() async {
     if (state.busy) return;
     final cancel = _cancel = CancellationSignal();
+    final canceled = Completer<AppRelease?>();
+    final detach = cancel.onCancel(() => canceled.complete(null));
     state = const ReleaseCheckState(busy: true);
     try {
-      final release = await ref.read(releaseRepositoryProvider).latest(cancel);
+      final release = await Future.any([
+        ref.read(releaseRepositoryProvider).latest(cancel),
+        canceled.future,
+      ]).timeout(ref.read(releaseCheckTimeoutProvider));
       if (ref.mounted && identical(cancel, _cancel) && !cancel.isCancelled) {
         state = ReleaseCheckState(checked: true, release: release);
       }
     } catch (_) {
       if (ref.mounted && identical(cancel, _cancel) && !cancel.isCancelled) {
         state = const ReleaseCheckState(error: ReleaseCheckError.failed);
+        cancel.cancel();
       }
+    } finally {
+      detach();
+      if (identical(cancel, _cancel)) _cancel = null;
     }
   }
 }

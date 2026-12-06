@@ -306,8 +306,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(cache);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('clear-image-cache')), findsOneWidget);
-      expect(find.byKey(const ValueKey('clear-snapshots')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cache-dialog')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('cache-history-option')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

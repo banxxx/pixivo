@@ -83,6 +83,36 @@ class GithubReleaseRepository implements ReleaseRepository {
       version: version,
       url: url,
       notes: notes.length > 6000 ? '${notes.substring(0, 6000)}…' : notes,
+      publishedAt: _publishedAt(raw['published_at']),
+      androidPackageBytes: _apkBytes(raw['assets']),
     );
+  }
+
+  static DateTime? _publishedAt(Object? raw) {
+    if (raw is! String ||
+        !RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$').hasMatch(raw)) {
+      return null;
+    }
+    final date = DateTime.tryParse(raw);
+    return date != null &&
+            date.toIso8601String() == raw.replaceFirst('Z', '.000Z')
+        ? date
+        : null;
+  }
+
+  static int? _apkBytes(Object? raw) {
+    if (raw is! List) return null;
+    final apks = raw
+        .whereType<Map>()
+        .where(
+          (asset) =>
+              asset['state'] == 'uploaded' &&
+              asset['name'] is String &&
+              (asset['name'] as String).toLowerCase().endsWith('.apk'),
+        )
+        .toList();
+    if (apks.length != 1) return null;
+    final size = apks.single['size'];
+    return size is int && size > 0 && size <= 9007199254740991 ? size : null;
   }
 }

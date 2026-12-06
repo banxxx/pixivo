@@ -3,16 +3,27 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/images/image_source.dart';
+import '../../../core/images/image_request_config.dart';
 import '../domain/image_source_repository.dart';
 
 final imageSourceBaseRegistryProvider = Provider<ImageSourceRegistry>(
   (_) => ImageSourceRegistry.official(),
 );
-final imageSourceRegistryProvider = Provider<ImageSourceRegistry>((ref) =>
-  ref.watch(imageSourceControllerProvider.select((s) => s.registry)));
-ImageSourceRegistry _registry(ImageSourceRegistry base, ImageSourceConfiguration? config) =>
-  config == null ? base : ImageSourceRegistry(revision: '${base.revision}:${config.revision}',
-    sources: [...base.sources.where((s) => s.kind != ImageSourceKind.custom), ...config.sources]);
+final imageSourceRegistryProvider = Provider<ImageSourceRegistry>(
+  (ref) => ref.watch(imageSourceControllerProvider.select((s) => s.registry)),
+);
+ImageSourceRegistry _registry(
+  ImageSourceRegistry base,
+  ImageSourceConfiguration? config,
+) => config == null
+    ? base
+    : ImageSourceRegistry(
+        revision: '${base.revision}:${config.revision}',
+        sources: [
+          ...base.sources.where((s) => s.kind != ImageSourceKind.custom),
+          ...config.sources,
+        ],
+      );
 final imageSourceSelectionRepositoryProvider =
     Provider<ImageSourceSelectionRepository?>((_) => null);
 final imageSourceScopeProvider = Provider<Object>((_) => 0);
@@ -25,7 +36,10 @@ final imageRoutePlanProvider = Provider<ImageRoutePlan?>((ref) {
     imageSourceControllerProvider.select((s) => s.selection),
   );
   final ready = ref.watch(imageSourceControllerProvider.select((s) => s.ready));
-  return ready
+  final uncertain = ref.watch(
+    imageSourceControllerProvider.select((s) => s.uncertain),
+  );
+  return ready && !uncertain
       ? ImageRoutePlan(ref.watch(imageSourceRegistryProvider), selection)
       : null;
 });
@@ -39,6 +53,7 @@ final class ImageSourceState {
     this.busy = false,
     this.readFailed = false,
     this.writeFailed = false,
+    this.uncertain = false,
     this.result,
     this.retryGeneration = 0,
   });
@@ -46,6 +61,7 @@ final class ImageSourceState {
   final ImageSourceRegistry registry;
   final ImageSourceConfiguration? configuration;
   final bool ready, busy, readFailed, writeFailed;
+  final bool uncertain;
   final ImageRouteResult? result;
   final int retryGeneration;
   ImageSourceState copyWith({
@@ -54,6 +70,7 @@ final class ImageSourceState {
     ImageSourceRegistry? registry,
     bool? busy,
     bool? writeFailed,
+    bool? uncertain,
     ImageRouteResult? result,
     bool clearResult = false,
     int? retryGeneration,
@@ -65,6 +82,7 @@ final class ImageSourceState {
     busy: busy ?? this.busy,
     readFailed: readFailed,
     writeFailed: writeFailed ?? this.writeFailed,
+    uncertain: uncertain ?? this.uncertain,
     result: clearResult ? null : result ?? this.result,
     retryGeneration: retryGeneration ?? this.retryGeneration,
   );
@@ -86,6 +104,17 @@ final class ImageSourceRemoval {
 }
 
 class ImageSourceController extends Notifier<ImageSourceState> {
+  Future<ImageRequestConfig?> readRequest(ImageSource source) async {
+    if (source.requestId == null) return null;
+    final repo = ref.read(imageSourceSelectionRepositoryProvider);
+    if (repo is! ImageSourceRequestRepository) {
+      throw const ImageSourceWriteException(
+        ImageSourceWriteFailure.unavailable,
+      );
+    }
+    return repo.readRequest(source);
+  }
+
   int _generation = 0, _resultGeneration = 0;
   ImageSourceSelection? _retry;
   @override
@@ -105,19 +134,32 @@ class ImageSourceController extends Notifier<ImageSourceState> {
               ? await repo.readConfiguration()
               : null;
           final selection = config?.selection ?? await repo.read();
-          if (ref.mounted && _generation == generation)
+          if (ref.mounted && _generation == generation) {
             state = ImageSourceState(
-              registry: _registry(ref.read(imageSourceBaseRegistryProvider), config),
+              registry: _registry(
+                ref.read(imageSourceBaseRegistryProvider),
+                config,
+              ),
               selection: selection,
               configuration: config,
             );
+          }
         } catch (_) {
-          if (ref.mounted && _generation == generation)
-            state = ImageSourceState(registry: ref.read(imageSourceBaseRegistryProvider), ready: false, readFailed: true);
+          if (ref.mounted && _generation == generation) {
+            state = ImageSourceState(
+              registry: ref.read(imageSourceBaseRegistryProvider),
+              ready: false,
+              readFailed: true,
+            );
+          }
         }
       });
     }
-    return ImageSourceState(registry: ref.read(imageSourceBaseRegistryProvider), ready: repo == null, busy: repo != null);
+    return ImageSourceState(
+      registry: ref.read(imageSourceBaseRegistryProvider),
+      ready: repo == null,
+      busy: repo != null,
+    );
   }
 
   void _clearResult() {
@@ -130,14 +172,16 @@ class ImageSourceController extends Notifier<ImageSourceState> {
         scope != ref.read(imageSourceScopeProvider) ||
         !state.ready ||
         !identical(plan.selection, state.selection) ||
-        !identical(plan.registry, state.registry))
+        !identical(plan.registry, state.registry)) {
       return;
+    }
     state = state.copyWith(result: result);
   }
 
   Future<bool> select(String id) async {
-    if (state.registry.source(id)?.selectable != true)
+    if (state.registry.source(id)?.selectable != true) {
       return false;
+    }
     return _save(
       ImageSourceSelection(
         preferredId: id,
@@ -166,8 +210,36 @@ class ImageSourceController extends Notifier<ImageSourceState> {
     );
   }
 
+  Future<bool> refreshConfiguration() async {
+    if (state.busy) return false;
+    final previous = state, generation = _generation;
+    state = previous.copyWith(busy: true);
+    try {
+      final repo = ref.read(imageSourceSelectionRepositoryProvider);
+      if (repo is! ImageSourceConfigurationRepository) {
+        state = previous;
+        return false;
+      }
+      final config = await repo.readConfiguration();
+      if (!ref.mounted || generation != _generation) return false;
+      state = ImageSourceState(
+        registry: _registry(ref.read(imageSourceBaseRegistryProvider), config),
+        configuration: config,
+        selection: config.selection,
+        retryGeneration: previous.retryGeneration,
+      );
+      _retry = null;
+      return true;
+    } catch (_) {
+      if (ref.mounted && generation == _generation) {
+        state = previous.copyWith(busy: false);
+      }
+      return false;
+    }
+  }
+
   Future<bool> _save(ImageSourceSelection next) async {
-    if (!state.ready || state.busy) return false;
+    if (!state.ready || state.busy || state.uncertain) return false;
     _retry = next;
     try {
       final config = state.configuration;
@@ -191,6 +263,7 @@ class ImageSourceController extends Notifier<ImageSourceState> {
   ImageSourceConfiguration _editable(int revision) {
     final config = state.configuration;
     if (!state.ready ||
+        state.uncertain ||
         state.busy ||
         config == null ||
         ref.read(imageSourceSelectionRepositoryProvider)
@@ -199,8 +272,9 @@ class ImageSourceController extends Notifier<ImageSourceState> {
         ImageSourceWriteFailure.unavailable,
       );
     }
-    if (config.revision != revision)
+    if (config.revision != revision) {
       throw const ImageSourceWriteException(ImageSourceWriteFailure.conflict);
+    }
     return config;
   }
 
@@ -208,19 +282,30 @@ class ImageSourceController extends Notifier<ImageSourceState> {
     ImageSource source, {
     required bool isNew,
     required int expectedRevision,
+    ImageRequestConfig? request,
   }) async {
     final config = _editable(expectedRevision);
     final old = config.sources.where((s) => s.id == source.id).firstOrNull;
     if (source.kind != ImageSourceKind.custom ||
         !source.selectable ||
+        ref
+            .read(imageSourceBaseRegistryProvider)
+            .sources
+            .any(
+              (s) => s.kind != ImageSourceKind.custom && s.id == source.id,
+            ) ||
         (isNew ? old != null : old == null)) {
       throw const ImageSourceWriteException(ImageSourceWriteFailure.conflict);
     }
-    if (isNew && config.sources.length >= 5)
+    if (isNew && config.sources.length >= 5) {
       throw const ImageSourceWriteException(ImageSourceWriteFailure.capacity);
+    }
     if (config.sources.any(
       (s) =>
-          s.id != source.id && s.mapping.canonical == source.mapping.canonical,
+          s.id != source.id &&
+          s.mapping.canonical == source.mapping.canonical &&
+          s.requestId == null &&
+          source.requestId == null,
     )) {
       throw const ImageSourceWriteException(ImageSourceWriteFailure.duplicate);
     }
@@ -242,6 +327,9 @@ class ImageSourceController extends Notifier<ImageSourceState> {
           if (isNew) source,
         ],
       ),
+      requests: request == null || source.requestId == null
+          ? const {}
+          : {source.requestId!: request},
     );
   }
 
@@ -255,8 +343,7 @@ class ImageSourceController extends Notifier<ImageSourceState> {
         selection.preferredId == id ||
         selection.selectedId == id ||
         state.result?.actualId == id;
-    final candidates = state.registry
-        .sources
+    final candidates = state.registry.sources
         .where((s) => s.id != id && s.backup)
         .toList();
     // Preserve registration order for equal preference.
@@ -267,10 +354,11 @@ class ImageSourceController extends Notifier<ImageSourceState> {
             ...candidates.where((s) => s.kind == ImageSourceKind.custom),
           ].firstOrNull
         : null;
-    if (inUse && replacement == null)
+    if (inUse && replacement == null) {
       throw const ImageSourceWriteException(
         ImageSourceWriteFailure.unavailable,
       );
+    }
     return ImageSourceRemoval(
       id: id,
       revision: config.revision,
@@ -304,8 +392,9 @@ class ImageSourceController extends Notifier<ImageSourceState> {
 
   Future<void> _write(
     ImageSourceSelection next,
-    ImageSourceConfiguration? config,
-  ) async {
+    ImageSourceConfiguration? config, {
+    Map<String, ImageRequestConfig> requests = const {},
+  }) async {
     final previous = state,
         generation = _generation,
         resultGeneration = _resultGeneration;
@@ -313,15 +402,30 @@ class ImageSourceController extends Notifier<ImageSourceState> {
     try {
       final repo = ref.read(imageSourceSelectionRepositoryProvider);
       if (config != null && repo is ImageSourceConfigurationRepository) {
-        await repo.commit(
-          config,
-          expectedRevision: previous.configuration!.revision,
-        );
+        if (repo is ImageSourceRequestRepository) {
+          await repo.commitWithRequests(
+            config,
+            expectedRevision: previous.configuration!.revision,
+            requests: requests,
+          );
+        } else {
+          if (requests.isNotEmpty ||
+              config.sources.any((s) => s.requestId != null)) {
+            throw const ImageSourceWriteException(
+              ImageSourceWriteFailure.unavailable,
+            );
+          }
+          await repo.commit(
+            config,
+            expectedRevision: previous.configuration!.revision,
+          );
+        }
       } else {
         await repo?.write(next);
       }
-      if (!ref.mounted || generation != _generation)
+      if (!ref.mounted || generation != _generation) {
         throw const ImageSourceWriteException(ImageSourceWriteFailure.conflict);
+      }
       state = previous.copyWith(
         selection: next,
         registry: _registry(ref.read(imageSourceBaseRegistryProvider), config),
@@ -335,6 +439,9 @@ class ImageSourceController extends Notifier<ImageSourceState> {
         state = previous.copyWith(
           busy: false,
           writeFailed: true,
+          uncertain:
+              error is ImageSourceWriteException &&
+              error.kind == ImageSourceWriteFailure.uncertain,
           result: state.result,
           clearResult: resultGeneration != _resultGeneration,
         );

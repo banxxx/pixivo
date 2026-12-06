@@ -166,6 +166,16 @@ final class HistoryController extends Notifier<HistoryState> {
   Future<void> clearBrowsing() =>
       _enqueue((repository) => repository.clearBrowsing());
 
+  /// A composite cleanup must not mistake cancellation for successful deletion.
+  Future<bool> clearBrowsingWithResult() async {
+    var success = false;
+    await _enqueue(
+      (repository) => repository.clearBrowsing(),
+      onOutcome: (value) => success = value,
+    );
+    return success;
+  }
+
   Future<void> clearSearches() =>
       _enqueue((repository) => repository.clearSearches());
 
@@ -202,6 +212,7 @@ final class HistoryController extends Notifier<HistoryState> {
   Future<void> _enqueue(
     Future<void> Function(HistoryRepository) operation, {
     bool loading = false,
+    void Function(bool)? onOutcome,
   }) {
     final generation = _generation;
     final scope = _scope;
@@ -215,12 +226,14 @@ final class HistoryController extends Notifier<HistoryState> {
       clearError: true,
     );
     _tail = _tail.then((_) async {
+      var success = false;
       try {
         if (!_isCurrent(generation, scope)) return;
         state = state.copyWith(clearError: true);
         await operation(repository);
         if (!_isCurrent(generation, scope)) return;
         await _read(repository, generation, scope);
+        success = _isCurrent(generation, scope);
       } on RequestCancelled {
         // Cancellation never becomes a storage failure in the new account.
       } catch (error) {
@@ -228,6 +241,7 @@ final class HistoryController extends Notifier<HistoryState> {
           state = state.copyWith(error: _failure(error));
         }
       } finally {
+        onOutcome?.call(success);
         if (_isCurrent(generation, scope)) {
           _pending.remove(completion);
           state = state.copyWith(

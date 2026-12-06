@@ -137,6 +137,27 @@ void main() {
     },
   );
 
+  test('captured cleanup never disposes a replacement account cache', () async {
+    final replacement = createService(
+      account: 'synthetic-b',
+      epoch: 2,
+      metadata: MemoryImageCacheRepository(),
+      fileSystem: MemoryImageFileSystem(),
+    );
+    final container = ProviderContainer(
+      overrides: [imageCacheServiceProvider.overrideWithValue(service)],
+    );
+    addTearDown(container.dispose);
+    final captured = container.read(clearImageCacheProvider);
+    container.updateOverrides([
+      imageCacheServiceProvider.overrideWithValue(replacement),
+    ]);
+    await container.pump();
+    await captured();
+    expect(service.isClosed, isTrue);
+    expect(replacement.isClosed, isFalse);
+  });
+
   test(
     'clearing cache with a live image stream enables fresh decoding',
     () async {

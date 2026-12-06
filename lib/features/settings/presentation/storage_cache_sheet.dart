@@ -2,15 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../core/images/image_cache_service_provider.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../history/application/history_controller.dart';
 import '../../history/presentation/history_settings_page.dart';
 import '../../history/presentation/storage_cleanup_issue.dart';
-import '../application/storage_usage_provider.dart';
 
-/// Keeps image cleanup and metadata snapshots separate and explicitly confirmed.
+/// Separate metadata cleanup; image cache confirmation is the R2 dialog.
 class StorageCacheSheet extends ConsumerStatefulWidget {
   const StorageCacheSheet({super.key});
   @override
@@ -21,18 +19,14 @@ class _CacheState extends ConsumerState<StorageCacheSheet> {
   bool _busy = false;
   String? _message;
 
-  Future<void> _clear(bool snapshots) async {
+  Future<void> _clear() async {
     if (_busy) return;
     final scope = ref.read(artworkAccountScopeProvider);
     final s = context.l10n;
     final accepted = await showAppConfirmation(
       context: context,
-      title: snapshots
-          ? s.historySettingsPageTitle10
-          : s.storageSettingsPageTitle,
-      message: snapshots
-          ? s.historySettingsPageMessage3
-          : s.storageSettingsPageContent,
+      title: s.historySettingsPageTitle10,
+      message: s.historySettingsPageMessage3,
       confirmLabel: s.clear,
       cancelLabel: s.cancel,
       destructive: true,
@@ -48,23 +42,17 @@ class _CacheState extends ConsumerState<StorageCacheSheet> {
     });
     String? result;
     try {
-      if (snapshots) {
-        await ref.read(historyControllerProvider.notifier).clearSnapshots();
-        if (!mounted || scope != ref.read(artworkAccountScopeProvider)) {
-          return;
-        }
-        if (ref.read(historyControllerProvider).error == null) {
-          result = s.historySettingsPageContent;
-        }
-      } else {
-        await ref.read(clearImageCacheProvider)();
-        result = s.storageSettingsPageClear;
+      await ref.read(historyControllerProvider.notifier).clearSnapshots();
+      if (!mounted || scope != ref.read(artworkAccountScopeProvider)) {
+        return;
+      }
+      if (ref.read(historyControllerProvider).error == null) {
+        result = s.historySettingsPageContent;
       }
     } catch (_) {
       result = s.storageSettingsPageClear2;
     }
     if (!mounted || scope != ref.read(artworkAccountScopeProvider)) return;
-    ref.invalidate(imageCacheUsageProvider);
     setState(() {
       _busy = false;
       _message = result;
@@ -95,7 +83,7 @@ class _CacheState extends ConsumerState<StorageCacheSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            s.storageCacheManage,
+            s.historySettingsPageTitle9,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 12),
@@ -105,20 +93,13 @@ class _CacheState extends ConsumerState<StorageCacheSheet> {
           if (_message != null)
             Semantics(liveRegion: true, child: Text(_message!)),
           ListTile(
-            key: const ValueKey('clear-image-cache'),
-            title: Text(s.storageSettingsPageTitle5),
-            subtitle: Text(s.storageSettingsPageSubtitle4),
-            leading: const Icon(Icons.cleaning_services_outlined),
-            onTap: _busy ? null : () => _clear(false),
-          ),
-          ListTile(
             key: const ValueKey('clear-snapshots'),
             title: Text(s.historySettingsPageTitle9),
             subtitle: Text(s.historySettingsPageSubtitle3),
             leading: const Icon(Icons.offline_bolt_outlined),
             onTap: _busy || history.isLoading || history.isSaving
                 ? null
-                : () => _clear(true),
+                : _clear,
           ),
         ],
       ),

@@ -15,6 +15,7 @@ import '../application/image_source_editor_controller.dart';
 import '../domain/image_source_editor.dart';
 import '../domain/image_source_repository.dart';
 import 'image_source_editor_status.dart';
+import 'image_source_request_panel.dart';
 
 Future<void> openImageSourceEditor(BuildContext context, {String? sourceId}) =>
     Navigator.of(context).push<void>(
@@ -72,6 +73,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
         WidgetsBinding.instance.lifecycleState == null ||
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
+    scheduleMicrotask(_controller.initializeRequest);
   }
 
   @override
@@ -85,7 +87,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
     WidgetsBinding.instance.removeObserver(this);
     _name.dispose();
     _address.dispose();
-    scheduleMicrotask(() => _controller.setForeground(false));
+    scheduleMicrotask(_controller.releaseSensitive);
     super.dispose();
   }
 
@@ -131,6 +133,11 @@ class _EditorFormState extends ConsumerState<_EditorForm>
         draft = state.draft;
     final routing = ref.watch(imageSourceControllerProvider);
     final registry = ref.watch(imageSourceRegistryProvider);
+    final previewSample = ref
+        .watch(customImageFixturesProvider)
+        .images
+        .where((f) => state.hosts.contains(f.uri.host))
+        .firstOrNull;
     final count = registry.sources
         .where((s) => s.kind == ImageSourceKind.custom)
         .length;
@@ -165,22 +172,36 @@ class _EditorFormState extends ConsumerState<_EditorForm>
       required int maxLength,
       required ValueChanged<String> onChanged,
       bool url = false,
+      bool multiline = false,
     }) => TextField(
       key: ValueKey(key),
       controller: controller,
       readOnly: disabled,
       maxLength: maxLength,
+      minLines: multiline ? 2 : 1,
+      maxLines: multiline ? 2 : 1,
       keyboardType: url ? TextInputType.url : TextInputType.text,
       autocorrect: false,
       enableSuggestions: !url,
-      style: const TextStyle(fontSize: 13, height: 20 / 13),
+      style: TextStyle(
+        fontFamily: url ? 'Inter' : null,
+        fontSize: 13,
+        height: 20 / 13,
+        fontWeight: FontWeight.w400,
+      ),
       decoration: InputDecoration(
         hintText: placeholder,
+        hintStyle: TextStyle(
+          fontFamily: url ? 'Inter' : null,
+          color: colors.brightness == Brightness.light
+              ? const Color(0xFFA7ADB7)
+              : colors.outline,
+        ),
         labelText: null,
         counterText: '',
         filled: true,
         fillColor: colors.brightness == Brightness.light
-            ? const Color(0xFFF5F6F8)
+            ? const Color(0xFFF3F5F8)
             : colors.surfaceContainerHigh,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
@@ -188,11 +209,11 @@ class _EditorFormState extends ConsumerState<_EditorForm>
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
         ),
       ),
@@ -230,7 +251,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                         style: TextStyle(
                           fontSize: 28,
                           height: 41 / 28,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                           color: colors.onSurface,
                         ),
                       ),
@@ -282,6 +303,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                             AppSegmentedControl<ImageMappingMode>(
                               key: const ValueKey('mirror-mapping'),
                               compact: true,
+                              compactTrackHeight: 40,
                               options: {
                                 ImageMappingMode.base: s.mirrorBase,
                                 ImageMappingMode.template: s.mirrorTemplate,
@@ -299,7 +321,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                             label(
                               draft.mode == ImageMappingMode.base
                                   ? s.mirrorBaseLabel
-                                  : s.mirrorTemplate,
+                                  : s.mirrorTemplateLabel,
                             ),
                             const SizedBox(height: 8),
                             Semantics(
@@ -315,6 +337,8 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                                     : s.mirrorTemplatePlaceholder,
                                 maxLength: 2048,
                                 url: true,
+                                multiline:
+                                    draft.mode == ImageMappingMode.template,
                                 onChanged: (v) => _controller.update(
                                   draft.mode == ImageMappingMode.base
                                       ? draft.copyWith(baseAddress: v)
@@ -336,32 +360,50 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                                 style: TextStyle(color: colors.error),
                               ),
                             ],
-                            if (draft.mode == ImageMappingMode.template &&
-                                draft.mapping != null &&
-                                ref
-                                    .watch(customImageFixturesProvider)
-                                    .images
-                                    .isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              label(s.mirrorPreview),
-                              const SizedBox(height: 4),
-                              Text(
-                                draft.mapping!
-                                    .map(
-                                      RegisteredImageUri(
-                                        ref
-                                            .read(customImageFixturesProvider)
-                                            .images
-                                            .first
-                                            .uri,
-                                        state.hosts,
-                                      ),
-                                    )
-                                    .toString(),
+                            if (draft.mode == ImageMappingMode.template) ...[
+                              const SizedBox(height: 14),
+                              hint(s.mirrorTemplateVariables),
+                              const SizedBox(height: 14),
+                              Container(
                                 key: const ValueKey('mirror-preview'),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 1.5,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: colors.brightness == Brightness.light
+                                      ? const Color(0xFFF3F5F8)
+                                      : colors.surfaceContainerHigh,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      s.mirrorPreview,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 17 / 12,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _preview(
+                                        draft,
+                                        previewSample,
+                                        state.hosts,
+                                        s.mirrorPreviewEmpty,
+                                        _controller.requestDraft.redactedQuery,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 18 / 12,
+                                        fontFamily: 'Inter',
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -370,42 +412,9 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                       ),
                     ),
                     const SizedBox(height: 20),
-                    panel(
-                      'mirror-advanced',
-                      Tooltip(
-                        message: s.mirrorAdvancedPending,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      s.mirrorAdvanced,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        height: 22 / 15,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    hint(s.mirrorPublic),
-                                  ],
-                                ),
-                              ),
-                              AppGlyphIcon(
-                                AppGlyph.chevronDown,
-                                size: 18,
-                                color: colors.outline,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                    ImageSourceRequestPanel(
+                      controller: _controller,
+                      state: state,
                     ),
                     const SizedBox(height: 20),
                     panel(
@@ -470,11 +479,17 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                         onPressed: disabled ? null : _remove,
                         style: TextButton.styleFrom(
                           minimumSize: const Size.fromHeight(48),
-                          foregroundColor: colors.error,
+                          foregroundColor: colors.brightness == Brightness.light
+                              ? const Color(0xFFFF4D4F)
+                              : colors.error,
                         ),
                         child: Text(
                           s.mirrorRemove,
-                          style: const TextStyle(fontSize: 15, height: 22 / 15),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 22 / 15,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
@@ -492,10 +507,32 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                               s.mirrorConflict,
                             ImageSourceWriteFailure.storage =>
                               s.mirrorStorageError,
+                            ImageSourceWriteFailure.uncertain =>
+                              s.mirrorStorageUncertain,
                             ImageSourceWriteFailure.unavailable =>
                               s.mirrorUnavailable,
                           }, style: TextStyle(color: colors.error)),
                         ),
+                      ),
+                    if (state.failure == ImageSourceWriteFailure.conflict ||
+                        state.failure == ImageSourceWriteFailure.uncertain)
+                      TextButton(
+                        onPressed: state.saving
+                            ? null
+                            : () async {
+                                if (await _controller.reload() && mounted) {
+                                  final fresh = ref
+                                      .read(
+                                        imageSourceEditorProvider(
+                                          widget.sourceId,
+                                        ),
+                                      )
+                                      .draft;
+                                  _name.text = fresh.name;
+                                  _address.text = fresh.address;
+                                }
+                              },
+                        child: Text(s.mirrorReload),
                       ),
                   ],
                 ),
@@ -510,10 +547,22 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                   onPressed: _controller.canSave ? _save : null,
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
+                    disabledBackgroundColor:
+                        colors.brightness == Brightness.light
+                        ? const Color(0xFFE7EBF2)
+                        : null,
+                    disabledForegroundColor:
+                        colors.brightness == Brightness.light
+                        ? const Color(0xFF98A1AF)
+                        : null,
                   ),
                   child: Text(
                     editing ? s.mirrorSaveChanges : s.mirrorSaveUse,
-                    style: const TextStyle(fontSize: 15, height: 22 / 15),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 22 / 15,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ),
@@ -523,6 +572,24 @@ class _EditorFormState extends ConsumerState<_EditorForm>
       ),
     );
   }
+}
+
+String _preview(
+  ImageSourceDraft draft,
+  CustomImageFixture? fixture,
+  Set<String> hosts,
+  String empty,
+  String? redactedQuery,
+) {
+  if (draft.mapping == null || fixture == null) return empty;
+  final uri = draft.mapping!.map(RegisteredImageUri(fixture.uri, hosts));
+  final publicOrigin = Uri.encodeComponent('${fixture.uri.origin}/');
+  final originEnd = uri.query.indexOf(publicOrigin);
+  final limit = originEnd >= 0 ? originEnd + publicOrigin.length : 38;
+  final query = uri.query.length > limit
+      ? '${uri.query.substring(0, limit)}…'
+      : uri.query;
+  return '${uri.host}${uri.path}${uri.hasQuery ? '?\n$query' : ''}${redactedQuery == null ? '' : '${uri.hasQuery ? '&' : '?\n'}$redactedQuery'}';
 }
 
 class ImageSourceRemoveDialog extends StatelessWidget {
@@ -543,6 +610,7 @@ class ImageSourceRemoveDialog extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 340),
         child: AppSurface.frosted(
           key: const ValueKey('mirror-remove-dialog'),
+          cornerRadius: 22,
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 42),
             child: Column(
@@ -552,29 +620,37 @@ class ImageSourceRemoveDialog extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: colors.error.withValues(alpha: .08),
+                    color: colors.brightness == Brightness.light
+                        ? const Color(0xFFFAE8E8)
+                        : colors.error.withValues(alpha: .08),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Center(
                     child: AppGlyphIcon(
-                      AppGlyph.trash,
-                      size: 24,
-                      color: colors.error,
+                      AppGlyph.trashOutline,
+                      size: 23,
+                      color: colors.brightness == Brightness.light
+                          ? const Color(0xFFFF4D4F)
+                          : colors.error,
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   s.mirrorRemoveTitle,
-                  style: const TextStyle(fontSize: 20, height: 29 / 20),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    height: 29 / 20,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   message,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14,
-                    height: 21 / 14,
+                    fontSize: 13,
+                    height: 21 / 13,
                     color: colors.onSurfaceVariant,
                   ),
                 ),
@@ -588,7 +664,13 @@ class ImageSourceRemoveDialog extends StatelessWidget {
                           minimumSize: const Size(48, 48),
                           foregroundColor: colors.onSurface,
                         ),
-                        child: Text(s.cancel),
+                        child: Text(
+                          s.cancel,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -598,11 +680,17 @@ class ImageSourceRemoveDialog extends StatelessWidget {
                         onPressed: () => Navigator.pop(context, true),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(48, 48),
-                          backgroundColor: colors.error,
+                          backgroundColor: colors.brightness == Brightness.light
+                              ? const Color(0xFFFF4D4F)
+                              : colors.error,
                           foregroundColor: colors.onError,
                         ),
                         child: Text(
                           switching ? s.mirrorRemoveSwitch : s.mirrorRemove,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),

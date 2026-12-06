@@ -6,8 +6,9 @@ import 'image_cache_service.dart';
 final imageCacheServiceProvider = Provider<ImageCacheService?>((ref) => null);
 
 final clearImageCacheProvider = Provider<Future<void> Function()>((ref) {
+  // Bind the operation before any asynchronous confirmation or account switch.
+  final service = ref.watch(imageCacheServiceProvider);
   return () async {
-    final service = ref.read(imageCacheServiceProvider);
     if (service == null) return;
     try {
       await service.dispose();

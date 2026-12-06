@@ -17,6 +17,7 @@ import 'privacy_settings_components.dart';
 import 'settings_row.dart';
 import 'settings_scaffold.dart';
 import 'storage_cache_sheet.dart';
+import 'cache_cleanup_dialog.dart';
 import 'storage_usage_card.dart';
 
 class StorageSettingsPage extends ConsumerStatefulWidget {
@@ -71,9 +72,11 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
   }
 
   Future<void> _cache() async {
-    await showAppBottomSheet<void>(
+    await showAppDialog<void>(
       context: context,
-      builder: (_) => const StorageCacheSheet(),
+      useSafeArea: false,
+      barrierDismissible: false,
+      builder: (_) => const CacheCleanupDialog(),
     );
     if (mounted) ref.invalidate(imageCacheUsageProvider);
   }
@@ -383,6 +386,16 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
                           : _refresh,
                       icon: const Icon(Icons.refresh, size: 16),
                       label: Text(s.storageRefresh),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => showAppBottomSheet<void>(
+                        context: context,
+                        builder: (_) => const StorageCacheSheet(),
+                      ),
+                      child: Text(s.historySettingsPageTitle9),
                     ),
                   ),
                 ],

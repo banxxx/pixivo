@@ -47,6 +47,84 @@ class PendingRelease implements ReleaseRepository {
 }
 
 void main() {
+  test('optional metadata ignores malformed dates and ambiguous APK sizes', () {
+    AppRelease parse(Object? date, Object? assets) =>
+        GithubReleaseRepository.parse({
+          ...releaseFixture(),
+          'published_at': date,
+          'assets': assets,
+        });
+    final apk = {'name': 'pixivo.apk', 'state': 'uploaded', 'size': 19503514};
+    final valid = parse('2026-12-01T04:12:00Z', [apk]);
+    expect(valid.publishedAt, DateTime.utc(2026, 12, 1, 4, 12));
+    expect(valid.androidPackageBytes, 19503514);
+    for (final date in [
+      null,
+      123,
+      '2026-02-30T00:00:00Z',
+      '2026-12-01',
+      'bad',
+    ]) {
+      expect(parse(date, []).publishedAt, isNull);
+    }
+    for (final assets in [
+      null,
+      {},
+      [apk, apk],
+      [
+        {...apk, 'size': -1},
+      ],
+      [
+        {...apk, 'size': '10'},
+      ],
+      [
+        {...apk, 'size': 12.5},
+      ],
+      [
+        {...apk, 'state': 'new'},
+      ],
+      [
+        {...apk, 'name': 'source.zip'},
+      ],
+    ]) {
+      expect(parse(null, assets).androidPackageBytes, isNull);
+    }
+  });
+  test(
+    'timeout stops waiting cancels transport and ignores a late release',
+    () async {
+      final repo = PendingRelease();
+      final c = ProviderContainer(
+        overrides: [
+          releaseRepositoryProvider.overrideWithValue(repo),
+          releaseCheckTimeoutProvider.overrideWithValue(
+            const Duration(milliseconds: 5),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(releaseCheckProvider, (_, _) {});
+      await c.read(releaseCheckProvider.notifier).check();
+      expect(c.read(releaseCheckProvider).error, ReleaseCheckError.failed);
+      expect(repo.signal!.isCancelled, isTrue);
+      repo.done.complete(GithubReleaseRepository.parse(releaseFixture()));
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(releaseCheckProvider).release, isNull);
+    },
+  );
+  test('cancel returns even when a repository never acknowledges it', () async {
+    final repo = PendingRelease();
+    final c = ProviderContainer(
+      overrides: [releaseRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(c.dispose);
+    c.listen(releaseCheckProvider, (_, _) {});
+    final controller = c.read(releaseCheckProvider.notifier);
+    final pending = controller.check();
+    controller.cancel();
+    await pending;
+    expect(c.read(releaseCheckProvider).error, ReleaseCheckError.canceled);
+  });
   test(
     'semantic version comparison is numerical and ignores build metadata',
     () {

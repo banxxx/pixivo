@@ -115,6 +115,7 @@ final imageCacheOverride = imageCacheServiceProvider.overrideWith((ref) {
     fileService: PixivImageFileService(
       allowedHosts: {'i.pximg.net', 's.pximg.net'},
       routePlan: plan,
+      resolveRequest: sourceController.readRequest,
       onRouteResult: (result) =>
           sourceController.report(plan, sourceScope, result),
     ),

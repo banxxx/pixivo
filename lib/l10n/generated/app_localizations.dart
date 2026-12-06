@@ -95,6 +95,1434 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
 
+  /// Unsaved session credential indicator
+  ///
+  /// In zh, this message translates to:
+  /// **'本次会话已填写；输入可更换'**
+  String get translationSessionKey;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 翻译'**
+  String get translationTitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'管理厂商与漫画翻译模型'**
+  String get translationSubtitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'添加厂商后，选择一个文字翻译模型'**
+  String get translationEmptySubtitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'厂商配置'**
+  String get translationVendorTitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'独立保存此厂商的地址、凭据与模型'**
+  String get translationVendorSubtitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'当前使用'**
+  String get translationCurrent;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'待启用'**
+  String get translationPending;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置'**
+  String get translationUnconfigured;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'最近测试通过'**
+  String get translationCurrentPassed;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'模型厂商'**
+  String get translationVendors;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'添加'**
+  String get translationAdd;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'添加厂商'**
+  String get translationAddVendor;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'切换模型'**
+  String get translationSwitch;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'测试模型'**
+  String get translationTest;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'切换只影响下一次翻译，已完成的译文会保留。'**
+  String get translationChangeNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译时会将识别到的文字发送给当前厂商。'**
+  String get translationDataNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get translationDone;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'返回漫画'**
+  String get translationReturn;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'从阅读器进入时，完成后回到原阅读位置'**
+  String get translationReturnNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'先添加一个模型厂商'**
+  String get translationEmptyTitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'支持多个厂商，也可以使用自定义兼容服务。'**
+  String get translationEmptyNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'填写厂商配置'**
+  String get translationStep1;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'服务地址与 API Key 按厂商要求填写'**
+  String get translationStep1Note;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'选择或添加模型'**
+  String get translationStep2;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'从服务获取列表，或手动输入模型 ID'**
+  String get translationStep2Note;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'测试后启用'**
+  String get translationStep3;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'用示例短句确认模型可以回复'**
+  String get translationStep3Note;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'只有主动开始翻译，才会发送漫画中识别到的文字。'**
+  String get translationSendNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不设置'**
+  String get translationSkip;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'名称'**
+  String get translationName;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'接口协议'**
+  String get translationProtocol;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'服务地址 · Base URL'**
+  String get translationBaseUrl;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'API Key'**
+  String get translationApiKey;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存；输入新 Key 即可更换'**
+  String get translationSavedKey;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'Key 仅保存在本机；不同厂商分别管理。'**
+  String get translationKeyNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'已显示当前输入，离开页面后自动隐藏。'**
+  String get translationKeyVisible;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'显示当前输入'**
+  String get translationShowKey;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏当前输入'**
+  String get translationHideKey;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'保存配置后可稍后测试；测试通过才能启用。'**
+  String get translationSaveNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'保存配置'**
+  String get translationSave;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'测试仅发送示例短句，可能产生少量用量。'**
+  String get translationUsage;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'选择或添加模型'**
+  String get translationNoModel;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'添加模型厂商'**
+  String get translationAddTitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'选择模板，再填写自己的服务配置'**
+  String get translationTemplateNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'模板仅预填接口，模型以你的服务为准。'**
+  String get translationTemplateFooter;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义兼容服务'**
+  String get translationCustom;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'手动填写地址与协议'**
+  String get translationCustomNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'通义千问'**
+  String get translationQwen;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'OpenAI 兼容'**
+  String get translationCompatible;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未接入'**
+  String get translationUnavailable;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'切换翻译模型'**
+  String get translationSwitchTitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'先选择厂商，再选择模型'**
+  String get translationSwitchSubtitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'选择测试模型'**
+  String get translationChooseTest;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模型名称或 ID'**
+  String get translationSearch;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'获取模型'**
+  String get translationDiscover;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'手动添加'**
+  String get translationManual;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择 · 尚未测试'**
+  String get translationSelected;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'测试通过'**
+  String get translationTested;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未测试'**
+  String get translationUntested;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'所选模型需要先测试'**
+  String get translationNeedTest;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'获取模型只读取列表，不验证翻译能力。'**
+  String get translationDiscoverNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'获取模型的用量规则以服务方为准。'**
+  String get translationListUsage;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'测试并切换'**
+  String get translationTestSwitch;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'使用此模型'**
+  String get translationUse;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'选用此模型'**
+  String get translationPick;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无匹配模型，可获取列表或手动添加。'**
+  String get translationEmptyModels;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'服务返回空列表，已保留现有模型。'**
+  String get translationNoResults;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'手动添加模型'**
+  String get translationManualTitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'模型未列出时，可输入完整模型 ID'**
+  String get translationManualSubtitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'模型 ID'**
+  String get translationModelId;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'显示名称（可选）'**
+  String get translationModelName;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'请按服务方提供的 ID 填写，添加后仍需测试。'**
+  String get translationModelNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'添加到此厂商'**
+  String get translationAddModel;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'按服务方的接口文档选择'**
+  String get translationProtocolNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'更改协议后，需要重新获取模型并测试。'**
+  String get translationProtocolChange;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'使用此协议'**
+  String get translationUseProtocol;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'服务方明确无需 API Key'**
+  String get translationNoAuth;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'测试翻译模型'**
+  String get translationTestTitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'使用固定短句，不发送当前漫画'**
+  String get translationTestSubtitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'示例原文 · 英语 → 简体中文'**
+  String get translationSample;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'模型回复'**
+  String get translationReply;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'等待模型回复…'**
+  String get translationWaiting;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'未收到回复'**
+  String get translationNoReply;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'正在测试模型…'**
+  String get translationTesting;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'正在验证当前配置的模型响应，可随时取消。'**
+  String get translationTestingNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'已收到有效翻译回复，可以保存并启用。'**
+  String get translationPassedNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并使用'**
+  String get translationSaveUse;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'取消测试'**
+  String get translationCancelTest;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'修改配置'**
+  String get translationModify;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'重新测试'**
+  String get translationRetry;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get translationCancel;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get translationClose;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写有效名称、HTTPS 地址、凭据和模型；模型 ID 不能重复或含空白。'**
+  String get translationInvalid;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'此协议尚未接入，请选择已支持的 Chat Completions。'**
+  String get translationUnsupported;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'认证失败 · 401'**
+  String get translationAuthFailure;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查此厂商的 API Key，修改后重新测试。'**
+  String get translationAuthNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'服务拒绝访问，请检查模型权限。'**
+  String get translationPermission;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'模型或接口不存在，请核对地址和完整模型 ID。'**
+  String get translationMissing;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'请求过于频繁，请稍后手动重试。'**
+  String get translationRate;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'连接失败，请检查服务地址与网络。'**
+  String get translationNetwork;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'请求超时，可稍后重新测试。'**
+  String get translationTimeout;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'未取得有效文本回复，请检查模型是否支持文字翻译。'**
+  String get translationEmptyReply;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'响应格式不受支持，请核对接口协议。'**
+  String get translationMalformed;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'无法保存或读取配置，请重试。'**
+  String get translationStorage;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'配置已变更，请重新载入后编辑。'**
+  String get translationConflict;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'保存结果未能确认，请重新载入核对，暂不可重复保存。'**
+  String get translationUnknown;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消'**
+  String get translationCancelled;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'重新载入'**
+  String get translationReload;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃未保存配置？'**
+  String get translationDiscardTitle;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'当前会话的未保存内容将被清除。'**
+  String get translationDiscardNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃并返回'**
+  String get translationDiscard;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'继续编辑'**
+  String get translationKeep;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'还有未保存的厂商配置'**
+  String get translationDraftNotice;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'模型仅提供文字翻译；漫画识别与译文覆盖尚未接入，当前继续阅读原图。'**
+  String get translationReaderNote;
+
+  /// AI translation settings O48–O58
+  ///
+  /// In zh, this message translates to:
+  /// **'服务设置'**
+  String get translationReaderSettings;
+
+  /// Vendor model count
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个模型 · {status}'**
+  String translationVendorSummary(int count, String status);
+
+  /// Measured duration
+  ///
+  /// In zh, this message translates to:
+  /// **'测试通过 · {seconds} 秒'**
+  String translationPassedTime(String seconds);
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈问题'**
+  String get feedbackTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'问题与建议，都可以在这里告诉我们'**
+  String get feedbackSubtitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈类型'**
+  String get feedbackType;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'功能异常'**
+  String get feedbackProblem;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'体验建议'**
+  String get feedbackSuggestion;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get feedbackOther;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'问题描述'**
+  String get feedbackDescription;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'请描述操作步骤、预期结果与实际结果'**
+  String get feedbackDescriptionHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} / 1000'**
+  String feedbackCounter(String count);
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'添加截图'**
+  String get feedbackAttachments;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'选填，最多 3 张'**
+  String get feedbackAttachmentsHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} / 3'**
+  String feedbackAttachmentsCount(String count);
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'截图 {number}'**
+  String feedbackAttachmentLabel(String number);
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'移除截图 {number}'**
+  String feedbackAttachmentRemove(String number);
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'联系方式 · 选填'**
+  String get feedbackContact;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'填写邮箱，便于回复'**
+  String get feedbackContactHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'附带运行环境'**
+  String get feedbackEnvironment;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'应用版本与系统版本'**
+  String get feedbackEnvironmentHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'提交反馈'**
+  String get feedbackSubmit;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'重新提交'**
+  String get feedbackRetry;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'正在提交…'**
+  String get feedbackSending;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'正在选择截图…'**
+  String get feedbackPicking;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'取消等待'**
+  String get feedbackCancel;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈已提交'**
+  String get feedbackSuccess;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'感谢你的反馈。我们会查看问题描述，\n并在需要时通过你留下的方式联系。'**
+  String get feedbackThanks;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈类型  ·  {type}'**
+  String feedbackReceiptType(String type);
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'返回设置'**
+  String get feedbackDone;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈服务尚未开放，填写内容已保留。'**
+  String get feedbackUnavailable;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写 1–1000 字的问题描述，联系方式最多 254 字。'**
+  String get feedbackInvalid;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'当前无法选择截图，已有内容已保留。'**
+  String get feedbackAttachmentUnavailable;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最多添加 3 张 PNG、JPEG 或 WebP 图片，每张不超过 5 MiB。'**
+  String get feedbackAttachmentInvalid;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'未能读取运行环境，请重试或关闭附带运行环境。'**
+  String get feedbackEnvironmentUnavailable;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'提交失败，填写内容已保留，请重试。'**
+  String get feedbackRejected;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消，填写内容已保留。'**
+  String get feedbackCanceled;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未确认提交结果，请勿重复提交。填写内容已保留。'**
+  String get feedbackUnknown;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃这次反馈？'**
+  String get feedbackDiscardTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'离开后将清除本次填写内容和附件。'**
+  String get feedbackDiscardBody;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'提交结果尚未确认。离开不会撤回已发出的请求，也不会重新发送。'**
+  String get feedbackDiscardUnknown;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'继续编辑'**
+  String get feedbackKeep;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃并离开'**
+  String get feedbackDiscard;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'前往 GitHub 手动反馈'**
+  String get feedbackManual;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'将打开公开的 GitHub Issues 页面。请自行检查并填写内容；本页草稿与附件不会自动带入。'**
+  String get feedbackManualHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'版本、许可与项目信息'**
+  String get aboutSubtitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方 Pixiv 客户端 · 非官方'**
+  String get aboutIdentity;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'版本'**
+  String get aboutVersion;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本'**
+  String get aboutCurrentVersion;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'来自当前安装包'**
+  String get aboutInstalledVersion;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'获取最新功能与修复'**
+  String get aboutUpdateHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'法律与项目'**
+  String get aboutLegalGroup;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'查看使用的开源项目'**
+  String get aboutLicenseHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'数据使用与隐私管理'**
+  String get aboutPrivacyHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'使用规则与服务说明'**
+  String get aboutTermsHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器中打开项目仓库'**
+  String get aboutProjectHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本使用的开源项目'**
+  String get licensesSubtitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'开源项目'**
+  String get licensesIntro;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixivo 基于 Flutter 与以下开源包构建。'**
+  String get licensesIntroHint;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'框架与状态'**
+  String get licensesFramework;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'网络与数据'**
+  String get licensesData;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'界面与本地化'**
+  String get licensesInterface;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'其他依赖与字体'**
+  String get licensesOther;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取许可…'**
+  String get licensesLoading;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'许可读取失败，请重试。'**
+  String get licensesFailed;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'当前安装包没有可用的许可条目。'**
+  String get licensesEmpty;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'许可声明'**
+  String get licensesNotices;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'当前安装包未提供此项目的许可正文。'**
+  String get licensesUnavailable;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'了解数据的使用与管理方式'**
+  String get informationPrivacySubtitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'使用 Pixivo 前，请了解以下约定'**
+  String get termsSubtitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'账号、本机数据与网络连接'**
+  String get privacySummaryTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'开发版隐私说明；正式政策将于发布前确认。'**
+  String get privacySummary;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'账号与授权'**
+  String get privacyAccountTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'登录通过 Pixiv 官方页面授权。凭据由平台安全存储保管，可在“账号与安全”中退出或清除本机登录信息。'**
+  String get privacyAccountBody;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'本机记录与文件'**
+  String get privacyLocalTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览和搜索记录、阅读进度、下载任务与缓存按账号在本机管理。清理缓存不会删除主动下载的作品文件。'**
+  String get privacyLocalBody;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'图片镜像服务'**
+  String get privacyMirrorTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'启用自定义来源后，预览图片请求发往你选择的服务。登录授权与内容接口不使用图片镜像，下载仍走官方通道。'**
+  String get privacyMirrorBody;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'数据管理与反馈'**
+  String get privacyFeedbackTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈服务尚未开放，不自动上传日志或账号信息。你可主动打开 GitHub 手动反馈；检查更新只访问公开 Releases。'**
+  String get privacyFeedbackBody;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'关于 Pixivo'**
+  String get termsSummaryTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixivo 是非官方 Pixiv 客户端。此页为开发版使用说明，正式条款尚待发布确认。'**
+  String get termsSummary;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'账号与平台规则'**
+  String get termsAccountTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'账号授权和资料修改通过官方页面完成。使用账号相关功能时，请遵守来源平台的规则。'**
+  String get termsAccountBody;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'作品与创作者'**
+  String get termsCreatorsTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'作品及文章归各自权利人所有。保存、分享和使用内容前，请了解作者许可与来源平台规则。'**
+  String get termsCreatorsBody;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方图片服务'**
+  String get termsServicesTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义镜像仅用于图片连接。选择服务前，请了解其使用条件和隐私说明；服务可用性由提供方决定。'**
+  String get termsServicesBody;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'功能与问题反馈'**
+  String get termsFeedbackTitle;
+
+  /// S21 feedback and about UI
+  ///
+  /// In zh, this message translates to:
+  /// **'功能可能受平台、网络与账号权限影响。本机数据不是云端备份；反馈服务开放前可前往 GitHub 手动反馈。'**
+  String get termsFeedbackBody;
+
+  /// No description provided for @mirrorTestAuthCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'认证未通过（{code}）'**
+  String mirrorTestAuthCode(int code);
+
+  /// Ambiguous native storage write requires reload
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认保存结果，图片请求已暂停。请重新载入配置后继续。'**
+  String get mirrorStorageUncertain;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'无认证'**
+  String get mirrorAuthNone;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'认证方式'**
+  String get mirrorAuthMethod;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'镜像专用令牌'**
+  String get mirrorBearer;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'镜像专用用户名'**
+  String get mirrorBasicUser;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'镜像专用密码'**
+  String get mirrorBasicPassword;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'请求头'**
+  String get mirrorApiHeader;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'查询参数'**
+  String get mirrorApiQuery;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'参数名'**
+  String get mirrorApiName;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'参数值'**
+  String get mirrorApiValue;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'认证信息仅用于此镜像，安全保存在本机。'**
+  String get mirrorAuthScope;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义请求头'**
+  String get mirrorHeaders;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'＋ 添加请求头'**
+  String get mirrorHeaderAdd;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'移除'**
+  String get mirrorHeaderRemove;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'仅按服务方文档填写；通常可以留空。'**
+  String get mirrorHeadersHint;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'动态签名、网页登录型服务需专门适配。'**
+  String get mirrorCompatibility;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'收起'**
+  String get mirrorCollapse;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'展开'**
+  String get mirrorExpand;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'显示此值'**
+  String get mirrorShowValue;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏此值'**
+  String get mirrorHideValue;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写此字段。'**
+  String get mirrorRequestRequired;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'格式不正确或包含不允许的字符。'**
+  String get mirrorRequestInvalid;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'此请求头由应用管理，不能自定义。'**
+  String get mirrorRequestForbidden;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'此名称与已有请求头或参数冲突。'**
+  String get mirrorRequestDuplicate;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'最多添加 8 项请求头。'**
+  String get mirrorRequestLimit;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'目标地址已变化，旧认证和请求头已停用。请确认目标后重新绑定，或重新填写。'**
+  String get mirrorRequestBinding;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'将当前配置绑定到此地址'**
+  String get mirrorRebind;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取此镜像的专用配置；读取失败时可重试。'**
+  String get mirrorRequestLoad;
+
+  /// No description provided for @mirrorRequestSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{method} · {count} 项请求头'**
+  String mirrorRequestSummary(String method, int count);
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'请求地址模板'**
+  String get mirrorTemplateLabel;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'\'{path}\' 原路径 · \'{url}\' 完整原地址\n\'{url_encoded}\' 编码后的原地址\n\'{url_base64}\' Base64URL 编码地址'**
+  String get mirrorTemplateVariables;
+
+  /// Dedicated mirror authentication editor
+  ///
+  /// In zh, this message translates to:
+  /// **'填写有效模板并配置公开示例后显示。'**
+  String get mirrorPreviewEmpty;
+
   /// Public image source editor
   ///
   /// In zh, this message translates to:
@@ -194,7 +1622,7 @@ abstract class AppLocalizations {
   /// Public image source editor
   ///
   /// In zh, this message translates to:
-  /// **'支持 \'{path}\'、\'{url}\'、\'{url_encoded}\'、\'{url_base64}\'。'**
+  /// **'按服务文档填写，原图地址将自动替换变量。'**
   String get mirrorTemplateHint;
 
   /// Public image source editor
@@ -206,7 +1634,7 @@ abstract class AppLocalizations {
   /// Public image source editor
   ///
   /// In zh, this message translates to:
-  /// **'公开样本请求预览'**
+  /// **'请求预览 · 示例'**
   String get mirrorPreview;
 
   /// Public image source editor
@@ -350,13 +1778,19 @@ abstract class AppLocalizations {
   /// Public image source editor
   ///
   /// In zh, this message translates to:
-  /// **'未能在时限内加载示例图片，请检查后重试。'**
+  /// **'地址未响应，请检查地址或网络后重试。'**
   String get mirrorTestTimeoutHint;
+
+  /// Retry a custom image connection
+  ///
+  /// In zh, this message translates to:
+  /// **'重新测试'**
+  String get mirrorTestAgain;
 
   /// Public image source editor
   ///
   /// In zh, this message translates to:
-  /// **'请检查镜像专用认证与访问权限。'**
+  /// **'检查镜像专用令牌或服务端权限，然后重试。'**
   String get mirrorTestAuthHint;
 
   /// Public image source editor
@@ -446,8 +1880,14 @@ abstract class AppLocalizations {
   /// Public image source editor
   ///
   /// In zh, this message translates to:
-  /// **'来源配置已变化，请返回并重新打开后重试。'**
+  /// **'来源配置已变化，请重新载入配置后重试。'**
   String get mirrorConflict;
+
+  /// Reload source configuration after a conflict
+  ///
+  /// In zh, this message translates to:
+  /// **'重新载入配置'**
+  String get mirrorReload;
 
   /// Public image source editor
   ///
@@ -8078,6 +9518,108 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已切换至{actual}，图片继续加载。\n首选来源仍为{preferred}。'**
   String networkSourceSwitched(String actual, String preferred);
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本'**
+  String get releaseNewVersion;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后再说'**
+  String get releaseLater;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'立即更新'**
+  String get releaseUpdateNow;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'查看完整更新日志'**
+  String get releaseFullNotes;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'此版本未提供更新说明'**
+  String get releaseNoNotes;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'正在打开发布页面…'**
+  String get releaseOpening;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开页面，请重试'**
+  String get releaseOpenFailed;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'清除缓存？'**
+  String get cacheDialogTitle;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'清除缓存'**
+  String get cacheConfirm;
+
+  /// No description provided for @cacheDialogBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'将清除 {size} 图片缓存与临时文件，收藏、下载与浏览历史不会受影响。'**
+  String cacheDialogBody(String size);
+
+  /// No description provided for @cacheBodyWithHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'将清除 {size} 图片缓存与临时文件及本机浏览历史，收藏、下载与搜索历史不会受影响。'**
+  String cacheBodyWithHistory(String size);
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'大小尚未获取的'**
+  String get cacheSizeUnknown;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'同时清除浏览历史'**
+  String get cacheIncludeHistory;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'图片缓存已清除，浏览历史未完成清除，请重试'**
+  String get cacheHistoryFailed;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'账号或存储已变化，请关闭后重新确认'**
+  String get cacheScopeExpired;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'图片缓存与浏览历史已清除'**
+  String get cacheAllDone;
+
+  /// S21 R1/R2 system dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'正在清除，请稍候…'**
+  String get cacheWorking;
 }
 
 class _AppLocalizationsDelegate

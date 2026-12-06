@@ -142,7 +142,7 @@ final class TemplateImageMapping extends ImageSourceMapping {
 
 enum ImageSourceKind { official, builtIn, custom }
 
-/// Public routing metadata only. Dedicated credentials belong to a later adapter.
+/// Public routing metadata. requestId is an opaque reference, never a secret.
 final class ImageSource {
   ImageSource({
     required this.id,
@@ -154,6 +154,7 @@ final class ImageSource {
     Set<Uri> redirectOrigins = const {},
     this.verifiedRevision,
     this.allowBackup = false,
+    this.requestId,
   }) : imageHosts = Set.unmodifiable(imageHosts),
        redirectOrigins = Set.unmodifiable(redirectOrigins) {
     if (!RegExp(r'^[a-zA-Z0-9_-]{1,64}$').hasMatch(id) ||
@@ -178,6 +179,7 @@ final class ImageSource {
   final Set<Uri> redirectOrigins;
   final String? verifiedRevision;
   final bool allowBackup;
+  final String? requestId;
   bool get selectable =>
       kind != ImageSourceKind.custom || verifiedRevision == revision;
   bool get backup =>
@@ -190,6 +192,7 @@ final class ImageSource {
     redirectOrigins.map((o) => o.toString()).toList()..sort(),
     verifiedRevision,
     allowBackup,
+    requestId,
   ]);
 }
 
@@ -206,7 +209,7 @@ final class ImageSourceRegistry {
     }
     final customMappings = sources
         .where((s) => s.kind == ImageSourceKind.custom)
-        .map((s) => s.mapping.canonical)
+        .map((s) => '${s.mapping.canonical}|${s.requestId ?? 'public'}')
         .toList();
     if (customMappings.toSet().length != customMappings.length) {
       throw const FormatException('Duplicate image source');

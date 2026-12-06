@@ -1,4 +1,5 @@
 import '../../../core/images/image_source.dart';
+import '../../../core/images/image_request_config.dart';
 
 /// Persists only selection and fallback policy. No addresses or credentials.
 abstract interface class ImageSourceSelectionRepository {
@@ -33,11 +34,24 @@ final class ImageSourceConfiguration {
   final List<ImageSource> sources;
 }
 
+/// Dedicated storage boundary. Directory, selection and referenced request
+/// records must be committed together; a missing reference must fail closed.
+abstract interface class ImageSourceRequestRepository
+    implements ImageSourceConfigurationRepository {
+  Future<ImageRequestConfig?> readRequest(ImageSource source);
+  Future<void> commitWithRequests(
+    ImageSourceConfiguration next, {
+    required int expectedRevision,
+    Map<String, ImageRequestConfig> requests = const {},
+  });
+}
+
 enum ImageSourceWriteFailure {
   capacity,
   duplicate,
   conflict,
   storage,
+  uncertain,
   unavailable,
 }
 

@@ -12,6 +12,747 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get translationSessionKey => '本次会话已填写；输入可更换';
+
+  @override
+  String get translationTitle => 'AI 翻译';
+
+  @override
+  String get translationSubtitle => '管理厂商与漫画翻译模型';
+
+  @override
+  String get translationEmptySubtitle => '添加厂商后，选择一个文字翻译模型';
+
+  @override
+  String get translationVendorTitle => '厂商配置';
+
+  @override
+  String get translationVendorSubtitle => '独立保存此厂商的地址、凭据与模型';
+
+  @override
+  String get translationCurrent => '当前使用';
+
+  @override
+  String get translationPending => '待启用';
+
+  @override
+  String get translationUnconfigured => '未配置';
+
+  @override
+  String get translationCurrentPassed => '最近测试通过';
+
+  @override
+  String get translationVendors => '模型厂商';
+
+  @override
+  String get translationAdd => '添加';
+
+  @override
+  String get translationAddVendor => '添加厂商';
+
+  @override
+  String get translationSwitch => '切换模型';
+
+  @override
+  String get translationTest => '测试模型';
+
+  @override
+  String get translationChangeNote => '切换只影响下一次翻译，已完成的译文会保留。';
+
+  @override
+  String get translationDataNote => '翻译时会将识别到的文字发送给当前厂商。';
+
+  @override
+  String get translationDone => '完成';
+
+  @override
+  String get translationReturn => '返回漫画';
+
+  @override
+  String get translationReturnNote => '从阅读器进入时，完成后回到原阅读位置';
+
+  @override
+  String get translationEmptyTitle => '先添加一个模型厂商';
+
+  @override
+  String get translationEmptyNote => '支持多个厂商，也可以使用自定义兼容服务。';
+
+  @override
+  String get translationStep1 => '填写厂商配置';
+
+  @override
+  String get translationStep1Note => '服务地址与 API Key 按厂商要求填写';
+
+  @override
+  String get translationStep2 => '选择或添加模型';
+
+  @override
+  String get translationStep2Note => '从服务获取列表，或手动输入模型 ID';
+
+  @override
+  String get translationStep3 => '测试后启用';
+
+  @override
+  String get translationStep3Note => '用示例短句确认模型可以回复';
+
+  @override
+  String get translationSendNote => '只有主动开始翻译，才会发送漫画中识别到的文字。';
+
+  @override
+  String get translationSkip => '暂不设置';
+
+  @override
+  String get translationName => '名称';
+
+  @override
+  String get translationProtocol => '接口协议';
+
+  @override
+  String get translationBaseUrl => '服务地址 · Base URL';
+
+  @override
+  String get translationApiKey => 'API Key';
+
+  @override
+  String get translationSavedKey => '已保存；输入新 Key 即可更换';
+
+  @override
+  String get translationKeyNote => 'Key 仅保存在本机；不同厂商分别管理。';
+
+  @override
+  String get translationKeyVisible => '已显示当前输入，离开页面后自动隐藏。';
+
+  @override
+  String get translationShowKey => '显示当前输入';
+
+  @override
+  String get translationHideKey => '隐藏当前输入';
+
+  @override
+  String get translationSaveNote => '保存配置后可稍后测试；测试通过才能启用。';
+
+  @override
+  String get translationSave => '保存配置';
+
+  @override
+  String get translationUsage => '测试仅发送示例短句，可能产生少量用量。';
+
+  @override
+  String get translationNoModel => '选择或添加模型';
+
+  @override
+  String get translationAddTitle => '添加模型厂商';
+
+  @override
+  String get translationTemplateNote => '选择模板，再填写自己的服务配置';
+
+  @override
+  String get translationTemplateFooter => '模板仅预填接口，模型以你的服务为准。';
+
+  @override
+  String get translationCustom => '自定义兼容服务';
+
+  @override
+  String get translationCustomNote => '手动填写地址与协议';
+
+  @override
+  String get translationQwen => '通义千问';
+
+  @override
+  String get translationCompatible => 'OpenAI 兼容';
+
+  @override
+  String get translationUnavailable => '尚未接入';
+
+  @override
+  String get translationSwitchTitle => '切换翻译模型';
+
+  @override
+  String get translationSwitchSubtitle => '先选择厂商，再选择模型';
+
+  @override
+  String get translationChooseTest => '选择测试模型';
+
+  @override
+  String get translationSearch => '搜索模型名称或 ID';
+
+  @override
+  String get translationDiscover => '获取模型';
+
+  @override
+  String get translationManual => '手动添加';
+
+  @override
+  String get translationSelected => '已选择 · 尚未测试';
+
+  @override
+  String get translationTested => '测试通过';
+
+  @override
+  String get translationUntested => '尚未测试';
+
+  @override
+  String get translationNeedTest => '所选模型需要先测试';
+
+  @override
+  String get translationDiscoverNote => '获取模型只读取列表，不验证翻译能力。';
+
+  @override
+  String get translationListUsage => '获取模型的用量规则以服务方为准。';
+
+  @override
+  String get translationTestSwitch => '测试并切换';
+
+  @override
+  String get translationUse => '使用此模型';
+
+  @override
+  String get translationPick => '选用此模型';
+
+  @override
+  String get translationEmptyModels => '暂无匹配模型，可获取列表或手动添加。';
+
+  @override
+  String get translationNoResults => '服务返回空列表，已保留现有模型。';
+
+  @override
+  String get translationManualTitle => '手动添加模型';
+
+  @override
+  String get translationManualSubtitle => '模型未列出时，可输入完整模型 ID';
+
+  @override
+  String get translationModelId => '模型 ID';
+
+  @override
+  String get translationModelName => '显示名称（可选）';
+
+  @override
+  String get translationModelNote => '请按服务方提供的 ID 填写，添加后仍需测试。';
+
+  @override
+  String get translationAddModel => '添加到此厂商';
+
+  @override
+  String get translationProtocolNote => '按服务方的接口文档选择';
+
+  @override
+  String get translationProtocolChange => '更改协议后，需要重新获取模型并测试。';
+
+  @override
+  String get translationUseProtocol => '使用此协议';
+
+  @override
+  String get translationNoAuth => '服务方明确无需 API Key';
+
+  @override
+  String get translationTestTitle => '测试翻译模型';
+
+  @override
+  String get translationTestSubtitle => '使用固定短句，不发送当前漫画';
+
+  @override
+  String get translationSample => '示例原文 · 英语 → 简体中文';
+
+  @override
+  String get translationReply => '模型回复';
+
+  @override
+  String get translationWaiting => '等待模型回复…';
+
+  @override
+  String get translationNoReply => '未收到回复';
+
+  @override
+  String get translationTesting => '正在测试模型…';
+
+  @override
+  String get translationTestingNote => '正在验证当前配置的模型响应，可随时取消。';
+
+  @override
+  String get translationPassedNote => '已收到有效翻译回复，可以保存并启用。';
+
+  @override
+  String get translationSaveUse => '保存并使用';
+
+  @override
+  String get translationCancelTest => '取消测试';
+
+  @override
+  String get translationModify => '修改配置';
+
+  @override
+  String get translationRetry => '重新测试';
+
+  @override
+  String get translationCancel => '取消';
+
+  @override
+  String get translationClose => '关闭';
+
+  @override
+  String get translationInvalid => '请填写有效名称、HTTPS 地址、凭据和模型；模型 ID 不能重复或含空白。';
+
+  @override
+  String get translationUnsupported => '此协议尚未接入，请选择已支持的 Chat Completions。';
+
+  @override
+  String get translationAuthFailure => '认证失败 · 401';
+
+  @override
+  String get translationAuthNote => '请检查此厂商的 API Key，修改后重新测试。';
+
+  @override
+  String get translationPermission => '服务拒绝访问，请检查模型权限。';
+
+  @override
+  String get translationMissing => '模型或接口不存在，请核对地址和完整模型 ID。';
+
+  @override
+  String get translationRate => '请求过于频繁，请稍后手动重试。';
+
+  @override
+  String get translationNetwork => '连接失败，请检查服务地址与网络。';
+
+  @override
+  String get translationTimeout => '请求超时，可稍后重新测试。';
+
+  @override
+  String get translationEmptyReply => '未取得有效文本回复，请检查模型是否支持文字翻译。';
+
+  @override
+  String get translationMalformed => '响应格式不受支持，请核对接口协议。';
+
+  @override
+  String get translationStorage => '无法保存或读取配置，请重试。';
+
+  @override
+  String get translationConflict => '配置已变更，请重新载入后编辑。';
+
+  @override
+  String get translationUnknown => '保存结果未能确认，请重新载入核对，暂不可重复保存。';
+
+  @override
+  String get translationCancelled => '已取消';
+
+  @override
+  String get translationReload => '重新载入';
+
+  @override
+  String get translationDiscardTitle => '放弃未保存配置？';
+
+  @override
+  String get translationDiscardNote => '当前会话的未保存内容将被清除。';
+
+  @override
+  String get translationDiscard => '放弃并返回';
+
+  @override
+  String get translationKeep => '继续编辑';
+
+  @override
+  String get translationDraftNotice => '还有未保存的厂商配置';
+
+  @override
+  String get translationReaderNote => '模型仅提供文字翻译；漫画识别与译文覆盖尚未接入，当前继续阅读原图。';
+
+  @override
+  String get translationReaderSettings => '服务设置';
+
+  @override
+  String translationVendorSummary(int count, String status) {
+    return '$count 个模型 · $status';
+  }
+
+  @override
+  String translationPassedTime(String seconds) {
+    return '测试通过 · $seconds 秒';
+  }
+
+  @override
+  String get feedbackTitle => '反馈问题';
+
+  @override
+  String get feedbackSubtitle => '问题与建议，都可以在这里告诉我们';
+
+  @override
+  String get feedbackType => '反馈类型';
+
+  @override
+  String get feedbackProblem => '功能异常';
+
+  @override
+  String get feedbackSuggestion => '体验建议';
+
+  @override
+  String get feedbackOther => '其他';
+
+  @override
+  String get feedbackDescription => '问题描述';
+
+  @override
+  String get feedbackDescriptionHint => '请描述操作步骤、预期结果与实际结果';
+
+  @override
+  String feedbackCounter(String count) {
+    return '$count / 1000';
+  }
+
+  @override
+  String get feedbackAttachments => '添加截图';
+
+  @override
+  String get feedbackAttachmentsHint => '选填，最多 3 张';
+
+  @override
+  String feedbackAttachmentsCount(String count) {
+    return '$count / 3';
+  }
+
+  @override
+  String feedbackAttachmentLabel(String number) {
+    return '截图 $number';
+  }
+
+  @override
+  String feedbackAttachmentRemove(String number) {
+    return '移除截图 $number';
+  }
+
+  @override
+  String get feedbackContact => '联系方式 · 选填';
+
+  @override
+  String get feedbackContactHint => '填写邮箱，便于回复';
+
+  @override
+  String get feedbackEnvironment => '附带运行环境';
+
+  @override
+  String get feedbackEnvironmentHint => '应用版本与系统版本';
+
+  @override
+  String get feedbackSubmit => '提交反馈';
+
+  @override
+  String get feedbackRetry => '重新提交';
+
+  @override
+  String get feedbackSending => '正在提交…';
+
+  @override
+  String get feedbackPicking => '正在选择截图…';
+
+  @override
+  String get feedbackCancel => '取消等待';
+
+  @override
+  String get feedbackSuccess => '反馈已提交';
+
+  @override
+  String get feedbackThanks => '感谢你的反馈。我们会查看问题描述，\n并在需要时通过你留下的方式联系。';
+
+  @override
+  String feedbackReceiptType(String type) {
+    return '反馈类型  ·  $type';
+  }
+
+  @override
+  String get feedbackDone => '返回设置';
+
+  @override
+  String get feedbackUnavailable => '反馈服务尚未开放，填写内容已保留。';
+
+  @override
+  String get feedbackInvalid => '请填写 1–1000 字的问题描述，联系方式最多 254 字。';
+
+  @override
+  String get feedbackAttachmentUnavailable => '当前无法选择截图，已有内容已保留。';
+
+  @override
+  String get feedbackAttachmentInvalid =>
+      '最多添加 3 张 PNG、JPEG 或 WebP 图片，每张不超过 5 MiB。';
+
+  @override
+  String get feedbackEnvironmentUnavailable => '未能读取运行环境，请重试或关闭附带运行环境。';
+
+  @override
+  String get feedbackRejected => '提交失败，填写内容已保留，请重试。';
+
+  @override
+  String get feedbackCanceled => '已取消，填写内容已保留。';
+
+  @override
+  String get feedbackUnknown => '尚未确认提交结果，请勿重复提交。填写内容已保留。';
+
+  @override
+  String get feedbackDiscardTitle => '放弃这次反馈？';
+
+  @override
+  String get feedbackDiscardBody => '离开后将清除本次填写内容和附件。';
+
+  @override
+  String get feedbackDiscardUnknown => '提交结果尚未确认。离开不会撤回已发出的请求，也不会重新发送。';
+
+  @override
+  String get feedbackKeep => '继续编辑';
+
+  @override
+  String get feedbackDiscard => '放弃并离开';
+
+  @override
+  String get feedbackManual => '前往 GitHub 手动反馈';
+
+  @override
+  String get feedbackManualHint =>
+      '将打开公开的 GitHub Issues 页面。请自行检查并填写内容；本页草稿与附件不会自动带入。';
+
+  @override
+  String get aboutSubtitle => '版本、许可与项目信息';
+
+  @override
+  String get aboutIdentity => '第三方 Pixiv 客户端 · 非官方';
+
+  @override
+  String get aboutVersion => '版本';
+
+  @override
+  String get aboutCurrentVersion => '当前版本';
+
+  @override
+  String get aboutInstalledVersion => '来自当前安装包';
+
+  @override
+  String get aboutUpdateHint => '获取最新功能与修复';
+
+  @override
+  String get aboutLegalGroup => '法律与项目';
+
+  @override
+  String get aboutLicenseHint => '查看使用的开源项目';
+
+  @override
+  String get aboutPrivacyHint => '数据使用与隐私管理';
+
+  @override
+  String get aboutTermsHint => '使用规则与服务说明';
+
+  @override
+  String get aboutProjectHint => '在浏览器中打开项目仓库';
+
+  @override
+  String get licensesSubtitle => '当前版本使用的开源项目';
+
+  @override
+  String get licensesIntro => '开源项目';
+
+  @override
+  String get licensesIntroHint => 'Pixivo 基于 Flutter 与以下开源包构建。';
+
+  @override
+  String get licensesFramework => '框架与状态';
+
+  @override
+  String get licensesData => '网络与数据';
+
+  @override
+  String get licensesInterface => '界面与本地化';
+
+  @override
+  String get licensesOther => '其他依赖与字体';
+
+  @override
+  String get licensesLoading => '正在读取许可…';
+
+  @override
+  String get licensesFailed => '许可读取失败，请重试。';
+
+  @override
+  String get licensesEmpty => '当前安装包没有可用的许可条目。';
+
+  @override
+  String get licensesNotices => '许可声明';
+
+  @override
+  String get licensesUnavailable => '当前安装包未提供此项目的许可正文。';
+
+  @override
+  String get informationPrivacySubtitle => '了解数据的使用与管理方式';
+
+  @override
+  String get termsSubtitle => '使用 Pixivo 前，请了解以下约定';
+
+  @override
+  String get privacySummaryTitle => '账号、本机数据与网络连接';
+
+  @override
+  String get privacySummary => '开发版隐私说明；正式政策将于发布前确认。';
+
+  @override
+  String get privacyAccountTitle => '账号与授权';
+
+  @override
+  String get privacyAccountBody =>
+      '登录通过 Pixiv 官方页面授权。凭据由平台安全存储保管，可在“账号与安全”中退出或清除本机登录信息。';
+
+  @override
+  String get privacyLocalTitle => '本机记录与文件';
+
+  @override
+  String get privacyLocalBody =>
+      '浏览和搜索记录、阅读进度、下载任务与缓存按账号在本机管理。清理缓存不会删除主动下载的作品文件。';
+
+  @override
+  String get privacyMirrorTitle => '图片镜像服务';
+
+  @override
+  String get privacyMirrorBody =>
+      '启用自定义来源后，预览图片请求发往你选择的服务。登录授权与内容接口不使用图片镜像，下载仍走官方通道。';
+
+  @override
+  String get privacyFeedbackTitle => '数据管理与反馈';
+
+  @override
+  String get privacyFeedbackBody =>
+      '反馈服务尚未开放，不自动上传日志或账号信息。你可主动打开 GitHub 手动反馈；检查更新只访问公开 Releases。';
+
+  @override
+  String get termsSummaryTitle => '关于 Pixivo';
+
+  @override
+  String get termsSummary => 'Pixivo 是非官方 Pixiv 客户端。此页为开发版使用说明，正式条款尚待发布确认。';
+
+  @override
+  String get termsAccountTitle => '账号与平台规则';
+
+  @override
+  String get termsAccountBody => '账号授权和资料修改通过官方页面完成。使用账号相关功能时，请遵守来源平台的规则。';
+
+  @override
+  String get termsCreatorsTitle => '作品与创作者';
+
+  @override
+  String get termsCreatorsBody => '作品及文章归各自权利人所有。保存、分享和使用内容前，请了解作者许可与来源平台规则。';
+
+  @override
+  String get termsServicesTitle => '第三方图片服务';
+
+  @override
+  String get termsServicesBody =>
+      '自定义镜像仅用于图片连接。选择服务前，请了解其使用条件和隐私说明；服务可用性由提供方决定。';
+
+  @override
+  String get termsFeedbackTitle => '功能与问题反馈';
+
+  @override
+  String get termsFeedbackBody =>
+      '功能可能受平台、网络与账号权限影响。本机数据不是云端备份；反馈服务开放前可前往 GitHub 手动反馈。';
+
+  @override
+  String mirrorTestAuthCode(int code) {
+    return '认证未通过（$code）';
+  }
+
+  @override
+  String get mirrorStorageUncertain => '暂时无法确认保存结果，图片请求已暂停。请重新载入配置后继续。';
+
+  @override
+  String get mirrorAuthNone => '无认证';
+
+  @override
+  String get mirrorAuthMethod => '认证方式';
+
+  @override
+  String get mirrorBearer => '镜像专用令牌';
+
+  @override
+  String get mirrorBasicUser => '镜像专用用户名';
+
+  @override
+  String get mirrorBasicPassword => '镜像专用密码';
+
+  @override
+  String get mirrorApiHeader => '请求头';
+
+  @override
+  String get mirrorApiQuery => '查询参数';
+
+  @override
+  String get mirrorApiName => '参数名';
+
+  @override
+  String get mirrorApiValue => '参数值';
+
+  @override
+  String get mirrorAuthScope => '认证信息仅用于此镜像，安全保存在本机。';
+
+  @override
+  String get mirrorHeaders => '自定义请求头';
+
+  @override
+  String get mirrorHeaderAdd => '＋ 添加请求头';
+
+  @override
+  String get mirrorHeaderRemove => '移除';
+
+  @override
+  String get mirrorHeadersHint => '仅按服务方文档填写；通常可以留空。';
+
+  @override
+  String get mirrorCompatibility => '动态签名、网页登录型服务需专门适配。';
+
+  @override
+  String get mirrorCollapse => '收起';
+
+  @override
+  String get mirrorExpand => '展开';
+
+  @override
+  String get mirrorShowValue => '显示此值';
+
+  @override
+  String get mirrorHideValue => '隐藏此值';
+
+  @override
+  String get mirrorRequestRequired => '请填写此字段。';
+
+  @override
+  String get mirrorRequestInvalid => '格式不正确或包含不允许的字符。';
+
+  @override
+  String get mirrorRequestForbidden => '此请求头由应用管理，不能自定义。';
+
+  @override
+  String get mirrorRequestDuplicate => '此名称与已有请求头或参数冲突。';
+
+  @override
+  String get mirrorRequestLimit => '最多添加 8 项请求头。';
+
+  @override
+  String get mirrorRequestBinding => '目标地址已变化，旧认证和请求头已停用。请确认目标后重新绑定，或重新填写。';
+
+  @override
+  String get mirrorRebind => '将当前配置绑定到此地址';
+
+  @override
+  String get mirrorRequestLoad => '正在读取此镜像的专用配置；读取失败时可重试。';
+
+  @override
+  String mirrorRequestSummary(String method, int count) {
+    return '$method · $count 项请求头';
+  }
+
+  @override
+  String get mirrorTemplateLabel => '请求地址模板';
+
+  @override
+  String get mirrorTemplateVariables =>
+      '{path} 原路径 · {url} 完整原地址\n{url_encoded} 编码后的原地址\n{url_base64} Base64URL 编码地址';
+
+  @override
+  String get mirrorPreviewEmpty => '填写有效模板并配置公开示例后显示。';
+
+  @override
   String get mirrorAddTitle => '添加自定义镜像';
 
   @override
@@ -65,14 +806,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mirrorBaseHint => '保留原图片路径，可填写服务要求的路径前缀。';
 
   @override
-  String get mirrorTemplateHint =>
-      '支持 {path}、{url}、{url_encoded}、{url_base64}。';
+  String get mirrorTemplateHint => '按服务文档填写，原图地址将自动替换变量。';
 
   @override
   String get mirrorInvalid => '请输入有效的 HTTPS 地址或受支持的模板。';
 
   @override
-  String get mirrorPreview => '公开样本请求预览';
+  String get mirrorPreview => '请求预览 · 示例';
 
   @override
   String get mirrorAdvanced => '认证与请求头（选填）';
@@ -144,10 +884,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mirrorTestPassedHint => '缩略图与原图均可加载；改动连接配置需重测。';
 
   @override
-  String get mirrorTestTimeoutHint => '未能在时限内加载示例图片，请检查后重试。';
+  String get mirrorTestTimeoutHint => '地址未响应，请检查地址或网络后重试。';
 
   @override
-  String get mirrorTestAuthHint => '请检查镜像专用认证与访问权限。';
+  String get mirrorTestAgain => '重新测试';
+
+  @override
+  String get mirrorTestAuthHint => '检查镜像专用令牌或服务端权限，然后重试。';
 
   @override
   String get mirrorTestImageHint => '请检查地址映射或服务是否提供图片。';
@@ -196,7 +939,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mirrorDuplicate => '此镜像已存在，请编辑已有项。';
 
   @override
-  String get mirrorConflict => '来源配置已变化，请返回并重新打开后重试。';
+  String get mirrorConflict => '来源配置已变化，请重新载入配置后重试。';
+
+  @override
+  String get mirrorReload => '重新载入配置';
 
   @override
   String get mirrorStorageError => '保存失败，旧来源和配置已保留，请重试。';
@@ -4255,4 +5001,59 @@ class AppLocalizationsZh extends AppLocalizations {
   String networkSourceSwitched(String actual, String preferred) {
     return '已切换至$actual，图片继续加载。\n首选来源仍为$preferred。';
   }
+
+  @override
+  String get releaseNewVersion => '发现新版本';
+
+  @override
+  String get releaseLater => '稍后再说';
+
+  @override
+  String get releaseUpdateNow => '立即更新';
+
+  @override
+  String get releaseFullNotes => '查看完整更新日志';
+
+  @override
+  String get releaseNoNotes => '此版本未提供更新说明';
+
+  @override
+  String get releaseOpening => '正在打开发布页面…';
+
+  @override
+  String get releaseOpenFailed => '无法打开页面，请重试';
+
+  @override
+  String get cacheDialogTitle => '清除缓存？';
+
+  @override
+  String get cacheConfirm => '清除缓存';
+
+  @override
+  String cacheDialogBody(String size) {
+    return '将清除 $size 图片缓存与临时文件，收藏、下载与浏览历史不会受影响。';
+  }
+
+  @override
+  String cacheBodyWithHistory(String size) {
+    return '将清除 $size 图片缓存与临时文件及本机浏览历史，收藏、下载与搜索历史不会受影响。';
+  }
+
+  @override
+  String get cacheSizeUnknown => '大小尚未获取的';
+
+  @override
+  String get cacheIncludeHistory => '同时清除浏览历史';
+
+  @override
+  String get cacheHistoryFailed => '图片缓存已清除，浏览历史未完成清除，请重试';
+
+  @override
+  String get cacheScopeExpired => '账号或存储已变化，请关闭后重新确认';
+
+  @override
+  String get cacheAllDone => '图片缓存与浏览历史已清除';
+
+  @override
+  String get cacheWorking => '正在清除，请稍候…';
 }

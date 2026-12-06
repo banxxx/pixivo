@@ -17,12 +17,15 @@ class ImageSourceEditorStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.l10n, colors = Theme.of(context).colorScheme;
     final empty = state.draft.mapping == null;
-    final saved = state.savedConnection;
+    final saved =
+        state.savedConnection && state.status == CustomImageTestStatus.idle;
     final status = !empty && !saved && !controller.configured
         ? CustomImageTestStatus.unconfigured
         : state.status;
     final passed = saved || status == CustomImageTestStatus.passed;
-    final (title, description) = saved
+    final (title, description) = controller.offline && !saved
+        ? (s.networkOffline, s.networkReconnect)
+        : saved
         ? (s.mirrorTestSaved, s.mirrorTestPassedHint)
         : switch (status) {
             CustomImageTestStatus.idle =>
@@ -42,7 +45,9 @@ class ImageSourceEditorStatus extends StatelessWidget {
               s.mirrorTestTimeoutHint,
             ),
             CustomImageTestStatus.authentication => (
-              s.mirrorTestAuth,
+              state.httpStatus == null
+                  ? s.mirrorTestAuth
+                  : s.mirrorTestAuthCode(state.httpStatus!),
               s.mirrorTestAuthHint,
             ),
             CustomImageTestStatus.invalidImage => (
@@ -91,6 +96,12 @@ class ImageSourceEditorStatus extends StatelessWidget {
                 : null,
             style: TextButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
+              disabledBackgroundColor: colors.brightness == Brightness.light
+                  ? const Color(0xFFE7EBF2)
+                  : null,
+              disabledForegroundColor: colors.brightness == Brightness.light
+                  ? const Color(0xFF98A1AF)
+                  : null,
               backgroundColor: colors.brightness == Brightness.light
                   ? const Color(0xFFF5F6F8)
                   : colors.surfaceContainerHigh,
@@ -99,8 +110,16 @@ class ImageSourceEditorStatus extends StatelessWidget {
               ),
             ),
             child: Text(
-              state.running ? s.mirrorTestCancel : s.mirrorTest,
-              style: const TextStyle(fontSize: 15, height: 22 / 15),
+              state.running
+                  ? s.mirrorTestCancel
+                  : failed
+                  ? s.mirrorTestAgain
+                  : s.mirrorTest,
+              style: const TextStyle(
+                fontSize: 15,
+                height: 22 / 15,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -110,11 +129,19 @@ class ImageSourceEditorStatus extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppGlyphIcon(
-                  passed ? AppGlyph.circleCheck : AppGlyph.infoOutline,
+                  passed
+                      ? AppGlyph.circleCheck
+                      : failed
+                      ? AppGlyph.circleAlert
+                      : state.running
+                      ? AppGlyph.loaderCircle
+                      : AppGlyph.infoOutline,
                   size: 22,
                   color: failed
-                      ? colors.error
-                      : passed || state.running
+                      ? colors.brightness == Brightness.light
+                            ? const Color(0xFFFF4D4F)
+                            : colors.error
+                      : passed
                       ? colors.primary
                       : colors.onSurfaceVariant,
                 ),
@@ -122,7 +149,11 @@ class ImageSourceEditorStatus extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(fontSize: 15, height: 22 / 15),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 22 / 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],

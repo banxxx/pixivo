@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="sharedpref" path="pixivo.mirrors.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:pixivo.mirrors.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:pixivo.mirrors.xml" />
         <exclude domain="sharedpref" path="pixivo.auth.xml" />
         <exclude domain="sharedpref" path="FlutterSecureKeyStorage:pixivo.auth.xml" />
         <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:pixivo.auth.xml" />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="sharedpref" path="pixivo.mirrors.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:pixivo.mirrors.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:pixivo.mirrors.xml" />
         <exclude domain="sharedpref" path="pixivo.auth.xml" />
         <exclude domain="sharedpref" path="FlutterSecureKeyStorage:pixivo.auth.xml" />
         <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:pixivo.auth.xml" />

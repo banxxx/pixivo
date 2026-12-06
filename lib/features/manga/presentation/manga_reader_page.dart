@@ -18,6 +18,9 @@ import '../application/manga_reading_providers.dart';
 import '../domain/manga_reading.dart';
 import 'manga_labels.dart';
 import 'manga_series_page.dart';
+import '../../translation/presentation/translation_settings_page.dart';
+import '../../translation/presentation/translation_components.dart';
+import '../../../shared/widgets/app_modal.dart';
 
 class MangaReaderPage extends ConsumerWidget {
   const MangaReaderPage({required this.artworkId, this.initialPage, super.key});
@@ -199,6 +202,33 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
         _layoutVersion++;
       }
     });
+  }
+
+  Future<void> _translationSettings() async {
+    final configure = await showAppBottomSheet<bool>(
+      context: context,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (context) => TranslationSheet(
+        title: context.l10n.translationTitle,
+        subtitle: context.l10n.translationReaderSettings,
+        height: 280,
+        onClose: () => Navigator.pop(context),
+        footer: TranslationButton(
+          context.l10n.translationReaderSettings,
+          onPressed: () => Navigator.pop(context, true),
+        ),
+        children: [TranslationNote(context.l10n.translationReaderNote)],
+      ),
+    );
+    if (configure != true || !mounted) return;
+    // Push keeps the existing reader subtree, zoom and scroll controllers alive.
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => const TranslationSettingsPage(fromReader: true),
+      ),
+    );
+    if (mounted) unawaited(_translationSettings());
   }
 
   Future<void> _jumpDialog() async {
@@ -649,6 +679,15 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                                       ),
                                                     ),
                                                   ),
+                                          ),
+                                          TextButton(
+                                            key: const ValueKey(
+                                              'manga-translation',
+                                            ),
+                                            onPressed: _translationSettings,
+                                            child: Text(
+                                              context.l10n.translationTitle,
+                                            ),
                                           ),
                                         ],
                                       ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/images/image_source.dart';
+import '../../../core/images/image_request_config.dart';
 import '../domain/image_source_editor.dart';
 import '../domain/image_source_probe.dart';
 import '../domain/image_source_repository.dart';
@@ -36,6 +37,11 @@ final class ImageSourceEditorState {
     this.receipt,
     this.saving = false,
     this.failure,
+    this.requestReady = true,
+    this.requestValid = true,
+    this.requestChanged = false,
+    this.requestVersion = 0,
+    this.httpStatus,
   });
   final ImageSourceDraft draft;
   final ImageSource? original;
@@ -44,13 +50,20 @@ final class ImageSourceEditorState {
   final CustomImageTestReceipt? receipt;
   final bool saving;
   final ImageSourceWriteFailure? failure;
+  final bool requestReady, requestValid, requestChanged;
+  final int requestVersion;
+  final int? httpStatus;
   bool get running => status == CustomImageTestStatus.running;
   bool get changed =>
       original == null ||
+      requestChanged ||
       draft.publicIdentity !=
           ImageSourceDraft.fromSource(original!).publicIdentity;
   bool get savedConnection =>
       original?.selectable == true &&
+      requestReady &&
+      requestValid &&
+      !requestChanged &&
       original!.mapping.canonical == draft.mapping?.canonical;
   Set<String> get hosts =>
       original?.imageHosts ?? const {'i.pximg.net', 's.pximg.net'};
@@ -61,6 +74,11 @@ final class ImageSourceEditorState {
     bool clearReceipt = false,
     bool? saving,
     ImageSourceWriteFailure? failure,
+    bool? requestReady,
+    bool? requestValid,
+    bool? requestChanged,
+    int? requestVersion,
+    int? httpStatus,
   }) => ImageSourceEditorState(
     draft: draft ?? this.draft,
     original: original,
@@ -68,7 +86,14 @@ final class ImageSourceEditorState {
     status: status ?? this.status,
     receipt: clearReceipt ? null : receipt ?? this.receipt,
     saving: saving ?? this.saving,
-    failure: failure,
+    failure: this.failure == ImageSourceWriteFailure.uncertain
+        ? failure ?? this.failure
+        : failure,
+    requestReady: requestReady ?? this.requestReady,
+    requestValid: requestValid ?? this.requestValid,
+    requestChanged: requestChanged ?? this.requestChanged,
+    requestVersion: requestVersion ?? this.requestVersion,
+    httpStatus: status == null ? this.httpStatus : httpStatus,
   );
 }
 
@@ -78,6 +103,84 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
   bool _foreground = false;
   ImageProbeCancellation? _test;
   Timer? _expiry;
+  ImageRequestDraft _requestDraft = ImageRequestDraft();
+  ImageRequestConfig? _originalRequest;
+  int _requestEpoch = 0;
+  // Deliberately outside provider state, restored only while this route is open.
+  ImageRequestDraft get requestDraft => _requestDraft;
+  Map<String, ImageRequestIssue> get requestIssues =>
+      _requestDraft.issues(state.draft.mapping);
+  Future<void> initializeRequest() async {
+    if (state.requestReady || state.original?.requestId == null) return;
+    final epoch = ++_requestEpoch;
+    try {
+      final request = await ref
+          .read(imageSourceControllerProvider.notifier)
+          .readRequest(state.original!);
+      if (!ref.mounted || epoch != _requestEpoch) return;
+      if (request == null) throw const FormatException();
+      _originalRequest = request;
+      _requestDraft = request.draft;
+      state = state.copyWith(
+        requestReady: true,
+        requestValid: requestIssues.isEmpty,
+        requestVersion: state.requestVersion + 1,
+      );
+    } catch (_) {
+      if (ref.mounted && epoch == _requestEpoch) {
+        state = state.copyWith(failure: ImageSourceWriteFailure.storage);
+      }
+    }
+  }
+
+  void updateRequest(ImageRequestDraft next) {
+    if (!ref.mounted || state.saving || state.running || !state.requestReady) {
+      return;
+    }
+    invalidateTest();
+    _requestDraft =
+        next.boundOrigin == null && state.draft.mapping?.origin != null
+        ? next.copyWith(boundOrigin: state.draft.mapping!.origin!.origin)
+        : next;
+    final valid = requestIssues.isEmpty;
+    final compiled = valid && state.draft.mapping != null
+        ? _requestDraft.compile(state.draft.mapping!)
+        : null;
+    final changed = _originalRequest == null
+        ? _requestDraft.protected
+        : compiled == null || !_originalRequest!.sameAs(compiled);
+    state = state.copyWith(
+      requestValid: valid,
+      requestChanged: changed,
+      requestVersion: state.requestVersion + 1,
+    );
+  }
+
+  void rebindRequest() {
+    final origin = state.draft.mapping?.origin?.origin;
+    if (origin != null) {
+      updateRequest(_requestDraft.copyWith(boundOrigin: origin));
+    }
+  }
+
+  void releaseSensitive() {
+    _requestEpoch++;
+    final hadDraft = _requestDraft.hasDraft;
+    _requestDraft = ImageRequestDraft();
+    _originalRequest = null;
+    if (!ref.mounted) return;
+    setForeground(false);
+    if (hadDraft || state.original?.requestId != null) {
+      invalidateTest();
+      state = state.copyWith(
+        requestReady: state.original?.requestId == null,
+        requestValid: state.original?.requestId == null,
+        requestChanged: false,
+        requestVersion: state.requestVersion + 1,
+      );
+    }
+  }
+
   @override
   ImageSourceEditorState build() {
     final current = ref.read(imageSourceControllerProvider);
@@ -85,6 +188,9 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
         ? null
         : ref.read(imageSourceRegistryProvider).source(id!);
     ref.onDispose(() {
+      _requestEpoch++;
+      _requestDraft = ImageRequestDraft();
+      _originalRequest = null;
       _test?.cancel();
       _expiry?.cancel();
     });
@@ -98,6 +204,8 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
           : ImageSourceDraft.fromSource(original),
       original: original,
       expectedRevision: current.configuration?.revision ?? -1,
+      requestReady: original?.requestId == null,
+      requestValid: original?.requestId == null,
     );
   }
 
@@ -106,11 +214,14 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
   bool get configured =>
       ref.read(customImageTestTransportProvider) != null &&
       ref.read(customImageFixturesProvider).covers(state.hosts);
+  bool get offline => _network.offline;
   bool get canTest =>
       _foreground &&
       !state.running &&
       !state.saving &&
       state.draft.mapping != null &&
+      state.requestReady &&
+      state.requestValid &&
       !_network.offline &&
       configured;
   bool get verified =>
@@ -126,6 +237,10 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
       !state.running &&
       !state.saving &&
       state.changed &&
+      state.failure != ImageSourceWriteFailure.uncertain &&
+      !ref.read(imageSourceControllerProvider).uncertain &&
+      state.requestReady &&
+      state.requestValid &&
       state.draft.mapping != null &&
       verified &&
       state.expectedRevision >= 0 &&
@@ -145,28 +260,31 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
         draft.mapping?.canonical != state.draft.mapping?.canonical;
     if (different) invalidateTest();
     state = state.copyWith(draft: draft);
+    state = state.copyWith(requestValid: requestIssues.isEmpty);
   }
 
   void cancel() {
     _test?.cancel();
     _test = null;
-    if (ref.mounted && state.running)
+    if (ref.mounted && state.running) {
       state = state.copyWith(
         status: CustomImageTestStatus.cancelled,
         clearReceipt: true,
       );
+    }
   }
 
   void invalidateTest() {
     cancel();
     _expiry?.cancel();
-    if (ref.mounted)
+    if (ref.mounted) {
       state = state.copyWith(
         status: state.receipt != null
             ? CustomImageTestStatus.stale
             : CustomImageTestStatus.idle,
         clearReceipt: true,
       );
+    }
   }
 
   Future<void> test() async {
@@ -184,6 +302,7 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
       revision: 'draft',
       verifiedRevision: 'draft',
       imageHosts: state.hosts,
+      requestId: _requestDraft.protected ? 'draft-request' : null,
     );
     state = state.copyWith(
       status: CustomImageTestStatus.running,
@@ -195,7 +314,12 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
           await Future.any([
             ref
                 .read(customImageTestTransportProvider)!
-                .test(source, fixtures, cancellation),
+                .test(
+                  source,
+                  fixtures,
+                  cancellation,
+                  request: _requestDraft.compile(draft.mapping!),
+                ),
             cancellation.whenCancelled.then(
               (_) =>
                   const CustomImageTestResult(CustomImageTestStatus.cancelled),
@@ -214,15 +338,18 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
     _test = null;
     // Timeout cancels the transport but still displays its distinct result.
     if (cancellation.isCancelled &&
-        result.status != CustomImageTestStatus.timeout)
+        result.status != CustomImageTestStatus.timeout) {
       return;
+    }
     if (draft.mapping!.canonical != state.draft.mapping?.canonical ||
         network != _network ||
-        fixtures.revision != ref.read(customImageFixturesProvider).revision)
+        fixtures.revision != ref.read(customImageFixturesProvider).revision) {
       return;
+    }
     final passed = result.status == CustomImageTestStatus.passed;
     state = state.copyWith(
       status: result.status,
+      httpStatus: result.httpStatus,
       receipt: passed
           ? CustomImageTestReceipt(
               mapping: draft.mapping!.canonical,
@@ -255,6 +382,11 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
       verifiedRevision: revision,
       imageHosts: state.hosts,
       allowBackup: draft.allowBackup,
+      requestId: _requestDraft.protected
+          ? (!state.requestChanged && original?.requestId != null
+                ? original!.requestId
+                : '$sourceId-request-$revision-${state.requestVersion}')
+          : null,
     );
     state = state.copyWith(saving: true);
     try {
@@ -264,12 +396,16 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
             source,
             isNew: original == null,
             expectedRevision: state.expectedRevision,
+            request: _requestDraft.protected
+                ? _requestDraft.compile(draft.mapping!)
+                : null,
           );
       if (ref.mounted) state = state.copyWith(saving: false);
       return true;
     } on ImageSourceWriteException catch (error) {
-      if (ref.mounted)
+      if (ref.mounted) {
         state = state.copyWith(saving: false, failure: error.kind);
+      }
       return false;
     }
   }
@@ -285,6 +421,39 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
     }
   }
 
+  Future<bool> reload() async {
+    if (state.saving) return false;
+    cancel();
+    _expiry?.cancel();
+    state = state.copyWith(saving: true);
+    final ok = await ref
+        .read(imageSourceControllerProvider.notifier)
+        .refreshConfiguration();
+    if (!ref.mounted) return false;
+    final current = ref.read(imageSourceControllerProvider);
+    final source = id == null ? null : current.registry.source(id!);
+    if (!ok || id != null && source == null) {
+      state = state.copyWith(
+        saving: false,
+        failure: ImageSourceWriteFailure.unavailable,
+      );
+      return false;
+    }
+    state = ImageSourceEditorState(
+      draft: source == null
+          ? const ImageSourceDraft()
+          : ImageSourceDraft.fromSource(source),
+      expectedRevision: current.configuration!.revision,
+      original: source,
+      requestReady: source?.requestId == null,
+      requestValid: source?.requestId == null,
+    );
+    _requestDraft = ImageRequestDraft();
+    _originalRequest = null;
+    await initializeRequest();
+    return true;
+  }
+
   Future<bool> remove(ImageSourceRemoval plan) async {
     if (state.saving || state.running) return false;
     state = state.copyWith(saving: true);
@@ -293,8 +462,9 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
       if (ref.mounted) state = state.copyWith(saving: false);
       return true;
     } on ImageSourceWriteException catch (error) {
-      if (ref.mounted)
+      if (ref.mounted) {
         state = state.copyWith(saving: false, failure: error.kind);
+      }
       return false;
     }
   }

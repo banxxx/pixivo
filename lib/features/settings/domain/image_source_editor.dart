@@ -1,4 +1,5 @@
 import '../../../core/images/image_source.dart';
+import '../../../core/images/image_request_config.dart';
 import 'image_source_probe.dart';
 
 enum ImageMappingMode { base, template }
@@ -44,8 +45,9 @@ final class ImageSourceDraft {
   final bool allowBackup;
   String get address => mode == ImageMappingMode.base ? baseAddress : template;
   ImageSourceMapping? get mapping {
-    if (address.trim().isEmpty || address.length > 2048 || name.length > 80)
+    if (address.trim().isEmpty || address.length > 2048 || name.length > 80) {
       return null;
+    }
     try {
       return mode == ImageMappingMode.base
           ? BaseImageMapping(address.trim())
@@ -109,16 +111,18 @@ enum CustomImageFixtureKind { thumbnail, original }
 final class CustomImageFixture {
   CustomImageFixture({required this.uri, required this.kind}) {
     RegisteredImageUri(uri, const {'i.pximg.net', 's.pximg.net'});
-    if (uri.hasQuery)
+    if (uri.hasQuery) {
       throw const FormatException('Public fixtures must have no query');
+    }
   }
   final Uri uri;
   final CustomImageFixtureKind kind;
 }
 
 final class CustomImageTestResult {
-  const CustomImageTestResult(this.status);
+  const CustomImageTestResult(this.status, {this.httpStatus});
   final CustomImageTestStatus status;
+  final int? httpStatus;
 }
 
 abstract interface class CustomImageTestTransport {
@@ -127,8 +131,9 @@ abstract interface class CustomImageTestTransport {
   Future<CustomImageTestResult> test(
     ImageSource source,
     CustomImageFixtures fixtures,
-    ImageProbeCancellation cancellation,
-  );
+    ImageProbeCancellation cancellation, {
+    ImageRequestConfig? request,
+  });
 }
 
 final class CustomImageTestReceipt {

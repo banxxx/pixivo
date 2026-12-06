@@ -35,6 +35,7 @@ import '../features/downloads/presentation/download_settings_page.dart';
 import '../features/downloads/presentation/download_viewer_page.dart';
 import '../features/profile/presentation/profile_page.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/translation/presentation/translation_settings_page.dart';
 import '../features/search/presentation/search_page.dart';
 import '../shared/widgets/page_header.dart';
 import '../features/comments/domain/comment.dart';
@@ -56,6 +57,7 @@ import '../features/settings/presentation/network_settings_page.dart';
 import '../features/settings/presentation/image_source_editor_page.dart';
 import '../features/settings/presentation/storage_settings_page.dart';
 import '../features/settings/presentation/about_page.dart';
+import '../features/settings/presentation/licenses_page.dart';
 import '../features/profile/presentation/profile_edit_page.dart';
 import '../features/spotlights/presentation/spotlight_page.dart';
 import '../features/spotlights/domain/spotlight.dart';
@@ -347,6 +349,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SettingsPage(),
         routes: [
           GoRoute(
+            path: 'translation',
+            builder: (context, state) => const TranslationSettingsPage(),
+          ),
+          GoRoute(
             path: 'appearance',
             builder: (context, state) => const AppearancePage(),
           ),
@@ -389,6 +395,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'update',
             builder: (context, state) => const UpdatePage(),
+          ),
+          GoRoute(
+            path: 'licenses',
+            builder: (context, state) => const LicensesPage(),
           ),
           for (final kind in ['privacy', 'terms', 'feedback'])
             GoRoute(

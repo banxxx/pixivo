@@ -50,6 +50,11 @@ final class StoredPublicImageSources
     final result = Completer<void>();
     _serial = _serial.then((_) async {
       try {
+        if (next.sources.any((s) => s.requestId != null)) {
+          throw const ImageSourceWriteException(
+            ImageSourceWriteFailure.unavailable,
+          );
+        }
         final current = await readConfiguration();
         if (current.revision != expectedRevision ||
             next.revision != expectedRevision + 1) {
@@ -80,6 +85,7 @@ final class StoredPublicImageSources
           'revision': source.revision,
           'verifiedRevision': source.verifiedRevision,
           'backup': source.allowBackup,
+          if (source.requestId != null) 'requestId': source.requestId,
           'hosts': source.imageHosts.toList()..sort(),
           'mode': source.mapping is BaseImageMapping ? 'base' : 'template',
           'address': switch (source.mapping) {
@@ -125,6 +131,7 @@ final class StoredPublicImageSources
             revision: value['revision'] as String,
             verifiedRevision: value['verifiedRevision'] as String,
             allowBackup: value['backup'] as bool,
+            requestId: value['requestId'] as String?,
             imageHosts: (value['hosts'] as List).cast<String>().toSet(),
             mapping: value['mode'] == 'base'
                 ? BaseImageMapping(value['address'] as String)

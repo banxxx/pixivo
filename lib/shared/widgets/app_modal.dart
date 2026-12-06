@@ -11,6 +11,7 @@ Future<T?> showAppBottomSheet<T>({
   bool enableDrag = true,
   bool showDragHandle = true,
   Color? backgroundColor,
+  Color? barrierColor,
 }) => showModalBottomSheet<T>(
   context: context,
   builder: builder,
@@ -21,7 +22,7 @@ Future<T?> showAppBottomSheet<T>({
   backgroundColor: backgroundColor,
   isDismissible: isDismissible,
   enableDrag: enableDrag,
-  barrierColor: AppSurfaces.of(context).scrim,
+  barrierColor: barrierColor ?? AppSurfaces.of(context).scrim,
   sheetAnimationStyle: AppMotion.of(context).modalStyle(context),
 );
 

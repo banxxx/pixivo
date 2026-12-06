@@ -37,10 +37,16 @@ final class AppRelease {
     required this.version,
     required this.url,
     required this.notes,
+    this.publishedAt,
+    this.androidPackageBytes,
   });
   final String tag, notes;
   final ReleaseVersion version;
   final Uri url;
+  final DateTime? publishedAt;
+
+  /// Present only when exactly one uploaded APK has a valid measured size.
+  final int? androidPackageBytes;
 }
 
 const projectOwner = 'banxxx';

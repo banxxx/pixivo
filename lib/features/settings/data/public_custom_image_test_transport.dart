@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/images/image_source.dart';
+import '../../../core/images/image_request_config.dart';
 import '../../../core/images/pixiv_image_file_service.dart';
 import '../domain/image_source_editor.dart';
 import '../domain/image_source_probe.dart';
@@ -19,16 +20,24 @@ final class PublicCustomImageTestTransport implements CustomImageTestTransport {
   Future<CustomImageTestResult> test(
     ImageSource source,
     CustomImageFixtures fixtures,
-    ImageProbeCancellation cancellation,
-  ) async {
-    if (cancellation.isCancelled)
+    ImageProbeCancellation cancellation, {
+    ImageRequestConfig? request,
+  }) async {
+    if (cancellation.isCancelled) {
       return const CustomImageTestResult(CustomImageTestStatus.cancelled);
-    if (!fixtures.covers(source.imageHosts))
+    }
+    if (!fixtures.covers(source.imageHosts)) {
       return const CustomImageTestResult(CustomImageTestStatus.unconfigured);
-    final adapter = _BoundedCustomAdapter(_adapterFactory(), source);
+    }
+    final adapter = _BoundedCustomAdapter(
+      _adapterFactory(),
+      source,
+      request?.protected ?? false,
+    );
     final service = PixivImageFileService(
       adapter: adapter,
       allowedHosts: source.imageHosts,
+      resolveRequest: (_) async => request,
       routePlan: ImageRoutePlan(
         ImageSourceRegistry(revision: 'draft', sources: [source]),
         ImageSourceSelection(preferredId: source.id),
@@ -71,6 +80,7 @@ final class PublicCustomImageTestTransport implements CustomImageTestTransport {
                     },
                     _ => CustomImageTestStatus.unavailable,
                   },
+        httpStatus: adapter.authStatus,
       );
     } finally {
       finished = true;
@@ -90,18 +100,31 @@ final class PublicCustomImageTestTransport implements CustomImageTestTransport {
         fixture.uri.toString(),
         maxBytes: CustomImageTestTransport.maximumBytes,
         consume: (response) async {
-          if (response.statusCode != 200) throw const AppFailure(AppFailureKind.invalidData, endpoint: 'image-content');
+          if (response.statusCode != 200) {
+            throw const AppFailure(
+              AppFailureKind.invalidData,
+              endpoint: 'image-content',
+            );
+          }
           final bytes = BytesBuilder(copy: false);
           await for (final chunk in response.content) {
             if (bytes.length + chunk.length >
-                CustomImageTestTransport.maximumBytes)
-              throw const AppFailure(AppFailureKind.invalidData, endpoint: 'image-content');
+                CustomImageTestTransport.maximumBytes) {
+              throw const AppFailure(
+                AppFailureKind.invalidData,
+                endpoint: 'image-content',
+              );
+            }
             bytes.add(chunk);
           }
           if (bytes.isEmpty ||
               response.contentLength != null &&
-                  response.contentLength != bytes.length)
-            throw const AppFailure(AppFailureKind.invalidData, endpoint: 'image-content');
+                  response.contentLength != bytes.length) {
+            throw const AppFailure(
+              AppFailureKind.invalidData,
+              endpoint: 'image-content',
+            );
+          }
           await _decode(bytes.takeBytes());
         },
       );
@@ -119,15 +142,22 @@ final class PublicCustomImageTestTransport implements CustomImageTestTransport {
           descriptor.height <= 0 ||
           descriptor.width > 8192 ||
           descriptor.height > 8192 ||
-          descriptor.width * descriptor.height > 32 * 1024 * 1024)
-        throw const AppFailure(AppFailureKind.invalidData, endpoint: 'image-content');
+          descriptor.width * descriptor.height > 32 * 1024 * 1024) {
+        throw const AppFailure(
+          AppFailureKind.invalidData,
+          endpoint: 'image-content',
+        );
+      }
       codec = await descriptor.instantiateCodec(
         targetWidth: descriptor.width > 64 ? 64 : descriptor.width,
       );
       final frame = await codec.getNextFrame();
       frame.image.dispose();
     } catch (_) {
-      throw const AppFailure(AppFailureKind.invalidData, endpoint: 'image-content');
+      throw const AppFailure(
+        AppFailureKind.invalidData,
+        endpoint: 'image-content',
+      );
     } finally {
       codec?.dispose();
       descriptor?.dispose();
@@ -142,10 +172,12 @@ final class _InvalidCustomImage implements Exception {
 
 /// Cap the raw adapter stream before Dio can eagerly buffer ResponseType.stream.
 final class _BoundedCustomAdapter implements HttpClientAdapter {
-  _BoundedCustomAdapter(this.inner, this.source);
+  _BoundedCustomAdapter(this.inner, this.source, this.protected);
   final HttpClientAdapter inner;
   final ImageSource source;
+  final bool protected;
   CustomImageTestStatus? failure;
+  int? authStatus;
   Never invalid(CustomImageTestStatus status) {
     failure = status;
     throw const _InvalidCustomImage();
@@ -181,7 +213,7 @@ final class _BoundedCustomAdapter implements HttpClientAdapter {
             target.hasFragment ||
             !{
               source.mapping.origin!.origin,
-              ...source.redirectOrigins.map((u) => u.origin),
+              if (!protected) ...source.redirectOrigins.map((u) => u.origin),
             }.contains(target.origin)) {
           invalid(CustomImageTestStatus.redirect);
         }
@@ -194,15 +226,21 @@ final class _BoundedCustomAdapter implements HttpClientAdapter {
         );
       }
       failure = null;
-      if (response.statusCode != 200)
+      authStatus = const {401, 403}.contains(response.statusCode)
+          ? response.statusCode
+          : null;
+      if (response.statusCode != 200) {
         return ResponseBody.fromBytes(
           const [],
           response.statusCode,
           headers: response.headers,
         );
+      }
       final types = header('content-type');
-      if (types.length != 1 || !types.single.toLowerCase().startsWith('image/'))
+      if (types.length != 1 ||
+          !types.single.toLowerCase().startsWith('image/')) {
         invalid(CustomImageTestStatus.invalidImage);
+      }
       final lengths = header('content-length');
       final length = lengths.length == 1 ? int.tryParse(lengths.single) : null;
       if (lengths.length > 1 ||
@@ -214,15 +252,18 @@ final class _BoundedCustomAdapter implements HttpClientAdapter {
       }
       final bytes = BytesBuilder(copy: false);
       while (await iterator.moveNext()) {
-        if (options.cancelToken?.isCancelled == true)
+        if (options.cancelToken?.isCancelled == true) {
           throw const _InvalidCustomImage();
+        }
         if (bytes.length + iterator.current.length >
-            CustomImageTestTransport.maximumBytes)
+            CustomImageTestTransport.maximumBytes) {
           invalid(CustomImageTestStatus.invalidImage);
+        }
         bytes.add(iterator.current);
       }
-      if (length != null && length != bytes.length)
+      if (length != null && length != bytes.length) {
         invalid(CustomImageTestStatus.invalidImage);
+      }
       return ResponseBody.fromBytes(
         bytes.takeBytes(),
         200,

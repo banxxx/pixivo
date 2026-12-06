@@ -201,14 +201,12 @@ void registerSettingsFlowTests() {
       c.read(appRouterProvider).push('/settings/storage');
       await settleImageWidgets(tester);
       await tapSettingsText(tester, '缓存管理');
-      await tapSettingsText(tester, '清除图片缓存');
       await tapSettingsText(tester, '取消');
       expect(calls, 0);
-      await tapSettingsText(tester, '清除图片缓存');
-      await tapSettingsText(tester, '清除');
+      await tapSettingsText(tester, '缓存管理');
+      await tapSettingsText(tester, '清除缓存');
       expect(find.text('缓存清除失败，请重试'), findsOneWidget);
-      await tapSettingsText(tester, '清除图片缓存');
-      await tapSettingsText(tester, '清除');
+      await tapSettingsText(tester, '重试');
       expect(find.text('图片缓存已清除'), findsOneWidget);
       expect(calls, 2);
     },
@@ -227,7 +225,7 @@ void registerSettingsFlowTests() {
       );
       c.read(appRouterProvider).push('/settings/about');
       await settleImageWidgets(tester);
-      expect(find.text('版本 1.0.0 (1)'), findsOneWidget);
+      expect(find.text('1.0.0 (1)'), findsOneWidget);
       expect(release.calls, 0);
       await tapSettingsText(tester, '检查更新');
       expect(find.byType(UpdatePage), findsOneWidget);
@@ -235,6 +233,8 @@ void registerSettingsFlowTests() {
       await tester.tap(find.widgetWithText(FilledButton, '检查更新'));
       await settleImageWidgets(tester);
       expect(release.calls, 1);
+      expect(find.byKey(const ValueKey('release-dialog')), findsOneWidget);
+      await tapSettingsText(tester, '稍后再说');
       expect(find.text('发现新版本 v1.1.0'), findsOneWidget);
       await tapSettingsText(tester, '查看发布页面');
       expect(launched.single.path, '/banxxx/pixivo/releases/tag/v1.1.0');

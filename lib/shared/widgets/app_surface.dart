@@ -11,11 +11,13 @@ class AppSurface extends StatelessWidget {
   const AppSurface({required this.child, super.key})
     : frosted = false,
       emphasized = false,
+      cornerRadius = null,
       showBorder = true;
   const AppSurface.frosted({
     required this.child,
     this.emphasized = false,
     this.showBorder = true,
+    this.cornerRadius,
     super.key,
   }) : frosted = true;
   final Widget child;
@@ -24,12 +26,15 @@ class AppSurface extends StatelessWidget {
 
   /// Nested language choice groups use the surface without an extra white rim.
   final bool showBorder;
+  final double? cornerRadius;
 
   @override
   Widget build(BuildContext context) {
     final motion = AppMotion.of(context);
     final surfaces = AppSurfaces.of(context);
-    final radius = BorderRadius.circular(AppLayout.of(context).panelRadius);
+    final radius = BorderRadius.circular(
+      cornerRadius ?? AppLayout.of(context).panelRadius,
+    );
     if (frosted) {
       return DecoratedBox(
         decoration: BoxDecoration(

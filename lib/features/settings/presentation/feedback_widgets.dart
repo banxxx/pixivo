@@ -1,0 +1,304 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
+
+import '../../../shared/theme/app_icon_palette.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_surface.dart';
+import '../domain/feedback.dart';
+
+String feedbackCategoryLabel(BuildContext context, FeedbackCategory category) =>
+    switch (category) {
+      FeedbackCategory.problem => context.l10n.feedbackProblem,
+      FeedbackCategory.suggestion => context.l10n.feedbackSuggestion,
+      FeedbackCategory.other => context.l10n.feedbackOther,
+    };
+
+class FeedbackFieldLabel extends StatelessWidget {
+  const FeedbackFieldLabel(this.label, {super.key});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 13,
+        height: 19 / 13,
+        fontWeight: FontWeight.w500,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+}
+
+InputDecoration feedbackInputDecoration(
+  BuildContext context,
+  String label, {
+  String? hint,
+}) => InputDecoration(
+  hintText: hint,
+  semanticCounterText: label,
+  hintStyle: TextStyle(
+    fontSize: 13,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  ),
+  contentPadding: const EdgeInsets.all(16),
+  isDense: true,
+  filled: false,
+  border: InputBorder.none,
+  enabledBorder: InputBorder.none,
+  focusedBorder: InputBorder.none,
+  disabledBorder: InputBorder.none,
+);
+
+class FeedbackCategoryControl extends StatelessWidget {
+  const FeedbackCategoryControl({
+    required this.value,
+    this.onChanged,
+    super.key,
+  });
+  final FeedbackCategory value;
+  final ValueChanged<FeedbackCategory>? onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Column(
+      key: const ValueKey('feedback-category'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FeedbackFieldLabel(context.l10n.feedbackType),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            for (final category in FeedbackCategory.values) ...[
+              if (category.index > 0) const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  selected: category == value,
+                  inMutuallyExclusiveGroup: true,
+                  child: TextButton(
+                    key: ValueKey('feedback-category-${category.name}'),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 8,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      backgroundColor: category == value
+                          ? c.primaryContainer
+                          : c.brightness == Brightness.light
+                          ? const Color(0xFFF3F5F8)
+                          : c.surfaceContainerLow,
+                      foregroundColor: category == value
+                          ? c.primary
+                          : c.onSurfaceVariant,
+                      textStyle: const TextStyle(
+                        fontFamily: 'Noto Sans SC',
+                        fontSize: 12,
+                        height: 17 / 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    onPressed: onChanged == null
+                        ? null
+                        : () => onChanged!(category),
+                    child: Text(feedbackCategoryLabel(context, category)),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class FeedbackAttachments extends StatelessWidget {
+  const FeedbackAttachments({required this.draft, this.onRemove, super.key});
+  final FeedbackDraft draft;
+  final ValueChanged<String>? onRemove;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var i = 0; i < draft.attachments.length; i++)
+          SizedBox(
+            width: 92,
+            child: Column(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.memory(
+                    draft.attachments[i].bytes,
+                    width: 80,
+                    height: 64,
+                    fit: BoxFit.cover,
+                    semanticLabel: context.l10n.feedbackAttachmentLabel(
+                      '${i + 1}',
+                    ),
+                    errorBuilder: (_, _, _) => const SizedBox(
+                      width: 80,
+                      height: 64,
+                      child: Center(child: AppGlyphIcon(AppGlyph.image)),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: context.l10n.feedbackAttachmentRemove('${i + 1}'),
+                  onPressed: onRemove == null
+                      ? null
+                      : () => onRemove!(draft.attachments[i].id),
+                  icon: const AppGlyphIcon(AppGlyph.close),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class FeedbackError extends StatelessWidget {
+  const FeedbackError({required this.failure, super.key});
+  final FeedbackFailure failure;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    final message = switch (failure) {
+      FeedbackFailure.unavailable => s.feedbackUnavailable,
+      FeedbackFailure.invalid => s.feedbackInvalid,
+      FeedbackFailure.attachmentUnavailable => s.feedbackAttachmentUnavailable,
+      FeedbackFailure.attachmentInvalid => s.feedbackAttachmentInvalid,
+      FeedbackFailure.environmentUnavailable =>
+        s.feedbackEnvironmentUnavailable,
+      FeedbackFailure.rejected => s.feedbackRejected,
+      FeedbackFailure.canceled => s.feedbackCanceled,
+      FeedbackFailure.unknown => s.feedbackUnknown,
+    };
+    final c = Theme.of(context).colorScheme;
+    final color = c.brightness == Brightness.light
+        ? const Color(0xFFC92A2A)
+        : c.error;
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        key: const ValueKey('feedback-error'),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: AppGlyphIcon(AppGlyph.circleAlert, size: 16, color: color),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(fontSize: 12, height: 1.5, color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class FeedbackSuccessCard extends StatelessWidget {
+  const FeedbackSuccessCard({required this.draft, super.key});
+  final FeedbackDraft draft;
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme, s = context.l10n;
+    final green = AppIconPalette.of(context).tones[AppIconTone.green]!;
+    return AppSurface.frosted(
+      key: const ValueKey('feedback-receipt'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+        child: Column(
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: green.background,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              alignment: Alignment.center,
+              child: AppGlyphIcon(
+                AppGlyph.feedbackCheck,
+                size: 30,
+                color: green.foreground,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              s.feedbackSuccess,
+              style: const TextStyle(
+                fontSize: 22,
+                height: 32 / 22,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              s.feedbackThanks,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 22 / 13,
+                color: c.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: c.brightness == Brightness.light
+                    ? const Color(0xFFF5F7FA)
+                    : c.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.feedbackReceiptType(
+                      feedbackCategoryLabel(context, draft.category),
+                    ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 17 / 12,
+                      color: c.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    draft.description.trim().split('\n').first,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 20 / 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

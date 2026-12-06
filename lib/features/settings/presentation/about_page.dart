@@ -1,87 +1,200 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_surface.dart';
+import '../../../shared/widgets/app_modal.dart';
 import '../application/about_providers.dart';
 import '../domain/app_release.dart';
+import 'information_components.dart';
+import 'settings_row.dart';
 import 'settings_sections.dart';
+import 'release_update_dialog.dart';
+export 'information_page.dart' show InformationPage;
 
 class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final version = ref.watch(appBuildInfoProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.aboutPageTitle)),
-      body: ListView(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Pixivo',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                version.when(
-                  data: (v) =>
-                      Text(context.l10n.aboutPageData((v.label).toString())),
-                  loading: () => Text(context.l10n.aboutPageLoading),
-                  error: (_, _) => TextButton(
-                    onPressed: () => ref.invalidate(appBuildInfoProvider),
-                    child: Text(context.l10n.aboutPageChild),
+    final version = ref.watch(appBuildInfoProvider), s = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    void open(String path) => context.push('/settings/$path');
+    return InformationScaffold(
+      title: s.aboutPageTitle,
+      subtitle: s.aboutSubtitle,
+      compactHeader: true,
+      gap: 14,
+      children: [
+        AppSurface.frosted(
+          key: const ValueKey('about-identity'),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 112),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+              child: Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Text(
+                      'P',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 26,
+                        height: 31 / 26,
+                        fontWeight: FontWeight.bold,
+                        color: colors.primary,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Pixivo',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 22,
+                            height: 27 / 22,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          s.aboutIdentity,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 17 / 12,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          SettingsSection(
-            title: context.l10n.aboutPageTitle2,
+        ),
+        InformationLabel(s.aboutVersion),
+        AppSurface.frosted(
+          key: const ValueKey('about-version'),
+          child: Column(
             children: [
-              SettingsLink(context.l10n.aboutPageChildren, '/settings/update'),
-              ListTile(
-                title: Text(context.l10n.aboutPageTitle3),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showLicensePage(
-                  context: context,
-                  applicationName: 'Pixivo',
-                  applicationVersion: version.asData?.value.label,
-                ),
+              InformationRow(
+                title: s.aboutCurrentVersion,
+                subtitle: version.hasError
+                    ? s.aboutPageChild
+                    : s.aboutInstalledVersion,
+                value:
+                    version.asData?.value.label ??
+                    (version.isLoading
+                        ? s.aboutPageLoading
+                        : s.aboutPageChildren6),
+                glyph: AppGlyph.tag,
+                height: 60,
+                onTap: version.hasError
+                    ? () => ref.invalidate(appBuildInfoProvider)
+                    : null,
               ),
-              ListTile(
-                title: Text(context.l10n.aboutPageTitle4),
-                subtitle: const Text('github.com/banxxx/pixivo'),
-                trailing: const Icon(Icons.open_in_new),
+              const SizedBox(height: 1),
+              InformationRow(
+                title: s.aboutPageChildren,
+                subtitle: s.aboutUpdateHint,
+                glyph: AppGlyph.refresh,
+                height: 60,
+                onTap: () => open('update'),
+              ),
+            ],
+          ),
+        ),
+        InformationLabel(s.aboutLegalGroup),
+        AppSurface.frosted(
+          key: const ValueKey('about-links'),
+          child: Column(
+            children: [
+              InformationRow(
+                title: s.aboutPageTitle3,
+                subtitle: s.aboutLicenseHint,
+                glyph: AppGlyph.fileText,
+                onTap: () => open('licenses'),
+              ),
+              const SizedBox(height: 1),
+              InformationRow(
+                title: s.aboutPageChildren2,
+                subtitle: s.aboutPrivacyHint,
+                glyph: AppGlyph.shieldCheck,
+                tone: AppIconTone.sage,
+                onTap: () => open('privacy'),
+              ),
+              const SizedBox(height: 1),
+              InformationRow(
+                title: s.aboutPageChildren3,
+                subtitle: s.aboutTermsHint,
+                glyph: AppGlyph.scale,
+                onTap: () => open('terms'),
+              ),
+              const SizedBox(height: 1),
+              InformationRow(
+                title: s.aboutPageTitle4,
+                subtitle: s.aboutProjectHint,
+                glyph: AppGlyph.globe,
+                external: true,
                 onTap: () => openSettingsLink(context, ref, projectUri),
               ),
+              const SizedBox(height: 1),
             ],
           ),
-          SettingsSection(
-            title: context.l10n.aboutPageTitle5,
-            children: [
-              SettingsLink(
-                context.l10n.aboutPageChildren2,
-                '/settings/privacy',
-              ),
-              SettingsLink(context.l10n.aboutPageChildren3, '/settings/terms'),
-              SettingsLink(
-                context.l10n.aboutPageChildren4,
-                '/settings/feedback',
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class UpdatePage extends ConsumerWidget {
+class UpdatePage extends ConsumerStatefulWidget {
   const UpdatePage({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<UpdatePage> createState() => _UpdatePageState();
+}
+
+class _UpdatePageState extends ConsumerState<UpdatePage> {
+  bool _dialogOpen = false;
+  Future<void> _check() async {
+    if (_dialogOpen) return;
+    await ref.read(releaseCheckProvider.notifier).check();
+    if (!mounted) return;
+    final release = ref.read(releaseCheckProvider).release;
+    final current = ReleaseVersion.parse(
+      ref.read(appBuildInfoProvider).asData?.value.version ?? '',
+    );
+    if (release == null ||
+        current == null ||
+        release.version.compareTo(current) <= 0 ||
+        _dialogOpen) {
+      return;
+    }
+    _dialogOpen = true;
+    try {
+      await showAppDialog<void>(
+        context: context,
+        useSafeArea: false,
+        builder: (_) => ReleaseUpdateDialog(release: release),
+      );
+    } finally {
+      _dialogOpen = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final build = ref.watch(appBuildInfoProvider);
     final state = ref.watch(releaseCheckProvider),
         controller = ref.read(releaseCheckProvider.notifier);
@@ -114,7 +227,7 @@ class UpdatePage extends ConsumerWidget {
             ),
           ] else
             FilledButton(
-              onPressed: controller.check,
+              onPressed: _check,
               child: Text(context.l10n.aboutPageChildren),
             ),
           if (state.error != null)
@@ -148,49 +261,6 @@ class UpdatePage extends ConsumerWidget {
           ],
           const SizedBox(height: 24),
           Text(context.l10n.aboutPageChildren11),
-        ],
-      ),
-    );
-  }
-}
-
-class InformationPage extends ConsumerWidget {
-  const InformationPage({required this.kind, super.key});
-  final String kind;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final (title, text) = switch (kind) {
-      'privacy' => (
-        context.l10n.aboutPageChildren2,
-        context.l10n.aboutPageBuild,
-      ),
-      'terms' => (
-        context.l10n.aboutPageChildren3,
-        context.l10n.aboutPageBuild2,
-      ),
-      _ => (context.l10n.aboutPageChildren4, context.l10n.aboutPageBuild3),
-    };
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(text, style: Theme.of(context).textTheme.bodyLarge),
-          if (kind == 'feedback') ...[
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => openSettingsLink(
-                context,
-                ref,
-                Uri.https(
-                  'github.com',
-                  '/$projectOwner/$projectName/issues/new',
-                ),
-              ),
-              icon: const Icon(Icons.open_in_new),
-              label: Text(context.l10n.aboutPageLabel2),
-            ),
-          ],
         ],
       ),
     );

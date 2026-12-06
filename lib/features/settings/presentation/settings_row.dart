@@ -43,6 +43,7 @@ class SettingsRow extends StatelessWidget {
     this.onTap,
     this.canRequestFocus = true,
     this.excludeTapSemantics = false,
+    this.verticalPadding = 10,
     super.key,
   });
   final String title;
@@ -53,6 +54,7 @@ class SettingsRow extends StatelessWidget {
   final Widget? control;
   final VoidCallback? onTap;
   final bool canRequestFocus, excludeTapSemantics;
+  final double verticalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +88,10 @@ class SettingsRow extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 64),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              padding: EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: verticalPadding,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -125,12 +130,14 @@ class SettingsSwitch extends StatelessWidget {
     required this.onChanged,
     this.subtitle,
     this.leading,
+    this.verticalPadding = 10,
     super.key,
   });
   final String title;
   final String? subtitle;
   final Widget? leading;
   final bool value;
+  final double verticalPadding;
   final ValueChanged<bool>? onChanged;
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -138,6 +145,7 @@ class SettingsSwitch extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       leading: leading,
+      verticalPadding: verticalPadding,
       onTap: onChanged == null ? null : () => onChanged!(!value),
       canRequestFocus: false,
       excludeTapSemantics: true,

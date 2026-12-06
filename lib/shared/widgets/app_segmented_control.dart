@@ -8,6 +8,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
     required this.onChanged,
     this.compact = false,
     this.compactMinimumOptionWidth = 48,
+    this.compactTrackHeight = 36,
     super.key,
   });
 
@@ -21,6 +22,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
 
   /// Narrow numeric choices can retain the design width; targets remain 48 high.
   final double compactMinimumOptionWidth;
+  final double compactTrackHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +32,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
         value: value,
         onChanged: onChanged,
         minimumOptionWidth: compactMinimumOptionWidth,
+        trackHeight: compactTrackHeight,
       );
     }
     final theme = Theme.of(context);
@@ -122,12 +125,14 @@ class _CompactSegments<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.minimumOptionWidth,
+    required this.trackHeight,
   });
   final Map<T, String> options;
   final T value;
   final ValueChanged<T>? onChanged;
 
   final double minimumOptionWidth;
+  final double trackHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +142,7 @@ class _CompactSegments<T> extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         var minimumWidth = minimumOptionWidth;
-        var visualHeight = 36.0;
+        var visualHeight = trackHeight;
         for (final label in options.values) {
           final painter = TextPainter(
             text: TextSpan(
