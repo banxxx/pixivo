@@ -2,6 +2,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../../../core/network/pixiv_api_client.dart';
 import '../../../core/network/pixiv_endpoint.dart';
+import '../../artists/data/artist_mapper.dart';
 import '../domain/official_mute.dart';
 
 final class RemoteOfficialMuteRepository implements OfficialMuteRepository {
@@ -31,11 +32,16 @@ final class RemoteOfficialMuteRepository implements OfficialMuteRepository {
       if (user is! Map || !_validId(user['id']) || user['name'] is! String) {
         throw const AppFailure(AppFailureKind.invalidData);
       }
+      final detail = ArtistMapper().mapDetailResponse({
+        'user': Map<String, dynamic>.from(user),
+      });
       entries.add(
         OfficialMuteEntry(
           kind: OfficialMuteKind.artist,
           value: user['id'].toString(),
           label: user['name'] as String,
+          accountName: detail.accountName,
+          avatarUrl: detail.artist.avatarUrl,
         ),
       );
     }

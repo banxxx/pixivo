@@ -3,245 +3,253 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
-import '../../artworks/application/artwork_feed_state.dart';
 import '../../artworks/domain/feed_query.dart';
-import '../../artworks/presentation/widgets/artwork_grid.dart';
-import '../../artworks/presentation/widgets/artwork_image.dart';
-import '../../artworks/presentation/widgets/artwork_login_message.dart';
-import '../application/discovery_providers.dart';
-import '../domain/trending_tag.dart';
-import '../../settings/application/app_preferences_provider.dart';
-import '../../settings/domain/app_preferences.dart';
+import '../../artworks/presentation/widgets/artwork_feed_view.dart';
+import '../../spotlights/application/spotlight_providers.dart';
+import '../../spotlights/domain/spotlight.dart';
+import '../application/discovery_following_provider.dart';
+import 'discovery_spotlight_banner.dart';
 
-class DiscoverPage extends ConsumerWidget {
+class DiscoverPage extends ConsumerStatefulWidget {
   const DiscoverPage({super.key});
-
-  Future<void> _refreshTags(WidgetRef ref) async {
-    ref.invalidate(trendingTagsProvider);
-    try {
-      await ref.read(trendingTagsProvider.future);
-    } catch (_) {
-      // The module renders its own safe failure and retry action.
-    }
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final rankingQuery = FeedQuery.ranking();
-    final tags = ref.watch(trendingTagsProvider);
-    final ranking = ref.watch(artworkFeedProvider(rankingQuery));
-    final rankingController = ref.read(
-      artworkFeedProvider(rankingQuery).notifier,
-    );
-    return SafeArea(
-      bottom: false,
-      child: RefreshIndicator(
-        onRefresh: () async {
-          await Future.wait([_refreshTags(ref), rankingController.refresh()]);
-        },
-        child: CustomScrollView(
-          key: const PageStorageKey('discover-scroll'),
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: PageHeader(
-                title: context.l10n.navigationDiscover,
-                trailing: IconButton(
-                  tooltip: context.l10n.discoverPageTooltip,
-                  onPressed: () => context.push('/search'),
-                  icon: const Icon(Icons.search),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/spotlights'),
-                      icon: const Icon(Icons.auto_stories_outlined),
-                      label: Text(context.l10n.discoverPageLabel),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/novels'),
-                      icon: const Icon(Icons.menu_book_outlined),
-                      label: Text(context.l10n.novels),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/latest'),
-                      icon: const Icon(Icons.auto_awesome_outlined),
-                      label: Text(context.l10n.discoverPageLabel2),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/following'),
-                      icon: const Icon(Icons.people_outline_rounded),
-                      label: Text(context.l10n.followingPageTitle),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/artists/recommended'),
-                      icon: const Icon(Icons.person_add_alt_rounded),
-                      label: Text(context.l10n.recommendedArtists),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: _SectionHeading(title: context.l10n.discoverPageTitle),
-            ),
-            SliverToBoxAdapter(
-              child: tags.when(
-                skipLoadingOnRefresh: false,
-                data: (items) => items.isEmpty
-                    ? PageMessage(title: context.l10n.discoverPageTitle2)
-                    : _TrendingTags(tags: items),
-                loading: () =>
-                    _ModuleLoading(label: context.l10n.discoverPageLabel3),
-                error: (error, _) => requiresArtworkLogin(error)
-                    ? const ArtworkLoginMessage()
-                    : PageMessage(
-                        title: context.l10n.discoverPageTitle3,
-                        action: TextButton(
-                          onPressed: () => _refreshTags(ref),
-                          child: Text(context.l10n.discoverPageChild),
-                        ),
-                      ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: _SectionHeading(
-                title: context.l10n.discoverPageTitle4,
-                action: TextButton(
-                  onPressed: () => context.push('/rankings'),
-                  child: Text(context.l10n.discoverPageChild2),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: _RankingPreview(
-                state: ranking,
-                onRefresh: rankingController.refresh,
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 110)),
-          ],
-        ),
-      ),
-    );
-  }
+  ConsumerState<DiscoverPage> createState() => _DiscoverPageState();
 }
 
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title, this.action});
-
-  final String title;
-  final Widget? action;
-
+class _DiscoverPageState extends ConsumerState<DiscoverPage> {
+  bool _restrictedOnly = false;
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    final scope = ref.watch(artworkAccountScopeProvider);
+    ref.listen(artworkAccountScopeProvider, (_, _) {
+      if (_restrictedOnly) setState(() => _restrictedOnly = false);
+    });
+    const query = FeedQuery.following();
+    final state = ref.watch(discoveryFollowingProvider(_restrictedOnly));
+    final controller = ref.read(artworkFeedProvider(query).notifier);
+    final colors = Theme.of(context).colorScheme;
+    return SafeArea(
+      bottom: false,
+      child: ArtworkFeedView(
+        state: state,
+        scrollKey: const PageStorageKey('discover-scroll'),
+        scrollIdentity: ('discover', scope, controller, _restrictedOnly),
+        onLoadMore: controller.loadMore,
+        onRefresh: () async {
+          await Future.wait([
+            controller.refresh(),
+            ref
+                .read(spotlightFeedProvider(SpotlightCategory.all).notifier)
+                .refresh(),
+          ]);
+        },
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              key: const ValueKey('discover-header'),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            context.l10n.navigationDiscover,
+                            style: const TextStyle(
+                              fontSize: 28,
+                              height: 41 / 28,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          context.l10n.browseDiscoverSubtitle,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 17 / 12,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox.square(
+                    dimension: 40,
+                    child: IconButton(
+                      tooltip: context.l10n.discoverPageTooltip,
+                      onPressed: () => context.push('/search'),
+                      icon: const AppGlyphIcon(AppGlyph.search, size: 20),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          ?action,
+          const SliverToBoxAdapter(child: DiscoverySpotlightBanner()),
+          const SliverToBoxAdapter(child: _DiscoveryShortcuts()),
+          SliverToBoxAdapter(
+            child: Padding(
+              key: const ValueKey('discover-following-header'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      key: const ValueKey('discover-following-all'),
+                      onTap: () => context.push('/following'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.l10n.browseFollowing,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              height: 26 / 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            context.l10n.browseFollowingLoaded(
+                              state.items.length,
+                            ),
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 16 / 11,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  for (final restricted in [false, true])
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Semantics(
+                        button: true,
+                        selected: _restrictedOnly == restricted,
+                        child: InkWell(
+                          key: ValueKey('discover-filter-$restricted'),
+                          onTap: () =>
+                              setState(() => _restrictedOnly = restricted),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: 32,
+                              minHeight: 44,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  restricted ? 'R18' : context.l10n.all,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    height: 16 / 11,
+                                    fontWeight: _restrictedOnly == restricted
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: _restrictedOnly == restricted
+                                        ? colors.onSurface
+                                        : colors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Container(
+                                  width: restricted ? 16 : 12,
+                                  height: 2,
+                                  color: _restrictedOnly == restricted
+                                      ? colors.onSurface
+                                      : Colors.transparent,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          ArtworkFeedSliver(
+            state: state,
+            onRefresh: controller.refresh,
+            onLoadMore: controller.loadMore,
+            fillRemaining: false,
+            emptyTitle: _restrictedOnly
+                ? context.l10n.browseRestrictedEmpty
+                : context.l10n.browseFollowingEmpty,
+            initialErrorTitle: context.l10n.browseFollowingFailed,
+            retryLabel: context.l10n.browseFollowingRetry,
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 110)),
         ],
       ),
     );
   }
 }
 
-class _TrendingTags extends ConsumerWidget {
-  const _TrendingTags({required this.tags});
-
-  final List<TrendingTag> tags;
-
+class _DiscoveryShortcuts extends StatelessWidget {
+  const _DiscoveryShortcuts();
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final original = ref.watch(
-      appPreferencesProvider.select(
-        (s) => s.value.contentLanguage == ContentLanguage.original,
-      ),
-    );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+  Widget build(BuildContext context) {
+    final items = [
+      (AppGlyph.trophy, context.l10n.browseRankings, '/rankings'),
+      (AppGlyph.tag, context.l10n.discoverPageTitle, '/trending-tags'),
+      (AppGlyph.users, context.l10n.recommendedArtists, '/artists/recommended'),
+      (AppGlyph.sparkles, context.l10n.discoverPageLabel2, '/latest'),
+    ];
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      key: const ValueKey('discover-shortcuts'),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          for (var index = 0; index < tags.length; index++)
-            Padding(
-              padding: EdgeInsets.only(
-                right: index == tags.length - 1 ? 0 : 12,
-              ),
+          for (final item in items)
+            Flexible(
               child: SizedBox(
-                width: 140,
-                child: Material(
-                  color: Theme.of(context).colorScheme.surface,
-                  clipBehavior: Clip.antiAlias,
-                  borderRadius: BorderRadius.circular(8),
+                width: 72,
+                child: Semantics(
+                  button: true,
+                  label: item.$2,
+                  excludeSemantics: true,
+                  onTap: () => context.push(item.$3),
                   child: InkWell(
-                    key: ValueKey('trending-tag-${tags[index].name}'),
-                    onTap: () => context.push(
-                      Uri(
-                        path: '/search',
-                        queryParameters: {
-                          'word': tags[index].name,
-                          'target': SearchTarget.exactMatchForTags.name,
-                        },
-                      ).toString(),
-                    ),
+                    key: ValueKey('discover-entry-${item.$3}'),
+                    onTap: () => context.push(item.$3),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AspectRatio(
-                          aspectRatio: 1,
-                          child: tags[index].artwork != null
-                              ? ArtworkImage(artwork: tags[index].artwork!)
-                              : ColoredBox(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .primaryContainer,
-                                  child: Center(
-                                    child: Icon(
-                                      Icons.tag,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimaryContainer,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                tags[index].name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.labelLarge,
-                              ),
-                              if (tags[index].translatedName
-                                  case final translated?
-                                  when !original &&
-                                      translated != tags[index].name)
-                                Text(
-                                  translated,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                            ],
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: colors.primaryContainer,
+                            shape: BoxShape.circle,
                           ),
+                          child: Center(
+                            child: AppGlyphIcon(
+                              item.$1,
+                              size: 24,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          item.$2,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 11, height: 16 / 11),
                         ),
                       ],
                     ),
@@ -251,92 +259,6 @@ class _TrendingTags extends ConsumerWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _RankingPreview extends StatelessWidget {
-  const _RankingPreview({required this.state, required this.onRefresh});
-
-  final ArtworkFeedState state;
-  final Future<void> Function() onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    if (state.isInitialLoading) {
-      return _ModuleLoading(label: context.l10n.discoverPageLabel4);
-    }
-    if (state.initialError != null) {
-      return requiresArtworkLogin(state.initialError)
-          ? const ArtworkLoginMessage()
-          : PageMessage(
-              title: context.l10n.discoverPageTitle5,
-              action: TextButton(
-                onPressed: onRefresh,
-                child: Text(context.l10n.discoverPageChild3),
-              ),
-            );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (state.isRefreshing)
-          LinearProgressIndicator(
-            semanticsLabel: context.l10n.discoverPageSemanticsLabel,
-          ),
-        if (state.refreshError != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(context.l10n.discoverPageChildren),
-                TextButton(
-                  onPressed: onRefresh,
-                  child: Text(context.l10n.discoverPageChild3),
-                ),
-              ],
-            ),
-          ),
-        if (state.items.isEmpty)
-          PageMessage(title: context.l10n.discoverPageTitle6)
-        else
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (
-                  var index = 0;
-                  index < state.items.length && index < 3;
-                  index++
-                )
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: SizedBox(
-                      width: 180,
-                      child: ArtworkCard(artwork: state.items[index]),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _ModuleLoading extends StatelessWidget {
-  const _ModuleLoading({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(32),
-      child: Center(child: CircularProgressIndicator(semanticsLabel: label)),
     );
   }
 }

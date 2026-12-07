@@ -313,7 +313,7 @@ void main() {
       );
       await settleImageWidgets(tester);
       await tester.longPress(find.byTooltip('收藏 夜行电车'));
-      await tester.pumpAndSettle();
+      await settleImageWidgets(tester);
       final input = find.byKey(const ValueKey('bookmark-tag-input'));
       await tester.ensureVisible(input);
       await tester.enterText(input, '長いタグLongLabel');
@@ -464,7 +464,7 @@ void main() {
       final nav = find.byKey(const ValueKey('main-navigation-1'));
       expect(
         tester.getRect(find.byKey(const ValueKey('main-navigation-0'))).left,
-        68,
+        114,
       );
       final icon = find.descendant(of: nav, matching: find.byType(Text)).first;
       Focus.of(tester.element(icon)).requestFocus();

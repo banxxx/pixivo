@@ -29,6 +29,7 @@ final class ContentControlsState {
     this.isSaving = false,
     this.restoreFailed = false,
     this.failure,
+    this.sensitiveConfirmedForSession = false,
     Set<String> revealed = const {},
   }) : value = value ?? LocalContentControls(),
        revealed = Set.unmodifiable(revealed);
@@ -37,6 +38,9 @@ final class ContentControlsState {
   final bool isSaving;
   final bool restoreFailed;
   final AppFailure? failure;
+
+  /// Volatile confirmation only; never persisted as an account permission.
+  final bool sensitiveConfirmedForSession;
   final Set<String> revealed;
 
   ContentControlsState copyWith({
@@ -45,6 +49,7 @@ final class ContentControlsState {
     bool? isSaving,
     bool? restoreFailed,
     AppFailure? failure,
+    bool? sensitiveConfirmedForSession,
     Set<String>? revealed,
   }) => ContentControlsState(
     value: value ?? this.value,
@@ -52,6 +57,8 @@ final class ContentControlsState {
     isSaving: isSaving ?? this.isSaving,
     restoreFailed: restoreFailed ?? this.restoreFailed,
     failure: failure,
+    sensitiveConfirmedForSession:
+        sensitiveConfirmedForSession ?? this.sensitiveConfirmedForSession,
     revealed: revealed ?? this.revealed,
   );
 }
@@ -67,6 +74,7 @@ final class ContentControlsController extends Notifier<ContentControlsState> {
       contentControlsRepositoryProvider,
     );
     ref.watch(artworkAccountScopeProvider);
+    ref.watch(currentUserIdProvider);
     final generation = ++_generation;
     _pending = Future.value();
     ref.onDispose(() => _generation++);
@@ -140,6 +148,7 @@ final class ContentControlsController extends Notifier<ContentControlsState> {
           value: value,
           isSaving: false,
           revealed: const {},
+          sensitiveConfirmedForSession: false,
         );
         return true;
       } catch (error) {
@@ -156,6 +165,27 @@ final class ContentControlsController extends Notifier<ContentControlsState> {
   void reveal(String artworkId) {
     if (state.isRestoring || state.restoreFailed) return;
     state = state.copyWith(revealed: {...state.revealed, artworkId});
+  }
+
+  bool confirmSensitive(Artwork artwork, {bool forSession = false}) {
+    // Recheck immediately before granting permission: an open prompt cannot
+    // override a rule, restricted mode or official mute that changed meanwhile.
+    final officialMute = ref.read(officialMuteProvider).value;
+    if (_resolveGate(
+          artwork,
+          state,
+          restricted: ref.read(effectiveRestrictedModeProvider),
+          muted: officialMute?.matches(artwork) ?? artwork.isMuted == true,
+        ) !=
+        ArtworkContentGate.sensitive) {
+      return false;
+    }
+    state = state.copyWith(
+      revealed: {...state.revealed, artwork.id},
+      sensitiveConfirmedForSession:
+          state.sensitiveConfirmedForSession || forSession,
+    );
+    return true;
   }
 
   bool _current(int generation) => ref.mounted && generation == _generation;
@@ -327,27 +357,43 @@ final artworkContentGateProvider = Provider.autoDispose
       final officialMute = ref.watch(
         officialMuteProvider.select((state) => state.value),
       );
-      if (local.isRestoring) return ArtworkContentGate.restoring;
-      if (local.restoreFailed) return ArtworkContentGate.restoreFailed;
-      if (officialMute?.matches(artwork) ?? artwork.isMuted == true) {
-        return ArtworkContentGate.muted;
-      }
-      if (restricted && artwork.isSensitive) {
-        return ArtworkContentGate.restricted;
-      }
-      if (local.revealed.contains(artwork.id)) return null;
-      if (local.value.rules.any((rule) => rule.matches(artwork))) {
-        return ArtworkContentGate.localRule;
-      }
-      if (local.value.hideAi && artwork.isAiGenerated) {
-        return ArtworkContentGate.ai;
-      }
-      if ((local.value.confirmSensitive || local.value.reduceSensitive) &&
-          artwork.isSensitive) {
-        return ArtworkContentGate.sensitive;
-      }
-      return null;
+      return _resolveGate(
+        artwork,
+        local,
+        restricted: restricted,
+        muted: officialMute?.matches(artwork) ?? artwork.isMuted == true,
+      );
     });
+
+ArtworkContentGate? _resolveGate(
+  Artwork artwork,
+  ContentControlsState local, {
+  required bool restricted,
+  required bool muted,
+}) {
+  if (local.isRestoring) return ArtworkContentGate.restoring;
+  if (local.restoreFailed) return ArtworkContentGate.restoreFailed;
+  if (muted) {
+    return ArtworkContentGate.muted;
+  }
+  if (restricted && artwork.isSensitive) {
+    return ArtworkContentGate.restricted;
+  }
+  if (local.revealed.contains(artwork.id)) return null;
+  if (local.value.rules.any((rule) => rule.matches(artwork))) {
+    return ArtworkContentGate.localRule;
+  }
+  if (local.value.hideAi && artwork.isAiGenerated) {
+    return ArtworkContentGate.ai;
+  }
+  if ((local.value.reduceSensitive ||
+          (local.value.confirmSensitive &&
+              !local.sensitiveConfirmedForSession)) &&
+      artwork.isSensitive) {
+    return ArtworkContentGate.sensitive;
+  }
+  return null;
+}
 
 AppFailure _failure(Object error) =>
     error is AppFailure ? error : const AppFailure(AppFailureKind.unknown);

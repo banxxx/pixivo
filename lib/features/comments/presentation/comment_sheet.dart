@@ -1,0 +1,217 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
+
+import '../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../artworks/application/artwork_account_scope.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../content_control/application/content_control_providers.dart';
+import '../application/comment_providers.dart';
+import '../application/comment_view_providers.dart';
+
+/// Sheets and their pending actions belong to the account and repositories
+/// that opened them, even if the underlying page gets replaced.
+class CommentScopeGuard extends ConsumerWidget {
+  const CommentScopeGuard({required this.child, super.key});
+  final Widget child;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    void close() {
+      final route = ModalRoute.of(context), nav = Navigator.of(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted && route?.isActive == true) nav.removeRoute(route!);
+      });
+    }
+
+    ref.listen(artworkAccountScopeProvider, (_, _) => close());
+    ref.listen(currentUserIdProvider, (_, _) => close());
+    ref.listen(commentRepositoryProvider, (_, _) => close());
+    ref.listen(commentActionsProvider, (_, _) => close());
+    ref.listen(contentControlsRepositoryProvider, (_, _) => close());
+    return child;
+  }
+}
+
+class CommentSheet extends StatelessWidget {
+  const CommentSheet({
+    required this.child,
+    required this.sheetKey,
+    this.footer,
+    super.key,
+  });
+  final Widget child;
+  final Widget? footer;
+  final String sheetKey;
+  @override
+  Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final bottom = keyboard > 0
+        ? 14.0
+        : math.max(14.0, MediaQuery.viewPaddingOf(context).bottom);
+    return CommentScopeGuard(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: AppFrostedModalSurface(
+          key: ValueKey(sheetKey),
+          sheet: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 22,
+                child: Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      child,
+                      if (footer != null)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
+                          child: footer,
+                        )
+                      else
+                        SizedBox(height: bottom),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class CommentSheetHeader extends StatelessWidget {
+  const CommentSheetHeader({
+    required this.title,
+    required this.onClose,
+    this.subtitle,
+    this.trailing,
+    super.key,
+  });
+  final String title;
+  final String? subtitle;
+  final VoidCallback onClose;
+  final Widget? trailing;
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: BoxConstraints(minHeight: subtitle == null ? 48 : 56),
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(fontSize: 24, height: 35 / 24),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.4,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        ?trailing,
+        IconButton(
+          tooltip: context.l10n.close,
+          onPressed: onClose,
+          icon: const AppGlyphIcon(AppGlyph.close, size: 18),
+        ),
+      ],
+    ),
+  );
+}
+
+class CommentSheetFooter extends StatelessWidget {
+  const CommentSheetFooter({
+    required this.label,
+    required this.onSubmit,
+    required this.onCancel,
+    this.sendIcon = false,
+    this.submitKey,
+    super.key,
+  });
+  final String label;
+  final VoidCallback? onSubmit;
+  final VoidCallback onCancel;
+  final bool sendIcon;
+  final Key? submitKey;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      SizedBox(
+        width: 92,
+        child: TextButton(
+          onPressed: onCancel,
+          style: commentButtonStyle(context, secondary: true),
+          child: Text(context.l10n.cancel),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: FilledButton(
+          key: submitKey,
+          onPressed: onSubmit,
+          style: commentButtonStyle(context),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (sendIcon) ...[
+                const Icon(Icons.send_outlined, size: 14),
+                const SizedBox(width: 6),
+              ],
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+ButtonStyle commentButtonStyle(
+  BuildContext context, {
+  bool secondary = false,
+}) => TextButton.styleFrom(
+  minimumSize: const Size(48, 48),
+  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+  textStyle: const TextStyle(
+    fontFamily: 'Noto Sans SC',
+    fontSize: 12,
+    height: 17 / 12,
+  ),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+  backgroundColor: secondary
+      ? Theme.of(context).colorScheme.surfaceContainerLow
+      : null,
+  foregroundColor: secondary
+      ? Theme.of(context).colorScheme.onSurfaceVariant
+      : null,
+);

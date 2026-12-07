@@ -24,7 +24,17 @@ Map<String, Object?> parametersForFeed(FeedQuery query, {String? filter}) {
       'content_type': _contentType(contentType),
     },
     RankingFeedQuery(:final mode, :final date) => {
-      'mode': mode.name,
+      'mode': switch (mode) {
+        RankingMode.day => 'day',
+        RankingMode.week => 'week',
+        RankingMode.month => 'month',
+        RankingMode.weekRookie => 'week_rookie',
+        RankingMode.weekOriginal => 'week_original',
+        RankingMode.dayMale => 'day_male',
+        RankingMode.dayFemale => 'day_female',
+        RankingMode.dayManga => 'day_manga',
+        RankingMode.dayAi => 'day_ai',
+      },
       'date': ?date,
     },
     SearchFeedQuery(

@@ -68,9 +68,10 @@ void registerBookmarkFlowTests() {
 
     await tester.tap(find.text('合成收藏一'));
     await _settle(tester);
-    final edit = find.byKey(const ValueKey('bookmark-edit-$_firstId'));
+    final edit = find.byKey(const ValueKey('bookmark-$_firstId'));
     await tester.ensureVisible(edit);
-    await tester.tap(edit);
+    await _settle(tester);
+    await tester.longPress(edit);
     await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('bookmark-visibility-public')));
     await tester.enterText(
@@ -131,7 +132,9 @@ void registerBookmarkFlowTests() {
     await tester.tap(find.byKey(const ValueKey('bookmark-$_firstId')));
     await confirmBookmarkVisibility(tester, private: true);
     await _settle(tester);
-    await tester.tap(find.byTooltip('我的收藏'));
+    await tester.tap(find.byKey(const ValueKey('main-navigation-2')));
+    await _settle(tester);
+    await tester.tap(find.text('私密收藏'));
     await _settle(tester);
     await tester.tap(
       find.byKey(const ValueKey('bookmarks-visibility-private')),

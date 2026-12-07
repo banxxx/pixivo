@@ -12,6 +12,147 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get detailCustomBookmark => '自定义收藏';
+
+  @override
+  String get detailBookmarkPublic => '收藏到公开';
+
+  @override
+  String get detailBookmarkPrivate => '收藏到私密';
+
+  @override
+  String detailBookmarkCount(int count) {
+    return '$count 收藏';
+  }
+
+  @override
+  String get detailTagLimit => '最多 10 个';
+
+  @override
+  String get detailTagInput => '添加标签，回车确认';
+
+  @override
+  String get detailEmptyTags => '还没有收藏标签';
+
+  @override
+  String get detailEmptyTagsHint => '添加标签后，收藏会出现在对应标签下';
+
+  @override
+  String get detailSuggestedTags => '推荐';
+
+  @override
+  String get detailPublicHint => '显示在个人主页，任何人可见';
+
+  @override
+  String get detailPrivateHint => '仅自己可见，可随时更改';
+
+  @override
+  String get detailBookmarkUncertain => '收藏结果尚未确认，请先核对，避免重复写入。';
+
+  @override
+  String get detailShareTitle => '分享作品';
+
+  @override
+  String get detailSystemShare => '系统分享';
+
+  @override
+  String get detailCopyLink => '复制链接';
+
+  @override
+  String get detailPoster => '生成海报';
+
+  @override
+  String get detailQr => '二维码';
+
+  @override
+  String get detailPosterUnavailable => '海报生成尚未接入';
+
+  @override
+  String get detailQrUnavailable => '二维码生成尚未接入';
+
+  @override
+  String get detailShareExtrasUnavailable => '海报与二维码生成暂不可用';
+
+  @override
+  String get detailOpenBrowser => '在浏览器打开';
+
+  @override
+  String get detailOpenBrowserHint => '在 pixiv.net 查看原作品';
+
+  @override
+  String get detailReportHint => '将跳转 Pixiv 网页处理';
+
+  @override
+  String get detailActionFailed => '操作未完成，请重试';
+
+  @override
+  String get detailLinkCopied => '已复制作品链接';
+
+  @override
+  String get detailIllustration => '插画';
+
+  @override
+  String get detailManga => '漫画';
+
+  @override
+  String get detailAnimation => '动图';
+
+  @override
+  String get detailUnknownKind => '作品';
+
+  @override
+  String get detailAi => 'AI生成';
+
+  @override
+  String get detailPublished => '投稿';
+
+  @override
+  String get detailTranslationUnavailable => '作品说明翻译尚未接入';
+
+  @override
+  String get detailLikeUnavailable => '点赞数据与写入尚未接入';
+
+  @override
+  String get detailViews => '浏览次数';
+
+  @override
+  String get detailPublicSaved => '已公开收藏';
+
+  @override
+  String get detailPrivateSaved => '已私密收藏';
+
+  @override
+  String get detailBookmarkBehavior => '收藏行为';
+
+  @override
+  String get detailBookmarkBehaviorHint => '默认可见性与点击行为，仅保存在本机。';
+
+  @override
+  String get detailDefaultVisibility => '默认可见性';
+
+  @override
+  String get detailLastVisibilityHint => '沿用上一次收藏的可见性';
+
+  @override
+  String get detailClickAndNotice => '点击与提示';
+
+  @override
+  String get detailLongPress => '长按打开收藏设置';
+
+  @override
+  String get detailLongPressHint => '添加标签或修改可见性';
+
+  @override
+  String get detailEnabled => '已启用';
+
+  @override
+  String get detailNoticeHint => '显示可关闭的收藏成功提示';
+
+  @override
+  String get detailBookmarkBehaviorNote =>
+      'Pixiv 无账号级默认可见性设置，偏好仅保存在本机；长按收藏可修改可见性和标签。';
+
+  @override
   String get translationSessionKey => '本次会话已填写；输入可更换';
 
   @override
@@ -2204,7 +2345,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commentLabelsCommentFailureLabel8 => '操作失败，请重试';
 
   @override
-  String get commentsPageTitle => '作品评论';
+  String get commentsPageTitle => '评论';
 
   @override
   String get commentsPageTitle2 => '评论回复';
@@ -2283,10 +2424,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commentsPageChild13 => '改为文字';
 
   @override
-  String get commentsPageHintText => '写下评论…';
+  String get commentsPageHintText => '写下你的评论…';
 
   @override
-  String get commentsPageHintText2 => '写下回复…';
+  String get commentsPageHintText2 => '写下你的回复…';
 
   @override
   String get commentsPageTooltip => '选择表情';
@@ -2715,7 +2856,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rankingPageEmptyMessage => '可以切换榜单或选择其他日期。';
 
   @override
-  String get rankingPageTitle2 => '选择榜单日期';
+  String get rankingPageTitle2 => '选择日期';
 
   @override
   String get rankingPageLabelText => '日期';
@@ -5056,4 +5197,1117 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cacheWorking => '正在清除，请稍候…';
+
+  @override
+  String get browseTagsSource => '数据来自 Pixiv · 下拉刷新';
+
+  @override
+  String get browseTagsRefreshFailed => '刷新失败，保留上次的热门标签';
+
+  @override
+  String browseTagCount(int count) {
+    return '已显示 $count 个热门标签';
+  }
+
+  @override
+  String get browseRankingCalendar => '排行与日期';
+
+  @override
+  String get browseTrends => '趋势';
+
+  @override
+  String get browseTagsLoading => '正在加载';
+
+  @override
+  String get browseTagsRetry => '趋势加载失败，重试';
+
+  @override
+  String get browseDiscoverSubtitle => '找到下一张让你心动的作品';
+
+  @override
+  String get browseFollowing => '我关注的';
+
+  @override
+  String browseFollowingLoaded(int count) {
+    return '已加载 $count 个作品';
+  }
+
+  @override
+  String get browseRestrictedEmpty => '已加载内容中没有可展示的 R18 作品';
+
+  @override
+  String get browseFollowingEmpty => '暂无关注动态';
+
+  @override
+  String get browseFollowingFailed => '关注动态加载失败';
+
+  @override
+  String get browseFollowingRetry => '重试关注动态';
+
+  @override
+  String get browseSpotlightFailed => '特辑加载失败';
+
+  @override
+  String get browseSpotlightRetry => '重试特辑';
+
+  @override
+  String get browseRankings => '排行榜';
+
+  @override
+  String get browseArtistsSource => '发现你可能喜欢的作者';
+
+  @override
+  String get browseArtistsEnd => '当前推荐已加载完毕';
+
+  @override
+  String get browseRefresh => '刷新';
+
+  @override
+  String get latestAiBadge => 'AI生成';
+
+  @override
+  String get latestJustNow => '刚刚';
+
+  @override
+  String latestDaysAgo(int count) {
+    return '$count 天前';
+  }
+
+  @override
+  String latestHoursAgo(int count) {
+    return '$count 小时前';
+  }
+
+  @override
+  String latestBookmarkCount(int count) {
+    return '$count 次收藏';
+  }
+
+  @override
+  String latestViewCount(int count) {
+    return '$count 次浏览';
+  }
+
+  @override
+  String get latestFilterTitle => '新作筛选';
+
+  @override
+  String get latestReset => '重置';
+
+  @override
+  String get latestTimeRange => '时间范围';
+
+  @override
+  String get latestDay => '24 小时内';
+
+  @override
+  String get latestThreeDays => '近 3 天';
+
+  @override
+  String get latestWeek => '近 7 天';
+
+  @override
+  String get latestAiWorks => 'AI 作品';
+
+  @override
+  String get latestNonAi => '仅非 AI';
+
+  @override
+  String get latestOnlyAi => '仅 AI';
+
+  @override
+  String get latestContentRating => '内容分级';
+
+  @override
+  String get latestHideRestricted => '隐藏 R-18';
+
+  @override
+  String get latestShowRestricted => '显示 R-18';
+
+  @override
+  String get latestRestrictedHint => '只筛选已允许显示的作品，不改变内容设置';
+
+  @override
+  String get latestMultiPage => '只看多图作品';
+
+  @override
+  String get latestFilterNote => '时间、AI 与多图筛选仅作用于已加载作品；未知时间或 AI 标记不计入对应条件。';
+
+  @override
+  String get latestApply => '应用筛选';
+
+  @override
+  String get latestPublicationOrder => '最新发布';
+
+  @override
+  String get latestHideAi => '隐藏 AI';
+
+  @override
+  String get latestFilteredEmpty => '已加载作品中没有符合条件的内容，可调整筛选或继续加载。';
+
+  @override
+  String get latestLoadedNote => '仅合并已加载作品，按已知发布时间排序 · 下拉刷新';
+
+  @override
+  String latestSourceFailed(String type) {
+    return '$type新作未完整加载，已显示的作品仍可浏览';
+  }
+
+  @override
+  String get spotlightCategory => '特辑分类';
+
+  @override
+  String get spotlightPast => '往期特辑';
+
+  @override
+  String get spotlightLatest => '最新';
+
+  @override
+  String get spotlightEnd => '已加载全部特辑';
+
+  @override
+  String get rankingPreviousMonth => '上个月';
+
+  @override
+  String get rankingNextMonth => '下个月';
+
+  @override
+  String get rankingChooseWeek => '选择周';
+
+  @override
+  String get rankingUseCalendar => '返回日历';
+
+  @override
+  String get rankingEnterDate => '输入日期';
+
+  @override
+  String get rankingCalendarNote => '仅可选择日本时间今天及之前的日期';
+
+  @override
+  String rankingWeekNote(String date) {
+    return '按周浏览日历，查询日期：$date。日历周不代表榜单的统计周期。';
+  }
+
+  @override
+  String rankingWeekQuery(String range, String date) {
+    return '$range，查询日期 $date';
+  }
+
+  @override
+  String get rankingAbout => '榜单说明';
+
+  @override
+  String get rankingOrderNote => '按返回顺序展示；数字为当前列表序号，内容过滤后可能与官方名次不同。';
+
+  @override
+  String get rankingModeUnavailable => '漫画仅支持综合日榜；男性向／女性向仅支持日榜；原创／新人仅支持周榜。';
+
+  @override
+  String get rankingNewcomer => '新人';
+
+  @override
+  String get rankingOriginal => '原创';
+
+  @override
+  String get latestOnlyAiTab => 'AI生成';
+
+  @override
+  String get rankingFirstItem => '首项';
+
+  @override
+  String rankingListPosition(int position, String title) {
+    return '当前列表第 $position 项：$title';
+  }
+
+  @override
+  String rankingQueryDate(String date) {
+    return '查询 $date';
+  }
+
+  @override
+  String get rankingChooseMonth => '选择月份';
+
+  @override
+  String get rankingPreviousYear => '上一年';
+
+  @override
+  String get rankingNextYear => '下一年';
+
+  @override
+  String rankingMonthNote(String date) {
+    return '仅可选择本月及之前的月份。查询日期 $date；可手动调整，实际榜期以服务返回为准。';
+  }
+
+  @override
+  String get rankingFilterTitle => '排行榜筛选';
+
+  @override
+  String get rankingFilterType => '榜单类型';
+
+  @override
+  String get rankingFilterPeriod => '排行周期';
+
+  @override
+  String get rankingFilterCategory => '分类';
+
+  @override
+  String get rankingGeneral => '综合';
+
+  @override
+  String get rankingMale => '男性向';
+
+  @override
+  String get rankingFemale => '女性向';
+
+  @override
+  String get rankingFilterDate => '日期';
+
+  @override
+  String get rankingToday => '今天';
+
+  @override
+  String get rankingYesterday => '昨天';
+
+  @override
+  String get rankingShowAi => '显示 AI 生成作品';
+
+  @override
+  String get rankingFilterApply => '查看榜单';
+
+  @override
+  String get rankingFilterUnsupported =>
+      '此组合暂不支持。漫画仅支持综合日榜；男性向／女性向仅支持日榜；原创／新人仅支持周榜。';
+
+  @override
+  String get rankingFilterNote => 'AI 开关仅筛选已加载作品，仍遵循内容偏好；榜单更新以实际返回为准。';
+
+  @override
+  String get rankingNovelSeparate => '小说榜使用独立入口，当前面板暂不支持。';
+
+  @override
+  String get rankingAiHidden => '已在本页隐藏 AI 作品，序号为筛选前的本地顺序。';
+
+  @override
+  String rankingFilterSummary(String type, String category) {
+    return '当前：$type · $category';
+  }
+
+  @override
+  String get rankingArtworks => '插画';
+
+  @override
+  String get searchHint => '搜索作品、标签、用户';
+
+  @override
+  String get searchRecent => '最近搜索';
+
+  @override
+  String get searchTrending => '热门标签';
+
+  @override
+  String get searchPopular => '日榜作品';
+
+  @override
+  String searchResultsFor(String word) {
+    return '「$word」的相关作品';
+  }
+
+  @override
+  String get searchResultTags => '结果中的标签';
+
+  @override
+  String get searchMatchingArtists => '同词匹配用户';
+
+  @override
+  String get searchAllArtists => '查看全部';
+
+  @override
+  String get searchLocalNotice => '作品类型、仅 AI 和收藏数仅筛选已加载作品；未加载的匹配项可继续加载。';
+
+  @override
+  String get searchBookmarkUnknown => '设置收藏数范围时，不显示收藏数未知的作品。';
+
+  @override
+  String get searchUnsupportedSort => '综合与热门排序暂未接入；当前支持最新和最早。';
+
+  @override
+  String get searchFilterTitle => '筛选';
+
+  @override
+  String get searchFilterTarget => '搜索目标';
+
+  @override
+  String get searchFilterSort => '排序';
+
+  @override
+  String get searchFilterPeriod => '时间范围';
+
+  @override
+  String get searchFilterAi => 'AI 作品';
+
+  @override
+  String get searchFilterBookmarks => '收藏数区间';
+
+  @override
+  String get searchFilterApply => '应用筛选';
+
+  @override
+  String get searchTargetPartial => '标签部分';
+
+  @override
+  String get searchTargetExact => '标签完全';
+
+  @override
+  String get searchTargetTitle => '标题说明';
+
+  @override
+  String get searchSortLatest => '最新';
+
+  @override
+  String get searchSortOldest => '最早';
+
+  @override
+  String get searchPeriodAll => '全部';
+
+  @override
+  String get searchPeriodDay => '近 1 天';
+
+  @override
+  String get searchPeriodWeek => '近 1 周';
+
+  @override
+  String get searchPeriodMonth => '近 30 天';
+
+  @override
+  String get searchPeriodCustom => '自定义';
+
+  @override
+  String get searchMinimum => '最少收藏';
+
+  @override
+  String get searchMaximum => '最多收藏';
+
+  @override
+  String get searchCountError => '请输入非负整数';
+
+  @override
+  String get searchCountOrderError => '最多收藏不能少于最少收藏';
+
+  @override
+  String get searchNovelsNote => '小说使用独立检索，当前按标签部分匹配。作品筛选不应用于小说。';
+
+  @override
+  String get searchHistoryEmpty => '暂无最近搜索';
+
+  @override
+  String get searchTrendingEmpty => '暂无热门标签';
+
+  @override
+  String get searchPopularEmpty => '暂无日榜作品';
+
+  @override
+  String get searchLocalSummary => '本地筛选已开启';
+
+  @override
+  String get searchFailedTags => '标签加载失败';
+
+  @override
+  String get searchFailedPopular => '日榜作品加载失败';
+
+  @override
+  String get searchUsers => '用户';
+
+  @override
+  String get searchCountUnit => '件';
+
+  @override
+  String get searchSortUnavailable => '暂不可用';
+
+  @override
+  String get searchSortCombined => '综合';
+
+  @override
+  String get searchSortPopular => '热门';
+
+  @override
+  String get searchNoResults => '没有结果';
+
+  @override
+  String get searchNoArtworks => '没有找到相关作品';
+
+  @override
+  String get searchNoNovels => '没有找到相关小说';
+
+  @override
+  String get searchLoadedEmpty => '已加载结果中暂无匹配';
+
+  @override
+  String get searchLoadedEmptyHint => '可以手动继续加载，或调整关键词与筛选条件。';
+
+  @override
+  String get searchEmptyHint => '试试更换关键词，或调整搜索目标、排序与时间范围。';
+
+  @override
+  String get searchTryTags => '试试这些趋势标签';
+
+  @override
+  String get searchSuggestionSource => '搜索建议来自 Pixiv 趋势标签';
+
+  @override
+  String get searchRetrySuggestions => '重试趋势标签';
+
+  @override
+  String get searchClearFilters => '清除筛选';
+
+  @override
+  String get searchBackToInput => '返回搜索';
+
+  @override
+  String get searchUserOrderHint => '用户检索按最新排序';
+
+  @override
+  String searchFilterCount(String count) {
+    return '筛选 $count';
+  }
+
+  @override
+  String searchNovelResultsFor(String word) {
+    return '「$word」的相关小说';
+  }
+
+  @override
+  String searchArtistResultsFor(String word) {
+    return '「$word」的相关用户';
+  }
+
+  @override
+  String get tagInvalid => '标签名称无效';
+
+  @override
+  String get tagProtectedArtwork => '受内容偏好保护的作品';
+
+  @override
+  String get tagFollow => '关注标签';
+
+  @override
+  String get tagFollowUnavailable => '标签关注暂未开放';
+
+  @override
+  String get tagStatsUnavailable => '完整统计暂不可用';
+
+  @override
+  String get tagArtworkSource => '按标签精确匹配，最新发布优先；插画／漫画仅筛选已加载结果。';
+
+  @override
+  String get tagNovelSource => '按小说标签精确匹配，最新发布优先。';
+
+  @override
+  String get tagArtistSource => '按此关键词搜索用户；不代表该标签的创作者列表。';
+
+  @override
+  String get tagLatest => '最新作品';
+
+  @override
+  String get tagMore => '标签更多操作';
+
+  @override
+  String get tagShare => '分享标签';
+
+  @override
+  String get tagShareHint => '系统分享／复制标签链接';
+
+  @override
+  String get tagCopyLink => '复制标签链接';
+
+  @override
+  String get tagReport => '举报标签';
+
+  @override
+  String get tagReportUnavailable => '标签举报暂未开放';
+
+  @override
+  String get tagHide => '隐藏此标签作品';
+
+  @override
+  String get tagUnhide => '取消隐藏此标签';
+
+  @override
+  String get tagHideHint => '仅在本机隐藏标签完全匹配的作品';
+
+  @override
+  String get tagHideConfirm => '隐藏包含此标签的作品，可在此处或屏蔽管理中取消。此操作不会改变远端推荐频率。';
+
+  @override
+  String get tagUnhideConfirm => '移除此标签的本机隐藏规则。其他内容偏好仍然生效。';
+
+  @override
+  String get tagReloadRules => '重新加载隐藏规则';
+
+  @override
+  String get tagRulesFailed => '规则读取失败，点击重试后再操作';
+
+  @override
+  String get tagOpen => '在 Pixiv 中打开';
+
+  @override
+  String get tagOpenHint => '跳转官网标签页';
+
+  @override
+  String get tagShared => '已交给系统分享';
+
+  @override
+  String get tagShareUnavailable => '系统分享不可用，可从更多菜单复制标签链接';
+
+  @override
+  String get tagCopied => '已复制标签链接';
+
+  @override
+  String get tagOpenFailed => '无法打开标签页，可从更多菜单复制链接';
+
+  @override
+  String get tagHidden => '已在本机隐藏此标签作品';
+
+  @override
+  String get tagUnhidden => '已取消此标签的本机隐藏';
+
+  @override
+  String get tagSaveFailed => '隐藏规则保存失败，请重新打开更多菜单重试';
+
+  @override
+  String get tagActionFailed => '操作未完成，请重试或复制标签链接';
+
+  @override
+  String get tagGridView => '切换为网格视图';
+
+  @override
+  String get tagListView => '切换为列表视图';
+
+  @override
+  String get tagEmpty => '当前分类暂无结果，可切换分类或下拉刷新。';
+
+  @override
+  String get tagLoadedEmpty => '已加载结果中暂无此分类；可继续加载下一页。';
+
+  @override
+  String get tagSnapshotEmpty => '当前快照中暂无此分类，可刷新获取新结果。';
+
+  @override
+  String get searchSnapshotEmptyHint => '当前快照中暂无匹配。可以刷新获取新结果，或调整关键词与筛选条件。';
+
+  @override
+  String get viewerDownload => '下载';
+
+  @override
+  String get viewerBookmark => '收藏';
+
+  @override
+  String get viewerMore => '查看器选项';
+
+  @override
+  String get viewerFullScreen => '全屏显示图片';
+
+  @override
+  String get viewerThumbnails => '显示缩略图';
+
+  @override
+  String get viewerReader => '漫画阅读';
+
+  @override
+  String get viewerNoOriginal => '无原图';
+
+  @override
+  String get viewerOriginalSelected => '已选择原图';
+
+  @override
+  String get commentDisplayTitle => '评论显示';
+
+  @override
+  String get commentDisplayReset => '重置';
+
+  @override
+  String get commentDisplayApply => '应用';
+
+  @override
+  String get commentOnlyReplies => '只看有回复';
+
+  @override
+  String get commentOnlyRepliesHint => '筛选已加载的评论';
+
+  @override
+  String get commentExpandReplies => '自动展开回复';
+
+  @override
+  String get commentExpandRepliesHint => '预览可见评论的首条回复';
+
+  @override
+  String get commentTranslate => '自动翻译外语评论';
+
+  @override
+  String get commentTranslateUnavailable => '翻译暂未接入';
+
+  @override
+  String get commentAll => '全部';
+
+  @override
+  String get commentAuthorFilter => '作者评论';
+
+  @override
+  String get commentStampFilter => '带表情';
+
+  @override
+  String get commentLocalFilterHint => '筛选仅作用于已加载的评论';
+
+  @override
+  String get commentFilterEmpty => '已加载的评论中没有符合条件的内容';
+
+  @override
+  String get commentViewWork => '查看';
+
+  @override
+  String get commentWorkUnavailable => '作品信息暂不可用';
+
+  @override
+  String get commentAuthorBadge => '作者';
+
+  @override
+  String get commentMore => '评论操作';
+
+  @override
+  String get commentCopy => '复制评论';
+
+  @override
+  String get commentCopyDone => '评论已复制';
+
+  @override
+  String get commentCopyFailed => '复制失败，请重试';
+
+  @override
+  String get commentReport => '举报评论';
+
+  @override
+  String get commentReportUnavailable => '评论举报暂未接入';
+
+  @override
+  String get commentLocalHide => '本机屏蔽此作者';
+
+  @override
+  String get commentLocalUnhide => '解除本机屏蔽';
+
+  @override
+  String get commentHideHint => '影响本机作者作品及评论显示';
+
+  @override
+  String get commentHidden => '此作者已在本机屏蔽';
+
+  @override
+  String get commentReveal => '显示本条评论';
+
+  @override
+  String get commentHiddenSaved => '本机屏蔽已更新';
+
+  @override
+  String get commentRuleFailed => '本机规则保存失败，请重试';
+
+  @override
+  String get commentRulesRetry => '本机规则读取失败，重新读取';
+
+  @override
+  String get commentNewTitle => '发表评论';
+
+  @override
+  String get commentReplyTitle => '回复评论';
+
+  @override
+  String get commentPublicHint => '评论将公开显示在你的 Pixiv 账号下';
+
+  @override
+  String get commentInputHint => '支持换行；文字与表情二选一';
+
+  @override
+  String get commentStampNote => '可用表情回应；不提供评论点赞';
+
+  @override
+  String get commentRemoveReply => '改为发表评论';
+
+  @override
+  String get commentDraftSaved => '继续编辑草稿';
+
+  @override
+  String get commentReply => '回复';
+
+  @override
+  String get commentReadReplies => '查看回复';
+
+  @override
+  String get commentPreviewEmpty => '暂无可显示的回复';
+
+  @override
+  String get commentPreviewRetry => '回复加载失败，重试';
+
+  @override
+  String get commentPreviewCollapse => '收起回复';
+
+  @override
+  String get commentShowStamps => '更多表情';
+
+  @override
+  String get commentHideStamps => '收起表情';
+
+  @override
+  String get commentUndo => '撤销';
+
+  @override
+  String commentCharacterCount(int count) {
+    return '$count 个字符';
+  }
+
+  @override
+  String commentReplyTarget(String name) {
+    return '回复 @$name';
+  }
+
+  @override
+  String get contentSensitiveTitle => '此作品包含敏感内容';
+
+  @override
+  String get contentSensitiveBody => '作品可能包含 R-18 或限制级内容。是否继续查看？';
+
+  @override
+  String get contentSensitiveHint => '可在「设置 > 内容偏好」中开启限制模式';
+
+  @override
+  String get contentSensitiveSession => '本次会话不再提示';
+
+  @override
+  String get contentSensitiveContinue => '继续查看';
+
+  @override
+  String get contentUnavailableTitle => '作品不可见';
+
+  @override
+  String get contentUnavailableLearn => '了解原因';
+
+  @override
+  String get contentUnavailableExplanation =>
+      '作品可能已删除、设为私密，或因地区或账号限制而无法查看。应用无法确定具体原因。可在官方页面检查访问权限；如果是你的作品，请检查公开范围。';
+
+  @override
+  String get contentUnavailableBody => '该作品可能已删除、设为私密，或因地区或账号限制无法查看。';
+
+  @override
+  String get contentUnavailableForbidden => '403 · 无访问权限';
+
+  @override
+  String get contentUnavailableMissing => '404 · 未找到作品';
+
+  @override
+  String get contentUnavailableMeta => '作品已删除或不可见';
+
+  @override
+  String get contentBackPrevious => '返回上一页';
+
+  @override
+  String get contentBrowseRecommended => '浏览推荐';
+
+  @override
+  String get contentOfficialOpening => '正在打开';
+
+  @override
+  String get contentOfficialOpened => '已打开官方作品页';
+
+  @override
+  String get contentOpenBrowser => '在浏览器打开';
+
+  @override
+  String get contentUnavailableOwnHint => '如果是你的作品，请检查 Pixiv 的公开范围设置';
+
+  @override
+  String get contentReportTitle => '举报或屏蔽';
+
+  @override
+  String get contentReportReasonRights => '侵权或冒充他人';
+
+  @override
+  String get contentReportReasonSensitive => '色情、暴力或敏感内容';
+
+  @override
+  String get contentReportReasonSpam => '垃圾信息或广告';
+
+  @override
+  String get contentReportReasonOther => '其他问题';
+
+  @override
+  String get contentReportReasonLabel => '举报原因';
+
+  @override
+  String get contentReportContinue => '继续举报';
+
+  @override
+  String get contentReportLocalBlock => '在本机屏蔽此用户';
+
+  @override
+  String get contentReportLocalOnly => '不会同步到 Pixiv 账号';
+
+  @override
+  String get contentReportLocalHint => '屏蔽后，该作者的作品和评论在本机显示占位，可临时显示或解除。';
+
+  @override
+  String get contentReportSaveLocal => '仅保存本机屏蔽';
+
+  @override
+  String get contentReportUnhideArtwork => '解除本机作品屏蔽';
+
+  @override
+  String get contentReportUnhideTag => '解除屏蔽';
+
+  @override
+  String get contentReportOfficialHint => '举报将打开 Pixiv 网页；请在那里重新选择原因并提交。';
+
+  @override
+  String get contentReportOpened => '已打开官方页面，请在页面中选择原因并完成举报';
+
+  @override
+  String contentReportArtistSubtitle(String name) {
+    return '对 $name 的操作';
+  }
+
+  @override
+  String contentReportArtworkSubtitle(String name) {
+    return '作品：$name';
+  }
+
+  @override
+  String get artistMessagesUnavailable => '私信接口尚未接入';
+
+  @override
+  String get artistHandleUnavailable => '未提供账号名称';
+
+  @override
+  String get artistBioUnavailable => '作者尚未提供简介';
+
+  @override
+  String get artistOpenExternal => '打开作者外部链接';
+
+  @override
+  String get artistLinkOpened => '已打开作者链接';
+
+  @override
+  String get artistAbout => '简介';
+
+  @override
+  String get artistLinks => '公开链接';
+
+  @override
+  String get artistLinksUnavailable => '作者尚未提供公开链接';
+
+  @override
+  String get artistPublicDetails => '公开资料';
+
+  @override
+  String get artistRegion => '地区';
+
+  @override
+  String get artistJob => '职业';
+
+  @override
+  String get artistBirthday => '生日';
+
+  @override
+  String get artistPublicDetailsHint => '仅展示作者设为公开的资料，未提供的字段显示为 —';
+
+  @override
+  String get artistPublicBookmarksEmpty => '暂无公开收藏';
+
+  @override
+  String artistPublicBookmarksCount(String count) {
+    return '公开收藏 · $count';
+  }
+
+  @override
+  String artistItemTotal(String count) {
+    return '共 $count 件作品';
+  }
+
+  @override
+  String get artistNoLoadedMatches => '已加载内容中暂无匹配项';
+
+  @override
+  String artistLoadedCount(String count) {
+    return '已加载 $count 项';
+  }
+
+  @override
+  String artistNovelMeta(String length, String bookmarks) {
+    return '$length 字 · $bookmarks 收藏';
+  }
+
+  @override
+  String get artistRelations => '作者关系';
+
+  @override
+  String get artistSearchRelations => '搜索已加载的作者或账号';
+
+  @override
+  String get artistRelationSource => '接口顺序 · 仅搜索已加载项';
+
+  @override
+  String get artistFollowingScope => '关注范围';
+
+  @override
+  String get artistMutualUnavailable => '接口未提供互相关注状态';
+
+  @override
+  String get artistMutual => '互关未提供';
+
+  @override
+  String artistRelationsSummary(String loaded, String total) {
+    return '已加载 $loaded 位 · 资料总数 $total';
+  }
+
+  @override
+  String get followingDateUnknown => '发布日期未提供';
+
+  @override
+  String get followingTimeUnknown => '时间未知';
+
+  @override
+  String get followingToday => '今天';
+
+  @override
+  String get followingYesterday => '昨天';
+
+  @override
+  String get followingMoreArtists => '更多';
+
+  @override
+  String get blockingClearSearch => '清除搜索';
+
+  @override
+  String get blockingDifferencesTitle => '三者的区别';
+
+  @override
+  String get blockingDifferencesSubtitle => '三种方式的作用范围不同';
+
+  @override
+  String blockingSearchHint(String section) {
+    return '搜索$section记录';
+  }
+
+  @override
+  String blockingRuleCount(String section, int count) {
+    return '$section · $count 项';
+  }
+
+  @override
+  String blockingQuota(int count, int limit) {
+    return '已用 $count / $limit · 用户与标签共用配额';
+  }
+
+  @override
+  String get blockingBlockUnavailable => '官方黑名单尚未接入';
+
+  @override
+  String get blockingLocalDescription => '仅本机隐藏，不同步，不阻止互动';
+
+  @override
+  String get blockingNoMatches => '已加载的记录中没有匹配项';
+
+  @override
+  String get blockingMuteEffect => '作品在搜索、排行等列表隐藏';
+
+  @override
+  String get blockingLocalEffect => '本机规则 · 不影响对方互动';
+
+  @override
+  String get blockingMuteNoteTitle => '关于官方屏蔽';
+
+  @override
+  String get blockingMuteNote =>
+      '服务端隐藏作品，搜索、排行等列表生效。\n不阻止关注、评论、私信等互动。\n用户与标签共用配额，以当前账号返回值为准。';
+
+  @override
+  String get blockingLocalNoteTitle => '仅存于本机';
+
+  @override
+  String get blockingLocalNote =>
+      '本地规则按当前账号保存在此设备，不同步到其他设备，不影响已保存的下载文件。清除应用数据后规则会丢失。';
+
+  @override
+  String get blockingLocalFooter => '本地屏蔽规则 · 仅存于本机';
+
+  @override
+  String get blockingMuteFooter => '官方屏蔽由 Pixiv 服务端生效';
+
+  @override
+  String get blockingBlockExplanation => '用于限制对方互动；本版本暂不提供添加或解除，请在官方 Pixiv 操作。';
+
+  @override
+  String get blockingQuotaExplanation => '官方屏蔽的用户与标签合计计数；实际配额以当前账号返回值为准。';
+
+  @override
+  String get blockingPremiumTitle => '了解 Premium';
+
+  @override
+  String get blockingPremiumDescription =>
+      '将在系统浏览器打开 www.pixiv.net 的 Premium 说明页。不会自动购买或更改账号；实际权益与配额以官方页面和账号结果为准。';
+
+  @override
+  String get blockingPremiumFailed => '无法打开说明页，请重试。';
+
+  @override
+  String get blockingPremiumOpen => '打开官方说明';
+
+  @override
+  String get blockingArtistId => '作者 ID';
+
+  @override
+  String get blockingArtworkId => '作品 ID';
+
+  @override
+  String get blockingAddLocal => '添加本地屏蔽';
+
+  @override
+  String get blockingTargetMenu => '选择添加类型';
+
+  @override
+  String blockingAddedCount(int count) {
+    return '已添加 $count 项';
+  }
+
+  @override
+  String blockingLimitTitle(int limit) {
+    return '已达账号上限 $limit 项';
+  }
+
+  @override
+  String get blockingLimitDescription => '解除已有项，或改用本地屏蔽。';
+
+  @override
+  String get blockingAlreadyAdded => '已添加';
+
+  @override
+  String get blockingAtLimit => '已达上限';
+
+  @override
+  String get blockingSearchResults => '搜索结果';
+
+  @override
+  String blockingLoadedCount(int count) {
+    return '已加载 $count 位用户';
+  }
+
+  @override
+  String get blockingSearchPrompt => '输入昵称或账号，搜索要屏蔽的作者。也可切换为标签或 ID。';
+
+  @override
+  String get blockingSearchRetry => '搜索失败，重试';
+
+  @override
+  String get blockingAppendFailed => '后续结果加载失败，已保留当前列表。';
+
+  @override
+  String get blockingCursorStopped => '分页游标异常，已停止继续加载。';
+
+  @override
+  String get blockingSearchHintFooter => '找不到？试试完整昵称或账号；数量仅指已加载结果。';
 }

@@ -4,8 +4,10 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../../shared/widgets/page_header.dart';
-import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_modal.dart';
+import '../../../../shared/widgets/app_glyph.dart';
+import 'artwork_action_sheet.dart';
+import '../../application/artwork_providers.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../settings/application/bookmark_preferences.dart';
 import '../../application/artwork_account_scope.dart';
@@ -22,10 +24,14 @@ Future<void> showBookmarkEditor(
   BookmarkVisibility? initialVisibility,
 }) => showAppBottomSheet<void>(
   context: context,
-  builder: (context) => BookmarkEditSheet(
-    artwork: artwork,
-    editing: editing,
-    initialVisibility: initialVisibility,
+  showDragHandle: false,
+  backgroundColor: Colors.transparent,
+  builder: (context) => ArtworkActionScopeGuard(
+    child: BookmarkEditSheet(
+      artwork: artwork,
+      editing: editing,
+      initialVisibility: initialVisibility,
+    ),
   ),
 );
 
@@ -48,12 +54,14 @@ class BookmarkEditSheet extends ConsumerStatefulWidget {
 class _BookmarkEditSheetState extends ConsumerState<BookmarkEditSheet> {
   late final _scope = ref.read(artworkAccountScopeProvider);
   late final _userId = ref.read(currentUserIdProvider);
+  late final _repository = ref.read(artworkRepositoryProvider);
 
   @override
   Widget build(BuildContext context) {
     final accountChanged =
         ref.watch(artworkAccountScopeProvider) != _scope ||
-        ref.watch(currentUserIdProvider) != _userId;
+        ref.watch(currentUserIdProvider) != _userId ||
+        ref.watch(artworkRepositoryProvider) != _repository;
     if (accountChanged) {
       return PageMessage(
         title: context.l10n.bookmarkEditSheetTitle,
@@ -119,6 +127,24 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
   String? _inputError;
   bool _saving = false;
   bool _submitted = false;
+  Object get _identity => (
+    ref.read(artworkAccountScopeProvider),
+    ref.read(currentUserIdProvider),
+    ref.read(artworkRepositoryProvider),
+  );
+
+  Future<void> _rememberAndClose() async {
+    final owner = _identity;
+    await ref
+        .read(bookmarkPreferencesProvider.notifier)
+        .setVisibility(_visibility!);
+    if (!mounted || owner != _identity) return;
+    final failed = ref.read(bookmarkPreferencesProvider).failure != null;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final message = context.l10n.bookmarkEditSheetContent;
+    Navigator.pop(context);
+    if (failed) messenger?.showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   void dispose() {
@@ -157,6 +183,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
       return;
     }
     final scope = ref.read(artworkAccountScopeProvider);
+    final repository = ref.read(artworkRepositoryProvider);
     final userId = ref.read(currentUserIdProvider);
     setState(() {
       _saving = true;
@@ -173,6 +200,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
     );
     if (!mounted ||
         scope != ref.read(artworkAccountScopeProvider) ||
+        repository != ref.read(artworkRepositoryProvider) ||
         userId != ref.read(currentUserIdProvider)) {
       return;
     }
@@ -180,120 +208,274 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
     if (state.confirmedBookmarked == true &&
         !state.needsConfirmation &&
         state.error == null) {
-      await ref
-          .read(bookmarkPreferencesProvider.notifier)
-          .setVisibility(_visibility!);
-      if (!mounted ||
-          scope != ref.read(artworkAccountScopeProvider) ||
-          userId != ref.read(currentUserIdProvider)) {
-        return;
-      }
-      final preferenceFailed =
-          ref.read(bookmarkPreferencesProvider).failure != null;
-      final messenger = ScaffoldMessenger.maybeOf(context);
-      Navigator.pop(context);
-      if (preferenceFailed) {
-        messenger?.showSnackBar(
-          SnackBar(content: Text(context.l10n.bookmarkEditSheetContent)),
-        );
-      }
+      await _rememberAndClose();
       return;
     }
     setState(() => _saving = false);
   }
 
+  Future<void> _reconcile() async {
+    if (_saving) return;
+    final owner = _identity;
+    setState(() => _saving = true);
+    await ref
+        .read(bookmarkControllerProvider.notifier)
+        .reconcile(widget.artwork.id);
+    if (!mounted || owner != _identity) return;
+    final result = ref.read(bookmarkProvider(widget.artwork.id));
+    if (result.confirmedBookmarked == true &&
+        !result.needsConfirmation &&
+        result.error == null &&
+        result.visibility == _visibility &&
+        result.tags?.toSet().containsAll(_tags) == true &&
+        result.tags?.length == _tags.length) {
+      await _rememberAndClose();
+    } else {
+      setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(bookmarkProvider(widget.artwork.id));
-    final suggestions = widget.detail?.suggestedTags ?? const <String>[];
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.l10n.bookmarkEditSheetChildren,
-              style: Theme.of(context).textTheme.titleLarge,
+    final state = ref.watch(bookmarkProvider(widget.artwork.id)),
+        l = context.l10n,
+        c = Theme.of(context).colorScheme;
+    final suggestions =
+        widget.detail?.suggestedTags ??
+        widget.artwork.tags.map((t) => t.name).toList();
+    final unknown = state.needsConfirmation;
+    final locked = _saving || unknown;
+    Widget visibility(BookmarkVisibility value) => Expanded(
+      child: Semantics(
+        selected: _visibility == value,
+        child: TextButton(
+          key: ValueKey('bookmark-visibility-${value.name}'),
+          onPressed: locked ? null : () => setState(() => _visibility = value),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.all(3),
+          ),
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            decoration: BoxDecoration(
+              color: _visibility == value ? c.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                for (final visibility in BookmarkVisibility.values)
-                  ChoiceChip(
-                    key: ValueKey('bookmark-visibility-${visibility.name}'),
-                    showCheckmark: false,
-                    label: Text(
-                      visibility == BookmarkVisibility.public
-                          ? context.l10n.publicVisibility
-                          : context.l10n.privateVisibility,
+                AppGlyphIcon(
+                  value == BookmarkVisibility.public
+                      ? AppGlyph.globe
+                      : AppGlyph.lock,
+                  size: 14,
+                  color: _visibility == value
+                      ? c.onPrimary
+                      : c.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    value == BookmarkVisibility.public
+                        ? l.publicVisibility
+                        : l.privateVisibility,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 17 / 12,
+                      color: _visibility == value
+                          ? c.onPrimary
+                          : c.onSurfaceVariant,
                     ),
-                    avatar: visibility == BookmarkVisibility.private
-                        ? const Icon(Icons.lock_outline, size: 18)
-                        : const Icon(Icons.public, size: 18),
-                    selected: _visibility == visibility,
-                    onSelected: _saving
-                        ? null
-                        : (_) => setState(() => _visibility = visibility),
                   ),
+                ),
               ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              context.l10n.bookmarkEditSheetChildren2(
-                (_tags.length).toString(),
+          ),
+        ),
+      ),
+    );
+    return ArtworkActionSheet(
+      title: l.detailCustomBookmark,
+      subtitle: '${widget.artwork.title} · ${widget.artwork.artist.name}',
+      sheetKey: 'bookmark-editor-sheet',
+      busy: _saving,
+      footer: Row(
+        children: [
+          SizedBox(
+            width: 92,
+            child: TextButton(
+              key: const ValueKey('bookmark-cancel'),
+              style: artworkSheetButtonStyle(context, secondary: true),
+              onPressed: _saving ? null : () => Navigator.pop(context),
+              child: Text(l.cancel),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton(
+              key: const ValueKey('bookmark-save'),
+              style: artworkSheetButtonStyle(context),
+              onPressed: _saving
+                  ? null
+                  : unknown
+                  ? _reconcile
+                  : _save,
+              child: Text(
+                _saving
+                    ? l.artistFollowButtonBuild
+                    : unknown
+                    ? l.confirmBookmark
+                    : _visibility == BookmarkVisibility.private
+                    ? l.detailBookmarkPrivate
+                    : l.detailBookmarkPublic,
+                textAlign: TextAlign.center,
               ),
-              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ArtworkActionPreview(
+              artwork: widget.artwork,
+              metadata: [
+                widget.artwork.artist.name,
+                if (widget.artwork.bookmarkCount != null)
+                  l.detailBookmarkCount(widget.artwork.bookmarkCount!),
+                if (widget.artwork.pageCount != null)
+                  '${widget.artwork.pageCount}P',
+              ].join(' · '),
             ),
             const SizedBox(height: 8),
-            if (_tags.isNotEmpty)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Row(
+                children: [
+                  visibility(BookmarkVisibility.public),
+                  visibility(BookmarkVisibility.private),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.bookmarkEditSheetChildren2(_tags.length.toString()),
+                    style: const TextStyle(fontSize: 12, height: 17 / 12),
+                  ),
+                ),
+                Text(
+                  l.detailTagLimit,
+                  style: TextStyle(fontSize: 10, color: c.onSurfaceVariant),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey('bookmark-tag-input'),
+              controller: _input,
+              enabled: !locked,
+              decoration: InputDecoration(
+                hintText: l.detailTagInput,
+                filled: true,
+                fillColor: c.surfaceContainerLow,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                prefixIcon: const Icon(Icons.tag, size: 14),
+                suffixIcon: IconButton(
+                  key: const ValueKey('bookmark-add-tag'),
+                  tooltip: l.bookmarkEditSheetLabel,
+                  onPressed: locked ? null : _addTag,
+                  icon: const AppGlyphIcon(AppGlyph.plus, size: 14),
+                ),
+                errorText: _inputError,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              style: const TextStyle(fontSize: 11, height: 16 / 11),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _addTag(),
+            ),
+            const SizedBox(height: 10),
+            if (_tags.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.detailEmptyTags,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 16 / 11,
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      l.detailEmptyTagsHint,
+                      style: TextStyle(
+                        fontSize: 9,
+                        height: 13 / 9,
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
               Wrap(
-                spacing: 8,
+                spacing: 6,
                 runSpacing: 4,
                 children: [
                   for (final tag in _tags)
                     InputChip(
                       key: ValueKey('bookmark-tag-$tag'),
                       label: Text(tag),
-                      onDeleted: _saving
+                      labelStyle: const TextStyle(
+                        fontFamily: 'Noto Sans SC',
+                        fontSize: 10,
+                        height: 1.4,
+                      ),
+                      onDeleted: locked
                           ? null
                           : () => setState(() => _tags.remove(tag)),
                     ),
                 ],
               ),
-            TextField(
-              key: const ValueKey('bookmark-tag-input'),
-              controller: _input,
-              enabled: !_saving,
-              decoration: InputDecoration(
-                labelText: context.l10n.bookmarkTagCreatePageLabelText,
-                hintText: context.l10n.bookmarkEditSheetHintText,
-                errorText: _inputError,
-              ),
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _addTag(),
-            ),
-            TextButton.icon(
-              key: const ValueKey('bookmark-add-tag'),
-              onPressed: _saving ? null : _addTag,
-              icon: const Icon(Icons.add),
-              label: Text(context.l10n.bookmarkEditSheetLabel),
-            ),
             if (suggestions.any((tag) => !_tags.contains(tag)))
               Wrap(
-                spacing: 8,
+                spacing: 6,
                 runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  Text(
+                    l.detailSuggestedTags,
+                    style: TextStyle(fontSize: 10, color: c.onSurfaceVariant),
+                  ),
                   for (final tag in suggestions.where(
-                    (tag) => !_tags.contains(tag),
+                    (t) => !_tags.contains(t),
                   ))
                     ActionChip(
-                      label: Text(tag),
-                      onPressed: _saving
+                      label: Text('+ $tag'),
+                      labelStyle: const TextStyle(
+                        fontFamily: 'Noto Sans SC',
+                        fontSize: 10,
+                        height: 1.4,
+                      ),
+                      onPressed: locked
                           ? null
                           : () {
                               _input.text = tag;
@@ -302,50 +484,48 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                     ),
                 ],
               ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  AppGlyphIcon(
+                    _visibility == BookmarkVisibility.private
+                        ? AppGlyph.lock
+                        : AppGlyph.globe,
+                    size: 11,
+                    color: c.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      _visibility == BookmarkVisibility.private
+                          ? l.detailPrivateHint
+                          : l.detailPublicHint,
+                      style: TextStyle(
+                        fontSize: 10,
+                        height: 1.4,
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (unknown)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(l.detailBookmarkUncertain),
+              ),
             if (_submitted && state.error != null)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   bookmarkFailureText(state.error),
                   key: const ValueKey('bookmark-editor-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: TextStyle(color: c.error),
                 ),
               ),
-            const SizedBox(height: 20),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final cancel = AppButton(
-                  variant: AppButtonVariant.text,
-                  onPressed: _saving ? null : () => Navigator.pop(context),
-                  child: Text(context.l10n.cancel),
-                );
-                final save = AppButton(
-                  key: const ValueKey('bookmark-save'),
-                  busy: _saving,
-                  onPressed: _saving ? null : _save,
-                  child: Text(
-                    _saving
-                        ? context.l10n.artistFollowButtonBuild
-                        : context.l10n.bookmarkEditSheetChild,
-                    textAlign: TextAlign.center,
-                  ),
-                );
-                if (constraints.maxWidth < 360 &&
-                    MediaQuery.textScalerOf(context).scale(14) > 21) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [save, const SizedBox(height: 8), cancel],
-                  );
-                }
-                return Row(
-                  children: [
-                    Expanded(child: cancel),
-                    const SizedBox(width: 12),
-                    Expanded(child: save),
-                  ],
-                );
-              },
-            ),
           ],
         ),
       ),

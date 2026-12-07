@@ -5,17 +5,23 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/page_header.dart';
-import '../../artists/domain/artist_query.dart';
-import '../../artists/presentation/artist_list_page.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/application/artwork_account_scope.dart';
-import '../../artworks/application/artwork_feed_controller.dart';
+import '../../artworks/application/artwork_providers.dart';
+import '../../artworks/presentation/widgets/artwork_feed_view.dart'
+    show artworkSearchDebounce;
 import '../../artworks/domain/feed_query.dart';
-import '../../artworks/presentation/widgets/artwork_feed_view.dart';
+import '../../novels/domain/novel.dart';
+import '../../novels/application/novel_providers.dart';
 import '../../history/application/history_controller.dart';
 import '../../history/domain/history_entry.dart';
 import '../application/search_filters.dart';
 import 'search_filters_sheet.dart';
+import 'search_landing.dart';
+import 'search_results.dart';
+import 'search_artist_results.dart';
+import 'search_novel_results.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({
@@ -39,14 +45,22 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   late String _word;
   late String _lastText;
   bool _wasComposing = false;
-  late bool _searchArtists;
+  late SearchHistoryKind _kind;
+  bool get _searchArtists => _kind == SearchHistoryKind.artists;
+  bool get _artworkKind =>
+      _kind == SearchHistoryKind.artworks || _kind == SearchHistoryKind.manga;
   Timer? _debounce;
+  final _inputFocus = FocusNode();
+  NovelSearchTarget _novelTarget = NovelSearchTarget.partialMatchForTags;
+  bool _novelOldest = false;
 
   @override
   void initState() {
     super.initState();
     _word = widget.initialWord.trim();
-    _searchArtists = widget.initialArtists;
+    _kind = widget.initialArtists
+        ? SearchHistoryKind.artists
+        : SearchHistoryKind.artworks;
     _lastText = widget.initialWord;
     _filters = SearchFilters(target: widget.initialTarget);
     _input = TextEditingController(text: widget.initialWord)
@@ -64,7 +78,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     }
     _debounce?.cancel();
     _word = widget.initialWord.trim();
-    _searchArtists = widget.initialArtists;
+    _kind = widget.initialArtists
+        ? SearchHistoryKind.artists
+        : SearchHistoryKind.artworks;
     _lastText = widget.initialWord;
     _wasComposing = false;
     _filters = SearchFilters(target: widget.initialTarget);
@@ -72,6 +88,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       text: widget.initialWord,
       selection: TextSelection.collapsed(offset: widget.initialWord.length),
     );
+    _novelTarget = NovelSearchTarget.partialMatchForTags;
+    _novelOldest = false;
     _recordInitialSearch();
   }
 
@@ -96,14 +114,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final scope = ref.read(artworkAccountScopeProvider);
     await ref
         .read(historyControllerProvider.notifier)
-        .recordSearch(
-          word,
-          kind:
-              kind ??
-              (_searchArtists
-                  ? SearchHistoryKind.artists
-                  : SearchHistoryKind.artworks),
-        );
+        .recordSearch(word, kind: kind ?? _kind);
     if (!mounted || scope != ref.read(artworkAccountScopeProvider)) return;
     if (ref.read(historyControllerProvider).error != null) {
       ScaffoldMessenger.of(
@@ -115,11 +126,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void _selectHistory(SearchHistoryEntry entry) {
     _debounce?.cancel();
     setState(() {
-      _searchArtists = entry.kind == SearchHistoryKind.artists;
+      _kind = entry.kind;
       _word = entry.word;
       _lastText = entry.word;
       _wasComposing = false;
       _filters = const SearchFilters();
+      _novelTarget = NovelSearchTarget.partialMatchForTags;
+      _novelOldest = false;
       _input.value = TextEditingValue(
         text: entry.word,
         selection: TextSelection.collapsed(offset: entry.word.length),
@@ -159,14 +172,20 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   Future<void> _editFilters() async {
     FocusScope.of(context).unfocus();
-    final result = await showModalBottomSheet<SearchFilters>(
+    final scope = ref.read(artworkAccountScopeProvider);
+    final repository = ref.read(artworkRepositoryProvider);
+    final result = await showAppBottomSheet<SearchFilters>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => SearchFiltersSheet(filters: _filters),
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SearchFiltersSheet(filters: _filters),
     );
-    if (!mounted || result == null) return;
+    if (!mounted ||
+        result == null ||
+        scope != ref.read(artworkAccountScopeProvider) ||
+        repository != ref.read(artworkRepositoryProvider)) {
+      return;
+    }
     _debounce?.cancel();
     setState(() {
       _filters = result;
@@ -178,6 +197,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void dispose() {
     _debounce?.cancel();
     _input.dispose();
+    _inputFocus.dispose();
     super.dispose();
   }
 
@@ -189,265 +209,292 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         _word = '';
         _lastText = '';
         _wasComposing = false;
-        _searchArtists = false;
+        _kind = SearchHistoryKind.artworks;
         _filters = const SearchFilters();
+        _novelTarget = NovelSearchTarget.partialMatchForTags;
+        _novelOldest = false;
         _input.clear();
       });
     });
-    final query = _word.isEmpty ? null : _filters.queryFor(_word);
+
     final scope = ref.watch(artworkAccountScopeProvider);
-    final theme = Theme.of(context);
+    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final router = GoRouter.maybeOf(context);
+    void editWord() {
+      _inputFocus.requestFocus();
+      _input.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _input.text.length,
+      );
+    }
+
+    Future<void> editNovelTarget() async {
+      FocusScope.of(context).unfocus();
+      final repo = ref.read(novelRepositoryProvider);
+      final result = await showAppBottomSheet<NovelSearchTarget>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        showDragHandle: false,
+        builder: (_) => SearchNovelTargetSheet(target: _novelTarget),
+      );
+      if (!mounted ||
+          result == null ||
+          scope != ref.read(artworkAccountScopeProvider) ||
+          !identical(repo, ref.read(novelRepositoryProvider))) {
+        return;
+      }
+      setState(() => _novelTarget = result);
+    }
+
+    void leave() {
+      FocusScope.of(context).unfocus();
+      if (router?.canPop() == true) {
+        router!.pop();
+      } else {
+        router?.go('/discover');
+      }
+    }
+
+    final kinds = [
+      (SearchHistoryKind.artworks, l.illustrations),
+      (SearchHistoryKind.manga, l.manga),
+      (SearchHistoryKind.novels, l.novels),
+      (SearchHistoryKind.artists, l.searchUsers),
+    ];
+    void tagSearch(String word) {
+      _debounce?.cancel();
+      setState(() {
+        _kind = SearchHistoryKind.artworks;
+        _word = word;
+        _lastText = word;
+        _wasComposing = false;
+        _filters = const SearchFilters(target: SearchTarget.exactMatchForTags);
+        _input.value = TextEditingValue(
+          text: word,
+          selection: TextSelection.collapsed(offset: word.length),
+        );
+      });
+      FocusScope.of(context).unfocus();
+      unawaited(_recordSearch(word));
+    }
+
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        leading: BackButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/discover');
-            }
-          },
-        ),
-        title: TextField(
-          key: const ValueKey('search-input'),
-          controller: _input,
-          autofocus: widget.initialWord.trim().isEmpty,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: _searchArtists
-                ? context.l10n.blockingManagementPageChild9
-                : context.l10n.searchPageHintText,
-            border: InputBorder.none,
-            suffixIcon: _input.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: context.l10n.searchPageTooltip,
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: _input.clear,
-                  ),
-          ),
-          onSubmitted: _submit,
-        ),
-        actions: [
-          if (!_searchArtists)
-            IconButton(
-              tooltip: context.l10n.searchPageTooltip2,
-              icon: const Icon(Icons.tune_rounded),
-              onPressed: _editFilters,
-            ),
-          const SizedBox(width: 8),
-        ],
-      ),
       body: SafeArea(
-        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 8,
+            ConstrainedBox(
+              key: const ValueKey('search-header'),
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 48,
+                    child: IconButton(
+                      tooltip: router?.canPop() == true
+                          ? MaterialLocalizations.of(context).backButtonTooltip
+                          : l.navigationDiscover,
+                      onPressed: leave,
+                      icon: AppGlyphIcon(
+                        router?.canPop() == true
+                            ? AppGlyph.chevronLeft
+                            : AppGlyph.home,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: colors.brightness == Brightness.light
+                            ? const Color(0xFFEDF0F5)
+                            : colors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: TextField(
+                        key: const ValueKey('search-input'),
+                        controller: _input,
+                        focusNode: _inputFocus,
+                        autofocus: widget.initialWord.trim().isEmpty,
+                        textInputAction: TextInputAction.search,
+                        style: const TextStyle(fontSize: 12, height: 17 / 12),
+                        decoration: InputDecoration(
+                          hintText: l.searchHint,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 10,
+                          ),
+                          prefixIcon: const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: AppGlyphIcon(AppGlyph.search, size: 16),
+                          ),
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 38,
+                            minHeight: 40,
+                          ),
+                          suffixIcon: _input.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: l.searchPageTooltip,
+                                  onPressed: _input.clear,
+                                  icon: const AppGlyphIcon(
+                                    AppGlyph.close,
+                                    size: 14,
+                                  ),
+                                ),
+                        ),
+                        onSubmitted: _submit,
+                      ),
+                    ),
+                  ),
+                  if (_word.isEmpty)
+                    TextButton(
+                      key: const ValueKey('search-cancel'),
+                      onPressed: leave,
+                      child: Text(
+                        l.cancel,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    )
+                  else if (_artworkKind)
+                    IconButton(
+                      key: const ValueKey('search-filter'),
+                      tooltip: l.searchPageTooltip2,
+                      onPressed: _editFilters,
+                      icon: AppGlyphIcon(
+                        AppGlyph.sliders,
+                        size: 22,
+                        color: _filters.activeCount > 0
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                    )
+                  else if (_kind == SearchHistoryKind.novels)
+                    IconButton(
+                      key: const ValueKey('search-novel-filter'),
+                      tooltip: l.searchPageTooltip2,
+                      onPressed: editNovelTarget,
+                      icon: AppGlyphIcon(
+                        AppGlyph.sliders,
+                        size: 22,
+                        color:
+                            _novelTarget !=
+                                NovelSearchTarget.partialMatchForTags
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                    )
+                  else
+                    const SizedBox(width: 16),
+                ],
+              ),
+            ),
+            SizedBox(
+              key: const ValueKey('search-tabs'),
+              width: double.infinity,
+              height: (MediaQuery.textScalerOf(context).scale(13) * 1.5 + 24)
+                  .clamp(48.0, double.infinity),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
                   children: [
-                    ChoiceChip(
-                      key: const ValueKey('search-kind-artworks'),
-                      label: Text(context.l10n.bookmarkTagCreatePageChild5),
-                      selected: !_searchArtists,
-                      onSelected: (_) => setState(() => _searchArtists = false),
-                    ),
-                    ChoiceChip(
-                      key: const ValueKey('search-kind-artists'),
-                      label: Text(context.l10n.blockingManagementPageContent2),
-                      selected: _searchArtists,
-                      onSelected: (_) => setState(() => _searchArtists = true),
-                    ),
+                    for (final entry in kinds)
+                      Semantics(
+                        key: ValueKey('search-kind-state-${entry.$1.name}'),
+                        selected: _kind == entry.$1,
+                        inMutuallyExclusiveGroup: true,
+                        button: true,
+                        child: InkWell(
+                          key: ValueKey('search-kind-${entry.$1.name}'),
+                          onTap: () => setState(() => _kind = entry.$1),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 8,
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    entry.$2,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      height: 1.5,
+                                      color: _kind == entry.$1
+                                          ? colors.onSurface
+                                          : colors.onSurfaceVariant,
+                                      fontWeight: _kind == entry.$1
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    width: 18,
+                                    height: 2,
+                                    color: _kind == entry.$1
+                                        ? colors.primary
+                                        : Colors.transparent,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
             ),
-            if (!_searchArtists)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    [
-                      searchTargetLabel(_filters.target),
-                      searchSortLabel(_filters.sort),
-                      if (_filters.hasDateRange)
-                        context.l10n.searchPageChild3(
-                          (_filters.startDate ?? context.l10n.searchPageChild)
-                              .toString(),
-                          (_filters.endDate ?? context.l10n.searchPageChild2)
-                              .toString(),
-                        ),
-                    ].join(' · '),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              ),
             Expanded(
               child: _word.isEmpty
-                  ? _SearchHistory(
-                      searchArtists: _searchArtists,
-                      onSelected: _selectHistory,
-                    )
+                  ? SearchLanding(onHistory: _selectHistory, onTag: tagSearch)
                   : _searchArtists
-                  ? ArtistListView(query: ArtistQuery.search(_word))
-                  : _SearchResults(query: query!, scope: scope),
+                  ? SearchArtistResults(word: _word, onEditWord: editWord)
+                  : _kind == SearchHistoryKind.novels
+                  ? SearchNovelResults(
+                      query: NovelQuery(
+                        kind: NovelFeedKind.search,
+                        word: _word,
+                        target: _novelTarget,
+                        oldestFirst: _novelOldest,
+                      ),
+                      onSort: (value) => setState(
+                        () => _novelOldest = value == SearchSort.dateAscending,
+                      ),
+                      onReset: () => setState(() {
+                        _novelTarget = NovelSearchTarget.partialMatchForTags;
+                        _novelOldest = false;
+                      }),
+                      onEditWord: editWord,
+                    )
+                  : SearchResults(
+                      query: _filters.queryFor(_word),
+                      scope: scope,
+                      filters: _filters,
+                      manga: _kind == SearchHistoryKind.manga,
+                      onTag: tagSearch,
+                      onArtists: () =>
+                          setState(() => _kind = SearchHistoryKind.artists),
+                      onFilter: _editFilters,
+                      onSort: (value) =>
+                          setState(() => _filters = _filters.withSort(value)),
+                      onReset: () =>
+                          setState(() => _filters = const SearchFilters()),
+                      onEditWord: editWord,
+                    ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SearchHistory extends ConsumerWidget {
-  const _SearchHistory({required this.searchArtists, required this.onSelected});
-
-  final bool searchArtists;
-  final ValueChanged<SearchHistoryEntry> onSelected;
-
-  Future<void> _clear(BuildContext context, WidgetRef ref) async {
-    final scope = ref.read(artworkAccountScopeProvider);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.historySettingsPageTitle8),
-        content: Text(context.l10n.historySettingsPageMessage2),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.historySettingsPageChild),
-          ),
-        ],
-      ),
-    );
-    if (!context.mounted ||
-        confirmed != true ||
-        scope != ref.read(artworkAccountScopeProvider)) {
-      return;
-    }
-    await ref.read(historyControllerProvider.notifier).clearSearches();
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(historyControllerProvider);
-    final controller = ref.read(historyControllerProvider.notifier);
-    final busy = state.isLoading || state.isSaving;
-    if (state.searches.isEmpty && state.error == null) {
-      return PageMessage(
-        title: searchArtists
-            ? context.l10n.searchPageTitle
-            : context.l10n.searchPageTitle2,
-        message: state.preferences.searchEnabled
-            ? searchArtists
-                  ? context.l10n.searchPageMessage
-                  : context.l10n.searchPageMessage2
-            : context.l10n.searchPageMessage3,
-        icon: Icons.search_rounded,
-      );
-    }
-    return ListView(
-      key: const PageStorageKey('search-history-scroll'),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.l10n.searchPageChild4,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
-              TextButton(
-                onPressed: busy || state.searches.isEmpty
-                    ? null
-                    : () => _clear(context, ref),
-                child: Text(context.l10n.accountSwitcherChild6),
-              ),
-            ],
-          ),
-        ),
-        if (busy)
-          LinearProgressIndicator(
-            semanticsLabel: context.l10n.searchPageSemanticsLabel,
-          ),
-        if (state.error != null)
-          ListTile(
-            title: Text(context.l10n.searchPageTitle3),
-            trailing: TextButton(
-              onPressed: busy ? null : controller.reload,
-              child: Text(context.l10n.reload),
-            ),
-          ),
-        if (!state.preferences.searchEnabled)
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Text(context.l10n.searchPageChild5),
-          ),
-        for (final entry in state.searches)
-          ListTile(
-            key: ValueKey(('search-history', entry.kind, entry.word)),
-            leading: Icon(
-              entry.kind == SearchHistoryKind.artists
-                  ? Icons.person_outline
-                  : Icons.history,
-            ),
-            title: Text(
-              entry.word,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: entry.kind == SearchHistoryKind.artists
-                ? Text(context.l10n.blockingManagementPageContent2)
-                : null,
-            onTap: () => onSelected(entry),
-            trailing: IconButton(
-              tooltip: context.l10n.searchPageTooltip3((entry.word).toString()),
-              onPressed: busy ? null : () => controller.removeSearch(entry),
-              icon: const Icon(Icons.close_rounded, size: 20),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _SearchResults extends ConsumerWidget {
-  const _SearchResults({required this.query, required this.scope});
-
-  final SearchFeedQuery query;
-  final ArtworkAccountScope scope;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(artworkFeedProvider(query));
-    final controller = ref.read(artworkFeedProvider(query).notifier);
-    return ArtworkFeedView(
-      state: state,
-      onRefresh: controller.refresh,
-      onLoadMore: controller.loadMore,
-      scrollKey: const PageStorageKey('search-scroll'),
-      scrollIdentity: (query, controller, scope),
-      slivers: [
-        ArtworkFeedSliver(
-          state: state,
-          onRefresh: controller.refresh,
-          onLoadMore: controller.loadMore,
-          emptyTitle: context.l10n.searchPageEmptyTitle,
-          emptyMessage: context.l10n.searchPageEmptyMessage,
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
-      ],
     );
   }
 }

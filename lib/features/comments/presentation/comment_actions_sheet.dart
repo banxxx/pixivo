@@ -1,0 +1,120 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
+
+import '../../../shared/widgets/app_glyph.dart';
+import '../../content_control/application/content_control_providers.dart';
+import '../../content_control/domain/content_controls.dart';
+import '../application/comment_view_providers.dart';
+import '../domain/comment.dart';
+import 'comment_sheet.dart';
+
+enum CommentMenuAction { copy, visibility, reloadRules }
+
+class CommentActionsSheet extends ConsumerWidget {
+  const CommentActionsSheet({required this.comment, super.key});
+  final Comment comment;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final controls = ref.watch(contentControlsProvider);
+    final id = comment.author.id;
+    final hidden =
+        id != null &&
+        controls.value.rules.contains(
+          HiddenContentRule(kind: HiddenContentKind.artist, value: id),
+        );
+    Widget row(
+      String key,
+      Widget icon,
+      String label,
+      CommentMenuAction? action, {
+      String? hint,
+    }) => InkWell(
+      key: ValueKey(key),
+      onTap: action == null ? null : () => Navigator.pop(context, action),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+        child: Row(
+          children: [
+            SizedBox.square(dimension: 32, child: Center(child: icon)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 19 / 13,
+                      color: action == null
+                          ? colors.onSurfaceVariant
+                          : colors.onSurface,
+                    ),
+                  ),
+                  if (hint != null)
+                    Text(
+                      hint,
+                      style: TextStyle(
+                        fontSize: 10,
+                        height: 1.4,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return CommentSheet(
+      sheetKey: 'comment-more-sheet',
+      footer: SizedBox(
+        width: double.infinity,
+        child: TextButton(
+          style: commentButtonStyle(context, secondary: true),
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          row(
+            'comment-menu-copy',
+            const AppGlyphIcon(AppGlyph.copy, size: 16),
+            l.commentCopy,
+            comment.text.isNotEmpty && ref.watch(commentActionsProvider) != null
+                ? CommentMenuAction.copy
+                : null,
+          ),
+          row(
+            'comment-menu-report',
+            const Icon(Icons.outlined_flag, size: 16),
+            l.commentReport,
+            null,
+            hint: l.commentReportUnavailable,
+          ),
+          row(
+            'comment-menu-hide',
+            const Icon(Icons.person_off_outlined, size: 16),
+            controls.restoreFailed
+                ? l.commentRulesRetry
+                : hidden
+                ? l.commentLocalUnhide
+                : l.commentLocalHide,
+            controls.restoreFailed
+                ? CommentMenuAction.reloadRules
+                : id == null || controls.isRestoring || controls.isSaving
+                ? null
+                : CommentMenuAction.visibility,
+            hint: l.commentHideHint,
+          ),
+        ],
+      ),
+    );
+  }
+}

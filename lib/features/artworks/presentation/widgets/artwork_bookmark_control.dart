@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/config/app_data_mode.dart';
 import '../../../../shared/widgets/app_glyph.dart';
+import '../../../../shared/widgets/app_image_action.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../settings/application/bookmark_preferences.dart';
 import '../../../settings/application/app_preferences_provider.dart';
@@ -20,14 +22,20 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     this.compact = true,
     this.cardStyle = false,
     this.overlay = false,
+    this.viewerStyle = false,
+    this.detailStyle = false,
     this.alignment = Alignment.center,
+    this.iconPadding,
     super.key,
   });
 
   final Artwork artwork;
   final bool compact;
   final bool cardStyle, overlay;
+  final bool viewerStyle;
+  final bool detailStyle;
   final Alignment alignment;
+  final EdgeInsetsGeometry? iconPadding;
 
   Future<void> _toggle(BuildContext context, WidgetRef ref) async {
     final online = ref.read(appDataModeProvider) == AppDataMode.online;
@@ -180,11 +188,11 @@ class ArtworkBookmarkControl extends ConsumerWidget {
         : cardStyle && !needsConfirmation
         ? AppGlyphIcon(
             saved == true ? AppGlyph.heartFilled : AppGlyph.heartOutline,
-            size: 18,
+            size: 14,
             color: saved == true
                 ? const Color(0xFFFF3E3E)
-                : overlay
-                ? Colors.white
+                : overlay || Theme.of(context).brightness == Brightness.light
+                ? const Color(0xFFA7ADB7)
                 : Theme.of(context).colorScheme.outline,
           )
         : Icon(
@@ -215,6 +223,72 @@ class ArtworkBookmarkControl extends ConsumerWidget {
         child: child,
       ),
     );
+    if (detailStyle) {
+      return accessible(
+        Tooltip(
+          message: tooltip,
+          triggerMode: TooltipTriggerMode.manual,
+          child: TextButton(
+            key: ValueKey('bookmark-${artwork.id}'),
+            onPressed: onPressed,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                loading
+                    ? const SizedBox.square(
+                        dimension: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : needsConfirmation
+                    ? const Icon(Icons.help_outline, size: 14)
+                    : AppGlyphIcon(
+                        saved == true
+                            ? AppGlyph.heartFilled
+                            : AppGlyph.heartOutline,
+                        size: 14,
+                        color: saved == true ? const Color(0xFFFF3E3E) : null,
+                      ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    bookmarkCount == null
+                        ? '—'
+                        : NumberFormat.decimalPattern().format(bookmarkCount),
+                    style: const TextStyle(fontSize: 11, height: 13 / 11),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    if (viewerStyle) {
+      return accessible(
+        AppImageAction(
+          key: ValueKey('bookmark-${artwork.id}'),
+          label: saved == true
+              ? context.l10n.bookmarked
+              : context.l10n.viewerBookmark,
+          tooltip: tooltip,
+          onPressed: onPressed,
+          icon: loading
+              ? const CircularProgressIndicator(strokeWidth: 2)
+              : needsConfirmation
+              ? const Icon(Icons.help_outline_rounded, size: 20)
+              : AppGlyphIcon(
+                  saved == true ? AppGlyph.heartFilled : AppGlyph.heartOutline,
+                  size: 20,
+                  color: saved == true ? const Color(0xFFFF3E3E) : Colors.white,
+                ),
+        ),
+      );
+    }
     if (compact) {
       return accessible(
         Tooltip(
@@ -228,7 +302,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
                 ? IconButton.styleFrom(
                     alignment: alignment,
                     minimumSize: const Size(48, 48),
-                    padding: const EdgeInsets.all(1),
+                    padding: iconPadding ?? const EdgeInsets.all(1),
                     foregroundColor: overlay ? Colors.white : null,
                   )
                 : null,

@@ -3,405 +3,434 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../artworks/application/artwork_account_scope.dart';
-import '../../artists/application/artist_list_controller.dart';
-import '../../artists/domain/artist_query.dart';
-import '../../artists/presentation/artist_avatar.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../artists/presentation/artist_browse_chrome.dart';
+import '../../artworks/domain/artist.dart';
 import '../../auth/application/auth_providers.dart';
+import '../application/blocking_scope.dart';
+import '../application/content_control_providers.dart';
 import '../application/official_mute_provider.dart';
+import '../domain/content_controls.dart';
 import '../domain/official_mute.dart';
-import 'hidden_rules_page.dart';
+import 'blocking_add_page.dart';
+import 'blocking_components.dart';
+import 'blocking_dialogs.dart';
+import 'content_settings_components.dart';
 
-class BlockingManagementPage extends StatelessWidget {
-  const BlockingManagementPage({super.key});
+export 'blocking_dialogs.dart' show confirmOfficialMute;
+
+class BlockingManagementPage extends ConsumerWidget {
+  const BlockingManagementPage({
+    this.initialSection = BlockingSection.local,
+    super.key,
+  });
+  final BlockingSection initialSection;
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
-    initialIndex: 2,
-    child: Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.blockingManagementPageTitle),
-        bottom: TabBar(
-          isScrollable: true,
-          tabs: [
-            Tab(text: context.l10n.blockingManagementPageText),
-            Tab(text: context.l10n.blockingManagementPageText2),
-            Tab(text: context.l10n.blockingManagementPageText3),
-          ],
-        ),
-      ),
-      body: const TabBarView(
-        children: [
-          _OfficialMutePanel(),
-          _OfficialBlockPending(),
-          HiddenRulesPage(embedded: true),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => _BlockingBody(
+    key: ValueKey((ref.watch(blockingScopeProvider), initialSection)),
+    initialSection: initialSection,
   );
 }
 
-class _OfficialBlockPending extends StatelessWidget {
-  const _OfficialBlockPending();
+class _BlockingBody extends ConsumerStatefulWidget {
+  const _BlockingBody({required this.initialSection, super.key});
+  final BlockingSection initialSection;
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.all(24),
-    child: Text(context.l10n.blockingManagementPageChild),
-  );
+  ConsumerState<_BlockingBody> createState() => _BlockingBodyState();
 }
 
-class _OfficialMutePanel extends ConsumerWidget {
-  const _OfficialMutePanel();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(officialMuteProvider);
-    final online = ref.watch(officialMuteRepositoryProvider) != null;
-    final signedIn = ref.watch(currentUserIdProvider) != null;
-    final busy = state.isLoading || state.isSaving;
-    final value = state.value;
-    if (!online) {
-      return Padding(
-        padding: EdgeInsets.all(24),
-        child: Text(context.l10n.blockingManagementPageChild2),
-      );
-    }
-    if (!signedIn) {
-      return Center(
-        child: TextButton(
-          onPressed: () => context.push('/settings/account'),
-          child: Text(context.l10n.blockingManagementPageChild3),
-        ),
-      );
-    }
-    return RefreshIndicator(
-      onRefresh: ref.read(officialMuteProvider.notifier).refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(context.l10n.blockingManagementPageChildren),
-          if (busy) const LinearProgressIndicator(),
-          if (value != null)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                context.l10n.blockingManagementPageTitle2(
-                  (value.count).toString(),
-                  (value.limit).toString(),
-                ),
-              ),
-              trailing: FilledButton.icon(
-                onPressed:
-                    busy ||
-                        state.needsVerification ||
-                        value.count >= value.limit
-                    ? null
-                    : () => showModalBottomSheet<void>(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (context) => const _AddMuteSheet(),
-                      ),
-                icon: const Icon(Icons.add),
-                label: Text(context.l10n.blockingManagementPageLabel),
-              ),
-            ),
-          if (value != null && value.count >= value.limit)
-            TextButton(
-              onPressed: () => DefaultTabController.of(context).animateTo(2),
-              child: Text(context.l10n.blockingManagementPageChild4),
-            ),
-          if (state.failure != null)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                state.needsVerification
-                    ? context.l10n.blockingManagementPageTitle3
-                    : context.l10n.blockingManagementPageTitle4,
-              ),
-              trailing: TextButton(
-                onPressed: busy
-                    ? null
-                    : ref.read(officialMuteProvider.notifier).refresh,
-                child: Text(context.l10n.reload),
-              ),
-            ),
-          if (value != null && value.entries.isEmpty)
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text(context.l10n.blockingManagementPageChild5),
-            ),
-          if (value != null)
-            for (final entry in value.entries)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(entry.label.isEmpty ? entry.value : entry.label),
-                subtitle: Text(
-                  entry.kind == OfficialMuteKind.artist
-                      ? context.l10n.blockingManagementPageSubtitle(
-                          (entry.value).toString(),
-                        )
-                      : context.l10n.tags,
-                ),
-                trailing: TextButton(
-                  onPressed: busy || state.needsVerification
-                      ? null
-                      : () => confirmOfficialMute(
-                          context,
-                          ref,
-                          entry,
-                          muted: false,
-                        ),
-                  child: Text(context.l10n.blockingManagementPageChild6),
-                ),
-              ),
-        ],
-      ),
-    );
-  }
-}
-
-Future<bool> confirmOfficialMute(
-  BuildContext context,
-  WidgetRef ref,
-  OfficialMuteEntry entry, {
-  bool muted = true,
-}) async {
-  final scope = ref.read(artworkAccountScopeProvider);
-  final snapshot = ref.read(officialMuteProvider).value;
-  if (snapshot == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.blockingManagementPageContent)),
-    );
-    return false;
-  }
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(
-        muted
-            ? context.l10n.blockingManagementPageTitle5
-            : context.l10n.blockingManagementPageTitle6,
-      ),
-      content: Text(
-        context.l10n.blockingManagementPageContent5(
-          (entry.kind == OfficialMuteKind.artist
-                  ? context.l10n.blockingManagementPageContent2
-                  : context.l10n.tags)
-              .toString(),
-          (entry.label).toString(),
-          (muted
-                  ? context.l10n.blockingManagementPageContent3
-                  : context.l10n.blockingManagementPageContent4)
-              .toString(),
-          (snapshot.count).toString(),
-          (snapshot.limit).toString(),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(context.l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(
-            muted
-                ? context.l10n.blockingManagementPageChild7
-                : context.l10n.blockingManagementPageChild8,
-          ),
-        ),
-      ],
-    ),
-  );
-  if (!context.mounted ||
-      confirmed != true ||
-      scope != ref.read(artworkAccountScopeProvider)) {
-    return false;
-  }
-  final success = await ref
-      .read(officialMuteProvider.notifier)
-      .setMuted(entry, muted);
-  if (context.mounted && scope == ref.read(artworkAccountScopeProvider)) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? (muted
-                    ? context.l10n.blockingManagementPageContent6
-                    : context.l10n.blockingManagementPageContent7)
-              : context.l10n.blockingManagementPageContent8,
-        ),
-      ),
-    );
-  }
-  return success;
-}
-
-class _AddMuteSheet extends ConsumerStatefulWidget {
-  const _AddMuteSheet();
-  @override
-  ConsumerState<_AddMuteSheet> createState() => _AddMuteSheetState();
-}
-
-class _AddMuteSheetState extends ConsumerState<_AddMuteSheet> {
-  final _input = TextEditingController();
-  OfficialMuteKind _kind = OfficialMuteKind.artist;
-  String _word = '';
-  bool _busy = false;
+class _BlockingBodyState extends ConsumerState<_BlockingBody> {
+  late BlockingSection _section = widget.initialSection;
+  final _search = TextEditingController();
   @override
   void dispose() {
-    _input.dispose();
+    _search.dispose();
     super.dispose();
   }
 
-  Future<void> _add(OfficialMuteEntry entry) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    final success = await confirmOfficialMute(context, ref, entry);
-    if (!mounted) return;
-    if (success) {
-      Navigator.pop(context);
-    } else {
-      setState(() => _busy = false);
-    }
+  bool _matches(String label, String value, [String? account]) {
+    final word = _search.text.trim().toLowerCase();
+    return word.isEmpty ||
+        [
+          label,
+          value,
+          account ?? '',
+        ].any((s) => s.toLowerCase().contains(word));
   }
 
+  void _select(BlockingSection next) => setState(() {
+    _section = next;
+    _search.clear();
+  });
+  Future<void> _remove(HiddenContentRule rule) async {
+    final scope = ref.read(blockingScopeProvider);
+    final controller = ref.read(contentControlsProvider.notifier);
+    final success = await controller.removeRule(rule);
+    if (!mounted || scope != ref.read(blockingScopeProvider)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.removeCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? context.l10n.hiddenRulesPageContent
+              : context.l10n.artworkContentMenuContent3,
+        ),
+        action: success
+            ? SnackBarAction(
+                label: context.l10n.artworkContentMenuLabel,
+                onPressed: () async {
+                  if (!mounted || scope != ref.read(blockingScopeProvider)) {
+                    return;
+                  }
+                  final restored = await controller.addRule(rule);
+                  if (mounted &&
+                      scope == ref.read(blockingScopeProvider) &&
+                      !restored) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(context.l10n.artworkContentMenuContent3),
+                      ),
+                    );
+                  }
+                },
+              )
+            : null,
+      ),
+    );
+  }
+
+  Future<void> _add() => openBlockingAdd(context, section: _section);
   @override
   Widget build(BuildContext context) {
-    final query = _kind == OfficialMuteKind.artist && _word.isNotEmpty
-        ? ArtistQuery.search(_word)
-        : null;
-    final results = query != null ? ref.watch(artistListProvider(query)) : null;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SizedBox(
-          height:
-              (MediaQuery.sizeOf(context).height -
-                  MediaQuery.viewInsetsOf(context).bottom) *
-              .75,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  context.l10n.blockingManagementPageChildren2,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<OfficialMuteKind>(
-                  initialValue: _kind,
-                  items: [
-                    DropdownMenuItem(
-                      value: OfficialMuteKind.artist,
-                      child: Text(context.l10n.blockingManagementPageChild9),
-                    ),
-                    DropdownMenuItem(
-                      value: OfficialMuteKind.tag,
-                      child: Text(context.l10n.blockingManagementPageChild10),
-                    ),
-                  ],
-                  onChanged: _busy
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            setState(() {
-                              _kind = value;
-                              _word = '';
-                              _input.clear();
-                            });
-                          }
-                        },
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _input,
-                  enabled: !_busy,
-                  textInputAction: TextInputAction.search,
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (value) => setState(() => _word = value.trim()),
-                  decoration: InputDecoration(
-                    labelText: _kind == OfficialMuteKind.artist
-                        ? context.l10n.blockingManagementPageLabelText
-                        : context.l10n.blockingManagementPageLabelText2,
-                    suffixIcon: _kind == OfficialMuteKind.artist
-                        ? IconButton(
-                            tooltip: context.l10n.blockingManagementPageChild9,
-                            onPressed: _busy
-                                ? null
-                                : () => setState(
-                                    () => _word = _input.text.trim(),
-                                  ),
-                            icon: const Icon(Icons.search),
-                          )
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (_kind == OfficialMuteKind.tag)
-                  FilledButton(
-                    onPressed: _busy || _input.text.trim().isEmpty
-                        ? null
-                        : () => _add(
-                            OfficialMuteEntry(
-                              kind: OfficialMuteKind.tag,
-                              value: _input.text.trim(),
-                              label: _input.text.trim(),
-                            ),
-                          ),
-                    child: Text(context.l10n.blockingManagementPageChild11),
-                  ),
-                if (_busy) const LinearProgressIndicator(),
-                Expanded(
-                  child: ListView(
-                    children: [
-                      if (results?.isInitialLoading == true)
-                        const LinearProgressIndicator(),
-                      if (results?.initialError != null)
-                        Text(context.l10n.blockingManagementPageChildren3),
-                      if (results != null &&
-                          results.hasLoaded &&
-                          results.items.isEmpty)
-                        Text(context.l10n.artistListPageTitle3),
-                      if (results != null)
-                        for (final item in results.items)
-                          ListTile(
-                            leading: ArtistAvatar(artist: item.artist),
-                            title: Text(item.artist.name),
-                            subtitle: Text('ID：${item.artist.id}'),
-                            trailing: TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _add(
-                                      OfficialMuteEntry(
-                                        kind: OfficialMuteKind.artist,
-                                        value: item.artist.id!,
-                                        label: item.artist.name,
-                                      ),
-                                    ),
-                              child: Text(
-                                context.l10n.blockingManagementPageChild12,
-                              ),
-                            ),
-                          ),
-                      if (query != null && results?.canLoadMore == true)
-                        TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => ref
-                                    .read(artistListProvider(query).notifier)
-                                    .loadMore(),
-                          child: Text(
-                            context.l10n.blockingManagementPageChild13,
-                          ),
-                        ),
-                    ],
-                  ),
+    final strings = context.l10n, colors = Theme.of(context).colorScheme;
+    final local = ref.watch(contentControlsProvider),
+        mute = ref.watch(officialMuteProvider);
+    final online = ref.watch(officialMuteRepositoryProvider) != null,
+        signedIn = ref.watch(currentUserIdProvider) != null;
+    final localReady =
+        !local.isRestoring && !local.isSaving && !local.restoreFailed;
+    final muteReady =
+        online &&
+        signedIn &&
+        mute.value != null &&
+        !mute.isLoading &&
+        !mute.isSaving &&
+        !mute.needsVerification;
+    final muteEntries =
+        mute.value?.entries
+            .where((e) => _matches(e.label, e.value, e.accountName))
+            .toList() ??
+        <OfficialMuteEntry>[];
+    final rules = local.value.rules
+        .where((r) => _matches(r.label, r.value))
+        .toList();
+    final counts = <BlockingSection, int?>{
+      BlockingSection.mute: mute.value?.count,
+      BlockingSection.block: null,
+      BlockingSection.local: local.isRestoring || local.restoreFailed
+          ? null
+          : local.value.rules.length,
+    };
+    final title = blockingSectionLabel(context, _section);
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ArtistBrowseHeader(
+              key: const ValueKey('blocking-header'),
+              title: strings.blockingManagementPageTitle,
+              actions: [
+                IconButton(
+                  key: const ValueKey('blocking-help'),
+                  tooltip: strings.blockingDifferencesTitle,
+                  icon: const BlockingHelpIcon(),
+                  onPressed: () => showBlockingDifferences(context),
                 ),
               ],
             ),
-          ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  if (_section == BlockingSection.mute) {
+                    await ref.read(officialMuteProvider.notifier).refresh();
+                  }
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 16),
+                  children: [
+                    BlockingTabs(
+                      key: const ValueKey('blocking-tabs'),
+                      selected: _section,
+                      counts: counts,
+                      onChanged: _select,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: BlockingSearch(
+                        key: const ValueKey('blocking-search'),
+                        controller: _search,
+                        hint: strings.blockingSearchHint(title),
+                        enabled: _section != BlockingSection.block,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                      child: BlockingInfoCard(
+                        key: const ValueKey('blocking-info'),
+                        tone: _section == BlockingSection.mute
+                            ? colors.error
+                            : _section == BlockingSection.block
+                            ? const Color(0xFFF6C453)
+                            : colors.outline,
+                        title: counts[_section] == null
+                            ? title
+                            : strings.blockingRuleCount(
+                                title,
+                                counts[_section]!,
+                              ),
+                        description: switch (_section) {
+                          BlockingSection.mute =>
+                            mute.value == null
+                                ? strings.blockingManagementPageChildren
+                                : strings.blockingQuota(
+                                    mute.value!.count,
+                                    mute.value!.limit,
+                                  ),
+                          BlockingSection.block =>
+                            strings.blockingBlockUnavailable,
+                          BlockingSection.local =>
+                            strings.blockingLocalDescription,
+                        },
+                        action: Tooltip(
+                          message: _section == BlockingSection.local
+                              ? strings.hiddenRulesPageTooltip2
+                              : strings.blockingManagementPageLabel,
+                          child: TextButton.icon(
+                            key: const ValueKey('blocking-add'),
+                            onPressed:
+                                (_section == BlockingSection.local &&
+                                        localReady) ||
+                                    (_section == BlockingSection.mute &&
+                                        muteReady)
+                                ? _add
+                                : null,
+                            icon: const AppGlyphIcon(AppGlyph.plus, size: 13),
+                            label: Text(
+                              strings.blockingManagementPageLabel,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_section == BlockingSection.mute) ...[
+                            if (!online)
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  strings.blockingManagementPageChild2,
+                                ),
+                              )
+                            else if (!signedIn)
+                              TextButton(
+                                onPressed: () =>
+                                    context.push('/settings/account'),
+                                child: Text(
+                                  strings.blockingManagementPageChild3,
+                                ),
+                              )
+                            else ...[
+                              const BlockingMuteStatus(),
+                              if (mute.value != null &&
+                                  mute.value!.count >= mute.value!.limit)
+                                TextButton(
+                                  key: const ValueKey(
+                                    'blocking-local-fallback',
+                                  ),
+                                  onPressed: () =>
+                                      _select(BlockingSection.local),
+                                  child: Text(
+                                    strings.blockingManagementPageChild4,
+                                  ),
+                                ),
+                              if (mute.value != null && muteEntries.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 24,
+                                  ),
+                                  child: Text(
+                                    _search.text.trim().isEmpty
+                                        ? strings.blockingManagementPageChild5
+                                        : strings.blockingNoMatches,
+                                  ),
+                                ),
+                              for (var i = 0; i < muteEntries.length; i++) ...[
+                                if (i > 0) const Divider(height: 1),
+                                BlockingEntryRow(
+                                  key: ValueKey(
+                                    'blocking-mute-row-${muteEntries[i].kind.name}-${muteEntries[i].value}',
+                                  ),
+                                  title: muteEntries[i].label.isEmpty
+                                      ? muteEntries[i].value
+                                      : muteEntries[i].label,
+                                  subtitle:
+                                      muteEntries[i].kind ==
+                                          OfficialMuteKind.tag
+                                      ? strings.tags
+                                      : muteEntries[i].accountName == null
+                                      ? 'ID: ${muteEntries[i].value}'
+                                      : '@${muteEntries[i].accountName!}',
+                                  meta: strings.blockingMuteEffect,
+                                  artist:
+                                      muteEntries[i].kind ==
+                                          OfficialMuteKind.artist
+                                      ? Artist(
+                                          id: muteEntries[i].value,
+                                          name: muteEntries[i].label,
+                                          avatarUrl: muteEntries[i].avatarUrl,
+                                        )
+                                      : null,
+                                  onOpen:
+                                      muteEntries[i].kind ==
+                                          OfficialMuteKind.artist
+                                      ? () => context.push(
+                                          '/artists/${muteEntries[i].value}',
+                                        )
+                                      : null,
+                                  action: BlockingPill(
+                                    label: strings.blockingManagementPageChild6,
+                                    onPressed: muteReady
+                                        ? () => confirmOfficialMute(
+                                            context,
+                                            ref,
+                                            muteEntries[i],
+                                            muted: false,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ],
+                            ],
+                            const SizedBox(height: 4),
+                            BlockingInfoCard(
+                              key: const ValueKey('blocking-note'),
+                              title: strings.blockingMuteNoteTitle,
+                              description: strings.blockingMuteNote,
+                            ),
+                          ],
+                          if (_section == BlockingSection.block) ...[
+                            const SizedBox(height: 12),
+                            BlockingInfoCard(
+                              key: const ValueKey('blocking-unavailable'),
+                              tone: const Color(0xFFF6C453),
+                              title: strings.blockingBlockUnavailable,
+                              description: strings.blockingManagementPageChild,
+                            ),
+                          ],
+                          if (_section == BlockingSection.local) ...[
+                            const LocalContentStatus(),
+                            if (!local.isRestoring &&
+                                !local.restoreFailed &&
+                                rules.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 24,
+                                ),
+                                child: Text(
+                                  _search.text.trim().isEmpty
+                                      ? strings.hiddenRulesPageChild3
+                                      : strings.blockingNoMatches,
+                                ),
+                              ),
+                            if (!local.isRestoring && !local.restoreFailed)
+                              for (var i = 0; i < rules.length; i++) ...[
+                                if (i > 0) const Divider(height: 1),
+                                BlockingEntryRow(
+                                  key: ValueKey(
+                                    'blocking-local-row-${rules[i].kind.name}-${rules[i].value}',
+                                  ),
+                                  title: rules[i].label,
+                                  subtitle:
+                                      '${blockingRuleKindLabel(context, rules[i].kind)}: ${rules[i].value}',
+                                  meta: strings.blockingLocalEffect,
+                                  onOpen:
+                                      rules[i].kind ==
+                                              HiddenContentKind.artist &&
+                                          RegExp(r'^[1-9]\d*$')
+                                              .hasMatch(rules[i].value)
+                                      ? () => context.push(
+                                          '/artists/${rules[i].value}',
+                                        )
+                                      : null,
+                                  action: BlockingPill(
+                                    label: strings.blockingManagementPageChild6,
+                                    onPressed: localReady
+                                        ? () => _remove(rules[i])
+                                        : null,
+                                  ),
+                                ),
+                              ],
+                            const SizedBox(height: 4),
+                            BlockingInfoCard(
+                              key: const ValueKey('blocking-note'),
+                              title: strings.blockingLocalNoteTitle,
+                              description: strings.blockingLocalNote,
+                              tone: colors.outline,
+                            ),
+                            SwitchListTile.adaptive(
+                              key: const ValueKey('local-hide-ai'),
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                strings.contentPreferencesPageTitle8,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              subtitle: Text(
+                                strings.contentPreferencesPageSubtitle6,
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              value: local.value.hideAi,
+                              onChanged: localReady
+                                  ? (v) => ref
+                                        .read(contentControlsProvider.notifier)
+                                        .setPreferences(hideAi: v)
+                                  : null,
+                            ),
+                          ],
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Text(
+                              _section == BlockingSection.local
+                                  ? strings.blockingLocalFooter
+                                  : _section == BlockingSection.mute
+                                  ? strings.blockingMuteFooter
+                                  : strings.blockingBlockUnavailable,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

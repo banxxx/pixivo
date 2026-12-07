@@ -5,6 +5,7 @@ import '../../artworks/data/mappers/artwork_mapper.dart';
 import '../../artworks/domain/artist.dart';
 import '../../artworks/domain/artwork.dart';
 import '../domain/artist_detail.dart';
+import '../domain/artist_link_actions.dart';
 import '../domain/artist_preview.dart';
 import '../domain/artist_query.dart';
 import 'artist_page_cursor.dart';
@@ -43,6 +44,16 @@ final class ArtistMapper {
       backgroundImageUrl: _imageUri(profile['background_image_url']),
       illustrationCount: _count(profile['total_illusts']),
       mangaCount: _count(profile['total_manga']),
+      novelCount: _count(profile['total_novels']),
+      webpage: _publicLink(profile['webpage']),
+      socialUrl: _publicLink(profile['twitter_url']),
+      region: _publicField(profile, envelope['profile_publicity'], 'region'),
+      job: _publicField(profile, envelope['profile_publicity'], 'job'),
+      birthday: _publicField(
+        profile,
+        envelope['profile_publicity'],
+        'birth_day',
+      ),
       followingCount: _count(profile['total_follow_users']),
       myPixivCount: _count(profile['total_mypixiv_users']),
       publicBookmarkCount: _count(profile['total_illust_bookmarks_public']),
@@ -77,6 +88,11 @@ final class ArtistMapper {
           artist.id!,
           () => ArtistPreview(
             artist: artist,
+            accountName:
+                user['account'] is String &&
+                    (user['account'] as String).trim().isNotEmpty
+                ? (user['account'] as String).trim()
+                : null,
             artworks: _previewArtworks(item['illusts']),
           ),
         );
@@ -100,6 +116,22 @@ final class ArtistMapper {
               allowedApiHosts: _allowedApiHosts,
             ),
     );
+  }
+
+  String? _publicText(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value.trim() : null;
+  Uri? _publicLink(Object? value) {
+    final uri = value is String ? Uri.tryParse(value.trim()) : null;
+    return uri != null && isPublicArtistLink(uri) ? uri : null;
+  }
+
+  String? _publicField(
+    Map<String, dynamic> profile,
+    Object? publicity,
+    String key,
+  ) {
+    if (publicity is! Map || publicity[key] != 'public') return null;
+    return _publicText(profile[key]);
   }
 
   Artist _artist(Map<String, dynamic> value) {

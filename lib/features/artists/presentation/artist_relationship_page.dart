@@ -1,0 +1,206 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
+
+import '../../artworks/domain/bookmark_visibility.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../search/presentation/search_artist_results.dart';
+import '../application/artist_browse_state.dart';
+import '../application/artist_list_controller.dart';
+import '../application/artist_providers.dart';
+import '../domain/artist_query.dart';
+import 'artist_browse_chrome.dart';
+import 'artist_list_page.dart';
+
+enum _Relation { following, followers, friends }
+
+class ArtistRelationshipPage extends ConsumerWidget {
+  const ArtistRelationshipPage({required this.initialQuery, super.key});
+  final ArtistQuery initialQuery;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _RelationsBody(
+    key: ValueKey((initialQuery, ref.watch(artistInteractionScopeProvider))),
+    initialQuery: initialQuery,
+  );
+}
+
+class _RelationsBody extends ConsumerStatefulWidget {
+  const _RelationsBody({required this.initialQuery, super.key});
+  final ArtistQuery initialQuery;
+  @override
+  ConsumerState<_RelationsBody> createState() => _RelationsBodyState();
+}
+
+class _RelationsBodyState extends ConsumerState<_RelationsBody> {
+  late final String _id = switch (widget.initialQuery) {
+    FollowingArtistsQuery(:final userId) => userId,
+    FollowersQuery(:final userId) => userId,
+    MyPixivQuery(:final userId) => userId,
+    _ => throw ArgumentError('Relation query required'),
+  };
+  late _Relation _section = switch (widget.initialQuery) {
+    FollowersQuery() => _Relation.followers,
+    MyPixivQuery() => _Relation.friends,
+    _ => _Relation.following,
+  };
+  late BookmarkVisibility _visibility =
+      widget.initialQuery is FollowingArtistsQuery
+      ? (widget.initialQuery as FollowingArtistsQuery).visibility
+      : BookmarkVisibility.public;
+  final _text = TextEditingController();
+  String _filter = '';
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final query = switch (_section) {
+      _Relation.following => ArtistQuery.following(
+        userId: _id,
+        visibility: _visibility,
+      ),
+      _Relation.followers => ArtistQuery.followers(_id),
+      _Relation.friends => ArtistQuery.myPixiv(_id),
+    };
+    final own = _id == ref.watch(currentUserIdProvider);
+    final unauthorized =
+        _section == _Relation.following &&
+        _visibility == BookmarkVisibility.private &&
+        !own;
+    final detail = ref.watch(artistDetailProvider(_id)).asData?.value;
+    final source = unauthorized ? null : ref.watch(artistListProvider(query));
+    String label(_Relation value) => switch (value) {
+      _Relation.following => l.artistFollowButtonBuild6,
+      _Relation.followers => l.followers,
+      _Relation.friends => l.friends,
+    };
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ArtistBrowseHeader(
+              key: const ValueKey('artist-relations-header'),
+              title: l.artistRelations,
+            ),
+            ArtistSectionTabs<_Relation>(
+              key: const ValueKey('artist-relations-tabs'),
+              values: _Relation.values,
+              selected: _section,
+              label: label,
+              keyFor: (v) => 'artist-relation-${v.name}',
+              onChanged: (value) => setState(() => _section = value),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: TextField(
+                key: const ValueKey('artist-relation-search'),
+                controller: _text,
+                onChanged: (value) => setState(() => _filter = value),
+                decoration: InputDecoration(
+                  hintText: l.artistSearchRelations,
+                  prefixIcon: const Icon(Icons.search, size: 18),
+                  suffixIcon: _text.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.clear,
+                          onPressed: () {
+                            _text.clear();
+                            setState(() => _filter = '');
+                          },
+                          icon: const Icon(Icons.close, size: 16),
+                        ),
+                  filled: true,
+                  fillColor: colors.surfaceContainerLow,
+                  border: OutlineInputBorder(
+                    borderSide: BorderSide.none,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.artistRelationSource,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (own && _section == _Relation.following)
+                    ArtistVisibilityButton(
+                      key: const ValueKey('artist-relation-visibility'),
+                      value: _visibility,
+                      onChanged: (value) => setState(() => _visibility = value),
+                    )
+                  else
+                    Tooltip(
+                      message: l.artistMutualUnavailable,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          l.artistMutual,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ArtistListView(
+                query: query,
+                localFilter: _filter,
+                itemBuilder: (_, item) => SearchArtistRow(preview: item),
+                emptyBuilder: (hasMore) => Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    _filter.trim().isNotEmpty || hasMore
+                        ? l.artistNoLoadedMatches
+                        : l.artistListPageTitle4,
+                  ),
+                ),
+                footer: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    l.artistRelationsSummary(
+                      (source?.items.length ?? 0).toString(),
+                      (_section == _Relation.following
+                                  ? detail?.followingCount
+                                  : _section == _Relation.followers
+                                  ? detail?.followerCount
+                                  : detail?.myPixivCount)
+                              ?.toString() ??
+                          '—',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

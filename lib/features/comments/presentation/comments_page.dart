@@ -3,433 +3,474 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/application/artwork_account_scope.dart';
-import '../../artists/presentation/artist_avatar.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../content_control/application/content_control_providers.dart';
+import '../../content_control/domain/content_controls.dart';
 import '../application/comment_providers.dart';
+import '../application/comment_view_providers.dart';
 import '../domain/comment.dart';
+import '../domain/comment_display.dart';
+import 'comment_actions_sheet.dart';
+import 'comment_composer_sheet.dart';
+import 'comment_display_sheet.dart';
 import 'comment_labels.dart';
+import 'comment_list_widgets.dart';
 
 class CommentsPage extends ConsumerWidget {
   const CommentsPage({required this.query, super.key});
   final CommentQuery query;
   @override
   Widget build(BuildContext context, WidgetRef ref) => _CommentsContent(
-    key: ValueKey((query, ref.watch(artworkAccountScopeProvider))),
+    key: ValueKey((
+      query,
+      ref.watch(artworkAccountScopeProvider),
+      ref.watch(commentRepositoryProvider),
+      ref.watch(currentUserIdProvider),
+    )),
     query: query,
   );
 }
 
-class _CommentsContent extends ConsumerWidget {
+class _CommentsContent extends ConsumerStatefulWidget {
   const _CommentsContent({required this.query, super.key});
   final CommentQuery query;
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(commentsProvider(query));
-    final controller = ref.read(commentsProvider(query).notifier);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          query.parentId == null
-              ? context.l10n.commentsPageTitle
-              : context.l10n.commentsPageTitle2,
-        ),
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) => Column(
-          children: [
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: controller.refresh,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                  children: [
-                    if (state.isInitialLoading || state.isRefreshing)
-                      LinearProgressIndicator(
-                        semanticsLabel: context.l10n.commentsPageSemanticsLabel,
-                      ),
-                    if (state.initialError != null ||
-                        state.refreshError != null)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          commentFailureLabel(
-                            state.initialError ?? state.refreshError,
-                          ),
-                        ),
-                        trailing: TextButton(
-                          onPressed: controller.refresh,
-                          child: Text(context.l10n.commentsPageChild),
-                        ),
-                      ),
-                    if (state.hasLoaded && state.items.isEmpty)
-                      Padding(
-                        padding: EdgeInsets.symmetric(vertical: 32),
-                        child: Text(
-                          context.l10n.commentsPageChild2,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    for (final comment in state.items)
-                      _CommentRow(comment: comment, query: query),
-                    if (state.loadMoreError != null)
-                      Text(commentFailureLabel(state.loadMoreError)),
-                    if (state.isLoadingMore)
-                      const Center(child: CircularProgressIndicator())
-                    else if (state.canLoadMore)
-                      TextButton(
-                        onPressed: () => controller.loadMore(),
-                        child: Text(context.l10n.commentsPageChild3),
-                      ),
-                    if (state.cursorLoopDetected)
-                      TextButton(
-                        onPressed: controller.refresh,
-                        child: Text(context.l10n.commentsPageChild4),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            const Divider(height: 1),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: constraints.maxHeight * .6,
-              ),
-              child: SingleChildScrollView(
-                child: _CommentComposer(query: query),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  ConsumerState<_CommentsContent> createState() => _CommentsContentState();
 }
 
-class _CommentRow extends ConsumerWidget {
-  const _CommentRow({required this.comment, required this.query});
-  final Comment comment;
-  final CommentQuery query;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final name = comment.author.name.isEmpty
-        ? context.l10n.commentsPageBuild
-        : comment.author.name;
-    return Padding(
-      key: ValueKey('comment-${comment.id}'),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ArtistAvatar(artist: comment.author, size: 36),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 4),
-                if (comment.isUnavailable)
-                  Text(context.l10n.commentsPageChildren)
-                else if (comment.stamp case final stamp?)
-                  SizedBox(
-                    width: 72,
-                    height: 72,
-                    child: stamp.image == null
-                        ? Center(
-                            child: Text(
-                              context.l10n.commentsPageChild5(
-                                (stamp.id).toString(),
-                              ),
-                            ),
-                          )
-                        : AppImage(uri: stamp.image, fit: BoxFit.contain),
-                  )
-                else
-                  SelectableText(comment.text),
-                if (comment.createdAt case final date?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      '${date.toLocal().year}-${date.toLocal().month.toString().padLeft(2, '0')}-${date.toLocal().day.toString().padLeft(2, '0')}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                if (!comment.isUnavailable && query.parentId == null)
-                  TextButton(
-                    key: ValueKey('comment-replies-${comment.id}'),
-                    onPressed: () => context.push(
-                      '/${query.resourcePath}/${Uri.encodeComponent(query.artworkId)}/comments/${Uri.encodeComponent(comment.id)}/replies',
-                    ),
-                    child: Text(
-                      comment.hasReplies
-                          ? context.l10n.commentsPageChild6
-                          : context.l10n.commentsPageChild7,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+class _CommentsContentState extends ConsumerState<_CommentsContent> {
+  final _composerAnchor = GlobalKey();
+  Object get _identity => (
+    ref.read(artworkAccountScopeProvider),
+    ref.read(commentRepositoryProvider),
+    ref.read(commentActionsProvider),
+    ref.read(contentControlsRepositoryProvider),
+    ref.read(currentUserIdProvider),
+  );
 
-class _CommentComposer extends ConsumerStatefulWidget {
-  const _CommentComposer({required this.query});
-  final CommentQuery query;
-  @override
-  ConsumerState<_CommentComposer> createState() => _CommentComposerState();
-}
-
-class _CommentComposerState extends ConsumerState<_CommentComposer> {
-  late TextEditingController _text;
-  @override
-  void initState() {
-    super.initState();
-    _text = TextEditingController(
-      text: ref.read(commentSubmissionProvider(widget.query)).draft.text,
-    );
-  }
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  Future<void> _chooseStamp() async {
-    final scope = ref.read(artworkAccountScopeProvider);
-    final stamp = await showModalBottomSheet<CommentStamp>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => const _StampSheet(),
-    );
-    if (!mounted ||
-        stamp == null ||
-        scope != ref.read(artworkAccountScopeProvider)) {
+  Future<void> _compose({Comment? target, bool focus = false}) async {
+    if (ref.read(currentUserIdProvider) == null) {
+      context.push('/settings/account');
       return;
     }
-    _text.clear();
-    ref
-        .read(commentSubmissionProvider(widget.query).notifier)
-        .setDraft(CommentDraft(stampId: stamp.id));
-  }
-
-  Future<void> _acknowledgeUnknown() async {
-    final scope = ref.read(artworkAccountScopeProvider);
-    final confirmed = await showDialog<bool>(
+    final query = target == null
+        ? widget.query
+        : CommentQuery(
+            widget.query.artworkId,
+            resource: widget.query.resource,
+            parentId: widget.query.parentId ?? target.id,
+          );
+    await showAppBottomSheet<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.commentsPageTitle3),
-        content: Text(context.l10n.commentsPageContent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.commentsPageChild8),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.commentsPageChild9),
-          ),
-        ],
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => CommentComposerSheet(
+        query: query,
+        replyName: target?.author.name,
+        autofocus: focus,
       ),
     );
-    if (mounted &&
-        confirmed == true &&
-        scope == ref.read(artworkAccountScopeProvider)) {
-      ref
-          .read(commentSubmissionProvider(widget.query).notifier)
-          .acknowledgeUnknownOutcome();
+  }
+
+  Future<void> _display() async {
+    final owner = _identity;
+    final next = await showAppBottomSheet<CommentDisplay>(
+      context: context,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => CommentDisplaySheet(
+        initial: ref.read(commentDisplayProvider(widget.query)),
+      ),
+    );
+    if (mounted && owner == _identity && next != null) {
+      ref.read(commentDisplayProvider(widget.query).notifier).apply(next);
     }
+  }
+
+  Future<void> _more(Comment comment) async {
+    final owner = _identity;
+    final action = await showAppBottomSheet<CommentMenuAction>(
+      context: context,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => CommentActionsSheet(comment: comment),
+    );
+    if (!mounted || owner != _identity || action == null) return;
+    final l = context.l10n;
+    if (action == CommentMenuAction.reloadRules) {
+      ref.invalidate(contentControlsProvider);
+      return;
+    }
+    if (action == CommentMenuAction.copy) {
+      try {
+        final actions = ref.read(commentActionsProvider);
+        if (actions == null || comment.text.isEmpty) return;
+        await actions.copyText(comment.text);
+        if (mounted && owner == _identity) _message(l.commentCopyDone);
+      } catch (_) {
+        if (mounted && owner == _identity) _message(l.commentCopyFailed);
+      }
+      return;
+    }
+    final id = comment.author.id;
+    if (id == null) return;
+    final rule = HiddenContentRule(
+      kind: HiddenContentKind.artist,
+      value: id,
+      label: comment.author.name,
+    );
+    final state = ref.read(contentControlsProvider);
+    if (state.isSaving || state.isRestoring || state.restoreFailed) return;
+    final hidden = state.value.rules.contains(rule);
+    final controller = ref.read(contentControlsProvider.notifier);
+    final saved = await (hidden
+        ? controller.removeRule(rule)
+        : controller.addRule(rule));
+    if (!mounted || owner != _identity) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final scope = ref.read(artworkAccountScopeProvider);
+    final repository = ref.read(contentControlsRepositoryProvider);
+    _message(
+      saved ? l.commentHiddenSaved : l.commentRuleFailed,
+      action: !saved
+          ? null
+          : SnackBarAction(
+              label: l.commentUndo,
+              onPressed: () async {
+                if (scope != container.read(artworkAccountScopeProvider) ||
+                    repository !=
+                        container.read(contentControlsRepositoryProvider)) {
+                  return;
+                }
+                final changed = await (hidden
+                    ? controller.addRule(rule)
+                    : controller.removeRule(rule));
+                if (mounted && owner == _identity && !changed) {
+                  _message(l.commentRuleFailed);
+                }
+              },
+            ),
+    );
+  }
+
+  void _message(String message, {SnackBarAction? action}) {
+    final height = _composerAnchor.currentContext?.size?.height ?? 64;
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.fromLTRB(16, 0, 16, height - safeBottom + 16),
+        content: Text(message),
+        action: action,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = commentSubmissionProvider(widget.query);
-    final state = ref.watch(provider);
-    final controller = ref.read(provider.notifier);
-    final userId = ref.watch(currentUserIdProvider);
-    ref.listen(provider, (previous, next) {
-      if (previous?.phase != next.phase &&
-          next.phase == CommentSubmissionPhase.sent) {
-        _text.clear();
-      }
-    });
-    if (userId == null) {
-      return SafeArea(
-        top: false,
-        child: ListTile(
-          title: Text(context.l10n.commentsPageTitle4),
-          trailing: TextButton(
-            onPressed: () => context.push('/settings/account'),
-            child: Text(context.l10n.commentsPageChild10),
-          ),
-        ),
-      );
-    }
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+    final query = widget.query, l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final state = ref.watch(commentsProvider(query));
+    final controller = ref.read(commentsProvider(query).notifier);
+    final display = ref.watch(commentDisplayProvider(query));
+    final work = ref.watch(commentWorkContextProvider(query.root));
+    final draft = ref.watch(commentSubmissionProvider(query));
+    final loggedIn = ref.watch(currentUserIdProvider) != null;
+    final filtered = display.filter != CommentFilter.all || display.onlyReplies;
+    final items = state.items
+        .where(
+          (c) =>
+              (!display.onlyReplies || c.hasReplies) &&
+              switch (display.filter) {
+                CommentFilter.all => true,
+                CommentFilter.author =>
+                  work?.author.id != null && c.author.id == work!.author.id,
+                CommentFilter.stamps => c.stamp != null,
+              },
+        )
+        .toList(growable: false);
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: SafeArea(
+        bottom: false,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (state.isUncertain) ...[
-              Text(context.l10n.commentsPageChildren2),
-              Wrap(
-                spacing: 8,
+            Container(
+              key: const ValueKey('comments-topbar'),
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.only(left: 2, right: 3),
+              child: Row(
                 children: [
-                  TextButton(
-                    onPressed: controller.checkOutcome,
-                    child: Text(context.l10n.commentsPageChild11),
+                  IconButton(
+                    tooltip: l.back,
+                    onPressed: () {
+                      if (Navigator.canPop(context)) {
+                        Navigator.pop(context);
+                      } else {
+                        GoRouter.maybeOf(context)?.go(
+                          '/${query.resourcePath}/${Uri.encodeComponent(query.artworkId)}',
+                        );
+                      }
+                    },
+                    icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
                   ),
-                  TextButton(
-                    onPressed: _acknowledgeUnknown,
-                    child: Text(context.l10n.commentsPageChild12),
-                  ),
-                ],
-              ),
-            ] else if (state.failure != null)
-              Text(commentFailureLabel(state.failure))
-            else if (state.phase == CommentSubmissionPhase.sent)
-              Text(context.l10n.commentsPageChildren3)
-            else if (state.isBusy)
-              Text(context.l10n.commentsPageChildren4),
-            if (state.draft.stampId case final stampId?)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  context.l10n.commentsPageTitle5((stampId).toString()),
-                ),
-                trailing: TextButton(
-                  onPressed: state.canEdit
-                      ? () => controller.setDraft(const CommentDraft())
-                      : null,
-                  child: Text(context.l10n.commentsPageChild13),
-                ),
-              )
-            else
-              TextField(
-                key: const ValueKey('comment-input'),
-                controller: _text,
-                minLines: 1,
-                maxLines: 3,
-                enabled: state.canEdit,
-                decoration: InputDecoration(
-                  hintText: widget.query.parentId == null
-                      ? context.l10n.commentsPageHintText
-                      : context.l10n.commentsPageHintText2,
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: (text) =>
-                    controller.setDraft(CommentDraft(text: text)),
-              ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                IconButton(
-                  tooltip: context.l10n.commentsPageTooltip,
-                  onPressed: state.canEdit ? _chooseStamp : null,
-                  icon: const Icon(Icons.emoji_emotions_outlined),
-                ),
-                const Spacer(),
-                FilledButton(
-                  onPressed: state.canEdit && state.draft.isValid
-                      ? controller.submit
-                      : null,
-                  child: Text(
-                    widget.query.parentId == null
-                        ? context.l10n.commentsPageChild14
-                        : context.l10n.commentsPageChild15,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StampSheet extends ConsumerWidget {
-  const _StampSheet();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final stamps = ref.watch(commentStampsProvider);
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * .55,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              Row(
-                children: [
                   Expanded(
-                    child: Text(
-                      context.l10n.commentsPageTooltip,
-                      style: Theme.of(context).textTheme.titleLarge,
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            query.parentId == null
+                                ? l.commentsPageTitle
+                                : l.commentsPageTitle2,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              height: 25 / 17,
+                            ),
+                          ),
+                        ),
+                        if (query.parentId == null &&
+                            work?.commentCount != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            key: const ValueKey('comments-count'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: Text(
+                              '${work!.commentCount}',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontFamily: 'Inter',
+                                height: 1.2,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   IconButton(
-                    tooltip: context.l10n.close,
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
+                    tooltip: l.commentDisplayTitle,
+                    onPressed: _display,
+                    icon: const AppGlyphIcon(AppGlyph.sliders, size: 22),
                   ),
                 ],
               ),
-              Expanded(
-                child: stamps.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (_, _) => Center(
-                    child: TextButton(
-                      onPressed: () => ref.invalidate(commentStampsProvider),
-                      child: Text(context.l10n.commentsPageChild16),
+            ),
+            CommentWorkHeader(query: query.root, work: work),
+            Divider(height: 1, thickness: 1, color: colors.outlineVariant),
+            SingleChildScrollView(
+              key: const ValueKey('comment-filters'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  for (final entry in [
+                    (
+                      CommentFilter.all,
+                      l.commentAll,
+                      Icons.chat_bubble_outline,
                     ),
-                  ),
-                  data: (items) => items.isEmpty
-                      ? Center(child: Text(context.l10n.commentsPageChild17))
-                      : GridView.extent(
-                          maxCrossAxisExtent: 96,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          children: [
-                            for (final stamp in items)
-                              Semantics(
-                                label: context.l10n.commentsPageChild5(
-                                  (stamp.id).toString(),
-                                ),
-                                button: true,
-                                child: InkWell(
-                                  onTap: () => Navigator.pop(context, stamp),
-                                  child: stamp.image == null
-                                      ? Center(
-                                          child: Text(
-                                            context.l10n.commentsPageChild5(
-                                              (stamp.id).toString(),
-                                            ),
-                                          ),
-                                        )
-                                      : AppImage(
-                                          uri: stamp.image,
-                                          fit: BoxFit.contain,
-                                        ),
+                    (
+                      CommentFilter.author,
+                      l.commentAuthorFilter,
+                      Icons.brush_outlined,
+                    ),
+                    (
+                      CommentFilter.stamps,
+                      l.commentStampFilter,
+                      Icons.emoji_emotions_outlined,
+                    ),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: TextButton.icon(
+                        key: ValueKey('comment-filter-${entry.$1.name}'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 44),
+                          padding: EdgeInsets.zero,
+                          textStyle: const TextStyle(
+                            fontFamily: 'Noto Sans SC',
+                            fontSize: 13,
+                          ),
+                          foregroundColor: display.filter == entry.$1
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                        ),
+                        onPressed:
+                            entry.$1 == CommentFilter.author &&
+                                work?.author.id == null
+                            ? null
+                            : () => ref
+                                  .read(commentDisplayProvider(query).notifier)
+                                  .apply(display.copyWith(filter: entry.$1)),
+                        icon: Icon(entry.$3, size: 13),
+                        label: Text(entry.$2),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: controller.refresh,
+                child: ListView.builder(
+                  key: const ValueKey('comments-list'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+                  padding: const EdgeInsets.only(bottom: 16),
+                  itemCount: items.length + 2,
+                  itemBuilder: (_, index) {
+                    if (index == 0) {
+                      return Column(
+                        children: [
+                          if (state.isInitialLoading || state.isRefreshing)
+                            LinearProgressIndicator(
+                              semanticsLabel: l.commentsPageSemanticsLabel,
+                            ),
+                          if (state.initialError != null ||
+                              state.refreshError != null)
+                            ListTile(
+                              title: Text(
+                                commentFailureLabel(
+                                  state.initialError ?? state.refreshError,
                                 ),
                               ),
-                          ],
-                        ),
+                              trailing: TextButton(
+                                onPressed: controller.refresh,
+                                child: Text(l.commentsPageChild),
+                              ),
+                            ),
+                          if (filtered)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 6,
+                              ),
+                              child: Text(
+                                l.commentLocalFilterHint,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          if (state.hasLoaded && items.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                filtered
+                                    ? l.commentFilterEmpty
+                                    : l.commentsPageChild2,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                        ],
+                      );
+                    }
+                    if (index == items.length + 1) {
+                      return Column(
+                        children: [
+                          if (state.loadMoreError != null)
+                            Text(commentFailureLabel(state.loadMoreError)),
+                          if (state.isLoadingMore)
+                            const Center(child: CircularProgressIndicator())
+                          else if (state.canLoadMore)
+                            TextButton(
+                              onPressed: controller.loadMore,
+                              child: Text(l.commentsPageChild3),
+                            ),
+                          if (state.cursorLoopDetected)
+                            TextButton(
+                              onPressed: controller.refresh,
+                              child: Text(l.commentsPageChild4),
+                            ),
+                        ],
+                      );
+                    }
+                    final comment = items[index - 1];
+                    return CommentListRow(
+                      key: ValueKey('comment-${comment.id}'),
+                      comment: comment,
+                      query: query,
+                      authorId: work?.author.id,
+                      expandReplies: display.expandReplies,
+                      onReply: () => _compose(target: comment),
+                      onMore: () => _more(comment),
+                    );
+                  },
                 ),
               ),
-            ],
-          ),
+            ),
+            KeyedSubtree(
+              key: _composerAnchor,
+              child: Container(
+                key: const ValueKey('comment-input-bar'),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: colors.outlineVariant)),
+                  color: colors.surface,
+                ),
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.person_outline, size: 30),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextButton(
+                          key: const ValueKey('comment-open-composer'),
+                          style: TextButton.styleFrom(
+                            backgroundColor: colors.surfaceContainerLow,
+                            alignment: Alignment.centerLeft,
+                            minimumSize: const Size(48, 48),
+                            foregroundColor: colors.onSurfaceVariant,
+                            textStyle: const TextStyle(
+                              fontSize: 12,
+                              fontFamily: 'Noto Sans SC',
+                            ),
+                          ),
+                          onPressed: () => _compose(focus: true),
+                          child: Text(
+                            !loggedIn
+                                ? l.commentsPageTitle4
+                                : draft.isUncertain
+                                ? l.commentsPageChild11
+                                : draft.isBusy
+                                ? l.commentsPageChildren4
+                                : draft.draft.isValid
+                                ? l.commentDraftSaved
+                                : query.parentId == null
+                                ? l.commentsPageHintText
+                                : l.commentsPageHintText2,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      IconButton(
+                        tooltip: l.commentNewTitle,
+                        onPressed: () => _compose(),
+                        icon: const Icon(Icons.send_outlined, size: 18),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

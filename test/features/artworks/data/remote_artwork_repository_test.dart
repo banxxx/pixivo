@@ -41,6 +41,20 @@ void main() {
   tearDown(() => client.close());
 
   final feedCases = <(String, FeedQuery, String, Map<String, String>)>[
+    for (final (mode, wire) in [
+      (RankingMode.weekRookie, 'week_rookie'),
+      (RankingMode.weekOriginal, 'week_original'),
+      (RankingMode.dayMale, 'day_male'),
+      (RankingMode.dayFemale, 'day_female'),
+      (RankingMode.dayManga, 'day_manga'),
+      (RankingMode.dayAi, 'day_ai'),
+    ])
+      (
+        'extended ranking $wire',
+        FeedQuery.ranking(mode: mode, date: '2024-02-29'),
+        '/v1/illust/ranking',
+        {'mode': wire, 'date': '2024-02-29'},
+      ),
     (
       'illustration recommendation',
       const FeedQuery.recommended(),

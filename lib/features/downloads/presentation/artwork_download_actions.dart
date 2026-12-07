@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_image_action.dart';
+import '../../../shared/widgets/app_glyph.dart';
+
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/domain/artwork_detail.dart';
 import '../../artworks/domain/artwork_page.dart';
+import '../../artworks/presentation/widgets/artwork_share_sheet.dart';
 import '../application/download_controller.dart';
-import '../domain/download_models.dart';
 import 'download_labels.dart';
 import 'download_options_sheet.dart';
 
@@ -16,12 +19,16 @@ class ArtworkSaveButton extends ConsumerStatefulWidget {
     required this.detail,
     this.currentPage = 0,
     this.overlay = false,
+    this.viewerStyle = false,
+    this.detailStyle = false,
     super.key,
   });
 
   final ArtworkDetail detail;
   final int currentPage;
   final bool overlay;
+  final bool viewerStyle;
+  final bool detailStyle;
 
   @override
   ConsumerState<ArtworkSaveButton> createState() => _ArtworkSaveButtonState();
@@ -100,6 +107,86 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
         ref.watch(downloadManagerProvider) != null &&
         !state.isLoading &&
         !_submitting;
+    if (widget.viewerStyle) {
+      return AppImageAction(
+        key: ValueKey('save-original-${widget.detail.artwork.id}'),
+        label: context.l10n.viewerDownload,
+        tooltip: context.l10n.artworkDownloadActionsTooltip,
+        icon: _submitting
+            ? const CircularProgressIndicator(strokeWidth: 2)
+            : const AppGlyphIcon(
+                AppGlyph.downloadOutline,
+                size: 20,
+                color: Colors.white,
+              ),
+        onPressed: !ready
+            ? null
+            : () {
+                if (page?.images.original == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        context.l10n.artworkDownloadActionsContent3,
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                _save();
+              },
+        onLongPress: ready ? () => _save(options: true) : null,
+      );
+    }
+    if (widget.detailStyle) {
+      return Semantics(
+        button: true,
+        label: context.l10n.artworkDownloadActionsTooltip,
+        onLongPress: ready ? () => _save(options: true) : null,
+        child: GestureDetector(
+          onLongPress: ready ? () => _save(options: true) : null,
+          child: TextButton(
+            key: ValueKey('save-original-${widget.detail.artwork.id}'),
+            onPressed: !ready
+                ? null
+                : () {
+                    if (page?.images.original == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            context.l10n.artworkDownloadActionsContent3,
+                          ),
+                        ),
+                      );
+                    } else {
+                      _save();
+                    }
+                  },
+            style: TextButton.styleFrom(
+              minimumSize: const Size(76, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              foregroundColor: widget.overlay
+                  ? Colors.white
+                  : Theme.of(context).colorScheme.primary,
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: widget.overlay
+                    ? const Color(0x88000000)
+                    : Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _submitting
+                    ? context.l10n.artistFollowButtonBuild
+                    : context.l10n.artworkDownloadActionsTooltip,
+                style: const TextStyle(fontSize: 12, height: 17 / 12),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return IconButton(
       key: ValueKey('save-original-${widget.detail.artwork.id}'),
       tooltip: context.l10n.artworkDownloadActionsTooltip,
@@ -138,10 +225,12 @@ class ArtworkShareButton extends ConsumerStatefulWidget {
   const ArtworkShareButton({
     required this.detail,
     this.light = false,
+    this.viewerStyle = false,
     super.key,
   });
   final ArtworkDetail detail;
   final bool light;
+  final bool viewerStyle;
 
   @override
   ConsumerState<ArtworkShareButton> createState() => _ArtworkShareButtonState();
@@ -151,52 +240,39 @@ class _ArtworkShareButtonState extends ConsumerState<ArtworkShareButton> {
   bool _sharing = false;
 
   Future<void> _share() async {
-    final scope = ref.read(artworkAccountScopeProvider);
-    final box = context.findRenderObject() as RenderBox?;
-    final rect = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    if (_sharing) return;
     setState(() => _sharing = true);
-    final outcome = await ref
-        .read(downloadControllerProvider.notifier)
-        .shareArtwork(
-          widget.detail,
-          origin: rect == null
-              ? null
-              : ShareOrigin(
-                  left: rect.left,
-                  top: rect.top,
-                  width: rect.width,
-                  height: rect.height,
-                ),
-        );
+    await showArtworkShareSheet(context, widget.detail);
     if (!mounted) return;
     setState(() => _sharing = false);
-    if (scope != ref.read(artworkAccountScopeProvider)) return;
-    if (outcome == DownloadShareOutcome.unavailable) {
-      final error = ref.read(downloadControllerProvider).error;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error == null
-                ? context.l10n.artworkDownloadActionsContent4
-                : downloadFailureLabel(error),
-          ),
-        ),
-      );
-    }
   }
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-    key: ValueKey('share-artwork-${widget.detail.artwork.id}'),
-    onPressed: _sharing || ref.watch(downloadManagerProvider) == null
-        ? null
-        : _share,
-    style: widget.light
-        ? TextButton.styleFrom(foregroundColor: Colors.white)
-        : null,
-    icon: const Icon(Icons.share_outlined, size: 20),
-    label: Text(
-      _sharing ? context.l10n.artworkDownloadActionsLabel2 : context.l10n.share,
-    ),
-  );
+  Widget build(BuildContext context) => widget.viewerStyle
+      ? AppImageAction(
+          key: ValueKey('share-artwork-${widget.detail.artwork.id}'),
+          label: context.l10n.share,
+          tooltip: _sharing
+              ? context.l10n.artworkDownloadActionsLabel2
+              : context.l10n.share,
+          icon: const AppGlyphIcon(
+            AppGlyph.shareOutline,
+            size: 20,
+            color: Colors.white,
+          ),
+          onPressed: _sharing ? null : _share,
+        )
+      : TextButton.icon(
+          key: ValueKey('share-artwork-${widget.detail.artwork.id}'),
+          onPressed: _sharing ? null : _share,
+          style: widget.light
+              ? TextButton.styleFrom(foregroundColor: Colors.white)
+              : null,
+          icon: const Icon(Icons.share_outlined, size: 20),
+          label: Text(
+            _sharing
+                ? context.l10n.artworkDownloadActionsLabel2
+                : context.l10n.share,
+          ),
+        );
 }

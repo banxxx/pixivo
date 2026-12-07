@@ -10,6 +10,7 @@ import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/discover/presentation/ranking_page.dart';
+import 'package:pixivo/l10n/generated/app_localizations.dart';
 
 void main() {
   testWidgets('invalid or future dates do not submit a ranking query', (
@@ -18,6 +19,8 @@ void main() {
     final repository = _RankingRepository();
     await _mount(tester, repository);
     await tester.tap(find.byKey(const ValueKey('ranking-date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ranking-date-input-toggle')));
     await tester.pumpAndSettle();
     final input = find.byKey(const ValueKey('ranking-date-input'));
     await tester.enterText(input, '2026-02-30');
@@ -44,6 +47,8 @@ void main() {
       final repository = _RankingRepository();
       await _mount(tester, repository);
       await tester.tap(find.byKey(const ValueKey('ranking-date')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ranking-date-input-toggle')));
       await tester.pumpAndSettle();
       final field = tester.widget<TextFormField>(
         find.byKey(const ValueKey('ranking-date-input')),
@@ -81,6 +86,11 @@ Future<void> _mount(WidgetTester tester, _RankingRepository repository) async {
       overrides: [artworkRepositoryProvider.overrideWithValue(repository)],
       child: MaterialApp(
         theme: AppTheme.light,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
         home: RankingPage(now: () => DateTime.utc(2026, 11, 30, 16)),
       ),
     ),

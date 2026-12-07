@@ -38,6 +38,7 @@ final class DemoNovelRepository implements NovelRepository {
     seriesId: n.seriesId,
     seriesTitle: n.seriesTitle,
     isBookmarked: _saved[n.id]?.isBookmarked ?? false,
+    createdAt: n.createdAt,
   );
   List<Novel> get samples => _novels.map(_copy).toList();
   @override
@@ -52,6 +53,11 @@ final class DemoNovelRepository implements NovelRepository {
       throw const AppFailure(AppFailureKind.invalidData);
     }
     var values = samples;
+    if (query.kind == NovelFeedKind.artist) {
+      values = values.where((n) => n.author.id == query.userId).toList();
+    }
+    // No synthetic follows are registered by this standalone repository.
+    if (query.kind == NovelFeedKind.following) values = [];
     if (query.kind == NovelFeedKind.search) {
       values = values
           .where(

@@ -90,6 +90,7 @@ void registerSettingsFlowTests() {
     for (final path in [
       '/settings',
       '/profile/edit',
+      '/latest',
       '/spotlights',
       '/spotlights/invalid',
     ]) {
@@ -98,6 +99,8 @@ void registerSettingsFlowTests() {
       expect(router.canPop(), isFalse);
       if (path == '/profile/edit') {
         await tester.tap(find.byTooltip('返回'));
+      } else if (path == '/spotlights' || path == '/latest') {
+        await tester.tap(find.byTooltip('浏览推荐'));
       } else {
         await tester.tap(find.text('浏览推荐'));
       }

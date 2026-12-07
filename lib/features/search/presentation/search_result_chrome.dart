@@ -1,0 +1,235 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
+
+import '../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../artworks/application/artwork_account_scope.dart';
+import '../../artworks/application/artwork_providers.dart';
+import '../../artworks/domain/feed_query.dart';
+import '../../novels/application/novel_providers.dart';
+import 'search_filters_sheet.dart';
+
+class SearchResultMeta extends StatelessWidget {
+  const SearchResultMeta({required this.label, this.action, super.key});
+  final String label;
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('search-result-meta'),
+    constraints: const BoxConstraints(minHeight: 48),
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              height: 16 / 11,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        ?action,
+      ],
+    ),
+  );
+}
+
+/// Only confirmed date sorts can be selected. A missing relevance contract
+/// must never turn the latest query into a misleading "comprehensive" sort.
+class SearchSortButton extends ConsumerWidget {
+  const SearchSortButton({
+    required this.value,
+    required this.onChanged,
+    this.novel = false,
+    super.key,
+  });
+  final SearchSort value;
+  final ValueChanged<SearchSort> onChanged;
+  final bool novel;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => TextButton(
+    key: const ValueKey('search-sort'),
+    style: TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      minimumSize: const Size(48, 48),
+      foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+    onPressed: () async {
+      FocusScope.of(context).unfocus();
+      final box = context.findRenderObject()! as RenderBox;
+      final anchor = box.localToGlobal(Offset.zero) & box.size;
+      final scope = ref.read(artworkAccountScopeProvider);
+      final Object repo = novel
+          ? ref.read(novelRepositoryProvider)
+          : ref.read(artworkRepositoryProvider);
+      final result = await showGeneralDialog<SearchSort>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: MaterialLocalizations.of(context)
+            .modalBarrierDismissLabel,
+        barrierColor: const Color(0x3D000000),
+        transitionDuration: Duration.zero,
+        pageBuilder: (context, _, _) => CustomSingleChildLayout(
+          delegate: _SortPosition(
+            anchor,
+            MediaQuery.paddingOf(context),
+            MediaQuery.textScalerOf(context).scale(146),
+          ),
+          child: _SortMenu(value: value, novel: novel),
+        ),
+      );
+      if (!context.mounted ||
+          result == null ||
+          scope != ref.read(artworkAccountScopeProvider) ||
+          !identical(
+            repo,
+            novel
+                ? ref.read(novelRepositoryProvider)
+                : ref.read(artworkRepositoryProvider),
+          )) {
+        return;
+      }
+      onChanged(result);
+    },
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(searchSortLabel(value), style: const TextStyle(fontSize: 10)),
+        const SizedBox(width: 4),
+        const AppGlyphIcon(AppGlyph.chevronDown, size: 11),
+      ],
+    ),
+  );
+}
+
+class _SortMenu extends ConsumerWidget {
+  const _SortMenu({required this.value, required this.novel});
+  final SearchSort value;
+  final bool novel;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    void close() => WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context);
+      }
+    });
+    ref.listen(artworkAccountScopeProvider, (_, _) => close());
+    if (novel) {
+      ref.listen(novelRepositoryProvider, (_, _) => close());
+    } else {
+      ref.listen(artworkRepositoryProvider, (_, _) => close());
+    }
+    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    Widget option(String label, SearchSort? sort, String key) => Semantics(
+      enabled: sort != null,
+      selected: sort == value,
+      child: InkWell(
+        key: ValueKey(key),
+        onTap: sort == null ? null : () => Navigator.pop(context, sort),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 17 / 12,
+                        fontWeight: sort == value
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: sort == value
+                            ? colors.primary
+                            : sort == null
+                            ? colors.onSurfaceVariant
+                            : colors.onSurface,
+                      ),
+                    ),
+                    if (sort == null)
+                      Text(
+                        l.searchSortUnavailable,
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (sort == value)
+                AppGlyphIcon(AppGlyph.check, size: 14, color: colors.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+    return AppFrostedModalSurface(
+      key: const ValueKey('search-sort-menu'),
+      borderRadius: BorderRadius.circular(16),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            option(l.searchSortCombined, null, 'search-sort-combined'),
+            option(
+              l.searchSortLatest,
+              SearchSort.dateDescending,
+              'search-sort-latest',
+            ),
+            option(
+              l.searchSortOldest,
+              SearchSort.dateAscending,
+              'search-sort-oldest',
+            ),
+            option(l.searchSortPopular, null, 'search-sort-popular'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SortPosition extends SingleChildLayoutDelegate {
+  const _SortPosition(this.anchor, this.padding, this.width);
+  final Rect anchor;
+  final EdgeInsets padding;
+  final double width;
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(
+        maxWidth: math.min(width, constraints.maxWidth - 32),
+        minWidth: math.min(width, constraints.maxWidth - 32),
+        maxHeight: math.max(0, constraints.maxHeight - padding.vertical - 16),
+      );
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(
+    (anchor.right - childSize.width).clamp(
+      16,
+      math.max(16, size.width - childSize.width - 16),
+    ),
+    (anchor.bottom + 2).clamp(
+      padding.top + 8,
+      math.max(
+        padding.top + 8,
+        size.height - padding.bottom - childSize.height - 8,
+      ),
+    ),
+  );
+  @override
+  bool shouldRelayout(_SortPosition oldDelegate) =>
+      anchor != oldDelegate.anchor ||
+      padding != oldDelegate.padding ||
+      width != oldDelegate.width;
+}

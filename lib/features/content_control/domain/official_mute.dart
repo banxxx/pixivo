@@ -8,10 +8,14 @@ final class OfficialMuteEntry {
     required this.kind,
     required this.value,
     required this.label,
+    this.accountName,
+    this.avatarUrl,
   });
   final OfficialMuteKind kind;
   final String value;
   final String label;
+  final String? accountName;
+  final Uri? avatarUrl;
   bool matches(Artwork artwork) => switch (kind) {
     OfficialMuteKind.artist => artwork.artist.id == value,
     OfficialMuteKind.tag => artwork.tags.any((tag) => tag.name == value),

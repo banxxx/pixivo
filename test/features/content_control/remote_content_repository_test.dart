@@ -123,6 +123,51 @@ void main() {
     );
     expect(opened.length, 1);
   });
+  test(
+    'artist report action opens the official user path with no reason or query',
+    () async {
+      final opened = <Uri>[];
+      final actions = PlatformOfficialContentActions(
+        launch: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      );
+      expect(await actions.openArtistForReport('200000009'), isTrue);
+      expect(opened.single.toString(), 'https://www.pixiv.net/users/200000009');
+      for (final id in [
+        '0',
+        '-1',
+        '1?reason=spam',
+        '../1',
+        'https://example.invalid',
+      ]) {
+        await expectLater(
+          actions.openArtistForReport(id),
+          throwsA(isA<AppFailure>()),
+        );
+      }
+      expect(opened, hasLength(1));
+    },
+  );
+  test(
+    'artist launcher errors become safe failures without raw details',
+    () async {
+      final actions = PlatformOfficialContentActions(
+        launch: (_) async => throw StateError('synthetic platform failure'),
+      );
+      await expectLater(
+        actions.openArtistForReport('200000009'),
+        throwsA(
+          isA<AppFailure>().having(
+            (e) => e.kind,
+            'kind',
+            AppFailureKind.unknown,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 Map<String, Object?> _muteResponse() => {

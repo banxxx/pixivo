@@ -161,9 +161,15 @@ void main() {
       repository: repository,
       page: const StorageSettingsPage(),
     );
+    await tester.drag(find.byType(ListView), const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('清除离线快照'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('清除离线快照'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('clear-snapshots')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认清除'));
+    await tester.tap(find.text('清除'));
     await tester.pumpAndSettle();
     expect(find.text('本地数据操作失败'), findsOneWidget);
     expect(find.text('已清除'), findsNothing);
@@ -171,7 +177,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('clear-snapshots')));
     await tester.tap(find.byKey(const ValueKey('clear-snapshots')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认清除'));
+    await tester.tap(find.text('清除'));
     await tester.pumpAndSettle();
     expect(repository.snapshotClears, 1);
     expect(find.text('已清除'), findsOneWidget);
@@ -223,12 +229,12 @@ void main() {
     );
     await tester.tap(find.byTooltip('清空搜索'));
     await tester.pumpAndSettle();
-    expect(find.text('搜索历史'), findsOneWidget);
+    expect(find.text('最近搜索'), findsOneWidget);
     expect(find.text('星空'), findsOneWidget);
     await tester.tap(find.byTooltip('删除搜索记录 星空'));
     await tester.pumpAndSettle();
     expect(container.read(historyControllerProvider).searches, isEmpty);
-    expect(find.text('搜索喜欢的作品'), findsOneWidget);
+    expect(find.text('暂无最近搜索'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -285,25 +291,25 @@ void main() {
     final entry = find.byKey(
       const ValueKey(('search-history', SearchHistoryKind.artists, '合成作者')),
     );
-    await tester.tap(entry);
+    await tester.tap(find.descendant(of: entry, matching: find.text('合成作者')));
     await tester.pumpAndSettle();
-    final artists = tester.widget<ChoiceChip>(
-      find.byKey(const ValueKey('search-kind-artists')),
+    final artists = tester.widget<Semantics>(
+      find.byKey(const ValueKey('search-kind-state-artists')),
     );
-    expect(artists.selected, isTrue);
+    expect(artists.properties.selected, isTrue);
     await tester.tap(find.byTooltip('清空搜索'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('清除全部'));
+    await tester.tap(find.byKey(const ValueKey('search-clear-history')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('取消'));
+    await tester.tap(find.text('取消').last);
     await tester.pumpAndSettle();
     expect(repository.searches, hasLength(1));
-    await tester.tap(find.text('清除全部'));
+    await tester.tap(find.byKey(const ValueKey('search-clear-history')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('确认清除'));
     await tester.pumpAndSettle();
     expect(repository.searches, isEmpty);
-    expect(find.text('搜索喜欢的作者'), findsOneWidget);
+    expect(find.text('暂无最近搜索'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

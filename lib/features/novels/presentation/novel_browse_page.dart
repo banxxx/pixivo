@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../application/novel_providers.dart';
+import '../../artworks/application/artwork_account_scope.dart';
 import '../domain/novel.dart';
 import 'novel_widgets.dart';
 
@@ -183,23 +184,34 @@ class _NovelBrowsePageState extends ConsumerState<NovelBrowsePage> {
 }
 
 class NovelFeedList extends ConsumerWidget {
-  const NovelFeedList({required this.query, super.key});
+  const NovelFeedList({
+    required this.query,
+    this.header,
+    this.emptyBuilder,
+    this.itemBuilder,
+    super.key,
+  });
   final NovelQuery query;
+  final Widget? header;
+  final Widget Function(bool hasMore)? emptyBuilder;
+  final Widget Function(BuildContext, Novel)? itemBuilder;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(novelFeedProvider(query));
     final controller = ref.read(novelFeedProvider(query).notifier);
+    final scope = ref.watch(artworkAccountScopeProvider);
     return RefreshIndicator(
       onRefresh: controller.refresh,
       child: ListView.builder(
-        key: ValueKey(query),
+        key: PageStorageKey(('novels', query, scope, controller)),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: itemBuilder == null ? 16 : 0),
         itemCount: state.items.length + 2,
         itemBuilder: (context, index) {
           if (index == 0) {
             return Column(
               children: [
+                ?header,
                 if (state.isInitialLoading || state.isRefreshing)
                   const LinearProgressIndicator(),
                 if (state.initialError != null || state.refreshError != null)
@@ -208,15 +220,17 @@ class NovelFeedList extends ConsumerWidget {
                     controller.refresh,
                   ),
                 if (state.hasLoaded && state.items.isEmpty)
-                  Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text(context.l10n.novelBrowsePageChild7),
-                  ),
+                  emptyBuilder?.call(state.nextCursor != null) ??
+                      Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Text(context.l10n.novelBrowsePageChild7),
+                      ),
               ],
             );
           }
           if (index <= state.items.length) {
-            return NovelRow(novel: state.items[index - 1]);
+            return itemBuilder?.call(context, state.items[index - 1]) ??
+                NovelRow(novel: state.items[index - 1]);
           }
           return Column(
             children: [

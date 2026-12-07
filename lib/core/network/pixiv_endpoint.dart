@@ -16,6 +16,8 @@ enum PixivEndpoint {
   novelRecommended('/v1/novel/recommended'),
   novelSearch('/v1/search/novel'),
   novelRanking('/v1/novel/ranking'),
+  artistNovels('/v1/user/novels'),
+  followingNovels('/v1/novel/follow'),
   novelDetail('/v2/novel/detail'),
   novelText('/webview/v2/novel'),
   novelSeries('/v2/novel/series'),

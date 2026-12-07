@@ -1,0 +1,55 @@
+import 'package:material_ui/material_ui.dart';
+
+/// A compact image toolbar action with a full 48px touch target.
+class AppImageAction extends StatelessWidget {
+  const AppImageAction({
+    required this.label,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.onLongPress,
+    super.key,
+  });
+
+  final String label, tooltip;
+  final Widget icon;
+  final VoidCallback? onPressed, onLongPress;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    triggerMode: TooltipTriggerMode.manual,
+    child: TextButton(
+      onPressed: onPressed,
+      onLongPress: onLongPress,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.fromLTRB(2, 11, 2, 0),
+        foregroundColor: Colors.white,
+        disabledForegroundColor: Colors.white38,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Opacity(
+            opacity: onPressed == null ? .5 : 1,
+            child: SizedBox.square(dimension: 20, child: icon),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 9,
+              height: 13 / 9,
+              fontWeight: FontWeight.w400,
+              color: onPressed == null ? Colors.white38 : Colors.white60,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

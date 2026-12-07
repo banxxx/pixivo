@@ -42,6 +42,10 @@ void registerBrowseFlowTests() {
       addTearDown(container.dispose);
       await tester.tap(find.byKey(const ValueKey('main-navigation-1')));
       await _settle(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('discover-entry-/trending-tags')),
+      );
+      await _settle(tester);
       expect(find.text('Synthetic translation'), findsOneWidget);
       await container
           .read(appPreferencesProvider.notifier)
@@ -57,8 +61,8 @@ void registerBrowseFlowTests() {
       await tester.tap(find.byKey(const ValueKey('trending-tag-合成主题')));
       await _settle(tester);
       expect(
-        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
-        '合成主题',
+        tester.widget<Text>(find.byKey(const ValueKey('tag-name'))).data,
+        '#合成主题',
       );
       expect(tester.takeException(), isNull);
     },
@@ -103,7 +107,9 @@ void registerBrowseFlowTests() {
     await _settle(tester);
     expect(find.byType(PhotoViewGallery), findsNothing);
     expect(find.byTooltip('看图设置'), findsOneWidget);
-    final saveButton = find.text('收藏作品').hitTestable();
+    final saveButton = find
+        .byKey(const ValueKey('bookmark-synthetic-multi'))
+        .hitTestable();
     for (
       var attempt = 0;
       attempt < 6 && saveButton.evaluate().isEmpty;

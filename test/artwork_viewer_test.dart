@@ -44,7 +44,7 @@ void main() {
       expect(find.byType(PhotoViewGallery), findsOneWidget);
       expect(_assetName(_visibleImage(tester)), 'assets/demo/night.webp');
       expect(_visibleImage(tester), isA<ResizeImage>());
-      await tester.tap(find.text('查看原图'));
+      await tester.tap(find.byTooltip('查看原图'));
       await _settleImages(tester);
       expect(_assetName(_visibleImage(tester)), 'assets/demo/silver.webp');
       expect(_visibleImage(tester), isA<AssetImage>());
@@ -134,7 +134,7 @@ void main() {
       0,
     );
     expect(page.imageProvider, isNull);
-    await tester.tap(find.text('查看原图'));
+    await tester.tap(find.byTooltip('查看原图'));
     await _settleImages(tester);
     expect(_assetName(_visibleImage(tester)), 'assets/demo/night.webp');
     expect(tester.takeException(), isNull);
@@ -155,7 +155,7 @@ void main() {
       await _settleImages(tester);
       expect(find.text('1 / 1'), findsOneWidget);
       expect(find.text('图片加载失败'), findsOneWidget);
-      await tester.tap(find.text('查看原图'));
+      await tester.tap(find.byTooltip('查看原图'));
       await _settleImages(tester);
       expect(find.text('图片加载失败'), findsNothing);
       expect(_assetName(_visibleImage(tester)), 'assets/demo/night.webp');
@@ -187,7 +187,7 @@ void main() {
     final container = await _mount(tester, null, repository: repository);
     container.read(appRouterProvider).push('/artworks/synthetic/view');
     await _settleImages(tester);
-    await tester.tap(find.text('查看原图'));
+    await tester.tap(find.byTooltip('查看原图'));
     await _settleImages(tester);
     expect(find.text('原图'), findsOneWidget);
     container.updateOverrides([
@@ -197,7 +197,7 @@ void main() {
       ),
     ]);
     await _settleImages(tester);
-    expect(find.text('查看原图'), findsOneWidget);
+    expect(find.byTooltip('查看原图'), findsOneWidget);
     expect(_assetName(_visibleImage(tester)), 'assets/demo/night.webp');
     expect(tester.takeException(), isNull);
   });

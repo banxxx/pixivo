@@ -1,0 +1,537 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
+
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/page_header.dart';
+import '../../artists/domain/artist_query.dart';
+import '../../artists/presentation/artist_list_page.dart';
+import '../../artworks/application/artwork_account_scope.dart';
+import '../../artworks/application/artwork_feed_controller.dart';
+import '../../artworks/domain/artwork.dart';
+import '../../artworks/domain/feed_query.dart';
+import '../../artworks/presentation/widgets/artwork_feed_view.dart';
+import '../../artworks/presentation/widgets/artwork_grid.dart';
+import '../../artworks/presentation/widgets/artwork_image.dart';
+import '../../content_control/application/content_control_providers.dart';
+import '../../content_control/domain/content_controls.dart';
+import '../../content_control/presentation/artwork_content_guard.dart';
+import '../../novels/domain/novel.dart';
+import '../../novels/presentation/novel_browse_page.dart';
+import '../../search/application/search_filters.dart';
+import '../../search/presentation/search_artist_results.dart';
+import '../../search/presentation/search_novel_results.dart';
+import '../application/tag_providers.dart';
+import '../domain/tag_actions.dart';
+import 'tag_actions_sheet.dart';
+import 'tag_artwork_row.dart';
+
+class TagDetailPage extends ConsumerWidget {
+  const TagDetailPage({required this.tag, super.key});
+  final String tag;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    String name;
+    try {
+      name = normalizeTag(tag);
+    } on ArgumentError {
+      return Scaffold(
+        appBar: AppBar(),
+        body: PageMessage(title: context.l10n.tagInvalid),
+      );
+    }
+    return _TagDetailBody(
+      key: ValueKey((name, ref.watch(artworkAccountScopeProvider))),
+      tag: name,
+    );
+  }
+}
+
+enum _Resource { artworks, manga, novels, artists }
+
+class _TagDetailBody extends ConsumerStatefulWidget {
+  const _TagDetailBody({required this.tag, super.key});
+  final String tag;
+  @override
+  ConsumerState<_TagDetailBody> createState() => _TagDetailBodyState();
+}
+
+class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
+  _Resource _kind = _Resource.artworks;
+  bool _list = false, _busy = false;
+  Object get _owner => (
+    widget.tag,
+    ref.read(artworkAccountScopeProvider),
+    ref.read(contentControlsRepositoryProvider),
+    ref.read(tagActionsProvider),
+  );
+  bool _current(Object owner) => mounted && owner == _owner;
+  void _message(String text) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.removeCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _more(BuildContext anchor) async {
+    if (_busy) return;
+    final owner = _owner;
+    final box = anchor.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(Offset.zero) & box.size;
+    final action = await showAppBottomSheet<TagMenuAction>(
+      context: context,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x52000000),
+      builder: (_) => TagActionsSheet(tag: widget.tag),
+    );
+    if (!_current(owner) || action == null) return;
+    await _run(action, origin);
+  }
+
+  Future<void> _run(TagMenuAction action, Rect origin) async {
+    if (_busy) return;
+    final owner = _owner, l = context.l10n;
+    final actions = ref.read(tagActionsProvider);
+    if (action == TagMenuAction.reloadRules) {
+      ref.invalidate(contentControlsProvider);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      switch (action) {
+        case TagMenuAction.share:
+          final result =
+              await actions?.share(
+                widget.tag,
+                origin: TagShareOrigin(
+                  origin.left,
+                  origin.top,
+                  origin.width,
+                  origin.height,
+                ),
+              ) ??
+              TagShareOutcome.unavailable;
+          if (_current(owner)) {
+            if (result == TagShareOutcome.shared) _message(l.tagShared);
+            if (result == TagShareOutcome.unavailable) {
+              _message(l.tagShareUnavailable);
+            }
+          }
+        case TagMenuAction.copy:
+          if (actions == null) throw StateError('Tag actions are unavailable.');
+          await actions.copyLink(widget.tag);
+          if (_current(owner)) _message(l.tagCopied);
+        case TagMenuAction.open:
+          final opened = await actions?.open(widget.tag) ?? false;
+          if (_current(owner) && !opened) _message(l.tagOpenFailed);
+        case TagMenuAction.visibility:
+          final controls = ref.read(contentControlsProvider);
+          if (controls.isRestoring ||
+              controls.isSaving ||
+              controls.restoreFailed) {
+            return;
+          }
+          final rule = HiddenContentRule(
+            kind: HiddenContentKind.tag,
+            value: widget.tag,
+          );
+          final hidden = controls.value.rules.contains(rule);
+          final confirmed = await showAppDialog<bool>(
+            context: context,
+            builder: (context) => TagActionScopeGuard(
+              child: AlertDialog(
+                key: const ValueKey('tag-visibility-confirm'),
+                scrollable: true,
+                title: Text(hidden ? l.tagUnhide : l.tagHide),
+                content: Text(hidden ? l.tagUnhideConfirm : l.tagHideConfirm),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: Text(l.cancel),
+                  ),
+                  FilledButton(
+                    key: const ValueKey('tag-visibility-apply'),
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(hidden ? l.tagUnhide : l.tagHide),
+                  ),
+                ],
+              ),
+            ),
+          );
+          if (!_current(owner) || confirmed != true) return;
+          final controller = ref.read(contentControlsProvider.notifier);
+          final saved = hidden
+              ? await controller.removeRule(rule)
+              : await controller.addRule(rule);
+          if (_current(owner)) {
+            _message(
+              saved ? (hidden ? l.tagUnhidden : l.tagHidden) : l.tagSaveFailed,
+            );
+          }
+        case TagMenuAction.reloadRules:
+          break;
+      }
+    } catch (_) {
+      if (_current(owner)) _message(l.tagActionFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final scope = ref.watch(artworkAccountScopeProvider);
+    final query = SearchFeedQuery(
+      word: widget.tag,
+      target: SearchTarget.exactMatchForTags,
+    );
+    final source = ref.watch(artworkFeedProvider(query));
+    final controller = ref.read(artworkFeedProvider(query).notifier);
+    final state = projectSearchFeed(
+      source,
+      const SearchFilters(target: SearchTarget.exactMatchForTags),
+      manga: _kind == _Resource.manga,
+    );
+    final preview = source.items
+        .where((a) => ref.watch(artworkContentGateProvider(a)) == null)
+        .firstOrNull;
+    final artworkKind = _kind == _Resource.artworks || _kind == _Resource.manga;
+    final intro = Column(
+      children: [
+        _TagHeader(
+          tag: widget.tag,
+          artwork: preview,
+          description: _kind == _Resource.artists
+              ? l.tagArtistSource
+              : _kind == _Resource.novels
+              ? l.tagNovelSource
+              : l.tagArtworkSource,
+        ),
+        Container(
+          key: const ValueKey('tag-section'),
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text(
+            _kind == _Resource.artists ? l.searchMatchingArtists : l.tagLatest,
+            style: const TextStyle(
+              fontSize: 13,
+              height: 20 / 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Row(
+          key: const ValueKey('tag-resource-tabs'),
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(left: 13),
+                child: Row(
+                  children: [
+                    for (final entry in [
+                      (_Resource.artworks, l.illustrations),
+                      (_Resource.manga, l.manga),
+                      (_Resource.novels, l.novels),
+                      (_Resource.artists, l.searchUsers),
+                    ])
+                      Semantics(
+                        selected: _kind == entry.$1,
+                        inMutuallyExclusiveGroup: true,
+                        button: true,
+                        child: InkWell(
+                          key: ValueKey('tag-kind-${entry.$1.name}'),
+                          onTap: () => setState(() => _kind = entry.$1),
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3,
+                              vertical: 12,
+                            ),
+                            child: Container(
+                              key: ValueKey('tag-chip-${entry.$1.name}'),
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 24,
+                              ),
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                color: _kind == entry.$1
+                                    ? colors.primary.withValues(alpha: .1)
+                                    : colors.surfaceContainerLow,
+                              ),
+                              child: Text(
+                                entry.$2,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 16 / 11,
+                                  color: _kind == entry.$1
+                                      ? colors.primary
+                                      : colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('tag-view-toggle'),
+              tooltip: _list ? l.tagGridView : l.tagListView,
+              onPressed: artworkKind
+                  ? () => setState(() => _list = !_list)
+                  : null,
+              icon: Icon(
+                _list ? Icons.grid_view_rounded : Icons.view_list_rounded,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+      ],
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              key: const ValueKey('tag-topbar'),
+              height: 52,
+              child: Row(
+                children: [
+                  IconButton(
+                    key: const ValueKey('tag-back'),
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    onPressed: () => context.canPop()
+                        ? context.pop()
+                        : context.go('/discover'),
+                    icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+                  ),
+                  const Spacer(),
+                  Builder(
+                    builder: (anchor) => IconButton(
+                      key: const ValueKey('tag-share'),
+                      tooltip: l.tagShare,
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              final box =
+                                  anchor.findRenderObject()! as RenderBox;
+                              _run(
+                                TagMenuAction.share,
+                                box.localToGlobal(Offset.zero) & box.size,
+                              );
+                            },
+                      icon: const Icon(Icons.ios_share, size: 22),
+                    ),
+                  ),
+                  Builder(
+                    builder: (anchor) => IconButton(
+                      key: const ValueKey('tag-more'),
+                      tooltip: l.tagMore,
+                      onPressed: _busy ? null : () => _more(anchor),
+                      icon: const Icon(Icons.more_horiz, size: 24),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ),
+            ),
+            Expanded(
+              child: artworkKind
+                  ? ArtworkFeedView(
+                      state: state,
+                      onRefresh: controller.refresh,
+                      onLoadMore: controller.loadMore,
+                      scrollKey: const ValueKey('tag-feed'),
+                      scrollIdentity: (query, controller, scope, _kind, _list),
+                      slivers: [
+                        SliverToBoxAdapter(child: intro),
+                        ArtworkFeedSliver(
+                          state: state,
+                          onRefresh: controller.refresh,
+                          onLoadMore: controller.loadMore,
+                          emptyTitle:
+                              state.nextCursor != null ||
+                                  state.snapshotSavedAt != null
+                              ? l.searchLoadedEmpty
+                              : l.searchNoArtworks,
+                          emptyMessage: state.snapshotSavedAt != null
+                              ? l.tagSnapshotEmpty
+                              : state.nextCursor != null
+                              ? l.tagLoadedEmpty
+                              : l.tagEmpty,
+                          artworkSliver: _list
+                              ? SliverPadding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  sliver: SliverList.separated(
+                                    itemCount: state.items.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(height: 12),
+                                    itemBuilder: (_, i) =>
+                                        TagArtworkRow(artwork: state.items[i]),
+                                  ),
+                                )
+                              : ArtworkGrid(
+                                  artworks: state.items,
+                                  cardBuilder: (a) => _TagGridCard(artwork: a),
+                                ),
+                        ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                      ],
+                    )
+                  : _kind == _Resource.novels
+                  ? NovelFeedList(
+                      query: NovelQuery(
+                        kind: NovelFeedKind.search,
+                        word: widget.tag,
+                        target: NovelSearchTarget.exactMatchForTags,
+                      ),
+                      header: intro,
+                      itemBuilder: (_, novel) => SearchNovelRow(novel: novel),
+                    )
+                  : ArtistListView(
+                      query: ArtistQuery.search(widget.tag),
+                      header: intro,
+                      itemBuilder: (_, item) => SearchArtistRow(preview: item),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TagGridCard extends ConsumerWidget {
+  const _TagGridCard({required this.artwork});
+  final Artwork artwork;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(artworkContentGateProvider(artwork)) == null
+      ? ArtworkCard(artwork: artwork, showAiBadge: true)
+      : SizedBox(
+          height: 180,
+          child: ArtworkContentGuard(
+            artwork: artwork,
+            child: const SizedBox.shrink(),
+          ),
+        );
+}
+
+class _TagHeader extends StatelessWidget {
+  const _TagHeader({
+    required this.tag,
+    required this.description,
+    this.artwork,
+  });
+  final String tag, description;
+  final Artwork? artwork;
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final large = MediaQuery.textScalerOf(context).scale(20) > 28;
+    final identity = Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(9),
+          child: SizedBox.square(
+            key: const ValueKey('tag-header-thumb'),
+            dimension: 40,
+            child: artwork == null
+                ? const AppGlyphIcon(AppGlyph.tag, size: 24)
+                : ArtworkImage(artwork: artwork!, compactPlaceholder: true),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '#$tag',
+                key: const ValueKey('tag-name'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 20,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                l.tagStatsUnavailable,
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.5,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final follow = Tooltip(
+      message: l.tagFollowUnavailable,
+      child: FilledButton(
+        key: const ValueKey('tag-follow-unavailable'),
+        onPressed: null,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
+        child: Text(l.tagFollow, style: const TextStyle(fontSize: 11)),
+      ),
+    );
+    return Container(
+      key: const ValueKey('tag-header'),
+      constraints: const BoxConstraints(minHeight: 97),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (large) ...[
+            identity,
+            Align(alignment: Alignment.centerRight, child: follow),
+          ] else
+            Row(
+              children: [
+                Expanded(child: identity),
+                const SizedBox(width: 8),
+                follow,
+              ],
+            ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            style: TextStyle(
+              fontSize: 11,
+              height: 17 / 11,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -71,17 +71,26 @@ void registerArtistFlowTests() {
     await _back(tester);
     await _back(tester);
 
-    await tester.tap(find.text('关注动态'));
+    await tester.tap(find.byKey(const ValueKey('discover-following-all')));
     await _settle(tester);
-    expect(find.text('合成插画'), findsOneWidget);
-    expect(find.text('合成漫画'), findsOneWidget);
-    await tester.tap(find.text('合成插画'));
+    expect(find.text('插画 · 合成插画'), findsOneWidget);
+    expect(find.text('漫画 · 合成漫画'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('following-tab-manga')));
+    await _settle(tester);
+    expect(find.text('漫画 · 合成漫画'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('following-tab-illustration')));
+    await _settle(tester);
+    await tester.tap(
+      find.byKey(
+        const ValueKey('following-thumbnail-/artworks/$_illustrationId'),
+      ),
+    );
     await _settle(tester);
     expect(find.byTooltip('看图设置'), findsOneWidget);
     expect(scenario.artworks.detailIds, contains(_illustrationId));
     await _back(tester);
     expect(find.text('关注动态'), findsOneWidget);
-    expect(find.text('合成插画'), findsOneWidget);
+    expect(find.text('插画 · 合成插画'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -128,16 +137,20 @@ void registerArtistFlowTests() {
       expect(find.text('已私密关注'), findsOneWidget);
       await _back(tester);
       await _discover(tester);
-      await tester.tap(find.text('关注动态'));
+      await tester.tap(find.byKey(const ValueKey('discover-following-all')));
       await _settle(tester);
       expect(find.text('暂无关注动态'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('following-visibility')));
+      await _settle(tester);
       await tester.tap(find.text('私密关注'));
       await _settle(tester);
-      expect(find.text('合成插画'), findsOneWidget);
-      expect(find.text('合成漫画'), findsOneWidget);
+      expect(find.text('插画 · 合成插画'), findsOneWidget);
+      expect(find.text('漫画 · 合成漫画'), findsNothing);
 
       await tester.tap(
-        find.byKey(const ValueKey('artwork-artist-$_illustrationId')),
+        find.byKey(
+          const ValueKey('following-author-/artworks/$_illustrationId'),
+        ),
       );
       await _settle(tester);
       await _setFollow(tester, '取消关注');

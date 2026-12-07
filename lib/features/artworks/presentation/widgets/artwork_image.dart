@@ -20,6 +20,7 @@ class ArtworkImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.usage = ArtworkImageUsage.thumbnail,
     this.foreground,
+    this.compactPlaceholder = false,
     super.key,
   });
 
@@ -28,10 +29,14 @@ class ArtworkImage extends StatelessWidget {
   final BoxFit fit;
   final ArtworkImageUsage usage;
   final Widget? foreground;
+  final bool compactPlaceholder;
 
   @override
-  Widget build(BuildContext context) =>
-      ArtworkContentGuard(artwork: artwork, child: _ResolvedArtworkImage(this));
+  Widget build(BuildContext context) => ArtworkContentGuard(
+    artwork: artwork,
+    compact: compactPlaceholder,
+    child: _ResolvedArtworkImage(this),
+  );
 }
 
 class _ResolvedArtworkImage extends ConsumerStatefulWidget {

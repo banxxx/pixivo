@@ -71,6 +71,8 @@ void main() {
       expect(find.byKey(const ValueKey('content-reveal-0')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('content-reveal-0')));
       await settleImageWidgets(tester);
+      await tester.tap(find.byKey(const ValueKey('sensitive-continue')));
+      await settleImageWidgets(tester);
       expect(selections, 0);
       expect(find.byKey(const ValueKey('content-reveal-0')), findsNothing);
       expect(find.text('8'), findsNothing);

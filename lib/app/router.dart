@@ -16,14 +16,18 @@ import '../features/artworks/presentation/bookmark_tags_page.dart';
 import '../features/artworks/presentation/bookmark_tag_create_page.dart';
 import '../features/artworks/domain/bookmark_visibility.dart';
 import '../features/artists/domain/artist_query.dart';
+import '../features/artists/application/artist_browse_state.dart';
 import '../features/artists/presentation/artist_page.dart';
 import '../features/artists/presentation/artist_list_page.dart';
 import '../features/artists/presentation/following_page.dart';
+import '../features/content_control/application/blocking_scope.dart';
+import '../features/content_control/presentation/blocking_add_page.dart';
 import '../features/auth/presentation/account_page.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/auth/application/auth_providers.dart';
 import '../features/auth/application/auth_state.dart';
 import '../features/discover/presentation/discover_page.dart';
+import '../features/discover/presentation/trending_tags_page.dart';
 import '../features/discover/presentation/latest_page.dart';
 import '../features/discover/presentation/ranking_page.dart';
 import '../features/artworks/domain/feed_query.dart';
@@ -37,6 +41,7 @@ import '../features/profile/presentation/profile_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/translation/presentation/translation_settings_page.dart';
 import '../features/search/presentation/search_page.dart';
+import '../features/tags/presentation/tag_detail_page.dart';
 import '../shared/widgets/page_header.dart';
 import '../features/comments/domain/comment.dart';
 import '../features/comments/presentation/comments_page.dart';
@@ -51,6 +56,7 @@ import 'widgets/startup_page.dart';
 import '../features/settings/application/interaction_preferences_provider.dart';
 import '../features/settings/domain/interaction_preferences.dart';
 import '../features/settings/presentation/interaction_page.dart';
+import '../features/settings/presentation/bookmark_behavior_page.dart';
 import '../features/settings/presentation/appearance_page.dart';
 import '../features/settings/presentation/artwork_display_page.dart';
 import '../features/settings/presentation/network_settings_page.dart';
@@ -134,6 +140,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/tags',
+        builder: (context, state) =>
+            TagDetailPage(tag: state.uri.queryParameters['name'] ?? ''),
       ),
       GoRoute(
         path: '/search',
@@ -270,9 +281,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/trending-tags',
+        builder: (context, state) => const TrendingTagsPage(),
+      ),
+      GoRoute(
         path: '/artists/:id',
-        builder: (context, state) =>
-            ArtistPage(artistId: state.pathParameters['id']!),
+        builder: (context, state) => ArtistPage(
+          artistId: state.pathParameters['id']!,
+          initialSection:
+              ArtistSection.values
+                  .where((s) => s.name == state.uri.queryParameters['section'])
+                  .firstOrNull ??
+              ArtistSection.illustration,
+        ),
         routes: [
           GoRoute(
             path: 'series',
@@ -369,6 +390,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const InteractionPage(),
           ),
           GoRoute(
+            path: 'bookmark-behavior',
+            builder: (context, state) => const BookmarkBehaviorPage(),
+          ),
+          GoRoute(
             path: 'network',
             builder: (context, state) => const NetworkSettingsPage(),
             routes: [
@@ -411,7 +436,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'hidden',
-                builder: (context, state) => const BlockingManagementPage(),
+                builder: (context, state) => BlockingManagementPage(
+                  initialSection: _blockingSection(state),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'add',
+                    builder: (context, state) =>
+                        BlockingAddPage(section: _blockingSection(state)),
+                  ),
+                ],
               ),
             ],
           ),
@@ -515,6 +549,12 @@ BookmarkVisibility _visibility(GoRouterState state) =>
     state.uri.queryParameters['visibility'] == 'private'
     ? BookmarkVisibility.private
     : BookmarkVisibility.public;
+
+BlockingSection _blockingSection(GoRouterState state) =>
+    BlockingSection.values
+        .where((value) => value.name == state.uri.queryParameters['section'])
+        .firstOrNull ??
+    BlockingSection.local;
 
 class _NovelAccountPage extends ConsumerWidget {
   const _NovelAccountPage({required this.builder});

@@ -50,29 +50,38 @@ Future<void> mountApp(WidgetTester tester, ProviderContainer container) async {
 }
 
 void main() {
-  testWidgets('retrieval routes opened directly can return to discovery', (
-    tester,
-  ) async {
-    final container = ProviderContainer(
-      overrides: [
-        artworkRepositoryOverride,
-        discoveryRepositoryOverride,
-        artistRepositoryOverride,
-        demoCurrentUserIdOverride,
-      ],
-    );
-    addTearDown(container.dispose);
-    await mountApp(tester, container);
-    for (final path in ['/rankings', '/latest']) {
-      container.read(appRouterProvider).go(path);
-      await settleImageWidgets(tester);
-      await tester.tap(find.byTooltip('返回'));
-      await settleImageWidgets(tester);
-      expect(find.text('热门标签'), findsOneWidget);
-      expect(find.byKey(const ValueKey('main-navigation-1')), findsOneWidget);
-    }
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'retrieval routes opened directly can return to recommendations',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          artworkRepositoryOverride,
+          discoveryRepositoryOverride,
+          artistRepositoryOverride,
+          demoCurrentUserIdOverride,
+        ],
+      );
+      addTearDown(container.dispose);
+      await mountApp(tester, container);
+      for (final path in ['/rankings', '/latest']) {
+        container.read(appRouterProvider).go(path);
+        await settleImageWidgets(tester);
+        await tester.tap(find.byTooltip('浏览推荐'));
+        await settleImageWidgets(tester);
+        expect(
+          container
+              .read(appRouterProvider)
+              .routerDelegate
+              .currentConfiguration
+              .uri
+              .path,
+          '/home',
+        );
+        expect(find.byKey(const ValueKey('main-navigation-1')), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('navigation supports enlarged labels in a landscape viewport', (
     tester,
@@ -178,7 +187,7 @@ void main() {
     expect(find.byTooltip('看图设置'), findsOneWidget);
     expect(find.byKey(const ValueKey('main-navigation-1')), findsNothing);
     await tester.scrollUntilVisible(
-      find.text('收藏作品').hitTestable(),
+      find.byKey(const ValueKey('bookmark-night')).hitTestable(),
       150,
       scrollable: find
           .descendant(
@@ -188,7 +197,12 @@ void main() {
           .first,
     );
     await settleImageWidgets(tester);
-    await tester.tap(find.text('收藏作品'));
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const ValueKey('bookmark-night'))),
+      alignment: 0.5,
+    );
+    await settleImageWidgets(tester);
+    await tester.tap(find.byKey(const ValueKey('bookmark-night')));
     await confirmBookmarkVisibility(tester);
     await settleImageWidgets(tester);
     expect(container.read(bookmarkProvider('night')).isBookmarked, isTrue);
@@ -226,6 +240,8 @@ void main() {
     container.read(appRouterProvider).push('/artworks/night');
     await settleImageWidgets(tester);
     expect(tester.getTopLeft(find.byType(ArtworkImage).first).dy, 0);
+    await tester.ensureVisible(find.byTooltip('看图设置'));
+    await settleImageWidgets(tester);
     await tester.tap(find.byTooltip('看图设置'));
     await settleImageWidgets(tester);
     await tester.tap(find.text('外观与语言'));
@@ -247,7 +263,22 @@ void main() {
     await settleImageWidgets(tester);
     container.read(appRouterProvider).pop();
     await settleImageWidgets(tester);
-    expect(tester.getTopLeft(find.byType(ArtworkImage).first).dy, 24);
+    tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byKey(const PageStorageKey('artwork-night')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position
+        .jumpTo(0);
+    await settleImageWidgets(tester);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('detail-main-image'))).dy,
+      72,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -330,7 +361,10 @@ void main() {
   ) async {
     final repository = RecoveringRelatedRepository();
     final container = ProviderContainer(
-      overrides: [artworkRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        artworkRepositoryProvider.overrideWithValue(repository),
+        artistRepositoryOverride,
+      ],
     );
     addTearDown(container.dispose);
     await mountApp(tester, container);

@@ -1,19 +1,23 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/browse_chrome.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/artist_list_controller.dart';
 import '../application/artist_list_state.dart';
 import '../domain/artist_query.dart';
+import '../domain/artist_preview.dart';
 import 'artist_failure_message.dart';
 import 'artist_row.dart';
+import 'artist_relationship_page.dart';
+import '../application/artist_browse_state.dart';
 
 class ArtistListPage extends ConsumerStatefulWidget {
   const ArtistListPage({required this.query, required this.title, super.key});
@@ -36,57 +40,29 @@ class _ArtistListPageState extends ConsumerState<ArtistListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final currentUserId = ref.watch(currentUserIdProvider);
     final query = _query;
+    if (query is RecommendedArtistsQuery) {
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              BrowseBackHeader(title: widget.title),
+              Expanded(child: ArtistListView(query: query)),
+            ],
+          ),
+        ),
+      );
+    }
+    if (query is FollowingArtistsQuery ||
+        query is FollowersQuery ||
+        query is MyPixivQuery) {
+      return ArtistRelationshipPage(initialQuery: query);
+    }
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          query is FollowingArtistsQuery
-              ? context.l10n.followedArtists
-              : widget.title,
-        ),
-        leading: BackButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/discover');
-            }
-          },
-        ),
-      ),
       body: SafeArea(
-        top: false,
         child: Column(
           children: [
-            if (query is FollowingArtistsQuery && query.userId == currentUserId)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final visibility in BookmarkVisibility.values)
-                        ChoiceChip(
-                          label: Text(
-                            visibility == BookmarkVisibility.public
-                                ? context.l10n.artistFollowButtonTitle
-                                : context.l10n.privateFollowing,
-                          ),
-                          selected: query.visibility == visibility,
-                          onSelected: (_) => setState(
-                            () => _query = ArtistQuery.following(
-                              userId: query.userId,
-                              visibility: visibility,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+            BrowseBackHeader(title: widget.title),
             Expanded(child: ArtistListView(query: query)),
           ],
         ),
@@ -97,9 +73,22 @@ class _ArtistListPageState extends ConsumerState<ArtistListPage> {
 
 /// Shared by relation pages and the author search results tab.
 class ArtistListView extends ConsumerWidget {
-  const ArtistListView({required this.query, super.key});
+  const ArtistListView({
+    required this.query,
+    this.header,
+    this.emptyBuilder,
+    this.itemBuilder,
+    this.localFilter = '',
+    this.footer,
+    super.key,
+  });
 
   final ArtistQuery query;
+  final Widget? header;
+  final Widget Function(bool hasMore)? emptyBuilder;
+  final Widget Function(BuildContext, ArtistPreview)? itemBuilder;
+  final String localFilter;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,8 +105,18 @@ class ArtistListView extends ConsumerWidget {
       );
     }
     final scope = ref.watch(artworkAccountScopeProvider);
-    final state = ref.watch(artistListProvider(query));
+    final source = ref.watch(artistListProvider(query));
+    final word = localFilter.trim().toLowerCase();
+    final state = word.isEmpty
+        ? source
+        : projectArtistItems(
+            source,
+            (item) =>
+                item.artist.name.toLowerCase().contains(word) ||
+                (item.accountName?.toLowerCase().contains(word) ?? false),
+          );
     final controller = ref.read(artistListProvider(query).notifier);
+    final recommended = query is RecommendedArtistsQuery;
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         final movingForward =
@@ -140,6 +139,16 @@ class ArtistListView extends ConsumerWidget {
           scrollCacheExtent: const ScrollCacheExtent.pixels(300),
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
+            if (header != null) SliverToBoxAdapter(child: header!),
+            if (recommended)
+              SliverToBoxAdapter(
+                child: BrowseRefreshRow(
+                  key: const ValueKey('recommended-artists-intro'),
+                  description: context.l10n.browseArtistsSource,
+                  busy: state.isInitialLoading || state.isRefreshing,
+                  onRefresh: controller.refresh,
+                ),
+              ),
             if (state.isInitialLoading)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -183,19 +192,33 @@ class ArtistListView extends ConsumerWidget {
                 ),
               if (state.items.isEmpty)
                 SliverToBoxAdapter(
-                  child: PageMessage(
-                    title: query is SearchArtistsQuery
-                        ? context.l10n.artistListPageTitle3
-                        : context.l10n.artistListPageTitle4,
-                    icon: Icons.person_outline,
-                  ),
+                  child:
+                      emptyBuilder?.call(state.nextCursor != null) ??
+                      PageMessage(
+                        title: query is SearchArtistsQuery
+                            ? context.l10n.artistListPageTitle3
+                            : context.l10n.artistListPageTitle4,
+                        icon: Icons.person_outline,
+                      ),
                 )
               else
                 SliverList.builder(
                   itemCount: state.items.length,
-                  itemBuilder: (context, index) => ArtistRow(
-                    key: ValueKey(state.items[index].artist.id),
-                    preview: state.items[index],
+                  itemBuilder: (context, index) => Column(
+                    children: [
+                      itemBuilder?.call(context, state.items[index]) ??
+                          ArtistRow(
+                            key: ValueKey(state.items[index].artist.id),
+                            preview: state.items[index],
+                            compact: recommended,
+                          ),
+                      if ((recommended || itemBuilder != null) &&
+                          index < state.items.length - 1)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16),
+                          child: Divider(height: 1, thickness: 1),
+                        ),
+                    ],
                   ),
                 ),
               SliverToBoxAdapter(
@@ -205,6 +228,24 @@ class ArtistListView extends ConsumerWidget {
                   onLoadMore: controller.loadMore,
                 ),
               ),
+              if (footer != null) SliverToBoxAdapter(child: footer!),
+              if (recommended &&
+                  state.hasLoaded &&
+                  state.items.isNotEmpty &&
+                  state.nextCursor == null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      context.l10n.browseArtistsEnd,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
           ],

@@ -158,7 +158,7 @@ void main() {
         (await repo.getBookmarkDetail(work.id)).visibility,
         BookmarkVisibility.public,
       );
-      expect(find.text('收藏成功'), findsOneWidget);
+      expect(find.text('已公开收藏'), findsOneWidget);
       expect(haptics.count, 1);
     },
   );
@@ -178,13 +178,21 @@ void main() {
       await mount(tester);
       await tester.tap(find.byKey(ValueKey('bookmark-${work.id}')));
       await tester.pumpAndSettle();
-      expect(find.text('收藏设置'), findsOneWidget);
+      expect(find.text('自定义收藏'), findsOneWidget);
       expect(repo.adds, 0);
       expect(
         tester
-            .widget<ChoiceChip>(
-              find.byKey(const ValueKey('bookmark-visibility-private')),
+            .widget<Semantics>(
+              find
+                  .ancestor(
+                    of: find.byKey(
+                      const ValueKey('bookmark-visibility-private'),
+                    ),
+                    matching: find.byType(Semantics),
+                  )
+                  .first,
             )
+            .properties
             .selected,
         true,
       );
@@ -198,7 +206,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(ValueKey('bookmark-${work.id}')));
       await tester.pumpAndSettle();
-      expect(find.text('收藏设置'), findsOneWidget);
+      expect(find.text('自定义收藏'), findsOneWidget);
       expect(repo.adds, 0);
       expect(haptics.count, 0);
     },

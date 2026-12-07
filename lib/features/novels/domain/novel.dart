@@ -18,7 +18,9 @@ final class Novel {
     this.isMuted = false,
     this.xRestrict = 0,
     this.aiType = 0,
-  }) : tags = List.unmodifiable(tags);
+    DateTime? createdAt,
+  }) : tags = List.unmodifiable(tags),
+       createdAt = createdAt?.toUtc();
   final String id, title, caption;
   final Artist author;
   final Uri? cover;
@@ -28,9 +30,17 @@ final class Novel {
   final bool? isBookmarked;
   final bool visible, isMuted;
   final int xRestrict, aiType;
+  final DateTime? createdAt;
 }
 
-enum NovelFeedKind { recommended, search, ranking, bookmarks }
+enum NovelFeedKind {
+  recommended,
+  search,
+  ranking,
+  bookmarks,
+  artist,
+  following,
+}
 
 enum NovelSearchTarget { partialMatchForTags, exactMatchForTags, text, keyword }
 

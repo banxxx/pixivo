@@ -105,6 +105,8 @@ final class RemoteNovelRepository implements NovelRepository {
       NovelFeedKind.search => PixivEndpoint.novelSearch,
       NovelFeedKind.ranking => PixivEndpoint.novelRanking,
       NovelFeedKind.bookmarks => PixivEndpoint.novelBookmarks,
+      NovelFeedKind.artist => PixivEndpoint.artistNovels,
+      NovelFeedKind.following => PixivEndpoint.followingNovels,
     };
     switch (query.kind) {
       case NovelFeedKind.recommended:
@@ -148,6 +150,12 @@ final class RemoteNovelRepository implements NovelRepository {
           'restrict': query.visibility.name,
           if (query.tag != null) 'tag': query.tag,
         });
+      case NovelFeedKind.artist:
+        requireId(query.userId);
+        params['user_id'] = query.userId;
+      case NovelFeedKind.following:
+        params.remove('filter');
+        params['restrict'] = query.visibility.name;
     }
     final (raw, next) = await _page(
       endpoint,
@@ -440,6 +448,9 @@ Novel mapNovel(Object? value) {
     isMuted: data['is_muted'] == true,
     xRestrict: count(data['x_restrict']) ?? 0,
     aiType: count(data['novel_ai_type']) ?? 0,
+    createdAt: data['create_date'] is String
+        ? DateTime.tryParse(data['create_date'] as String)
+        : null,
   );
 }
 

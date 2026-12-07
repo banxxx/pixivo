@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'app/providers.dart';
 import 'app/settings_providers.dart';
+import 'app/tag_providers.dart';
+import 'app/comment_providers.dart';
+import 'app/artwork_action_providers.dart';
 
 void main() {
   const mode = String.fromEnvironment('PIXIVO_DATA_MODE', defaultValue: 'demo');
@@ -14,6 +17,9 @@ void main() {
     ProviderScope(
       overrides: [
         ...settingsPlatformOverrides,
+        ...tagPlatformOverrides,
+        ...commentPlatformOverrides,
+        ...artworkActionPlatformOverrides,
         if (mode == 'online')
           ...onlineAppOverrides
         else ...[

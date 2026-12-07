@@ -11,6 +11,7 @@ import 'package:pixivo/core/pagination/page_cursor.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
 import 'package:pixivo/features/artworks/application/artwork_feed_controller.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
 import 'package:pixivo/features/artists/application/artist_providers.dart';
 import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
@@ -19,6 +20,7 @@ import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
 import 'package:pixivo/features/artworks/domain/artwork_detail.dart';
 import 'package:pixivo/features/artworks/domain/artwork_tag.dart';
+import 'package:pixivo/features/artworks/domain/bookmark_visibility.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/artworks/domain/image_size.dart';
 import 'package:pixivo/features/artworks/domain/image_variants.dart';
@@ -27,7 +29,7 @@ import 'package:pixivo/features/discover/domain/discovery_repository.dart';
 import 'package:pixivo/features/discover/domain/trending_tag.dart';
 
 const _recommended = FeedQuery.recommended();
-const _homeKey = PageStorageKey('home-scroll');
+const _homeKey = PageStorageKey('home-scroll-recommended');
 
 void main() {
   testWidgets(
@@ -176,6 +178,10 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('main-navigation-1')));
     await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('discover-entry-/trending-tags')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('trending-tag-合成主题')));
     await tester.pumpAndSettle();
 
@@ -262,11 +268,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('收藏 搜索独有作品'));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('bookmark-visibility-public')),
+      expect(
+        container.read(bookmarkProvider('search-only')).isBookmarked,
+        isTrue,
       );
-      await tester.tap(find.byKey(const ValueKey('bookmark-save')));
-      await tester.pumpAndSettle();
+      expect(
+        (await repository.getBookmarkDetail('search-only')).visibility,
+        BookmarkVisibility.public,
+      );
+      expect(find.byKey(const ValueKey('bookmark-save')), findsNothing);
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('main-navigation-2')));

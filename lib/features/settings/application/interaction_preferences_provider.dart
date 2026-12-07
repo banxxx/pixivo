@@ -28,16 +28,21 @@ final bookmarkFeedbackProvider = NotifierProvider<BookmarkFeedback, int>(
 );
 
 class BookmarkFeedback extends Notifier<int> {
+  BookmarkVisibility? lastVisibility;
   @override
   int build() {
     ref.watch(artworkAccountScopeProvider);
+    lastVisibility = null;
     return 0;
   }
 
-  void confirmedAddition() {
+  void confirmedAddition({BookmarkVisibility? visibility}) {
     final p = ref.read(interactionPreferencesProvider);
     if (p.bookmarkHaptics) unawaited(_impact());
-    if (p.bookmarkNotice) state++;
+    if (p.bookmarkNotice) {
+      lastVisibility = visibility;
+      state++;
+    }
   }
 
   Future<void> _impact() async {

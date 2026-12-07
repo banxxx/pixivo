@@ -7,6 +7,8 @@ import 'package:pixivo/app/theme/app_theme.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/core/images/image_cache_service_provider.dart';
 import 'package:pixivo/features/artworks/application/artwork_account_scope.dart';
+import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
 import 'package:pixivo/features/artworks/domain/artwork_detail.dart';
@@ -177,6 +179,8 @@ void main() {
       Scaffold(body: ArtworkShareButton(detail: _detail())),
     );
     await tester.tap(find.text('分享'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('artwork-share-system')));
     await tester.pumpAndSettle();
     expect(fixture.media.shared, ['synthetic-work']);
     expect(fixture.media.origin?.width, greaterThan(0));
@@ -425,6 +429,9 @@ class _Fixture {
     await manager.initialize();
     final container = ProviderContainer(
       overrides: [
+        artworkRepositoryProvider.overrideWithValue(
+          DemoArtworkRepository(details: [_detail()]),
+        ),
         downloadManagerProvider.overrideWithValue(manager),
         if (clearImageCache != null)
           clearImageCacheProvider.overrideWithValue(clearImageCache),

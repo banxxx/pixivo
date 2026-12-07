@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../shared/theme/app_layout.dart';
+import '../../../../shared/widgets/app_glyph.dart';
 import '../../../artists/presentation/artist_avatar.dart';
 import '../../../settings/application/app_preferences_provider.dart';
 import '../../../settings/domain/artwork_display_preferences.dart';
@@ -32,12 +33,14 @@ class ArtworkGrid extends ConsumerStatefulWidget {
     this.selectedIds,
     this.onSelectionChanged,
     this.selectionEnabled = true,
+    this.cardBuilder,
     super.key,
   });
   final List<Artwork> artworks;
   final Set<String>? selectedIds;
   final ValueChanged<String>? onSelectionChanged;
   final bool selectionEnabled;
+  final Widget Function(Artwork)? cardBuilder;
 
   @override
   ConsumerState<ArtworkGrid> createState() => _ArtworkGridState();
@@ -218,14 +221,23 @@ class _ArtworkGridState extends ConsumerState<ArtworkGrid> {
                     _idsForKey[key] = artwork.id;
                     return KeyedSubtree(
                       key: key,
-                      child: ArtworkCard(
-                        key: ValueKey(artwork.id),
-                        artwork: artwork,
-                        selected: widget.selectedIds?.contains(artwork.id),
-                        onSelectionChanged: widget.selectionEnabled
-                            ? () => widget.onSelectionChanged?.call(artwork.id)
-                            : null,
-                      ),
+                      child: widget.cardBuilder != null
+                          ? KeyedSubtree(
+                              key: ValueKey(artwork.id),
+                              child: widget.cardBuilder!(artwork),
+                            )
+                          : ArtworkCard(
+                              key: ValueKey(artwork.id),
+                              artwork: artwork,
+                              selected: widget.selectedIds?.contains(
+                                artwork.id,
+                              ),
+                              onSelectionChanged: widget.selectionEnabled
+                                  ? () => widget.onSelectionChanged?.call(
+                                      artwork.id,
+                                    )
+                                  : null,
+                            ),
                     );
                   },
                   childCount: widget.artworks.length,
@@ -245,14 +257,26 @@ class ArtworkCard extends ConsumerWidget {
     required this.artwork,
     this.selected,
     this.onSelectionChanged,
+    this.showAiBadge = false,
+    this.showMotionIndicator = false,
+    this.preserveAspectRatio = false,
+    this.typeBadgeForeground = Colors.white,
     super.key,
   });
   final Artwork artwork;
   final bool? selected;
   final VoidCallback? onSelectionChanged;
+  final bool showAiBadge, showMotionIndicator;
+  final Color typeBadgeForeground;
+  final bool preserveAspectRatio;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _buildCard(context, ref, constraints.maxWidth),
+  );
+
+  Widget _buildCard(BuildContext context, WidgetRef ref, double cardWidth) {
     final p = ref.watch(artworkDisplayPreferencesProvider);
     final title = artwork.title.isEmpty
         ? context.l10n.untitledArtwork
@@ -267,23 +291,36 @@ class ArtworkCard extends ConsumerWidget {
     final typeBelow =
         !p.pureImages && p.typePosition == ArtworkTypePosition.below;
     final inside = p.infoPosition == ArtworkInfoPosition.inside;
-    final type = switch (artwork.kind) {
-      ArtworkKind.illustration => context.l10n.illustrations,
-      ArtworkKind.manga => context.l10n.manga,
-      ArtworkKind.ugoira => context.l10n.displayAnimation,
-      ArtworkKind.unknown => null,
-    };
+    final generated = showAiBadge && artwork.isAiGenerated;
+    final type = generated
+        ? context.l10n.latestAiBadge
+        : switch (artwork.kind) {
+            ArtworkKind.illustration => context.l10n.illustrations,
+            ArtworkKind.manga => context.l10n.manga,
+            ArtworkKind.ugoira => context.l10n.displayAnimation,
+            ArtworkKind.unknown => null,
+          };
     final scale = MediaQuery.textScalerOf(context);
-    final titleHeight = math.max(
-      showTitle ? scale.scale(13) * 19 / 13 : 0.0,
-      typeBelow && type != null && !inside ? scale.scale(9) * 14 / 9 + 2 : 0.0,
-    );
+    final separateType =
+        typeBelow &&
+        type != null &&
+        showTitle &&
+        !inside &&
+        cardWidth < 140 * scale.scale(13) / 13;
+    final textTitleHeight = showTitle ? scale.scale(13) * 17 / 13 : 0.0;
+    final badgeHeight = scale.scale(9) * 13 / 9 + 3;
+    final titleHeight = separateType
+        ? badgeHeight + 6 + textTitleHeight
+        : math.max(
+            textTitleHeight,
+            typeBelow && type != null && !inside ? badgeHeight : 0.0,
+          );
     final authorHeight = math.max(20.0, scale.scale(11) * 16 / 11);
     final hasOutsideRow = !inside && (showAuthor || showBookmark);
     final outsideTitle = !inside
         ? titleHeight
         : typeBelow && type != null
-        ? scale.scale(9) * 14 / 9 + 2
+        ? badgeHeight
         : 0.0;
     final outsideBody = hasOutsideRow ? authorHeight : 0.0;
     final outsideGap = outsideTitle > 0 && outsideBody > 0 ? 6.0 : 0.0;
@@ -292,29 +329,45 @@ class ArtworkCard extends ConsumerWidget {
     void open() => context.push('/artworks/${artwork.id}');
     final VoidCallback? activate = selecting ? onSelectionChanged : open;
 
+    Widget titleText({required bool overlay}) => Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 13,
+        height: 17 / 13,
+        fontWeight: FontWeight.w500,
+        color: overlay ? Colors.white : colors.onSurface,
+      ),
+    );
     Widget titleRow({required bool overlay, required bool badge}) => InkWell(
       onTap: activate,
-      child: Row(
-        children: [
-          if (badge && type != null) ...[
-            _TypeBadge(label: type),
-            if (showTitle) const SizedBox(width: 6),
-          ],
-          if (showTitle)
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 19 / 13,
-                  color: overlay ? Colors.white : colors.onSurface,
+      child: separateType && badge
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _TypeBadge(
+                  label: type,
+                  generated: generated,
+                  foreground: typeBadgeForeground,
                 ),
-              ),
+                const SizedBox(height: 6),
+                titleText(overlay: overlay),
+              ],
+            )
+          : Row(
+              children: [
+                if (badge && type != null) ...[
+                  _TypeBadge(
+                    label: type,
+                    generated: generated,
+                    foreground: typeBadgeForeground,
+                  ),
+                  if (showTitle) const SizedBox(width: 6),
+                ],
+                if (showTitle) Expanded(child: titleText(overlay: overlay)),
+              ],
             ),
-        ],
-      ),
     );
     final VoidCallback? openArtist = selecting
         ? onSelectionChanged
@@ -347,8 +400,10 @@ class ArtworkCard extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      height: 16 / 11,
-                      color: overlay ? Colors.white : colors.onSurfaceVariant,
+                      height: 14 / 11,
+                      color: overlay
+                          ? const Color(0xE6FFFFFF)
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -358,15 +413,38 @@ class ArtworkCard extends ConsumerWidget {
         ),
       ),
     );
-    final insideTitleHeight = showTitle || showBookmark
-        ? math.max(20.0, scale.scale(13) * 19 / 13)
+    final insideTitleHeight = textTitleHeight;
+    final insideAuthorHeight = showAuthor || showBookmark ? authorHeight : 0.0;
+    final insideGap = insideTitleHeight > 0 && insideAuthorHeight > 0
+        ? 6.0
         : 0.0;
-    final insideAuthorHeight = showAuthor ? authorHeight : 0.0;
-    final insideGap = insideTitleHeight > 0 && showAuthor ? 6.0 : 0.0;
     final insideHeight = insideTitleHeight + insideAuthorHeight + insideGap;
     final pages = !p.pureImages && (artwork.pageCount ?? 0) > 1;
     final foreground = Stack(
       children: [
+        if (!p.pureImages &&
+            showMotionIndicator &&
+            artwork.kind == ArtworkKind.ugoira)
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0x80000000),
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(
+                    dimension: 42,
+                    child: Icon(
+                      Icons.play_arrow_outlined,
+                      size: 26,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (!p.pureImages && inside && insideHeight > 0) ...[
           Positioned(
             left: 0,
@@ -392,31 +470,31 @@ class ArtworkCard extends ConsumerWidget {
           ),
           if (showAuthor)
             Positioned(
-              left: 8,
-              right: pages || showBookmark ? 48 : 8,
-              bottom: 14,
+              left: 10,
+              right: showBookmark ? 58 : 10,
+              bottom: 12,
               height: math.max(48, authorHeight),
               child: authorAction(overlay: true),
             ),
           if (showTitle)
             Positioned(
-              left: 8,
-              right: showBookmark ? 56 : 8,
-              bottom: 14 + insideAuthorHeight + insideGap,
+              left: 10,
+              right: showBookmark ? 58 : 10,
+              bottom: 12 + insideAuthorHeight + insideGap,
               height: insideTitleHeight,
               child: titleRow(overlay: true, badge: false),
             ),
           if (showBookmark)
             Positioned(
-              right: 8,
-              bottom: 14 + insideHeight - 48,
+              right: 9,
+              bottom: 14,
               width: 48,
               height: 48,
               child: ArtworkBookmarkControl(
                 artwork: artwork,
                 cardStyle: true,
                 overlay: true,
-                alignment: Alignment.topRight,
+                alignment: Alignment.bottomRight,
               ),
             ),
         ],
@@ -426,13 +504,24 @@ class ArtworkCard extends ConsumerWidget {
           Positioned(
             top: 8,
             left: selecting ? 44 : 8,
-            child: IgnorePointer(child: _TypeBadge(label: type)),
+            child: IgnorePointer(
+              child: _TypeBadge(
+                label: type,
+                generated: generated,
+                foreground: typeBadgeForeground,
+              ),
+            ),
           ),
         if (pages)
           Positioned(
-            right: 14,
-            bottom: 14,
-            child: IgnorePointer(child: _PageBadge(count: artwork.pageCount!)),
+            right: 4,
+            top: 6,
+            child: IgnorePointer(
+              child: _PageBadge(
+                key: ValueKey('artwork-pages-${artwork.id}'),
+                count: artwork.pageCount!,
+              ),
+            ),
           ),
       ],
     );
@@ -458,12 +547,14 @@ class ArtworkCard extends ConsumerWidget {
                       AppLayout.of(context).imageRadius,
                     ),
                     child: AspectRatio(
-                      aspectRatio: (artwork.size?.aspectRatio ?? 1.0).clamp(
-                        .72,
-                        1.5,
-                      ),
+                      aspectRatio: preserveAspectRatio
+                          ? artwork.size?.aspectRatio ?? 1.0
+                          : (artwork.size?.aspectRatio ?? 1.0).clamp(.72, 1.5),
                       child: ArtworkImage(
                         artwork: artwork,
+                        fit: preserveAspectRatio
+                            ? BoxFit.contain
+                            : BoxFit.cover,
                         foreground: foreground,
                       ),
                     ),
@@ -471,6 +562,8 @@ class ArtworkCard extends ConsumerWidget {
                 ),
               ),
               if (outsideHeight > 0) SizedBox(height: 8 + outsideHeight + 4),
+              if (outsideHeight == 0 && (p.pureImages || inside))
+                const SizedBox(height: 4),
             ],
           ),
           if (!inside && showAuthor)
@@ -491,6 +584,7 @@ class ArtworkCard extends ConsumerWidget {
                 artwork: artwork,
                 cardStyle: true,
                 alignment: Alignment.bottomRight,
+                iconPadding: EdgeInsets.only(bottom: (authorHeight - 14) / 2),
               ),
             ),
           // The title's own action wins where compact rows and expanded hit areas meet.
@@ -503,7 +597,11 @@ class ArtworkCard extends ConsumerWidget {
               child: inside
                   ? Align(
                       alignment: Alignment.centerLeft,
-                      child: _TypeBadge(label: type!),
+                      child: _TypeBadge(
+                        label: type!,
+                        generated: generated,
+                        foreground: typeBadgeForeground,
+                      ),
                     )
                   : titleRow(overlay: false, badge: typeBelow),
             ),
@@ -534,39 +632,60 @@ class ArtworkCard extends ConsumerWidget {
 }
 
 class _TypeBadge extends StatelessWidget {
-  const _TypeBadge({required this.label});
+  const _TypeBadge({
+    required this.label,
+    this.generated = false,
+    this.foreground = Colors.white,
+  });
   final String label;
+  final bool generated;
+  final Color foreground;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(5, 1, 5, 2),
     decoration: BoxDecoration(
-      color: const Color(0xFFF6C453),
+      color: generated
+          ? (Theme.of(context).brightness == Brightness.light
+                ? const Color(0xFFEAF0FF)
+                : Theme.of(context).colorScheme.primaryContainer)
+          : const Color(0xFFF6C453),
       borderRadius: BorderRadius.circular(4),
     ),
     child: Text(
       label,
-      style: const TextStyle(fontSize: 9, height: 13 / 9, color: Colors.white),
+      style: TextStyle(
+        fontSize: 9,
+        height: 13 / 9,
+        fontWeight: generated ? FontWeight.w600 : FontWeight.w400,
+        color: generated
+            ? (Theme.of(context).brightness == Brightness.light
+                  ? const Color(0xFF2F6BFF)
+                  : Theme.of(context).colorScheme.onPrimaryContainer)
+            : foreground,
+      ),
     ),
   );
 }
 
 class _PageBadge extends StatelessWidget {
-  const _PageBadge({required this.count});
+  const _PageBadge({required this.count, super.key});
   final int count;
   @override
   Widget build(BuildContext context) => Semantics(
     label: context.l10n.displayPageCount(count),
     child: ExcludeSemantics(
       child: Container(
+        constraints: const BoxConstraints(minWidth: 28),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
         decoration: BoxDecoration(
           color: const Color(0x3D000000),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.layers_outlined, size: 9, color: Colors.white),
+            const AppGlyphIcon(AppGlyph.copy, size: 9, color: Colors.white),
             const SizedBox(width: 2),
             Text(
               '$count',

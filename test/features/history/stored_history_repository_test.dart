@@ -24,6 +24,36 @@ void main() {
 
   tearDown(() => service.close());
 
+  test(
+    'all four search resources round trip independently for the same word',
+    () async {
+      for (final kind in SearchHistoryKind.values) {
+        await repository.recordSearch(
+          SearchHistoryEntry(word: '同一个合成词', kind: kind, searchedAt: now),
+        );
+      }
+      final reopened = StoredHistoryRepository(storage: session);
+      expect(
+        (await reopened.readSearchHistory()).map((e) => e.kind).toSet(),
+        SearchHistoryKind.values.toSet(),
+      );
+      final manga = (await reopened.readSearchHistory()).singleWhere(
+        (e) => e.kind == SearchHistoryKind.manga,
+      );
+      await reopened.removeSearch(manga);
+      expect((await reopened.readSearchHistory()).map((e) => e.kind).toSet(), {
+        SearchHistoryKind.artworks,
+        SearchHistoryKind.artists,
+        SearchHistoryKind.novels,
+      });
+      expect((await session.readSearchHistory()).map((e) => e.kind).toSet(), {
+        'artworks',
+        'artists',
+        'novels',
+      });
+    },
+  );
+
   test('history round trip preserves summary and UTC while clearing relationship flags', () async {
     await repository.recordArtwork(
       HistoryEntry(artwork: artwork.withBookmark(true), visitedAt: now),

@@ -12,6 +12,12 @@ final class ArtistDetail {
     this.publicBookmarkCount,
     this.followerCount,
     this.accountName,
+    this.novelCount,
+    this.webpage,
+    this.socialUrl,
+    this.region,
+    this.job,
+    this.birthday,
   });
 
   final Artist artist;
@@ -24,4 +30,7 @@ final class ArtistDetail {
   final int? publicBookmarkCount;
   final int? followerCount;
   final String? accountName;
+  final int? novelCount;
+  final Uri? webpage, socialUrl;
+  final String? region, job, birthday;
 }

@@ -11,6 +11,7 @@ class AppSwitch extends StatefulWidget {
     this.semanticLabel,
     this.disabledOpacity,
     this.mutedWhenDisabled = false,
+    this.compact = false,
     super.key,
   });
 
@@ -24,6 +25,7 @@ class AppSwitch extends StatefulWidget {
   /// Preserve the selected thumb position while muting a temporarily paused
   /// setting, such as information suppressed by image-only mode.
   final bool mutedWhenDisabled;
+  final bool compact;
 
   @override
   State<AppSwitch> createState() => _AppSwitchState();
@@ -106,8 +108,8 @@ class _AppSwitchState extends State<AppSwitch> {
                 child: AnimatedContainer(
                   duration: duration,
                   curve: motion.curve,
-                  width: 48,
-                  height: 30,
+                  width: widget.compact ? 38 : 48,
+                  height: widget.compact ? 24 : 30,
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(17),
@@ -125,7 +127,7 @@ class _AppSwitchState extends State<AppSwitch> {
                   child: AnimatedContainer(
                     duration: duration,
                     curve: motion.curve,
-                    padding: const EdgeInsets.all(3),
+                    padding: EdgeInsets.all(widget.compact ? 2 : 3),
                     decoration: BoxDecoration(
                       color: enabled || widget.disabledOpacity != null
                           ? track
@@ -147,7 +149,9 @@ class _AppSwitchState extends State<AppSwitch> {
                               : Colors.white,
                           shape: BoxShape.circle,
                         ),
-                        child: const SizedBox.square(dimension: 20),
+                        child: SizedBox.square(
+                          dimension: widget.compact ? 16 : 20,
+                        ),
                       ),
                     ),
                   ),

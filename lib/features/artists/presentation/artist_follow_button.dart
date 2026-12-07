@@ -4,18 +4,29 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/app_data_mode.dart';
-import '../../artworks/application/artwork_account_scope.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/domain/artist.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/artist_follow_controller.dart';
+import '../application/artist_browse_state.dart';
+import 'artist_browse_chrome.dart';
 
 enum _FollowAction { public, private, remove }
 
 class ArtistFollowButton extends ConsumerWidget {
-  const ArtistFollowButton({required this.artist, super.key});
+  const ArtistFollowButton({
+    required this.artist,
+    this.compact = false,
+    this.paddedTapTarget = false,
+    this.prominent = false,
+    super.key,
+  });
 
   final Artist artist;
+  final bool compact;
+  final bool paddedTapTarget;
+  final bool prominent;
 
   Future<void> _chooseFollow(
     BuildContext context,
@@ -23,52 +34,54 @@ class ArtistFollowButton extends ConsumerWidget {
     String artistId,
     bool followed,
   ) async {
-    final scope = ref.read(artworkAccountScopeProvider);
+    final scope = ref.read(artistInteractionScopeProvider);
     final action = await showModalBottomSheet<_FollowAction>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  followed
-                      ? context.l10n.artistFollowButtonChild
-                      : context.l10n.followedArtists,
-                  style: Theme.of(context).textTheme.titleLarge,
+      builder: (context) => ArtistScopeGuard(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    followed
+                        ? context.l10n.artistFollowButtonChild
+                        : context.l10n.followedArtists,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.person_add_outlined),
-                title: Text(context.l10n.artistFollowButtonTitle),
-                subtitle: Text(context.l10n.artistFollowButtonSubtitle),
-                onTap: () => Navigator.pop(context, _FollowAction.public),
-              ),
-              ListTile(
-                leading: const Icon(Icons.lock_outline),
-                title: Text(context.l10n.privateFollowing),
-                subtitle: Text(context.l10n.artistFollowButtonSubtitle2),
-                onTap: () => Navigator.pop(context, _FollowAction.private),
-              ),
-              if (followed)
                 ListTile(
-                  leading: const Icon(Icons.person_remove_outlined),
-                  title: Text(context.l10n.artistFollowButtonTitle2),
-                  onTap: () => Navigator.pop(context, _FollowAction.remove),
+                  leading: const Icon(Icons.person_add_outlined),
+                  title: Text(context.l10n.artistFollowButtonTitle),
+                  subtitle: Text(context.l10n.artistFollowButtonSubtitle),
+                  onTap: () => Navigator.pop(context, _FollowAction.public),
                 ),
-            ],
+                ListTile(
+                  leading: const Icon(Icons.lock_outline),
+                  title: Text(context.l10n.privateFollowing),
+                  subtitle: Text(context.l10n.artistFollowButtonSubtitle2),
+                  onTap: () => Navigator.pop(context, _FollowAction.private),
+                ),
+                if (followed)
+                  ListTile(
+                    leading: const Icon(Icons.person_remove_outlined),
+                    title: Text(context.l10n.artistFollowButtonTitle2),
+                    onTap: () => Navigator.pop(context, _FollowAction.remove),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
     if (!context.mounted ||
         action == null ||
-        scope != ref.read(artworkAccountScopeProvider)) {
+        scope != ref.read(artistInteractionScopeProvider)) {
       return;
     }
     final controller = ref.read(artistFollowControllerProvider.notifier);
@@ -122,6 +135,34 @@ class ArtistFollowButton extends ConsumerWidget {
       children: [
         OutlinedButton.icon(
           key: ValueKey('artist-follow-$artistId'),
+          style: compact
+              ? OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 30),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  backgroundColor: followed == true
+                      ? Theme.of(context).colorScheme.surfaceContainerHighest
+                      : prominent
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.primaryContainer,
+                  foregroundColor: followed == true
+                      ? Theme.of(context).colorScheme.onSurfaceVariant
+                      : prominent
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.primary,
+                  side: BorderSide.none,
+                  textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(
+                    fontSize: 12,
+                    height: 18 / 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  tapTargetSize: paddedTapTarget
+                      ? MaterialTapTargetSize.padded
+                      : MaterialTapTargetSize.shrinkWrap,
+                )
+              : null,
           onPressed: busy
               ? null
               : () async {
@@ -144,6 +185,20 @@ class ArtistFollowButton extends ConsumerWidget {
               ? const SizedBox.square(
                   dimension: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : compact
+              ? AppGlyphIcon(
+                  mustConfirm
+                      ? AppGlyph.refresh
+                      : followed == true
+                      ? AppGlyph.check
+                      : AppGlyph.plus,
+                  size: 13,
+                  color: followed == true
+                      ? Theme.of(context).colorScheme.onSurfaceVariant
+                      : prominent
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.primary,
                 )
               : Icon(
                   mustConfirm

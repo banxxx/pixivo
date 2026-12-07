@@ -209,7 +209,7 @@ void registerNovelFlowTests() {
       expect(find.text('光影很温柔，感谢分享。'), findsOneWidget);
       await tester.tap(find.text('回复'));
       await settleImageWidgets(tester);
-      expect(find.text('评论回复'), findsOneWidget);
+      expect(find.text('回复评论'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

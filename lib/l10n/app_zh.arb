@@ -1,758 +1,1738 @@
 {
+  "@detailCustomBookmark": {"description":"S21 artwork detail and action UI"},
+  "@detailBookmarkPublic": {"description":"S21 artwork detail and action UI"},
+  "@detailBookmarkPrivate": {"description":"S21 artwork detail and action UI"},
+  "@detailTagLimit": {"description":"S21 artwork detail and action UI"},
+  "@detailTagInput": {"description":"S21 artwork detail and action UI"},
+  "@detailEmptyTags": {"description":"S21 artwork detail and action UI"},
+  "@detailEmptyTagsHint": {"description":"S21 artwork detail and action UI"},
+  "@detailSuggestedTags": {"description":"S21 artwork detail and action UI"},
+  "@detailPublicHint": {"description":"S21 artwork detail and action UI"},
+  "@detailPrivateHint": {"description":"S21 artwork detail and action UI"},
+  "@detailBookmarkUncertain": {"description":"S21 artwork detail and action UI"},
+  "@detailShareTitle": {"description":"S21 artwork detail and action UI"},
+  "@detailSystemShare": {"description":"S21 artwork detail and action UI"},
+  "@detailCopyLink": {"description":"S21 artwork detail and action UI"},
+  "@detailPoster": {"description":"S21 artwork detail and action UI"},
+  "@detailQr": {"description":"S21 artwork detail and action UI"},
+  "@detailPosterUnavailable": {"description":"S21 artwork detail and action UI"},
+  "@detailQrUnavailable": {"description":"S21 artwork detail and action UI"},
+  "@detailShareExtrasUnavailable": {"description":"S21 artwork detail and action UI"},
+  "@detailOpenBrowser": {"description":"S21 artwork detail and action UI"},
+  "@detailOpenBrowserHint": {"description":"S21 artwork detail and action UI"},
+  "@detailReportHint": {"description":"S21 artwork detail and action UI"},
+  "@detailActionFailed": {"description":"S21 artwork detail and action UI"},
+  "@detailLinkCopied": {"description":"S21 artwork detail and action UI"},
+  "@detailIllustration": {"description":"S21 artwork detail and action UI"},
+  "@detailManga": {"description":"S21 artwork detail and action UI"},
+  "@detailAnimation": {"description":"S21 artwork detail and action UI"},
+  "@detailUnknownKind": {"description":"S21 artwork detail and action UI"},
+  "@detailAi": {"description":"S21 artwork detail and action UI"},
+  "@detailPublished": {"description":"S21 artwork detail and action UI"},
+  "@detailTranslationUnavailable": {"description":"S21 artwork detail and action UI"},
+  "@detailLikeUnavailable": {"description":"S21 artwork detail and action UI"},
+  "@detailViews": {"description":"S21 artwork detail and action UI"},
+  "@detailPublicSaved": {"description":"S21 artwork detail and action UI"},
+  "@detailPrivateSaved": {"description":"S21 artwork detail and action UI"},
+  "@detailBookmarkBehavior": {"description":"S21 artwork detail and action UI"},
+  "@detailBookmarkBehaviorHint": {"description":"S21 artwork detail and action UI"},
+  "@detailDefaultVisibility": {"description":"S21 artwork detail and action UI"},
+  "@detailLastVisibilityHint": {"description":"S21 artwork detail and action UI"},
+  "@detailClickAndNotice": {"description":"S21 artwork detail and action UI"},
+  "@detailLongPress": {"description":"S21 artwork detail and action UI"},
+  "@detailLongPressHint": {"description":"S21 artwork detail and action UI"},
+  "@detailEnabled": {"description":"S21 artwork detail and action UI"},
+  "@detailNoticeHint": {"description":"S21 artwork detail and action UI"},
+  "@detailBookmarkBehaviorNote": {"description":"S21 artwork detail and action UI"},
+  "detailCustomBookmark": "自定义收藏",
+  "detailBookmarkPublic": "收藏到公开",
+  "detailBookmarkPrivate": "收藏到私密",
+  "detailBookmarkCount": "{count} 收藏",
+  "@detailBookmarkCount": {"placeholders":{"count":{"type":"int"}}},
+  "detailTagLimit": "最多 10 个",
+  "detailTagInput": "添加标签，回车确认",
+  "detailEmptyTags": "还没有收藏标签",
+  "detailEmptyTagsHint": "添加标签后，收藏会出现在对应标签下",
+  "detailSuggestedTags": "推荐",
+  "detailPublicHint": "显示在个人主页，任何人可见",
+  "detailPrivateHint": "仅自己可见，可随时更改",
+  "detailBookmarkUncertain": "收藏结果尚未确认，请先核对，避免重复写入。",
+  "detailShareTitle": "分享作品",
+  "detailSystemShare": "系统分享",
+  "detailCopyLink": "复制链接",
+  "detailPoster": "生成海报",
+  "detailQr": "二维码",
+  "detailPosterUnavailable": "海报生成尚未接入",
+  "detailQrUnavailable": "二维码生成尚未接入",
+  "detailShareExtrasUnavailable": "海报与二维码生成暂不可用",
+  "detailOpenBrowser": "在浏览器打开",
+  "detailOpenBrowserHint": "在 pixiv.net 查看原作品",
+  "detailReportHint": "将跳转 Pixiv 网页处理",
+  "detailActionFailed": "操作未完成，请重试",
+  "detailLinkCopied": "已复制作品链接",
+  "detailIllustration": "插画",
+  "detailManga": "漫画",
+  "detailAnimation": "动图",
+  "detailUnknownKind": "作品",
+  "detailAi": "AI生成",
+  "detailPublished": "投稿",
+  "detailTranslationUnavailable": "作品说明翻译尚未接入",
+  "detailLikeUnavailable": "点赞数据与写入尚未接入",
+  "detailViews": "浏览次数",
+  "detailPublicSaved": "已公开收藏",
+  "detailPrivateSaved": "已私密收藏",
+  "detailBookmarkBehavior": "收藏行为",
+  "detailBookmarkBehaviorHint": "默认可见性与点击行为，仅保存在本机。",
+  "detailDefaultVisibility": "默认可见性",
+  "detailLastVisibilityHint": "沿用上一次收藏的可见性",
+  "detailClickAndNotice": "点击与提示",
+  "detailLongPress": "长按打开收藏设置",
+  "detailLongPressHint": "添加标签或修改可见性",
+  "detailEnabled": "已启用",
+  "detailNoticeHint": "显示可关闭的收藏成功提示",
+  "detailBookmarkBehaviorNote": "Pixiv 无账号级默认可见性设置，偏好仅保存在本机；长按收藏可修改可见性和标签。",
   "translationSessionKey": "本次会话已填写；输入可更换",
-  "@translationSessionKey": {"description":"Unsaved session credential indicator"},
+  "@translationSessionKey": {
+    "description": "Unsaved session credential indicator"
+  },
   "translationTitle": "AI 翻译",
-  "@translationTitle": {"description":"AI translation settings O48–O58"},
+  "@translationTitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSubtitle": "管理厂商与漫画翻译模型",
-  "@translationSubtitle": {"description":"AI translation settings O48–O58"},
+  "@translationSubtitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationEmptySubtitle": "添加厂商后，选择一个文字翻译模型",
-  "@translationEmptySubtitle": {"description":"AI translation settings O48–O58"},
+  "@translationEmptySubtitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationVendorTitle": "厂商配置",
-  "@translationVendorTitle": {"description":"AI translation settings O48–O58"},
+  "@translationVendorTitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationVendorSubtitle": "独立保存此厂商的地址、凭据与模型",
-  "@translationVendorSubtitle": {"description":"AI translation settings O48–O58"},
+  "@translationVendorSubtitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationCurrent": "当前使用",
-  "@translationCurrent": {"description":"AI translation settings O48–O58"},
+  "@translationCurrent": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationPending": "待启用",
-  "@translationPending": {"description":"AI translation settings O48–O58"},
+  "@translationPending": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationUnconfigured": "未配置",
-  "@translationUnconfigured": {"description":"AI translation settings O48–O58"},
+  "@translationUnconfigured": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationCurrentPassed": "最近测试通过",
-  "@translationCurrentPassed": {"description":"AI translation settings O48–O58"},
+  "@translationCurrentPassed": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationVendors": "模型厂商",
-  "@translationVendors": {"description":"AI translation settings O48–O58"},
+  "@translationVendors": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationAdd": "添加",
-  "@translationAdd": {"description":"AI translation settings O48–O58"},
+  "@translationAdd": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationAddVendor": "添加厂商",
-  "@translationAddVendor": {"description":"AI translation settings O48–O58"},
+  "@translationAddVendor": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSwitch": "切换模型",
-  "@translationSwitch": {"description":"AI translation settings O48–O58"},
+  "@translationSwitch": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTest": "测试模型",
-  "@translationTest": {"description":"AI translation settings O48–O58"},
+  "@translationTest": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationChangeNote": "切换只影响下一次翻译，已完成的译文会保留。",
-  "@translationChangeNote": {"description":"AI translation settings O48–O58"},
+  "@translationChangeNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationDataNote": "翻译时会将识别到的文字发送给当前厂商。",
-  "@translationDataNote": {"description":"AI translation settings O48–O58"},
+  "@translationDataNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationDone": "完成",
-  "@translationDone": {"description":"AI translation settings O48–O58"},
+  "@translationDone": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationReturn": "返回漫画",
-  "@translationReturn": {"description":"AI translation settings O48–O58"},
+  "@translationReturn": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationReturnNote": "从阅读器进入时，完成后回到原阅读位置",
-  "@translationReturnNote": {"description":"AI translation settings O48–O58"},
+  "@translationReturnNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationEmptyTitle": "先添加一个模型厂商",
-  "@translationEmptyTitle": {"description":"AI translation settings O48–O58"},
+  "@translationEmptyTitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationEmptyNote": "支持多个厂商，也可以使用自定义兼容服务。",
-  "@translationEmptyNote": {"description":"AI translation settings O48–O58"},
+  "@translationEmptyNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationStep1": "填写厂商配置",
-  "@translationStep1": {"description":"AI translation settings O48–O58"},
+  "@translationStep1": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationStep1Note": "服务地址与 API Key 按厂商要求填写",
-  "@translationStep1Note": {"description":"AI translation settings O48–O58"},
+  "@translationStep1Note": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationStep2": "选择或添加模型",
-  "@translationStep2": {"description":"AI translation settings O48–O58"},
+  "@translationStep2": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationStep2Note": "从服务获取列表，或手动输入模型 ID",
-  "@translationStep2Note": {"description":"AI translation settings O48–O58"},
+  "@translationStep2Note": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationStep3": "测试后启用",
-  "@translationStep3": {"description":"AI translation settings O48–O58"},
+  "@translationStep3": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationStep3Note": "用示例短句确认模型可以回复",
-  "@translationStep3Note": {"description":"AI translation settings O48–O58"},
+  "@translationStep3Note": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSendNote": "只有主动开始翻译，才会发送漫画中识别到的文字。",
-  "@translationSendNote": {"description":"AI translation settings O48–O58"},
+  "@translationSendNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSkip": "暂不设置",
-  "@translationSkip": {"description":"AI translation settings O48–O58"},
+  "@translationSkip": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationName": "名称",
-  "@translationName": {"description":"AI translation settings O48–O58"},
+  "@translationName": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationProtocol": "接口协议",
-  "@translationProtocol": {"description":"AI translation settings O48–O58"},
+  "@translationProtocol": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationBaseUrl": "服务地址 · Base URL",
-  "@translationBaseUrl": {"description":"AI translation settings O48–O58"},
+  "@translationBaseUrl": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationApiKey": "API Key",
-  "@translationApiKey": {"description":"AI translation settings O48–O58"},
+  "@translationApiKey": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSavedKey": "已保存；输入新 Key 即可更换",
-  "@translationSavedKey": {"description":"AI translation settings O48–O58"},
+  "@translationSavedKey": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationKeyNote": "Key 仅保存在本机；不同厂商分别管理。",
-  "@translationKeyNote": {"description":"AI translation settings O48–O58"},
+  "@translationKeyNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationKeyVisible": "已显示当前输入，离开页面后自动隐藏。",
-  "@translationKeyVisible": {"description":"AI translation settings O48–O58"},
+  "@translationKeyVisible": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationShowKey": "显示当前输入",
-  "@translationShowKey": {"description":"AI translation settings O48–O58"},
+  "@translationShowKey": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationHideKey": "隐藏当前输入",
-  "@translationHideKey": {"description":"AI translation settings O48–O58"},
+  "@translationHideKey": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSaveNote": "保存配置后可稍后测试；测试通过才能启用。",
-  "@translationSaveNote": {"description":"AI translation settings O48–O58"},
+  "@translationSaveNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSave": "保存配置",
-  "@translationSave": {"description":"AI translation settings O48–O58"},
+  "@translationSave": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationUsage": "测试仅发送示例短句，可能产生少量用量。",
-  "@translationUsage": {"description":"AI translation settings O48–O58"},
+  "@translationUsage": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationNoModel": "选择或添加模型",
-  "@translationNoModel": {"description":"AI translation settings O48–O58"},
+  "@translationNoModel": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationAddTitle": "添加模型厂商",
-  "@translationAddTitle": {"description":"AI translation settings O48–O58"},
+  "@translationAddTitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTemplateNote": "选择模板，再填写自己的服务配置",
-  "@translationTemplateNote": {"description":"AI translation settings O48–O58"},
+  "@translationTemplateNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTemplateFooter": "模板仅预填接口，模型以你的服务为准。",
-  "@translationTemplateFooter": {"description":"AI translation settings O48–O58"},
+  "@translationTemplateFooter": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationCustom": "自定义兼容服务",
-  "@translationCustom": {"description":"AI translation settings O48–O58"},
+  "@translationCustom": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationCustomNote": "手动填写地址与协议",
-  "@translationCustomNote": {"description":"AI translation settings O48–O58"},
+  "@translationCustomNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationQwen": "通义千问",
-  "@translationQwen": {"description":"AI translation settings O48–O58"},
+  "@translationQwen": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationCompatible": "OpenAI 兼容",
-  "@translationCompatible": {"description":"AI translation settings O48–O58"},
+  "@translationCompatible": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationUnavailable": "尚未接入",
-  "@translationUnavailable": {"description":"AI translation settings O48–O58"},
+  "@translationUnavailable": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSwitchTitle": "切换翻译模型",
-  "@translationSwitchTitle": {"description":"AI translation settings O48–O58"},
+  "@translationSwitchTitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSwitchSubtitle": "先选择厂商，再选择模型",
-  "@translationSwitchSubtitle": {"description":"AI translation settings O48–O58"},
+  "@translationSwitchSubtitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationChooseTest": "选择测试模型",
-  "@translationChooseTest": {"description":"AI translation settings O48–O58"},
+  "@translationChooseTest": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSearch": "搜索模型名称或 ID",
-  "@translationSearch": {"description":"AI translation settings O48–O58"},
+  "@translationSearch": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationDiscover": "获取模型",
-  "@translationDiscover": {"description":"AI translation settings O48–O58"},
+  "@translationDiscover": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationManual": "手动添加",
-  "@translationManual": {"description":"AI translation settings O48–O58"},
+  "@translationManual": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSelected": "已选择 · 尚未测试",
-  "@translationSelected": {"description":"AI translation settings O48–O58"},
+  "@translationSelected": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTested": "测试通过",
-  "@translationTested": {"description":"AI translation settings O48–O58"},
+  "@translationTested": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationUntested": "尚未测试",
-  "@translationUntested": {"description":"AI translation settings O48–O58"},
+  "@translationUntested": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationNeedTest": "所选模型需要先测试",
-  "@translationNeedTest": {"description":"AI translation settings O48–O58"},
+  "@translationNeedTest": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationDiscoverNote": "获取模型只读取列表，不验证翻译能力。",
-  "@translationDiscoverNote": {"description":"AI translation settings O48–O58"},
+  "@translationDiscoverNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationListUsage": "获取模型的用量规则以服务方为准。",
-  "@translationListUsage": {"description":"AI translation settings O48–O58"},
+  "@translationListUsage": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTestSwitch": "测试并切换",
-  "@translationTestSwitch": {"description":"AI translation settings O48–O58"},
+  "@translationTestSwitch": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationUse": "使用此模型",
-  "@translationUse": {"description":"AI translation settings O48–O58"},
+  "@translationUse": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationPick": "选用此模型",
-  "@translationPick": {"description":"AI translation settings O48–O58"},
+  "@translationPick": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationEmptyModels": "暂无匹配模型，可获取列表或手动添加。",
-  "@translationEmptyModels": {"description":"AI translation settings O48–O58"},
+  "@translationEmptyModels": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationNoResults": "服务返回空列表，已保留现有模型。",
-  "@translationNoResults": {"description":"AI translation settings O48–O58"},
+  "@translationNoResults": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationManualTitle": "手动添加模型",
-  "@translationManualTitle": {"description":"AI translation settings O48–O58"},
+  "@translationManualTitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationManualSubtitle": "模型未列出时，可输入完整模型 ID",
-  "@translationManualSubtitle": {"description":"AI translation settings O48–O58"},
+  "@translationManualSubtitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationModelId": "模型 ID",
-  "@translationModelId": {"description":"AI translation settings O48–O58"},
+  "@translationModelId": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationModelName": "显示名称（可选）",
-  "@translationModelName": {"description":"AI translation settings O48–O58"},
+  "@translationModelName": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationModelNote": "请按服务方提供的 ID 填写，添加后仍需测试。",
-  "@translationModelNote": {"description":"AI translation settings O48–O58"},
+  "@translationModelNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationAddModel": "添加到此厂商",
-  "@translationAddModel": {"description":"AI translation settings O48–O58"},
+  "@translationAddModel": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationProtocolNote": "按服务方的接口文档选择",
-  "@translationProtocolNote": {"description":"AI translation settings O48–O58"},
+  "@translationProtocolNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationProtocolChange": "更改协议后，需要重新获取模型并测试。",
-  "@translationProtocolChange": {"description":"AI translation settings O48–O58"},
+  "@translationProtocolChange": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationUseProtocol": "使用此协议",
-  "@translationUseProtocol": {"description":"AI translation settings O48–O58"},
+  "@translationUseProtocol": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationNoAuth": "服务方明确无需 API Key",
-  "@translationNoAuth": {"description":"AI translation settings O48–O58"},
+  "@translationNoAuth": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTestTitle": "测试翻译模型",
-  "@translationTestTitle": {"description":"AI translation settings O48–O58"},
+  "@translationTestTitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTestSubtitle": "使用固定短句，不发送当前漫画",
-  "@translationTestSubtitle": {"description":"AI translation settings O48–O58"},
+  "@translationTestSubtitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSample": "示例原文 · 英语 → 简体中文",
-  "@translationSample": {"description":"AI translation settings O48–O58"},
+  "@translationSample": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationReply": "模型回复",
-  "@translationReply": {"description":"AI translation settings O48–O58"},
+  "@translationReply": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationWaiting": "等待模型回复…",
-  "@translationWaiting": {"description":"AI translation settings O48–O58"},
+  "@translationWaiting": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationNoReply": "未收到回复",
-  "@translationNoReply": {"description":"AI translation settings O48–O58"},
+  "@translationNoReply": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTesting": "正在测试模型…",
-  "@translationTesting": {"description":"AI translation settings O48–O58"},
+  "@translationTesting": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTestingNote": "正在验证当前配置的模型响应，可随时取消。",
-  "@translationTestingNote": {"description":"AI translation settings O48–O58"},
+  "@translationTestingNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationPassedNote": "已收到有效翻译回复，可以保存并启用。",
-  "@translationPassedNote": {"description":"AI translation settings O48–O58"},
+  "@translationPassedNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationSaveUse": "保存并使用",
-  "@translationSaveUse": {"description":"AI translation settings O48–O58"},
+  "@translationSaveUse": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationCancelTest": "取消测试",
-  "@translationCancelTest": {"description":"AI translation settings O48–O58"},
+  "@translationCancelTest": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationModify": "修改配置",
-  "@translationModify": {"description":"AI translation settings O48–O58"},
+  "@translationModify": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationRetry": "重新测试",
-  "@translationRetry": {"description":"AI translation settings O48–O58"},
+  "@translationRetry": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationCancel": "取消",
-  "@translationCancel": {"description":"AI translation settings O48–O58"},
+  "@translationCancel": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationClose": "关闭",
-  "@translationClose": {"description":"AI translation settings O48–O58"},
+  "@translationClose": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationInvalid": "请填写有效名称、HTTPS 地址、凭据和模型；模型 ID 不能重复或含空白。",
-  "@translationInvalid": {"description":"AI translation settings O48–O58"},
+  "@translationInvalid": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationUnsupported": "此协议尚未接入，请选择已支持的 Chat Completions。",
-  "@translationUnsupported": {"description":"AI translation settings O48–O58"},
+  "@translationUnsupported": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationAuthFailure": "认证失败 · 401",
-  "@translationAuthFailure": {"description":"AI translation settings O48–O58"},
+  "@translationAuthFailure": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationAuthNote": "请检查此厂商的 API Key，修改后重新测试。",
-  "@translationAuthNote": {"description":"AI translation settings O48–O58"},
+  "@translationAuthNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationPermission": "服务拒绝访问，请检查模型权限。",
-  "@translationPermission": {"description":"AI translation settings O48–O58"},
+  "@translationPermission": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationMissing": "模型或接口不存在，请核对地址和完整模型 ID。",
-  "@translationMissing": {"description":"AI translation settings O48–O58"},
+  "@translationMissing": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationRate": "请求过于频繁，请稍后手动重试。",
-  "@translationRate": {"description":"AI translation settings O48–O58"},
+  "@translationRate": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationNetwork": "连接失败，请检查服务地址与网络。",
-  "@translationNetwork": {"description":"AI translation settings O48–O58"},
+  "@translationNetwork": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationTimeout": "请求超时，可稍后重新测试。",
-  "@translationTimeout": {"description":"AI translation settings O48–O58"},
+  "@translationTimeout": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationEmptyReply": "未取得有效文本回复，请检查模型是否支持文字翻译。",
-  "@translationEmptyReply": {"description":"AI translation settings O48–O58"},
+  "@translationEmptyReply": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationMalformed": "响应格式不受支持，请核对接口协议。",
-  "@translationMalformed": {"description":"AI translation settings O48–O58"},
+  "@translationMalformed": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationStorage": "无法保存或读取配置，请重试。",
-  "@translationStorage": {"description":"AI translation settings O48–O58"},
+  "@translationStorage": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationConflict": "配置已变更，请重新载入后编辑。",
-  "@translationConflict": {"description":"AI translation settings O48–O58"},
+  "@translationConflict": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationUnknown": "保存结果未能确认，请重新载入核对，暂不可重复保存。",
-  "@translationUnknown": {"description":"AI translation settings O48–O58"},
+  "@translationUnknown": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationCancelled": "已取消",
-  "@translationCancelled": {"description":"AI translation settings O48–O58"},
+  "@translationCancelled": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationReload": "重新载入",
-  "@translationReload": {"description":"AI translation settings O48–O58"},
+  "@translationReload": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationDiscardTitle": "放弃未保存配置？",
-  "@translationDiscardTitle": {"description":"AI translation settings O48–O58"},
+  "@translationDiscardTitle": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationDiscardNote": "当前会话的未保存内容将被清除。",
-  "@translationDiscardNote": {"description":"AI translation settings O48–O58"},
+  "@translationDiscardNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationDiscard": "放弃并返回",
-  "@translationDiscard": {"description":"AI translation settings O48–O58"},
+  "@translationDiscard": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationKeep": "继续编辑",
-  "@translationKeep": {"description":"AI translation settings O48–O58"},
+  "@translationKeep": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationDraftNotice": "还有未保存的厂商配置",
-  "@translationDraftNotice": {"description":"AI translation settings O48–O58"},
+  "@translationDraftNotice": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationReaderNote": "模型仅提供文字翻译；漫画识别与译文覆盖尚未接入，当前继续阅读原图。",
-  "@translationReaderNote": {"description":"AI translation settings O48–O58"},
+  "@translationReaderNote": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationReaderSettings": "服务设置",
-  "@translationReaderSettings": {"description":"AI translation settings O48–O58"},
+  "@translationReaderSettings": {
+    "description": "AI translation settings O48–O58"
+  },
   "translationVendorSummary": "{count} 个模型 · {status}",
-  "@translationVendorSummary": {"description":"Vendor model count","placeholders":{"count":{"type":"int"},"status":{"type":"String"}}},
+  "@translationVendorSummary": {
+    "description": "Vendor model count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "translationPassedTime": "测试通过 · {seconds} 秒",
-  "@translationPassedTime": {"description":"Measured duration","placeholders":{"seconds":{"type":"String"}}},
+  "@translationPassedTime": {
+    "description": "Measured duration",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackTitle": "反馈问题",
-  "@feedbackTitle": {"description":"S21 feedback and about UI"},
+  "@feedbackTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackSubtitle": "问题与建议，都可以在这里告诉我们",
-  "@feedbackSubtitle": {"description":"S21 feedback and about UI"},
+  "@feedbackSubtitle": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackType": "反馈类型",
-  "@feedbackType": {"description":"S21 feedback and about UI"},
+  "@feedbackType": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackProblem": "功能异常",
-  "@feedbackProblem": {"description":"S21 feedback and about UI"},
+  "@feedbackProblem": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackSuggestion": "体验建议",
-  "@feedbackSuggestion": {"description":"S21 feedback and about UI"},
+  "@feedbackSuggestion": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackOther": "其他",
-  "@feedbackOther": {"description":"S21 feedback and about UI"},
+  "@feedbackOther": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackDescription": "问题描述",
-  "@feedbackDescription": {"description":"S21 feedback and about UI"},
+  "@feedbackDescription": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackDescriptionHint": "请描述操作步骤、预期结果与实际结果",
-  "@feedbackDescriptionHint": {"description":"S21 feedback and about UI"},
+  "@feedbackDescriptionHint": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackCounter": "{count} / 1000",
-  "@feedbackCounter": {"description":"S21 feedback and about UI","placeholders":{"count":{"type":"String"}}},
+  "@feedbackCounter": {
+    "description": "S21 feedback and about UI",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackAttachments": "添加截图",
-  "@feedbackAttachments": {"description":"S21 feedback and about UI"},
+  "@feedbackAttachments": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackAttachmentsHint": "选填，最多 3 张",
-  "@feedbackAttachmentsHint": {"description":"S21 feedback and about UI"},
+  "@feedbackAttachmentsHint": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackAttachmentsCount": "{count} / 3",
-  "@feedbackAttachmentsCount": {"description":"S21 feedback and about UI","placeholders":{"count":{"type":"String"}}},
+  "@feedbackAttachmentsCount": {
+    "description": "S21 feedback and about UI",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackAttachmentLabel": "截图 {number}",
-  "@feedbackAttachmentLabel": {"description":"S21 feedback and about UI","placeholders":{"number":{"type":"String"}}},
+  "@feedbackAttachmentLabel": {
+    "description": "S21 feedback and about UI",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackAttachmentRemove": "移除截图 {number}",
-  "@feedbackAttachmentRemove": {"description":"S21 feedback and about UI","placeholders":{"number":{"type":"String"}}},
+  "@feedbackAttachmentRemove": {
+    "description": "S21 feedback and about UI",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackContact": "联系方式 · 选填",
-  "@feedbackContact": {"description":"S21 feedback and about UI"},
+  "@feedbackContact": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackContactHint": "填写邮箱，便于回复",
-  "@feedbackContactHint": {"description":"S21 feedback and about UI"},
+  "@feedbackContactHint": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackEnvironment": "附带运行环境",
-  "@feedbackEnvironment": {"description":"S21 feedback and about UI"},
+  "@feedbackEnvironment": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackEnvironmentHint": "应用版本与系统版本",
-  "@feedbackEnvironmentHint": {"description":"S21 feedback and about UI"},
+  "@feedbackEnvironmentHint": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackSubmit": "提交反馈",
-  "@feedbackSubmit": {"description":"S21 feedback and about UI"},
+  "@feedbackSubmit": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackRetry": "重新提交",
-  "@feedbackRetry": {"description":"S21 feedback and about UI"},
+  "@feedbackRetry": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackSending": "正在提交…",
-  "@feedbackSending": {"description":"S21 feedback and about UI"},
+  "@feedbackSending": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackPicking": "正在选择截图…",
-  "@feedbackPicking": {"description":"S21 feedback and about UI"},
+  "@feedbackPicking": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackCancel": "取消等待",
-  "@feedbackCancel": {"description":"S21 feedback and about UI"},
+  "@feedbackCancel": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackSuccess": "反馈已提交",
-  "@feedbackSuccess": {"description":"S21 feedback and about UI"},
+  "@feedbackSuccess": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackThanks": "感谢你的反馈。我们会查看问题描述，\n并在需要时通过你留下的方式联系。",
-  "@feedbackThanks": {"description":"S21 feedback and about UI"},
+  "@feedbackThanks": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackReceiptType": "反馈类型  ·  {type}",
-  "@feedbackReceiptType": {"description":"S21 feedback and about UI","placeholders":{"type":{"type":"String"}}},
+  "@feedbackReceiptType": {
+    "description": "S21 feedback and about UI",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackDone": "返回设置",
-  "@feedbackDone": {"description":"S21 feedback and about UI"},
+  "@feedbackDone": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackUnavailable": "反馈服务尚未开放，填写内容已保留。",
-  "@feedbackUnavailable": {"description":"S21 feedback and about UI"},
+  "@feedbackUnavailable": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackInvalid": "请填写 1–1000 字的问题描述，联系方式最多 254 字。",
-  "@feedbackInvalid": {"description":"S21 feedback and about UI"},
+  "@feedbackInvalid": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackAttachmentUnavailable": "当前无法选择截图，已有内容已保留。",
-  "@feedbackAttachmentUnavailable": {"description":"S21 feedback and about UI"},
+  "@feedbackAttachmentUnavailable": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackAttachmentInvalid": "最多添加 3 张 PNG、JPEG 或 WebP 图片，每张不超过 5 MiB。",
-  "@feedbackAttachmentInvalid": {"description":"S21 feedback and about UI"},
+  "@feedbackAttachmentInvalid": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackEnvironmentUnavailable": "未能读取运行环境，请重试或关闭附带运行环境。",
-  "@feedbackEnvironmentUnavailable": {"description":"S21 feedback and about UI"},
+  "@feedbackEnvironmentUnavailable": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackRejected": "提交失败，填写内容已保留，请重试。",
-  "@feedbackRejected": {"description":"S21 feedback and about UI"},
+  "@feedbackRejected": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackCanceled": "已取消，填写内容已保留。",
-  "@feedbackCanceled": {"description":"S21 feedback and about UI"},
+  "@feedbackCanceled": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackUnknown": "尚未确认提交结果，请勿重复提交。填写内容已保留。",
-  "@feedbackUnknown": {"description":"S21 feedback and about UI"},
+  "@feedbackUnknown": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackDiscardTitle": "放弃这次反馈？",
-  "@feedbackDiscardTitle": {"description":"S21 feedback and about UI"},
+  "@feedbackDiscardTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackDiscardBody": "离开后将清除本次填写内容和附件。",
-  "@feedbackDiscardBody": {"description":"S21 feedback and about UI"},
+  "@feedbackDiscardBody": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackDiscardUnknown": "提交结果尚未确认。离开不会撤回已发出的请求，也不会重新发送。",
-  "@feedbackDiscardUnknown": {"description":"S21 feedback and about UI"},
+  "@feedbackDiscardUnknown": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackKeep": "继续编辑",
-  "@feedbackKeep": {"description":"S21 feedback and about UI"},
+  "@feedbackKeep": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackDiscard": "放弃并离开",
-  "@feedbackDiscard": {"description":"S21 feedback and about UI"},
+  "@feedbackDiscard": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackManual": "前往 GitHub 手动反馈",
-  "@feedbackManual": {"description":"S21 feedback and about UI"},
+  "@feedbackManual": {
+    "description": "S21 feedback and about UI"
+  },
   "feedbackManualHint": "将打开公开的 GitHub Issues 页面。请自行检查并填写内容；本页草稿与附件不会自动带入。",
-  "@feedbackManualHint": {"description":"S21 feedback and about UI"},
+  "@feedbackManualHint": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutSubtitle": "版本、许可与项目信息",
-  "@aboutSubtitle": {"description":"S21 feedback and about UI"},
+  "@aboutSubtitle": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutIdentity": "第三方 Pixiv 客户端 · 非官方",
-  "@aboutIdentity": {"description":"S21 feedback and about UI"},
+  "@aboutIdentity": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutVersion": "版本",
-  "@aboutVersion": {"description":"S21 feedback and about UI"},
+  "@aboutVersion": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutCurrentVersion": "当前版本",
-  "@aboutCurrentVersion": {"description":"S21 feedback and about UI"},
+  "@aboutCurrentVersion": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutInstalledVersion": "来自当前安装包",
-  "@aboutInstalledVersion": {"description":"S21 feedback and about UI"},
+  "@aboutInstalledVersion": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutUpdateHint": "获取最新功能与修复",
-  "@aboutUpdateHint": {"description":"S21 feedback and about UI"},
+  "@aboutUpdateHint": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutLegalGroup": "法律与项目",
-  "@aboutLegalGroup": {"description":"S21 feedback and about UI"},
+  "@aboutLegalGroup": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutLicenseHint": "查看使用的开源项目",
-  "@aboutLicenseHint": {"description":"S21 feedback and about UI"},
+  "@aboutLicenseHint": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutPrivacyHint": "数据使用与隐私管理",
-  "@aboutPrivacyHint": {"description":"S21 feedback and about UI"},
+  "@aboutPrivacyHint": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutTermsHint": "使用规则与服务说明",
-  "@aboutTermsHint": {"description":"S21 feedback and about UI"},
+  "@aboutTermsHint": {
+    "description": "S21 feedback and about UI"
+  },
   "aboutProjectHint": "在浏览器中打开项目仓库",
-  "@aboutProjectHint": {"description":"S21 feedback and about UI"},
+  "@aboutProjectHint": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesSubtitle": "当前版本使用的开源项目",
-  "@licensesSubtitle": {"description":"S21 feedback and about UI"},
+  "@licensesSubtitle": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesIntro": "开源项目",
-  "@licensesIntro": {"description":"S21 feedback and about UI"},
+  "@licensesIntro": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesIntroHint": "Pixivo 基于 Flutter 与以下开源包构建。",
-  "@licensesIntroHint": {"description":"S21 feedback and about UI"},
+  "@licensesIntroHint": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesFramework": "框架与状态",
-  "@licensesFramework": {"description":"S21 feedback and about UI"},
+  "@licensesFramework": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesData": "网络与数据",
-  "@licensesData": {"description":"S21 feedback and about UI"},
+  "@licensesData": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesInterface": "界面与本地化",
-  "@licensesInterface": {"description":"S21 feedback and about UI"},
+  "@licensesInterface": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesOther": "其他依赖与字体",
-  "@licensesOther": {"description":"S21 feedback and about UI"},
+  "@licensesOther": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesLoading": "正在读取许可…",
-  "@licensesLoading": {"description":"S21 feedback and about UI"},
+  "@licensesLoading": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesFailed": "许可读取失败，请重试。",
-  "@licensesFailed": {"description":"S21 feedback and about UI"},
+  "@licensesFailed": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesEmpty": "当前安装包没有可用的许可条目。",
-  "@licensesEmpty": {"description":"S21 feedback and about UI"},
+  "@licensesEmpty": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesNotices": "许可声明",
-  "@licensesNotices": {"description":"S21 feedback and about UI"},
+  "@licensesNotices": {
+    "description": "S21 feedback and about UI"
+  },
   "licensesUnavailable": "当前安装包未提供此项目的许可正文。",
-  "@licensesUnavailable": {"description":"S21 feedback and about UI"},
+  "@licensesUnavailable": {
+    "description": "S21 feedback and about UI"
+  },
   "informationPrivacySubtitle": "了解数据的使用与管理方式",
-  "@informationPrivacySubtitle": {"description":"S21 feedback and about UI"},
+  "@informationPrivacySubtitle": {
+    "description": "S21 feedback and about UI"
+  },
   "termsSubtitle": "使用 Pixivo 前，请了解以下约定",
-  "@termsSubtitle": {"description":"S21 feedback and about UI"},
+  "@termsSubtitle": {
+    "description": "S21 feedback and about UI"
+  },
   "privacySummaryTitle": "账号、本机数据与网络连接",
-  "@privacySummaryTitle": {"description":"S21 feedback and about UI"},
+  "@privacySummaryTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "privacySummary": "开发版隐私说明；正式政策将于发布前确认。",
-  "@privacySummary": {"description":"S21 feedback and about UI"},
+  "@privacySummary": {
+    "description": "S21 feedback and about UI"
+  },
   "privacyAccountTitle": "账号与授权",
-  "@privacyAccountTitle": {"description":"S21 feedback and about UI"},
+  "@privacyAccountTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "privacyAccountBody": "登录通过 Pixiv 官方页面授权。凭据由平台安全存储保管，可在“账号与安全”中退出或清除本机登录信息。",
-  "@privacyAccountBody": {"description":"S21 feedback and about UI"},
+  "@privacyAccountBody": {
+    "description": "S21 feedback and about UI"
+  },
   "privacyLocalTitle": "本机记录与文件",
-  "@privacyLocalTitle": {"description":"S21 feedback and about UI"},
+  "@privacyLocalTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "privacyLocalBody": "浏览和搜索记录、阅读进度、下载任务与缓存按账号在本机管理。清理缓存不会删除主动下载的作品文件。",
-  "@privacyLocalBody": {"description":"S21 feedback and about UI"},
+  "@privacyLocalBody": {
+    "description": "S21 feedback and about UI"
+  },
   "privacyMirrorTitle": "图片镜像服务",
-  "@privacyMirrorTitle": {"description":"S21 feedback and about UI"},
+  "@privacyMirrorTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "privacyMirrorBody": "启用自定义来源后，预览图片请求发往你选择的服务。登录授权与内容接口不使用图片镜像，下载仍走官方通道。",
-  "@privacyMirrorBody": {"description":"S21 feedback and about UI"},
+  "@privacyMirrorBody": {
+    "description": "S21 feedback and about UI"
+  },
   "privacyFeedbackTitle": "数据管理与反馈",
-  "@privacyFeedbackTitle": {"description":"S21 feedback and about UI"},
+  "@privacyFeedbackTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "privacyFeedbackBody": "反馈服务尚未开放，不自动上传日志或账号信息。你可主动打开 GitHub 手动反馈；检查更新只访问公开 Releases。",
-  "@privacyFeedbackBody": {"description":"S21 feedback and about UI"},
+  "@privacyFeedbackBody": {
+    "description": "S21 feedback and about UI"
+  },
   "termsSummaryTitle": "关于 Pixivo",
-  "@termsSummaryTitle": {"description":"S21 feedback and about UI"},
+  "@termsSummaryTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "termsSummary": "Pixivo 是非官方 Pixiv 客户端。此页为开发版使用说明，正式条款尚待发布确认。",
-  "@termsSummary": {"description":"S21 feedback and about UI"},
+  "@termsSummary": {
+    "description": "S21 feedback and about UI"
+  },
   "termsAccountTitle": "账号与平台规则",
-  "@termsAccountTitle": {"description":"S21 feedback and about UI"},
+  "@termsAccountTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "termsAccountBody": "账号授权和资料修改通过官方页面完成。使用账号相关功能时，请遵守来源平台的规则。",
-  "@termsAccountBody": {"description":"S21 feedback and about UI"},
+  "@termsAccountBody": {
+    "description": "S21 feedback and about UI"
+  },
   "termsCreatorsTitle": "作品与创作者",
-  "@termsCreatorsTitle": {"description":"S21 feedback and about UI"},
+  "@termsCreatorsTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "termsCreatorsBody": "作品及文章归各自权利人所有。保存、分享和使用内容前，请了解作者许可与来源平台规则。",
-  "@termsCreatorsBody": {"description":"S21 feedback and about UI"},
+  "@termsCreatorsBody": {
+    "description": "S21 feedback and about UI"
+  },
   "termsServicesTitle": "第三方图片服务",
-  "@termsServicesTitle": {"description":"S21 feedback and about UI"},
+  "@termsServicesTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "termsServicesBody": "自定义镜像仅用于图片连接。选择服务前，请了解其使用条件和隐私说明；服务可用性由提供方决定。",
-  "@termsServicesBody": {"description":"S21 feedback and about UI"},
+  "@termsServicesBody": {
+    "description": "S21 feedback and about UI"
+  },
   "termsFeedbackTitle": "功能与问题反馈",
-  "@termsFeedbackTitle": {"description":"S21 feedback and about UI"},
+  "@termsFeedbackTitle": {
+    "description": "S21 feedback and about UI"
+  },
   "termsFeedbackBody": "功能可能受平台、网络与账号权限影响。本机数据不是云端备份；反馈服务开放前可前往 GitHub 手动反馈。",
-  "@termsFeedbackBody": {"description":"S21 feedback and about UI"},
-  "@mirrorTestAuthCode": {"placeholders":{"code":{"type":"int"}}},
+  "@termsFeedbackBody": {
+    "description": "S21 feedback and about UI"
+  },
+  "@mirrorTestAuthCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
   "mirrorTestAuthCode": "认证未通过（{code}）",
-  "@mirrorStorageUncertain": {"description": "Ambiguous native storage write requires reload"},
+  "@mirrorStorageUncertain": {
+    "description": "Ambiguous native storage write requires reload"
+  },
   "mirrorStorageUncertain": "暂时无法确认保存结果，图片请求已暂停。请重新载入配置后继续。",
-  "@mirrorAuthNone": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorAuthNone": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorAuthNone": "无认证",
-  "@mirrorAuthMethod": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorAuthMethod": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorAuthMethod": "认证方式",
-  "@mirrorBearer": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorBearer": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorBearer": "镜像专用令牌",
-  "@mirrorBasicUser": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorBasicUser": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorBasicUser": "镜像专用用户名",
-  "@mirrorBasicPassword": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorBasicPassword": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorBasicPassword": "镜像专用密码",
-  "@mirrorApiHeader": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorApiHeader": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorApiHeader": "请求头",
-  "@mirrorApiQuery": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorApiQuery": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorApiQuery": "查询参数",
-  "@mirrorApiName": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorApiName": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorApiName": "参数名",
-  "@mirrorApiValue": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorApiValue": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorApiValue": "参数值",
-  "@mirrorAuthScope": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorAuthScope": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorAuthScope": "认证信息仅用于此镜像，安全保存在本机。",
-  "@mirrorHeaders": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorHeaders": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorHeaders": "自定义请求头",
-  "@mirrorHeaderAdd": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorHeaderAdd": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorHeaderAdd": "＋ 添加请求头",
-  "@mirrorHeaderRemove": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorHeaderRemove": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorHeaderRemove": "移除",
-  "@mirrorHeadersHint": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorHeadersHint": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorHeadersHint": "仅按服务方文档填写；通常可以留空。",
-  "@mirrorCompatibility": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorCompatibility": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorCompatibility": "动态签名、网页登录型服务需专门适配。",
-  "@mirrorCollapse": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorCollapse": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorCollapse": "收起",
-  "@mirrorExpand": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorExpand": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorExpand": "展开",
-  "@mirrorShowValue": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorShowValue": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorShowValue": "显示此值",
-  "@mirrorHideValue": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorHideValue": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorHideValue": "隐藏此值",
-  "@mirrorRequestRequired": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorRequestRequired": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorRequestRequired": "请填写此字段。",
-  "@mirrorRequestInvalid": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorRequestInvalid": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorRequestInvalid": "格式不正确或包含不允许的字符。",
-  "@mirrorRequestForbidden": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorRequestForbidden": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorRequestForbidden": "此请求头由应用管理，不能自定义。",
-  "@mirrorRequestDuplicate": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorRequestDuplicate": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorRequestDuplicate": "此名称与已有请求头或参数冲突。",
-  "@mirrorRequestLimit": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorRequestLimit": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorRequestLimit": "最多添加 8 项请求头。",
-  "@mirrorRequestBinding": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorRequestBinding": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorRequestBinding": "目标地址已变化，旧认证和请求头已停用。请确认目标后重新绑定，或重新填写。",
-  "@mirrorRebind": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorRebind": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorRebind": "将当前配置绑定到此地址",
-  "@mirrorRequestLoad": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorRequestLoad": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorRequestLoad": "正在读取此镜像的专用配置；读取失败时可重试。",
   "mirrorRequestSummary": "{method} · {count} 项请求头",
-  "@mirrorRequestSummary": {"placeholders":{"method":{"type":"String"},"count":{"type":"int"}}},
-  "@mirrorTemplateLabel": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorRequestSummary": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@mirrorTemplateLabel": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorTemplateLabel": "请求地址模板",
-  "@mirrorTemplateVariables": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorTemplateVariables": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorTemplateVariables": "'{path}' 原路径 · '{url}' 完整原地址\n'{url_encoded}' 编码后的原地址\n'{url_base64}' Base64URL 编码地址",
-  "@mirrorPreviewEmpty": {"description": "Dedicated mirror authentication editor"},
+  "@mirrorPreviewEmpty": {
+    "description": "Dedicated mirror authentication editor"
+  },
   "mirrorPreviewEmpty": "填写有效模板并配置公开示例后显示。",
-  "@mirrorAddTitle": {"description": "Public image source editor"},
+  "@mirrorAddTitle": {
+    "description": "Public image source editor"
+  },
   "mirrorAddTitle": "添加自定义镜像",
-  "@mirrorEditTitle": {"description": "Public image source editor"},
+  "@mirrorEditTitle": {
+    "description": "Public image source editor"
+  },
   "mirrorEditTitle": "编辑自定义镜像",
   "mirrorAddSubtitle": "已添加 {count}/5 · 测试通过后可保存",
-  "@mirrorAddSubtitle": {"placeholders":{"count":{"type":"int"}}},
+  "@mirrorAddSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mirrorEditSubtitle": "已添加 {count}/5 · {state}",
-  "@mirrorEditSubtitle": {"placeholders":{"count":{"type":"int"},"state":{"type":"String"}}},
-  "@mirrorInUse": {"description": "Public image source editor"},
+  "@mirrorEditSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "@mirrorInUse": {
+    "description": "Public image source editor"
+  },
   "mirrorInUse": "当前正在使用",
-  "@mirrorNotInUse": {"description": "Public image source editor"},
+  "@mirrorNotInUse": {
+    "description": "Public image source editor"
+  },
   "mirrorNotInUse": "已保存的图片源",
-  "@mirrorName": {"description": "Public image source editor"},
+  "@mirrorName": {
+    "description": "Public image source editor"
+  },
   "mirrorName": "名称（选填）",
-  "@mirrorNamePlaceholder": {"description": "Public image source editor"},
+  "@mirrorNamePlaceholder": {
+    "description": "Public image source editor"
+  },
   "mirrorNamePlaceholder": "如：我的图片源",
-  "@mirrorNameHint": {"description": "Public image source editor"},
+  "@mirrorNameHint": {
+    "description": "Public image source editor"
+  },
   "mirrorNameHint": "留空时以镜像主机名显示",
-  "@mirrorMapping": {"description": "Public image source editor"},
+  "@mirrorMapping": {
+    "description": "Public image source editor"
+  },
   "mirrorMapping": "接入方式",
-  "@mirrorBase": {"description": "Public image source editor"},
+  "@mirrorBase": {
+    "description": "Public image source editor"
+  },
   "mirrorBase": "基础地址",
-  "@mirrorTemplate": {"description": "Public image source editor"},
+  "@mirrorTemplate": {
+    "description": "Public image source editor"
+  },
   "mirrorTemplate": "URL 模板",
-  "@mirrorBaseLabel": {"description": "Public image source editor"},
+  "@mirrorBaseLabel": {
+    "description": "Public image source editor"
+  },
   "mirrorBaseLabel": "HTTPS 基础地址",
-  "@mirrorBasePlaceholder": {"description": "Public image source editor"},
+  "@mirrorBasePlaceholder": {
+    "description": "Public image source editor"
+  },
   "mirrorBasePlaceholder": "https://images.example.com",
-  "@mirrorTemplatePlaceholder": {"description": "Public image source editor"},
+  "@mirrorTemplatePlaceholder": {
+    "description": "Public image source editor"
+  },
   "mirrorTemplatePlaceholder": "https://images.example.com/?url='{url_encoded}'",
-  "@mirrorBaseHint": {"description": "Public image source editor"},
+  "@mirrorBaseHint": {
+    "description": "Public image source editor"
+  },
   "mirrorBaseHint": "保留原图片路径，可填写服务要求的路径前缀。",
-  "@mirrorTemplateHint": {"description": "Public image source editor"},
+  "@mirrorTemplateHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTemplateHint": "按服务文档填写，原图地址将自动替换变量。",
-  "@mirrorInvalid": {"description": "Public image source editor"},
+  "@mirrorInvalid": {
+    "description": "Public image source editor"
+  },
   "mirrorInvalid": "请输入有效的 HTTPS 地址或受支持的模板。",
-  "@mirrorPreview": {"description": "Public image source editor"},
+  "@mirrorPreview": {
+    "description": "Public image source editor"
+  },
   "mirrorPreview": "请求预览 · 示例",
-  "@mirrorAdvanced": {"description": "Public image source editor"},
+  "@mirrorAdvanced": {
+    "description": "Public image source editor"
+  },
   "mirrorAdvanced": "认证与请求头（选填）",
-  "@mirrorPublic": {"description": "Public image source editor"},
+  "@mirrorPublic": {
+    "description": "Public image source editor"
+  },
   "mirrorPublic": "无需认证 · 未设置请求头",
-  "@mirrorAdvancedPending": {"description": "Public image source editor"},
+  "@mirrorAdvancedPending": {
+    "description": "Public image source editor"
+  },
   "mirrorAdvancedPending": "专用认证与额外请求头尚未接入。",
-  "@mirrorTest": {"description": "Public image source editor"},
+  "@mirrorTest": {
+    "description": "Public image source editor"
+  },
   "mirrorTest": "测试连接",
-  "@mirrorTestCancel": {"description": "Public image source editor"},
+  "@mirrorTestCancel": {
+    "description": "Public image source editor"
+  },
   "mirrorTestCancel": "取消测试",
-  "@mirrorTestEmpty": {"description": "Public image source editor"},
+  "@mirrorTestEmpty": {
+    "description": "Public image source editor"
+  },
   "mirrorTestEmpty": "填写地址后可测试",
-  "@mirrorTestIdle": {"description": "Public image source editor"},
+  "@mirrorTestIdle": {
+    "description": "Public image source editor"
+  },
   "mirrorTestIdle": "尚未测试",
-  "@mirrorTestRunning": {"description": "Public image source editor"},
+  "@mirrorTestRunning": {
+    "description": "Public image source editor"
+  },
   "mirrorTestRunning": "正在验证图片加载",
-  "@mirrorTestPassed": {"description": "Public image source editor"},
+  "@mirrorTestPassed": {
+    "description": "Public image source editor"
+  },
   "mirrorTestPassed": "测试通过",
-  "@mirrorTestSaved": {"description": "Public image source editor"},
+  "@mirrorTestSaved": {
+    "description": "Public image source editor"
+  },
   "mirrorTestSaved": "当前配置已验证",
-  "@mirrorTestTimeout": {"description": "Public image source editor"},
+  "@mirrorTestTimeout": {
+    "description": "Public image source editor"
+  },
   "mirrorTestTimeout": "连接超时",
-  "@mirrorTestAuth": {"description": "Public image source editor"},
+  "@mirrorTestAuth": {
+    "description": "Public image source editor"
+  },
   "mirrorTestAuth": "认证或权限验证失败",
-  "@mirrorTestImage": {"description": "Public image source editor"},
+  "@mirrorTestImage": {
+    "description": "Public image source editor"
+  },
   "mirrorTestImage": "响应不是有效图片",
-  "@mirrorTestRedirect": {"description": "Public image source editor"},
+  "@mirrorTestRedirect": {
+    "description": "Public image source editor"
+  },
   "mirrorTestRedirect": "重定向目标不符",
-  "@mirrorTestUnavailable": {"description": "Public image source editor"},
+  "@mirrorTestUnavailable": {
+    "description": "Public image source editor"
+  },
   "mirrorTestUnavailable": "暂时无法连接",
-  "@mirrorTestCancelled": {"description": "Public image source editor"},
+  "@mirrorTestCancelled": {
+    "description": "Public image source editor"
+  },
   "mirrorTestCancelled": "测试已取消",
-  "@mirrorTestStale": {"description": "Public image source editor"},
+  "@mirrorTestStale": {
+    "description": "Public image source editor"
+  },
   "mirrorTestStale": "验证结果已过期",
-  "@mirrorUnconfigured": {"description": "Public image source editor"},
+  "@mirrorUnconfigured": {
+    "description": "Public image source editor"
+  },
   "mirrorUnconfigured": "公开测试样图尚未配置",
-  "@mirrorUnconfiguredHint": {"description": "Public image source editor"},
+  "@mirrorUnconfiguredHint": {
+    "description": "Public image source editor"
+  },
   "mirrorUnconfiguredHint": "登记公开缩略图和原图后才可测试并添加。",
-  "@mirrorTestEmptyHint": {"description": "Public image source editor"},
+  "@mirrorTestEmptyHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTestEmptyHint": "支持直连图片服务；复杂规则可用 URL 模板。",
-  "@mirrorTestIdleHint": {"description": "Public image source editor"},
+  "@mirrorTestIdleHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTestIdleHint": "验证公开示例图片能否正常加载。",
-  "@mirrorTestRunningHint": {"description": "Public image source editor"},
+  "@mirrorTestRunningHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTestRunningHint": "正在检查公开示例图片，可随时取消。",
-  "@mirrorTestPassedHint": {"description": "Public image source editor"},
+  "@mirrorTestPassedHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTestPassedHint": "缩略图与原图均可加载；改动连接配置需重测。",
-  "@mirrorTestTimeoutHint": {"description": "Public image source editor"},
+  "@mirrorTestTimeoutHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTestTimeoutHint": "地址未响应，请检查地址或网络后重试。",
   "mirrorTestAgain": "重新测试",
-  "@mirrorTestAgain": {"description": "Retry a custom image connection"},
-  "@mirrorTestAuthHint": {"description": "Public image source editor"},
+  "@mirrorTestAgain": {
+    "description": "Retry a custom image connection"
+  },
+  "@mirrorTestAuthHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTestAuthHint": "检查镜像专用令牌或服务端权限，然后重试。",
-  "@mirrorTestImageHint": {"description": "Public image source editor"},
+  "@mirrorTestImageHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTestImageHint": "请检查地址映射或服务是否提供图片。",
-  "@mirrorTestRedirectHint": {"description": "Public image source editor"},
+  "@mirrorTestRedirectHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTestRedirectHint": "请填写最终服务的 HTTPS 地址后重试。",
-  "@mirrorTestRetryHint": {"description": "Public image source editor"},
+  "@mirrorTestRetryHint": {
+    "description": "Public image source editor"
+  },
   "mirrorTestRetryHint": "输入已保留，请重新测试当前连接配置。",
-  "@mirrorBackup": {"description": "Public image source editor"},
+  "@mirrorBackup": {
+    "description": "Public image source editor"
+  },
   "mirrorBackup": "允许作为备用来源",
-  "@mirrorBackupHint": {"description": "Public image source editor"},
+  "@mirrorBackupHint": {
+    "description": "Public image source editor"
+  },
   "mirrorBackupHint": "其他来源不可用时可使用此镜像",
-  "@mirrorSaveUse": {"description": "Public image source editor"},
+  "@mirrorSaveUse": {
+    "description": "Public image source editor"
+  },
   "mirrorSaveUse": "保存并使用",
-  "@mirrorSaveChanges": {"description": "Public image source editor"},
+  "@mirrorSaveChanges": {
+    "description": "Public image source editor"
+  },
   "mirrorSaveChanges": "保存修改",
-  "@mirrorRemove": {"description": "Public image source editor"},
+  "@mirrorRemove": {
+    "description": "Public image source editor"
+  },
   "mirrorRemove": "移除此镜像",
-  "@mirrorRemoveTitle": {"description": "Public image source editor"},
+  "@mirrorRemoveTitle": {
+    "description": "Public image source editor"
+  },
   "mirrorRemoveTitle": "移除此镜像？",
   "mirrorRemoveUsing": "“{name}”正在使用。\n移除后将改用{target}。\n已下载的文件不受影响。",
-  "@mirrorRemoveUsing": {"placeholders":{"name":{"type":"String"},"target":{"type":"String"}}},
+  "@mirrorRemoveUsing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "mirrorRemoveUnused": "将移除“{name}”。\n已下载的文件不受影响。",
-  "@mirrorRemoveUnused": {"placeholders":{"name":{"type":"String"}}},
-  "@mirrorRemoveSwitch": {"description": "Public image source editor"},
+  "@mirrorRemoveUnused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@mirrorRemoveSwitch": {
+    "description": "Public image source editor"
+  },
   "mirrorRemoveSwitch": "移除并切换",
-  "@mirrorCapacity": {"description": "Public image source editor"},
+  "@mirrorCapacity": {
+    "description": "Public image source editor"
+  },
   "mirrorCapacity": "最多保存 5 个镜像，请先编辑或移除已有项。",
-  "@mirrorDuplicate": {"description": "Public image source editor"},
+  "@mirrorDuplicate": {
+    "description": "Public image source editor"
+  },
   "mirrorDuplicate": "此镜像已存在，请编辑已有项。",
-  "@mirrorConflict": {"description": "Public image source editor"},
+  "@mirrorConflict": {
+    "description": "Public image source editor"
+  },
   "mirrorConflict": "来源配置已变化，请重新载入配置后重试。",
   "mirrorReload": "重新载入配置",
-  "@mirrorReload": {"description": "Reload source configuration after a conflict"},
-  "@mirrorStorageError": {"description": "Public image source editor"},
+  "@mirrorReload": {
+    "description": "Reload source configuration after a conflict"
+  },
+  "@mirrorStorageError": {
+    "description": "Public image source editor"
+  },
   "mirrorStorageError": "保存失败，旧来源和配置已保留，请重试。",
-  "@mirrorUnavailable": {"description": "Public image source editor"},
+  "@mirrorUnavailable": {
+    "description": "Public image source editor"
+  },
   "mirrorUnavailable": "来源配置尚未就绪，暂时不能保存。",
-  "@mirrorAddHint": {"description": "Public image source editor"},
+  "@mirrorAddHint": {
+    "description": "Public image source editor"
+  },
   "mirrorAddHint": "填写 HTTPS 地址，测试通过后保存使用。",
   "appearanceGroupTitle": "外观",
-  "@appearanceGroupTitle": { "description": "O18 appearance group heading" },
+  "@appearanceGroupTitle": {
+    "description": "O18 appearance group heading"
+  },
   "appearanceLanguageUnavailable": "尚未提供",
-  "@appearanceLanguageUnavailable": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceLanguageUnavailable": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceOriginalLanguage": "原始语言",
-  "@appearanceOriginalLanguage": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceOriginalLanguage": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceContentChinese": "简体中文优先",
-  "@appearanceContentChinese": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceContentChinese": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceContentEnglish": "English 优先",
-  "@appearanceContentEnglish": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceContentEnglish": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceContentJapanese": "日本語优先",
-  "@appearanceContentJapanese": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceContentJapanese": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceTraditionalChinese": "繁體中文",
-  "@appearanceTraditionalChinese": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceTraditionalChinese": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceContentLanguage": "内容语言",
-  "@appearanceContentLanguage": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceContentLanguage": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceInterfaceLanguageSubtitle": "菜单与按钮的显示语言",
-  "@appearanceInterfaceLanguageSubtitle": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceInterfaceLanguageSubtitle": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceContentLanguageSubtitle": "优先显示的作品信息语言",
-  "@appearanceContentLanguageSubtitle": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceContentLanguageSubtitle": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceInterfaceLanguageNote": "仅更改菜单、按钮和提示文字的语言。",
-  "@appearanceInterfaceLanguageNote": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceInterfaceLanguageNote": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceContentLanguageNote": "优先显示作品提供的对应语言文本，\n没有对应文本时保留原文。",
-  "@appearanceContentLanguageNote": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceContentLanguageNote": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceLanguageSaveFailed": "语言设置未保存，已保留本次选择",
-  "@appearanceLanguageSaveFailed": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceLanguageSaveFailed": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceReadingSaveFailed": "阅读设置未保存，请重试",
-  "@appearanceReadingSaveFailed": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceReadingSaveFailed": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceReadingAccountChanged": "账号已切换，请关闭后重新调整阅读字号。",
-  "@appearanceReadingAccountChanged": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceReadingAccountChanged": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearancePreferenceSaveFailed": "设置未保存，已恢复原值",
-  "@appearancePreferenceSaveFailed": { "description": "O18–O20 appearance and language settings" },
+  "@appearancePreferenceSaveFailed": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceFontSize": "字体大小",
-  "@appearanceFontSize": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceFontSize": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceReadingFont": "阅读字号",
-  "@appearanceReadingFont": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceReadingFont": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceReadingPaper": "阅读器纸张",
-  "@appearanceReadingPaper": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceReadingPaper": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceFontSmall": "小",
-  "@appearanceFontSmall": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceFontSmall": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceFontStandard": "标准",
-  "@appearanceFontStandard": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceFontStandard": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceFontLarge": "大",
-  "@appearanceFontLarge": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceFontLarge": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceFontPreview": "在故事里，遇见新的世界。",
-  "@appearanceFontPreview": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceFontPreview": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceDisplayMode": "显示模式",
-  "@appearanceDisplayMode": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceDisplayMode": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceReduceMotionNote": "减少页面切换与装饰动画",
-  "@appearanceReduceMotionNote": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceReduceMotionNote": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceImmersive": "详情状态栏穿透",
-  "@appearanceImmersive": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceImmersive": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "appearanceImmersiveNote": "仅影响作品详情页",
-  "@appearanceImmersiveNote": { "description": "O18–O20 appearance and language settings" },
+  "@appearanceImmersiveNote": {
+    "description": "O18–O20 appearance and language settings"
+  },
   "@@locale": "zh",
   "storageDesignTitle": "下载与存储",
-  "@storageDesignTitle": {"description":"O16–O17 download and storage settings"},
+  "@storageDesignTitle": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageDesignSubtitle": "下载规格、离线文件与缓存",
-  "@storageDesignSubtitle": {"description":"O16–O17 download and storage settings"},
+  "@storageDesignSubtitle": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageUsageTitle": "Pixivo 占用",
-  "@storageUsageTitle": {"description":"O16–O17 download and storage settings"},
+  "@storageUsageTitle": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageAvailable": "本机可用 {size}",
-  "@storageAvailable": {"description":"O16–O17 download and storage settings","placeholders":{"size":{"type":"String"}}},
+  "@storageAvailable": {
+    "description": "O16–O17 download and storage settings",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "storageDownloadLegend": "离线下载 {size}",
-  "@storageDownloadLegend": {"description":"O16–O17 download and storage settings","placeholders":{"size":{"type":"String"}}},
+  "@storageDownloadLegend": {
+    "description": "O16–O17 download and storage settings",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "storageCacheLegend": "图片缓存 {size}",
-  "@storageCacheLegend": {"description":"O16–O17 download and storage settings","placeholders":{"size":{"type":"String"}}},
+  "@storageCacheLegend": {
+    "description": "O16–O17 download and storage settings",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "storageUsageScope": "统计当前账号的下载文件（含未完成文件）与当前图片缓存，不含安装包、数据库、其他账号及相册副本。数据为最近一次测量。",
-  "@storageUsageScope": {"description":"O16–O17 download and storage settings"},
+  "@storageUsageScope": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageUsageUnavailable": "存储统计暂不可用",
-  "@storageUsageUnavailable": {"description":"O16–O17 download and storage settings"},
+  "@storageUsageUnavailable": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageRefresh": "刷新存储统计",
-  "@storageRefresh": {"description":"O16–O17 download and storage settings"},
+  "@storageRefresh": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageQuality": "下载清晰度",
-  "@storageQuality": {"description":"O16–O17 download and storage settings"},
+  "@storageQuality": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageQualityNew": "仅影响新建的下载任务",
-  "@storageQualityNew": {"description":"O16–O17 download and storage settings"},
+  "@storageQualityNew": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageQualityHelp": "仅影响新任务，单次下载仍可调整；缺少规格时提示选择，不自动降级。",
-  "@storageQualityHelp": {"description":"O16–O17 download and storage settings"},
+  "@storageQualityHelp": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageWifiHelp": "移动数据下暂停新任务",
-  "@storageWifiHelp": {"description":"O16–O17 download and storage settings"},
+  "@storageWifiHelp": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageConcurrentHelp": "超出的任务会排队",
-  "@storageConcurrentHelp": {"description":"O16–O17 download and storage settings"},
+  "@storageConcurrentHelp": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageGroup": "存储",
-  "@storageGroup": {"description":"O16–O17 download and storage settings"},
+  "@storageGroup": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageLocation": "应用专用目录 · pixivo_downloads",
-  "@storageLocation": {"description":"O16–O17 download and storage settings"},
+  "@storageLocation": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageManage": "下载管理",
-  "@storageManage": {"description":"O16–O17 download and storage settings"},
+  "@storageManage": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageManageHelp": "查看任务与离线文件",
-  "@storageManageHelp": {"description":"O16–O17 download and storage settings"},
+  "@storageManageHelp": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageCacheManage": "缓存管理",
-  "@storageCacheManage": {"description":"O16–O17 download and storage settings"},
+  "@storageCacheManage": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageCacheHelp": "图片与临时文件",
-  "@storageCacheHelp": {"description":"O16–O17 download and storage settings"},
+  "@storageCacheHelp": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageClean": "清理下载",
-  "@storageClean": {"description":"O16–O17 download and storage settings"},
+  "@storageClean": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageCleanHelp": "删除离线文件与下载记录",
-  "@storageCleanHelp": {"description":"O16–O17 download and storage settings"},
+  "@storageCleanHelp": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageCleanConfirm": "清理当前账号的 {count} 个下载任务？",
-  "@storageCleanConfirm": {"description":"O16–O17 download and storage settings","placeholders":{"count":{"type":"int"}}},
+  "@storageCleanConfirm": {
+    "description": "O16–O17 download and storage settings",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "storageCleanMessage": "将停止所选任务并删除其离线文件和下载记录；相册副本与图片缓存保留。",
-  "@storageCleanMessage": {"description":"O16–O17 download and storage settings"},
+  "@storageCleanMessage": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageCleanDone": "下载已清理",
-  "@storageCleanDone": {"description":"O16–O17 download and storage settings"},
+  "@storageCleanDone": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageCleanFailed": "部分下载未清理，请到下载管理重试",
-  "@storageCleanFailed": {"description":"O16–O17 download and storage settings"},
+  "@storageCleanFailed": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageUnavailable": "下载服务暂不可用",
-  "@storageUnavailable": {"description":"O16–O17 download and storage settings"},
+  "@storageUnavailable": {
+    "description": "O16–O17 download and storage settings"
+  },
   "storageMissingQuality": "所选规格“{quality}”不可用，请明确选择一种可用规格。",
-  "@storageMissingQuality": {"description":"O16–O17 download and storage settings","placeholders":{"quality":{"type":"String"}}},
-  "@interactionTitle": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionSubtitle": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionStartup": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionOpen": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionResume": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionBookmarkGroup": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionBookmarkRange": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionLocal": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionLastRange": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionDirect": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionDirectHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionNotice": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionNoticeHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionHaptics": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionLikeHaptics": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionLikeHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionBookmarkHaptics": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionBookmarkHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionExplanation": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionSaveFailed": {"description": "O13–O15 startup and interaction copy"},
-  "@interactionSaved": {"description": "O13–O15 startup and interaction copy"},
-  "@startupTitle": {"description": "O13–O15 startup and interaction copy"},
-  "@startupRecommended": {"description": "O13–O15 startup and interaction copy"},
-  "@startupIllustration": {"description": "O13–O15 startup and interaction copy"},
-  "@startupManga": {"description": "O13–O15 startup and interaction copy"},
-  "@startupAnimation": {"description": "O13–O15 startup and interaction copy"},
-  "@startupNovel": {"description": "O13–O15 startup and interaction copy"},
-  "@startupDiscover": {"description": "O13–O15 startup and interaction copy"},
-  "@startupProfile": {"description": "O13–O15 startup and interaction copy"},
-  "@startupLast": {"description": "O13–O15 startup and interaction copy"},
-  "@startupRecommendedHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@startupIllustrationHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@startupMangaHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@startupAnimationHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@startupNovelHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@startupDiscoverHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@startupProfileHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@startupLastHelp": {"description": "O13–O15 startup and interaction copy"},
-  "@startupExplanation": {"description": "O13–O15 startup and interaction copy"},
+  "@storageMissingQuality": {
+    "description": "O16–O17 download and storage settings",
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "@interactionTitle": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionSubtitle": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionStartup": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionOpen": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionResume": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionBookmarkGroup": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionBookmarkRange": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionLocal": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionLastRange": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionDirect": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionDirectHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionNotice": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionNoticeHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionHaptics": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionLikeHaptics": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionLikeHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionBookmarkHaptics": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionBookmarkHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionExplanation": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionSaveFailed": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@interactionSaved": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupTitle": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupRecommended": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupIllustration": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupManga": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupAnimation": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupNovel": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupDiscover": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupProfile": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupLast": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupRecommendedHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupIllustrationHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupMangaHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupAnimationHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupNovelHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupDiscoverHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupProfileHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupLastHelp": {
+    "description": "O13–O15 startup and interaction copy"
+  },
+  "@startupExplanation": {
+    "description": "O13–O15 startup and interaction copy"
+  },
   "interactionTitle": "启动与交互",
   "interactionSubtitle": "启动首屏、收藏方式与操作反馈",
   "interactionStartup": "启动",
@@ -792,32 +1772,84 @@
   "startupProfileHelp": "个人内容与本机入口",
   "startupLastHelp": "记住推荐、发现或我的及所选分类",
   "startupExplanation": "从后台返回继续当前页；外部作品链接优先打开。",
-  "@profileCollectionSection": {"description": "Q1–Q4 profile design copy"},
-  "@profileReadingSection": {"description": "Q1–Q4 profile design copy"},
-  "@profileFollowedArtists": {"description": "Q1–Q4 profile design copy"},
-  "@profilePrivateFollowing": {"description": "Q1–Q4 profile design copy"},
-  "@profileReadingShelf": {"description": "Q1–Q4 profile design copy"},
-  "@profileLocalContent": {"description": "Q1–Q4 profile design copy"},
-  "@profileLocalHistoryDescription": {"description": "Q1–Q4 profile design copy"},
-  "@profileLocalDownloadsDescription": {"description": "Q1–Q4 profile design copy"},
-  "@profileSignInDescription": {"description": "Q1–Q4 profile design copy"},
-  "@profileEnterGuest": {"description": "Q1–Q4 profile design copy"},
-  "@profileGuestTitle": {"description": "Q1–Q4 profile design copy"},
-  "@profileGuestBadge": {"description": "Q1–Q4 profile design copy"},
-  "@profileGuestDescription": {"description": "Q1–Q4 profile design copy"},
-  "@profileGuestSignInReason": {"description": "Q1–Q4 profile design copy"},
-  "@profileGuestSignIn": {"description": "Q1–Q4 profile design copy"},
-  "@profileAccountFeatures": {"description": "Q1–Q4 profile design copy"},
-  "@profileAccountFeaturesDescription": {"description": "Q1–Q4 profile design copy"},
-  "@profileWorkStat": {"description": "Q1–Q4 profile design copy"},
-  "@profileBookmarkStat": {"description": "Q1–Q4 profile design copy"},
-  "@profileFollowingStat": {"description": "Q1–Q4 profile design copy"},
-  "@profileFollowerStat": {"description": "Q1–Q4 profile design copy"},
-  "@profileUnknownStat": {"description": "Q1–Q4 profile design copy"},
-  "@profileIntroduction": {"description": "Q1–Q4 profile design copy"},
-  "@profileOfficialEditorTitle": {"description": "Q1–Q4 profile design copy"},
-  "@profileOfficialEditorDescription": {"description": "Q1–Q4 profile design copy"},
-  "@profileGuestFailed": {"description": "Q1–Q4 profile design copy"},
+  "@profileCollectionSection": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileReadingSection": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileFollowedArtists": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profilePrivateFollowing": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileReadingShelf": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileLocalContent": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileLocalHistoryDescription": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileLocalDownloadsDescription": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileSignInDescription": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileEnterGuest": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileGuestTitle": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileGuestBadge": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileGuestDescription": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileGuestSignInReason": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileGuestSignIn": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileAccountFeatures": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileAccountFeaturesDescription": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileWorkStat": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileBookmarkStat": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileFollowingStat": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileFollowerStat": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileUnknownStat": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileIntroduction": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileOfficialEditorTitle": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileOfficialEditorDescription": {
+    "description": "Q1–Q4 profile design copy"
+  },
+  "@profileGuestFailed": {
+    "description": "Q1–Q4 profile design copy"
+  },
   "profileCollectionSection": "收藏与关注",
   "profileReadingSection": "阅读与下载",
   "profileFollowedArtists": "关注画师",
@@ -845,54 +1877,105 @@
   "profileOfficialEditorDescription": "头像、昵称和个人简介在 Pixiv 官方页面修改，返回后更新资料。",
   "profileGuestFailed": "暂时无法进入游客模式，请重试",
   "settingsOverviewDescription": "账号、内容与使用体验",
-  "@settingsOverviewDescription": {"description": "Settings overview introduction"},
+  "@settingsOverviewDescription": {
+    "description": "Settings overview introduction"
+  },
   "appearanceOverviewDescription": "主题、阅读体验与显示语言",
-  "@appearanceOverviewDescription": {"description": "Appearance settings introduction"},
+  "@appearanceOverviewDescription": {
+    "description": "Appearance settings introduction"
+  },
   "networkOverviewDescription": "图片连接方式与浏览流量偏好",
-  "@networkOverviewDescription": {"description": "Network settings introduction"},
+  "@networkOverviewDescription": {
+    "description": "Network settings introduction"
+  },
   "themePreviewLabel": "主题预览",
-  "@themePreviewLabel": {"description": "Decorative light and dark theme preview"},
+  "@themePreviewLabel": {
+    "description": "Decorative light and dark theme preview"
+  },
   "themeSettingLabel": "主题",
-  "@themeSettingLabel": {"description": "Appearance theme selector"},
+  "@themeSettingLabel": {
+    "description": "Appearance theme selector"
+  },
   "systemAppearanceShort": "系统",
-  "@systemAppearanceShort": {"description": "Compact system theme option"},
+  "@systemAppearanceShort": {
+    "description": "Compact system theme option"
+  },
   "novelFontSizeLabel": "小说字号",
-  "@novelFontSizeLabel": {"description": "Novel reading font size setting"},
+  "@novelFontSizeLabel": {
+    "description": "Novel reading font size setting"
+  },
   "novelBackgroundLabel": "阅读背景",
-  "@novelBackgroundLabel": {"description": "Novel reading background setting"},
+  "@novelBackgroundLabel": {
+    "description": "Novel reading background setting"
+  },
   "english": "English",
-  "@english": {"description": "English content language, written in its own language"},
+  "@english": {
+    "description": "English content language, written in its own language"
+  },
   "artworkCardDescription": "{title}，{artist}",
   "@artworkCardDescription": {
     "description": "Artwork card screen reader label",
-    "placeholders": {"title": {"type": "String"}, "artist": {"type": "String"}}
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "artist": {
+        "type": "String"
+      }
+    }
   },
   "artistLoadFailed": "作者资料加载失败",
-  "@artistLoadFailed": {"description": "Default artist page failure"},
+  "@artistLoadFailed": {
+    "description": "Default artist page failure"
+  },
   "noArtworks": "没有找到作品",
-  "@noArtworks": {"description": "Empty artwork results"},
+  "@noArtworks": {
+    "description": "Empty artwork results"
+  },
   "artworkLoadFailed": "作品加载失败",
-  "@artworkLoadFailed": {"description": "Initial artwork loading failure"},
+  "@artworkLoadFailed": {
+    "description": "Initial artwork loading failure"
+  },
   "signedIn": "已登录",
-  "@signedIn": {"description": "Profile identity fallback"},
+  "@signedIn": {
+    "description": "Profile identity fallback"
+  },
   "imageUnavailable": "图片不可用",
-  "@imageUnavailable": {"description": "Screen reader label for a missing image"},
+  "@imageUnavailable": {
+    "description": "Screen reader label for a missing image"
+  },
   "bookmarkSaving": "正在保存收藏",
-  "@bookmarkSaving": {"description": "Bookmark operation in progress"},
+  "@bookmarkSaving": {
+    "description": "Bookmark operation in progress"
+  },
   "bookmarkChecking": "正在确认收藏状态",
-  "@bookmarkChecking": {"description": "Bookmark read in progress"},
+  "@bookmarkChecking": {
+    "description": "Bookmark read in progress"
+  },
   "bookmarkUnknown": "收藏状态未知",
-  "@bookmarkUnknown": {"description": "Unknown bookmark state"},
+  "@bookmarkUnknown": {
+    "description": "Unknown bookmark state"
+  },
   "notBookmarked": "未收藏",
-  "@notBookmarked": {"description": "Known unbookmarked state"},
+  "@notBookmarked": {
+    "description": "Known unbookmarked state"
+  },
   "settingsReadFailed": "设置读取失败，请重新读取",
-  "@settingsReadFailed": {"description": "Failed to restore application preferences"},
+  "@settingsReadFailed": {
+    "description": "Failed to restore application preferences"
+  },
   "settingsWriteFailed": "设置保存失败，已保留原设置，请重试",
-  "@settingsWriteFailed": {"description": "Failed to persist application preferences"},
+  "@settingsWriteFailed": {
+    "description": "Failed to persist application preferences"
+  },
   "releaseCheckCanceled": "已取消检查",
-  "@releaseCheckCanceled": {"description": "User canceled release check"},
+  "@releaseCheckCanceled": {
+    "description": "User canceled release check"
+  },
   "releaseCheckFailed": "更新检查失败，请稍后重试",
-  "@releaseCheckFailed": {"description": "Release check failed"},
+  "@releaseCheckFailed": {
+    "description": "Release check failed"
+  },
   "recommendedArtists": "推荐作者",
   "@recommendedArtists": {
     "description": "UI copy from lib/app/router.dart"
@@ -2029,7 +3112,7 @@
   "@commentLabelsCommentFailureLabel8": {
     "description": "UI copy from lib/features/comments/presentation/comment_labels.dart"
   },
-  "commentsPageTitle": "作品评论",
+  "commentsPageTitle": "评论",
   "@commentsPageTitle": {
     "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
   },
@@ -2139,11 +3222,11 @@
   "@commentsPageChild13": {
     "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
   },
-  "commentsPageHintText": "写下评论…",
+  "commentsPageHintText": "写下你的评论…",
   "@commentsPageHintText": {
     "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
   },
-  "commentsPageHintText2": "写下回复…",
+  "commentsPageHintText2": "写下你的回复…",
   "@commentsPageHintText2": {
     "description": "UI copy from lib/features/comments/presentation/comments_page.dart"
   },
@@ -2722,7 +3805,7 @@
   "@rankingPageEmptyMessage": {
     "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
   },
-  "rankingPageTitle2": "选择榜单日期",
+  "rankingPageTitle2": "选择日期",
   "@rankingPageTitle2": {
     "description": "UI copy from lib/features/discover/presentation/ranking_page.dart"
   },
@@ -5232,11 +6315,17 @@
     "description": "UI copy from lib/features/ugoira/presentation/ugoira_player_page.dart"
   },
   "accountSecurityDescription": "登录、授权与设备安全",
-  "@accountSecurityDescription": { "description": "Account and login design copy" },
+  "@accountSecurityDescription": {
+    "description": "Account and login design copy"
+  },
   "accountLoginSection": "登录",
-  "@accountLoginSection": { "description": "Account and login design copy" },
+  "@accountLoginSection": {
+    "description": "Account and login design copy"
+  },
   "accountSecuritySection": "安全",
-  "@accountSecuritySection": { "description": "Account and login design copy" },
+  "@accountSecuritySection": {
+    "description": "Account and login design copy"
+  },
   "accountSavedCount": "已保存 {count} 个 Pixiv 账号",
   "@accountSavedCount": {
     "placeholders": {
@@ -5254,59 +6343,106 @@
     }
   },
   "accountAuthorizeDescription": "在 Pixiv 官方页面登录",
-  "@accountAuthorizeDescription": { "description": "Account and login design copy" },
+  "@accountAuthorizeDescription": {
+    "description": "Account and login design copy"
+  },
   "accountAuthorizationValid": "授权有效",
-  "@accountAuthorizationValid": { "description": "Account and login design copy" },
+  "@accountAuthorizationValid": {
+    "description": "Account and login design copy"
+  },
   "accountLogoutHint": "退出当前账号并返回未登录状态",
-  "@accountLogoutHint": { "description": "Account and login design copy" },
+  "@accountLogoutHint": {
+    "description": "Account and login design copy"
+  },
   "accountAppLock": "应用锁",
-  "@accountAppLock": { "description": "Account and login design copy" },
+  "@accountAppLock": {
+    "description": "Account and login design copy"
+  },
   "accountBiometrics": "生物识别",
-  "@accountBiometrics": { "description": "Account and login design copy" },
+  "@accountBiometrics": {
+    "description": "Account and login design copy"
+  },
   "accountDeviceUnlockPending": "当前版本暂不可用",
-  "@accountDeviceUnlockPending": { "description": "Account and login design copy" },
+  "@accountDeviceUnlockPending": {
+    "description": "Account and login design copy"
+  },
   "accountClearHint": "移除本机保存的登录信息",
-  "@accountClearHint": { "description": "Account and login design copy" },
+  "@accountClearHint": {
+    "description": "Account and login design copy"
+  },
   "accountLogoutTitle": "退出当前账号？",
-  "@accountLogoutTitle": { "description": "Account and login design copy" },
+  "@accountLogoutTitle": {
+    "description": "Account and login design copy"
+  },
   "accountLogoutDescription": "退出后将返回未登录状态。\nPixiv 上的收藏与关注不受影响，\n已保存到设备的文件仍可使用。",
-  "@accountLogoutDescription": { "description": "Account and login design copy" },
+  "@accountLogoutDescription": {
+    "description": "Account and login design copy"
+  },
   "accountClearTitle": "清除本机登录信息？",
-  "@accountClearTitle": { "description": "Account and login design copy" },
+  "@accountClearTitle": {
+    "description": "Account and login design copy"
+  },
   "accountClearDescription": "将移除本机保存的全部账号登录信息。\nPixiv 上的收藏与关注、已保存文件不受影响。",
-  "@accountClearDescription": { "description": "Account and login design copy" },
+  "@accountClearDescription": {
+    "description": "Account and login design copy"
+  },
   "accountClearImages": "同时清除图片缓存",
-  "@accountClearImages": { "description": "Account and login design copy" },
+  "@accountClearImages": {
+    "description": "Account and login design copy"
+  },
   "accountClearConfirm": "清除并退出",
-  "@accountClearConfirm": { "description": "Account and login design copy" },
+  "@accountClearConfirm": {
+    "description": "Account and login design copy"
+  },
   "accountSwitcherDescription": "选择本次使用的账号",
-  "@accountSwitcherDescription": { "description": "Account and login design copy" },
+  "@accountSwitcherDescription": {
+    "description": "Account and login design copy"
+  },
   "accountCurrentBadge": "当前",
-  "@accountCurrentBadge": { "description": "Account and login design copy" },
+  "@accountCurrentBadge": {
+    "description": "Account and login design copy"
+  },
   "accountSwitchAction": "切换",
-  "@accountSwitchAction": { "description": "Account and login design copy" },
+  "@accountSwitchAction": {
+    "description": "Account and login design copy"
+  },
   "accountAddPixiv": "添加 Pixiv 账号",
-  "@accountAddPixiv": { "description": "Account and login design copy" },
+  "@accountAddPixiv": {
+    "description": "Account and login design copy"
+  },
   "loginUnofficial": "非官方 Pixiv 客户端",
-  "@loginUnofficial": { "description": "Account and login design copy" },
+  "@loginUnofficial": {
+    "description": "Account and login design copy"
+  },
   "loginWelcome": "把喜欢的画，\n留在身边。",
-  "@loginWelcome": { "description": "Account and login design copy" },
+  "@loginWelcome": {
+    "description": "Account and login design copy"
+  },
   "loginDescription": "发现插画、漫画与小说，收藏每一次心动。",
-  "@loginDescription": { "description": "Account and login design copy" },
+  "@loginDescription": {
+    "description": "Account and login design copy"
+  },
   "loginWithPixiv": "使用 Pixiv 账号登录",
-  "@loginWithPixiv": { "description": "Account and login design copy" },
+  "@loginWithPixiv": {
+    "description": "Account and login design copy"
+  },
   "loginAgreement": "继续即表示你已阅读并同意",
-  "@loginAgreement": { "description": "Account and login design copy" },
+  "@loginAgreement": {
+    "description": "Account and login design copy"
+  },
   "loginTerms": "用户协议",
-  "@loginTerms": { "description": "Account and login design copy" },
+  "@loginTerms": {
+    "description": "Account and login design copy"
+  },
   "loginPrivacy": "隐私政策",
-  "@loginPrivacy": { "description": "Account and login design copy" },
+  "@loginPrivacy": {
+    "description": "Account and login design copy"
+  },
   "imageLoading": "图片加载中",
   "@imageLoading": {
     "description": "UI copy from lib/shared/widgets/app_image.dart"
-  }
-,
-"privacyTitle": "隐私与记录",
+  },
+  "privacyTitle": "隐私与记录",
   "privacySubtitle": "控制后台可见内容与本机历史",
   "privacyActiveSubtitle": "隐私模式已开启，暂停新增历史",
   "privacyProtection": "隐私保护",
@@ -5332,9 +6468,8 @@
   "privacyContentHidden": "内容已隐藏",
   "privacyPlatformFailure": "后台遮罩未能应用，请重试",
   "privacySaveRetry": "重试保存",
-  "privacyPausedHistory": "隐私模式已开启，浏览记录暂停"
-,
-"@privacyTitle": {
+  "privacyPausedHistory": "隐私模式已开启，浏览记录暂停",
+  "@privacyTitle": {
     "description": "Privacy and local history UI"
   },
   "@privacySubtitle": {
@@ -5416,17 +6551,39 @@
     "description": "Privacy and local history UI"
   },
   "contentDesignSubtitle": "决定推荐、搜索与详情中看到的内容",
-  "@contentDesignSubtitle": {"description": "O9 content preferences design"},
-  "@contentRecommendations": {"description": "O9 content preferences design"},
-  "@contentFiltering": {"description": "O9 content preferences design"},
-  "@contentOfficial": {"description": "O9 content preferences design"},
-  "@contentOfficialSync": {"description": "O9 content preferences design"},
-  "@contentHideBookmarked": {"description": "O9 content preferences design"},
-  "@contentHideBookmarkedDescription": {"description": "O9 content preferences design"},
-  "@contentReduceSensitiveDescription": {"description": "O9 content preferences design"},
-  "@contentConfirmSensitiveDescription": {"description": "O9 content preferences design"},
-  "@contentRestrictedDescription": {"description": "O9 content preferences design"},
-  "@contentBlockingDescription": {"description": "O9 content preferences design"},
+  "@contentDesignSubtitle": {
+    "description": "O9 content preferences design"
+  },
+  "@contentRecommendations": {
+    "description": "O9 content preferences design"
+  },
+  "@contentFiltering": {
+    "description": "O9 content preferences design"
+  },
+  "@contentOfficial": {
+    "description": "O9 content preferences design"
+  },
+  "@contentOfficialSync": {
+    "description": "O9 content preferences design"
+  },
+  "@contentHideBookmarked": {
+    "description": "O9 content preferences design"
+  },
+  "@contentHideBookmarkedDescription": {
+    "description": "O9 content preferences design"
+  },
+  "@contentReduceSensitiveDescription": {
+    "description": "O9 content preferences design"
+  },
+  "@contentConfirmSensitiveDescription": {
+    "description": "O9 content preferences design"
+  },
+  "@contentRestrictedDescription": {
+    "description": "O9 content preferences design"
+  },
+  "@contentBlockingDescription": {
+    "description": "O9 content preferences design"
+  },
   "contentRecommendations": "推荐与搜索",
   "contentFiltering": "过滤与屏蔽",
   "contentOfficial": "官方",
@@ -5440,7 +6597,11 @@
   "contentRuleCount": "{count} 项",
   "@contentRuleCount": {
     "description": "Known local rules only, not a total official blacklist count",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "displayTitle": "作品展示",
   "displaySubtitle": "调整作品流的布局与显示方式",
@@ -5561,104 +6722,243 @@
     "description": "Artwork display settings O10–O12"
   },
   "displayAnimation": "动图",
-  "@displayAnimation": {"description": "Artwork type label"},
+  "@displayAnimation": {
+    "description": "Artwork type label"
+  },
   "displayPageCount": "{count} 页",
-  "@displayPageCount": {"description": "Artwork page count badge", "placeholders": {"count": {"type": "int"}}},
+  "@displayPageCount": {
+    "description": "Artwork page count badge",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "networkBrowsing": "浏览与流量",
-  "@networkBrowsing": {"description":"Network and image settings O21–O24"},
+  "@networkBrowsing": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkQuality": "默认展示画质",
-  "@networkQuality": {"description":"Network and image settings O21–O24"},
+  "@networkQuality": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkQualityScope": "作品流与详情预览",
-  "@networkQualityScope": {"description":"Network and image settings O21–O24"},
+  "@networkQualityScope": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkAdaptive": "自适应",
-  "@networkAdaptive": {"description":"Network and image settings O21–O24"},
+  "@networkAdaptive": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkStandard": "标准",
-  "@networkStandard": {"description":"Network and image settings O21–O24"},
+  "@networkStandard": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkHigh": "高清",
-  "@networkHigh": {"description":"Network and image settings O21–O24"},
+  "@networkHigh": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkAdaptiveNote": "自适应：Wi-Fi 大图／移动网络中图；仅影响新加载图片。",
-  "@networkAdaptiveNote": {"description":"Network and image settings O21–O24"},
+  "@networkAdaptiveNote": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkStandardNote": "标准：使用中图节省流量；仅影响新加载的图片。",
-  "@networkStandardNote": {"description":"Network and image settings O21–O24"},
+  "@networkStandardNote": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkHighNote": "高清：使用大图显示更多细节；仅影响新加载的图片。",
-  "@networkHighNote": {"description":"Network and image settings O21–O24"},
+  "@networkHighNote": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkPreloadNote": "提前加载相邻作品的图片",
-  "@networkPreloadNote": {"description":"Network and image settings O21–O24"},
+  "@networkPreloadNote": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkAutoplayNote": "浏览时自动播放",
-  "@networkAutoplayNote": {"description":"Network and image settings O21–O24"},
+  "@networkAutoplayNote": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkReducedMotionNote": "减少动态效果已开启，动图不会自动播放。",
-  "@networkReducedMotionNote": {"description":"Network and image settings O21–O24"},
+  "@networkReducedMotionNote": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkBuiltIns": "内置镜像",
-  "@networkBuiltIns": {"description":"Network and image settings O21–O24"},
+  "@networkBuiltIns": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkUnconfigured": "内置镜像尚未配置",
-  "@networkUnconfigured": {"description":"Network and image settings O21–O24"},
+  "@networkUnconfigured": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkOfficialOnly": "当前使用官方图片源，尚无已登记的公开检测样本。",
-  "@networkOfficialOnly": {"description":"Network and image settings O21–O24"},
+  "@networkOfficialOnly": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkOfficialActive": "正在使用 · 尚未进行公开样本检测",
-  "@networkOfficialActive": {"description":"Network and image settings O21–O24"},
+  "@networkOfficialActive": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkProbeProgress": "正在检测内置源 · 已完成 {completed}/{total}",
-  "@networkProbeProgress": {"description":"Network and image settings O21–O24","placeholders":{"completed":{"type":"int"},"total":{"type":"int"}}},
+  "@networkProbeProgress": {
+    "description": "Network and image settings O21–O24",
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "networkProbeFinished": "刚刚检测 · {available}/{total} 可用",
-  "@networkProbeFinished": {"description":"Network and image settings O21–O24","placeholders":{"available":{"type":"int"},"total":{"type":"int"}}},
+  "@networkProbeFinished": {
+    "description": "Network and image settings O21–O24",
+    "placeholders": {
+      "available": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "networkOffline": "当前离线 · 检测已暂停",
-  "@networkOffline": {"description":"Network and image settings O21–O24"},
+  "@networkOffline": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkOfflineStale": "当前离线 · 结果已过期",
-  "@networkOfflineStale": {"description":"Network and image settings O21–O24"},
+  "@networkOfflineStale": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkProbeStale": "网络或时间已变化 · 结果已过期",
-  "@networkProbeStale": {"description":"Network and image settings O21–O24"},
+  "@networkProbeStale": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkCellularManual": "移动网络 · 等待手动检测",
-  "@networkCellularManual": {"description":"Network and image settings O21–O24"},
+  "@networkCellularManual": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkManual": "等待手动检测",
-  "@networkManual": {"description":"Network and image settings O21–O24"},
+  "@networkManual": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkProbeAdjust": "检测期间可继续调整设置",
-  "@networkProbeAdjust": {"description":"Network and image settings O21–O24"},
+  "@networkProbeAdjust": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkReconnect": "保留上次结果 · 联网后可重试",
-  "@networkReconnect": {"description":"Network and image settings O21–O24"},
+  "@networkReconnect": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkProbeAuto": "Wi-Fi 下自动检测，5 分钟内复用结果",
-  "@networkProbeAuto": {"description":"Network and image settings O21–O24"},
+  "@networkProbeAuto": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkProbeTraffic": "手动检测会使用少量流量",
-  "@networkProbeTraffic": {"description":"Network and image settings O21–O24"},
+  "@networkProbeTraffic": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkProbeCancel": "取消检测",
-  "@networkProbeCancel": {"description":"Network and image settings O21–O24"},
+  "@networkProbeCancel": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkProbeNow": "立即检测",
-  "@networkProbeNow": {"description":"Network and image settings O21–O24"},
+  "@networkProbeNow": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkProbeAgain": "重新检测",
-  "@networkProbeAgain": {"description":"Network and image settings O21–O24"},
+  "@networkProbeAgain": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkPreviousStale": "上次结果已过期",
-  "@networkPreviousStale": {"description":"Network and image settings O21–O24"},
+  "@networkPreviousStale": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkUntested": "尚未检测",
-  "@networkUntested": {"description":"Network and image settings O21–O24"},
+  "@networkUntested": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkChecking": "检测中",
-  "@networkChecking": {"description":"Network and image settings O21–O24"},
+  "@networkChecking": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkAvailable": "可用 · {milliseconds} ms",
-  "@networkAvailable": {"description":"Network and image settings O21–O24","placeholders":{"milliseconds":{"type":"int"}}},
+  "@networkAvailable": {
+    "description": "Network and image settings O21–O24",
+    "placeholders": {
+      "milliseconds": {
+        "type": "int"
+      }
+    }
+  },
   "networkTimedOut": "连接超时",
-  "@networkTimedOut": {"description":"Network and image settings O21–O24"},
+  "@networkTimedOut": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkUnavailable": "样本暂不可用",
-  "@networkUnavailable": {"description":"Network and image settings O21–O24"},
+  "@networkUnavailable": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkIncomplete": "检测未完成",
-  "@networkIncomplete": {"description":"Network and image settings O21–O24"},
+  "@networkIncomplete": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkSelectionPending": "来源切换尚未接入，检测不会切换图片来源",
-  "@networkSelectionPending": {"description":"Network and image settings O21–O24"},
+  "@networkSelectionPending": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkCustom": "自定义镜像",
-  "@networkCustom": {"description":"Network and image settings O21–O24"},
+  "@networkCustom": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkAddCustom": "添加自定义镜像",
-  "@networkAddCustom": {"description":"Network and image settings O21–O24"},
+  "@networkAddCustom": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkEditorPending": "编辑与测试接入后开放，最多 5 个",
-  "@networkEditorPending": {"description":"Network and image settings O21–O24"},
+  "@networkEditorPending": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkFallback": "失败时自动换源",
-  "@networkFallback": {"description":"Network and image settings O21–O24"},
+  "@networkFallback": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkFallbackPending": "备用来源接入后开放",
-  "@networkFallbackPending": {"description":"Network and image settings O21–O24"},
+  "@networkFallbackPending": {
+    "description": "Network and image settings O21–O24"
+  },
   "networkProbeInterrupted": "检测已取消 · 保留已完成项",
-  "@networkProbeInterrupted": {"description":"Interrupted public sample probe"},
+  "@networkProbeInterrupted": {
+    "description": "Interrupted public sample probe"
+  },
   "networkAvailableWithoutTime": "可用",
-  "@networkAvailableWithoutTime": {"description":"Available sample with no measured duration"},
+  "@networkAvailableWithoutTime": {
+    "description": "Available sample with no measured duration"
+  },
   "networkPreviousCheck": "上次检测 {minutes} 分钟前 · 联网后可重试",
-  "@networkPreviousCheck": {"description":"Actual age of last probe", "placeholders":{"minutes":{"type":"int"}}},
+  "@networkPreviousCheck": {
+    "description": "Actual age of last probe",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "networkProbeRecent": "{minutes} 分钟前检测 · {available}/{total} 可用",
-  "@networkProbeRecent": {"description":"Actual age and result count", "placeholders":{"minutes":{"type":"int"},"available":{"type":"int"},"total":{"type":"int"}}}
-,
+  "@networkProbeRecent": {
+    "description": "Actual age and result count",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "available": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "networkCustomFull": "已达添加上限",
   "@networkCustomFull": {
     "description": "Image source routing O25–O29"
@@ -5758,28 +7058,1441 @@
   "cacheDialogTitle": "清除缓存？",
   "cacheConfirm": "清除缓存",
   "cacheDialogBody": "将清除 {size} 图片缓存与临时文件，收藏、下载与浏览历史不会受影响。",
-  "@cacheDialogBody": {"placeholders": {"size": {"type": "String"}}},
+  "@cacheDialogBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "cacheBodyWithHistory": "将清除 {size} 图片缓存与临时文件及本机浏览历史，收藏、下载与搜索历史不会受影响。",
-  "@cacheBodyWithHistory": {"placeholders": {"size": {"type": "String"}}},
+  "@cacheBodyWithHistory": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "cacheSizeUnknown": "大小尚未获取的",
   "cacheIncludeHistory": "同时清除浏览历史",
   "cacheHistoryFailed": "图片缓存已清除，浏览历史未完成清除，请重试",
   "cacheScopeExpired": "账号或存储已变化，请关闭后重新确认",
   "cacheAllDone": "图片缓存与浏览历史已清除",
   "cacheWorking": "正在清除，请稍候…",
-  "@releaseNewVersion": {"description": "S21 R1/R2 system dialog"},
-  "@releaseLater": {"description": "S21 R1/R2 system dialog"},
-  "@releaseUpdateNow": {"description": "S21 R1/R2 system dialog"},
-  "@releaseFullNotes": {"description": "S21 R1/R2 system dialog"},
-  "@releaseNoNotes": {"description": "S21 R1/R2 system dialog"},
-  "@releaseOpening": {"description": "S21 R1/R2 system dialog"},
-  "@releaseOpenFailed": {"description": "S21 R1/R2 system dialog"},
-  "@cacheDialogTitle": {"description": "S21 R1/R2 system dialog"},
-  "@cacheConfirm": {"description": "S21 R1/R2 system dialog"},
-  "@cacheSizeUnknown": {"description": "S21 R1/R2 system dialog"},
-  "@cacheIncludeHistory": {"description": "S21 R1/R2 system dialog"},
-  "@cacheHistoryFailed": {"description": "S21 R1/R2 system dialog"},
-  "@cacheScopeExpired": {"description": "S21 R1/R2 system dialog"},
-  "@cacheAllDone": {"description": "S21 R1/R2 system dialog"},
-  "@cacheWorking": {"description": "S21 R1/R2 system dialog"}
+  "@releaseNewVersion": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@releaseLater": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@releaseUpdateNow": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@releaseFullNotes": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@releaseNoNotes": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@releaseOpening": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@releaseOpenFailed": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@cacheDialogTitle": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@cacheConfirm": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@cacheSizeUnknown": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@cacheIncludeHistory": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@cacheHistoryFailed": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@cacheScopeExpired": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@cacheAllDone": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "@cacheWorking": {
+    "description": "S21 R1/R2 system dialog"
+  },
+  "browseTagsSource": "数据来自 Pixiv · 下拉刷新",
+  "@browseTagsSource": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseTagsRefreshFailed": "刷新失败，保留上次的热门标签",
+  "@browseTagsRefreshFailed": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseTagCount": "已显示 {count} 个热门标签",
+  "@browseTagCount": {
+    "description": "S21 A1-A4 main discovery",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "browseRankingCalendar": "排行与日期",
+  "@browseRankingCalendar": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseTrends": "趋势",
+  "@browseTrends": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseTagsLoading": "正在加载",
+  "@browseTagsLoading": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseTagsRetry": "趋势加载失败，重试",
+  "@browseTagsRetry": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseDiscoverSubtitle": "找到下一张让你心动的作品",
+  "@browseDiscoverSubtitle": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseFollowing": "我关注的",
+  "@browseFollowing": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseFollowingLoaded": "已加载 {count} 个作品",
+  "@browseFollowingLoaded": {
+    "description": "S21 A1-A4 main discovery",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "browseRestrictedEmpty": "已加载内容中没有可展示的 R18 作品",
+  "@browseRestrictedEmpty": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseFollowingEmpty": "暂无关注动态",
+  "@browseFollowingEmpty": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseFollowingFailed": "关注动态加载失败",
+  "@browseFollowingFailed": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseFollowingRetry": "重试关注动态",
+  "@browseFollowingRetry": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseSpotlightFailed": "特辑加载失败",
+  "@browseSpotlightFailed": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseSpotlightRetry": "重试特辑",
+  "@browseSpotlightRetry": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseRankings": "排行榜",
+  "@browseRankings": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseArtistsSource": "发现你可能喜欢的作者",
+  "@browseArtistsSource": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseArtistsEnd": "当前推荐已加载完毕",
+  "@browseArtistsEnd": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "browseRefresh": "刷新",
+  "@browseRefresh": {
+    "description": "S21 A1-A4 main discovery"
+  },
+  "latestAiBadge": "AI生成",
+  "@latestAiBadge": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestJustNow": "刚刚",
+  "@latestJustNow": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestDaysAgo": "{count} 天前",
+  "@latestDaysAgo": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "latestHoursAgo": "{count} 小时前",
+  "@latestHoursAgo": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "latestBookmarkCount": "{count} 次收藏",
+  "@latestBookmarkCount": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "latestViewCount": "{count} 次浏览",
+  "@latestViewCount": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "latestFilterTitle": "新作筛选",
+  "@latestFilterTitle": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestReset": "重置",
+  "@latestReset": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestTimeRange": "时间范围",
+  "@latestTimeRange": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestDay": "24 小时内",
+  "@latestDay": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestThreeDays": "近 3 天",
+  "@latestThreeDays": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestWeek": "近 7 天",
+  "@latestWeek": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestAiWorks": "AI 作品",
+  "@latestAiWorks": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestNonAi": "仅非 AI",
+  "@latestNonAi": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestOnlyAi": "仅 AI",
+  "@latestOnlyAi": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestContentRating": "内容分级",
+  "@latestContentRating": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestHideRestricted": "隐藏 R-18",
+  "@latestHideRestricted": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestShowRestricted": "显示 R-18",
+  "@latestShowRestricted": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestRestrictedHint": "只筛选已允许显示的作品，不改变内容设置",
+  "@latestRestrictedHint": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestMultiPage": "只看多图作品",
+  "@latestMultiPage": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestFilterNote": "时间、AI 与多图筛选仅作用于已加载作品；未知时间或 AI 标记不计入对应条件。",
+  "@latestFilterNote": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestApply": "应用筛选",
+  "@latestApply": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestPublicationOrder": "最新发布",
+  "@latestPublicationOrder": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestHideAi": "隐藏 AI",
+  "@latestHideAi": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestFilteredEmpty": "已加载作品中没有符合条件的内容，可调整筛选或继续加载。",
+  "@latestFilteredEmpty": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestLoadedNote": "仅合并已加载作品，按已知发布时间排序 · 下拉刷新",
+  "@latestLoadedNote": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "latestSourceFailed": "{type}新作未完整加载，已显示的作品仍可浏览",
+  "@latestSourceFailed": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "spotlightCategory": "特辑分类",
+  "@spotlightCategory": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "spotlightPast": "往期特辑",
+  "@spotlightPast": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "spotlightLatest": "最新",
+  "@spotlightLatest": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "spotlightEnd": "已加载全部特辑",
+  "@spotlightEnd": {
+    "description": "S21 B1-B3 latest artworks and spotlight browsing"
+  },
+  "rankingPreviousMonth": "上个月",
+  "@rankingPreviousMonth": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingNextMonth": "下个月",
+  "@rankingNextMonth": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingChooseWeek": "选择周",
+  "@rankingChooseWeek": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingUseCalendar": "返回日历",
+  "@rankingUseCalendar": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingEnterDate": "输入日期",
+  "@rankingEnterDate": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingCalendarNote": "仅可选择日本时间今天及之前的日期",
+  "@rankingCalendarNote": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingWeekNote": "按周浏览日历，查询日期：{date}。日历周不代表榜单的统计周期。",
+  "@rankingWeekNote": {
+    "description": "S21 C1–C4 ranking navigation and date selection",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingWeekQuery": "{range}，查询日期 {date}",
+  "@rankingWeekQuery": {
+    "description": "S21 C1–C4 ranking navigation and date selection",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingAbout": "榜单说明",
+  "@rankingAbout": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingOrderNote": "按返回顺序展示；数字为当前列表序号，内容过滤后可能与官方名次不同。",
+  "@rankingOrderNote": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingModeUnavailable": "漫画仅支持综合日榜；男性向／女性向仅支持日榜；原创／新人仅支持周榜。",
+  "@rankingModeUnavailable": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingNewcomer": "新人",
+  "@rankingNewcomer": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingOriginal": "原创",
+  "@rankingOriginal": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "latestOnlyAiTab": "AI生成",
+  "@latestOnlyAiTab": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingFirstItem": "首项",
+  "@rankingFirstItem": {
+    "description": "S21 C1–C4 ranking navigation and date selection"
+  },
+  "rankingListPosition": "当前列表第 {position} 项：{title}",
+  "@rankingListPosition": {
+    "description": "S21 C1–C4 ranking navigation and date selection",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingQueryDate": "查询 {date}",
+  "@rankingQueryDate": {
+    "description": "S21 C1–C4 ranking navigation and date selection",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingChooseMonth": "选择月份",
+  "@rankingChooseMonth": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingPreviousYear": "上一年",
+  "@rankingPreviousYear": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingNextYear": "下一年",
+  "@rankingNextYear": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingMonthNote": "仅可选择本月及之前的月份。查询日期 {date}；可手动调整，实际榜期以服务返回为准。",
+  "@rankingMonthNote": {
+    "description": "S21 D1–D4 ranking extensions",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingFilterTitle": "排行榜筛选",
+  "@rankingFilterTitle": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingFilterType": "榜单类型",
+  "@rankingFilterType": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingFilterPeriod": "排行周期",
+  "@rankingFilterPeriod": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingFilterCategory": "分类",
+  "@rankingFilterCategory": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingGeneral": "综合",
+  "@rankingGeneral": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingMale": "男性向",
+  "@rankingMale": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingFemale": "女性向",
+  "@rankingFemale": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingFilterDate": "日期",
+  "@rankingFilterDate": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingToday": "今天",
+  "@rankingToday": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingYesterday": "昨天",
+  "@rankingYesterday": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingShowAi": "显示 AI 生成作品",
+  "@rankingShowAi": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingFilterApply": "查看榜单",
+  "@rankingFilterApply": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingFilterUnsupported": "此组合暂不支持。漫画仅支持综合日榜；男性向／女性向仅支持日榜；原创／新人仅支持周榜。",
+  "@rankingFilterUnsupported": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingFilterNote": "AI 开关仅筛选已加载作品，仍遵循内容偏好；榜单更新以实际返回为准。",
+  "@rankingFilterNote": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingNovelSeparate": "小说榜使用独立入口，当前面板暂不支持。",
+  "@rankingNovelSeparate": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingAiHidden": "已在本页隐藏 AI 作品，序号为筛选前的本地顺序。",
+  "@rankingAiHidden": {
+    "description": "S21 D1–D4 ranking extensions"
+  },
+  "rankingFilterSummary": "当前：{type} · {category}",
+  "@rankingFilterSummary": {
+    "description": "S21 D1–D4 ranking extensions",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingArtworks": "插画",
+  "@rankingArtworks": {
+    "description": "S21 ranking artwork type"
+  },
+  "searchHint": "搜索作品、标签、用户",
+  "@searchHint": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchRecent": "最近搜索",
+  "@searchRecent": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchTrending": "热门标签",
+  "@searchTrending": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchPopular": "日榜作品",
+  "@searchPopular": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchResultsFor": "「{word}」的相关作品",
+  "@searchResultsFor": {
+    "description": "S21 E1–E3 search UI",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "searchResultTags": "结果中的标签",
+  "@searchResultTags": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchMatchingArtists": "同词匹配用户",
+  "@searchMatchingArtists": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchAllArtists": "查看全部",
+  "@searchAllArtists": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchLocalNotice": "作品类型、仅 AI 和收藏数仅筛选已加载作品；未加载的匹配项可继续加载。",
+  "@searchLocalNotice": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchBookmarkUnknown": "设置收藏数范围时，不显示收藏数未知的作品。",
+  "@searchBookmarkUnknown": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchUnsupportedSort": "综合与热门排序暂未接入；当前支持最新和最早。",
+  "@searchUnsupportedSort": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchFilterTitle": "筛选",
+  "@searchFilterTitle": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchFilterTarget": "搜索目标",
+  "@searchFilterTarget": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchFilterSort": "排序",
+  "@searchFilterSort": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchFilterPeriod": "时间范围",
+  "@searchFilterPeriod": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchFilterAi": "AI 作品",
+  "@searchFilterAi": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchFilterBookmarks": "收藏数区间",
+  "@searchFilterBookmarks": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchFilterApply": "应用筛选",
+  "@searchFilterApply": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchTargetPartial": "标签部分",
+  "@searchTargetPartial": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchTargetExact": "标签完全",
+  "@searchTargetExact": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchTargetTitle": "标题说明",
+  "@searchTargetTitle": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchSortLatest": "最新",
+  "@searchSortLatest": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchSortOldest": "最早",
+  "@searchSortOldest": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchPeriodAll": "全部",
+  "@searchPeriodAll": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchPeriodDay": "近 1 天",
+  "@searchPeriodDay": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchPeriodWeek": "近 1 周",
+  "@searchPeriodWeek": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchPeriodMonth": "近 30 天",
+  "@searchPeriodMonth": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchPeriodCustom": "自定义",
+  "@searchPeriodCustom": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchMinimum": "最少收藏",
+  "@searchMinimum": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchMaximum": "最多收藏",
+  "@searchMaximum": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchCountError": "请输入非负整数",
+  "@searchCountError": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchCountOrderError": "最多收藏不能少于最少收藏",
+  "@searchCountOrderError": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchNovelsNote": "小说使用独立检索，当前按标签部分匹配。作品筛选不应用于小说。",
+  "@searchNovelsNote": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchHistoryEmpty": "暂无最近搜索",
+  "@searchHistoryEmpty": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchTrendingEmpty": "暂无热门标签",
+  "@searchTrendingEmpty": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchPopularEmpty": "暂无日榜作品",
+  "@searchPopularEmpty": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchLocalSummary": "本地筛选已开启",
+  "@searchLocalSummary": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchFailedTags": "标签加载失败",
+  "@searchFailedTags": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchFailedPopular": "日榜作品加载失败",
+  "@searchFailedPopular": {
+    "description": "S21 E1–E3 search UI"
+  },
+  "searchUsers": "用户",
+  "searchCountUnit": "件",
+  "@searchUsers": {
+    "description": "Search resource tab, includes user accounts"
+  },
+  "@searchCountUnit": {
+    "description": "Bookmark count range unit"
+  },
+  "searchSortUnavailable": "暂不可用",
+  "@searchSortUnavailable": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchSortCombined": "综合",
+  "@searchSortCombined": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchSortPopular": "热门",
+  "@searchSortPopular": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchNoResults": "没有结果",
+  "@searchNoResults": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchNoArtworks": "没有找到相关作品",
+  "@searchNoArtworks": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchNoNovels": "没有找到相关小说",
+  "@searchNoNovels": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchLoadedEmpty": "已加载结果中暂无匹配",
+  "@searchLoadedEmpty": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchLoadedEmptyHint": "可以手动继续加载，或调整关键词与筛选条件。",
+  "@searchLoadedEmptyHint": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchEmptyHint": "试试更换关键词，或调整搜索目标、排序与时间范围。",
+  "@searchEmptyHint": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchTryTags": "试试这些趋势标签",
+  "@searchTryTags": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchSuggestionSource": "搜索建议来自 Pixiv 趋势标签",
+  "@searchSuggestionSource": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchRetrySuggestions": "重试趋势标签",
+  "@searchRetrySuggestions": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchClearFilters": "清除筛选",
+  "@searchClearFilters": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchBackToInput": "返回搜索",
+  "@searchBackToInput": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchUserOrderHint": "用户检索按最新排序",
+  "@searchUserOrderHint": {
+    "description": "S21 F1–F4 search resource results"
+  },
+  "searchFilterCount": "筛选 {count}",
+  "@searchFilterCount": {
+    "description": "S21 F1–F4 search resource results",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNovelResultsFor": "「{word}」的相关小说",
+  "@searchNovelResultsFor": {
+    "description": "S21 F1–F4 search resource results",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "searchArtistResultsFor": "「{word}」的相关用户",
+  "@searchArtistResultsFor": {
+    "description": "S21 F1–F4 search resource results",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "tagInvalid": "标签名称无效",
+  "tagProtectedArtwork": "受内容偏好保护的作品",
+  "tagFollow": "关注标签",
+  "tagFollowUnavailable": "标签关注暂未开放",
+  "tagStatsUnavailable": "完整统计暂不可用",
+  "tagArtworkSource": "按标签精确匹配，最新发布优先；插画／漫画仅筛选已加载结果。",
+  "tagNovelSource": "按小说标签精确匹配，最新发布优先。",
+  "tagArtistSource": "按此关键词搜索用户；不代表该标签的创作者列表。",
+  "tagLatest": "最新作品",
+  "tagMore": "标签更多操作",
+  "tagShare": "分享标签",
+  "tagShareHint": "系统分享／复制标签链接",
+  "tagCopyLink": "复制标签链接",
+  "tagReport": "举报标签",
+  "tagReportUnavailable": "标签举报暂未开放",
+  "tagHide": "隐藏此标签作品",
+  "tagUnhide": "取消隐藏此标签",
+  "tagHideHint": "仅在本机隐藏标签完全匹配的作品",
+  "tagHideConfirm": "隐藏包含此标签的作品，可在此处或屏蔽管理中取消。此操作不会改变远端推荐频率。",
+  "tagUnhideConfirm": "移除此标签的本机隐藏规则。其他内容偏好仍然生效。",
+  "tagReloadRules": "重新加载隐藏规则",
+  "tagRulesFailed": "规则读取失败，点击重试后再操作",
+  "tagOpen": "在 Pixiv 中打开",
+  "tagOpenHint": "跳转官网标签页",
+  "tagShared": "已交给系统分享",
+  "tagShareUnavailable": "系统分享不可用，可从更多菜单复制标签链接",
+  "tagCopied": "已复制标签链接",
+  "tagOpenFailed": "无法打开标签页，可从更多菜单复制链接",
+  "tagHidden": "已在本机隐藏此标签作品",
+  "tagUnhidden": "已取消此标签的本机隐藏",
+  "tagSaveFailed": "隐藏规则保存失败，请重新打开更多菜单重试",
+  "tagActionFailed": "操作未完成，请重试或复制标签链接",
+  "tagGridView": "切换为网格视图",
+  "tagListView": "切换为列表视图",
+  "tagEmpty": "当前分类暂无结果，可切换分类或下拉刷新。",
+  "tagLoadedEmpty": "已加载结果中暂无此分类；可继续加载下一页。",
+  "tagSnapshotEmpty": "当前快照中暂无此分类，可刷新获取新结果。",
+  "searchSnapshotEmptyHint": "当前快照中暂无匹配。可以刷新获取新结果，或调整关键词与筛选条件。",
+  "@searchSnapshotEmptyHint": {
+    "description": "A snapshot cannot continue its old cursor."
+  },
+  "@tagInvalid": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagProtectedArtwork": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagFollow": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagFollowUnavailable": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagStatsUnavailable": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagArtworkSource": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagNovelSource": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagArtistSource": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagLatest": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagMore": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagShare": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagShareHint": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagCopyLink": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagReport": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagReportUnavailable": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagHide": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagUnhide": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagHideHint": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagHideConfirm": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagUnhideConfirm": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagReloadRules": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagRulesFailed": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagOpen": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagOpenHint": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagShared": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagShareUnavailable": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagCopied": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagOpenFailed": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagHidden": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagUnhidden": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagSaveFailed": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagActionFailed": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagGridView": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagListView": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagEmpty": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagLoadedEmpty": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "@tagSnapshotEmpty": {
+    "description": "S21 G1-G3 tag detail and local actions"
+  },
+  "viewerDownload": "下载",
+  "@viewerDownload": {"description": "S21 H1–H3 image viewer controls"},
+  "viewerBookmark": "收藏",
+  "@viewerBookmark": {"description": "S21 H1–H3 image viewer controls"},
+  "viewerMore": "查看器选项",
+  "@viewerMore": {"description": "S21 H1–H3 image viewer controls"},
+  "viewerFullScreen": "全屏显示图片",
+  "@viewerFullScreen": {"description": "S21 H1–H3 image viewer controls"},
+  "viewerThumbnails": "显示缩略图",
+  "@viewerThumbnails": {"description": "S21 H1–H3 image viewer controls"},
+  "viewerReader": "漫画阅读",
+  "@viewerReader": {"description": "S21 H1–H3 image viewer controls"},
+  "viewerNoOriginal": "无原图",
+  "@viewerNoOriginal": {"description": "S21 H1–H3 image viewer controls"},
+  "viewerOriginalSelected": "已选择原图",
+  "@viewerOriginalSelected": {"description": "S21 H1–H3 image viewer controls"},
+  "commentDisplayTitle": "评论显示",
+  "@commentDisplayTitle": {"description": "S21 H4–H9 comment presentation"},
+  "commentDisplayReset": "重置",
+  "@commentDisplayReset": {"description": "S21 H4–H9 comment presentation"},
+  "commentDisplayApply": "应用",
+  "@commentDisplayApply": {"description": "S21 H4–H9 comment presentation"},
+  "commentOnlyReplies": "只看有回复",
+  "@commentOnlyReplies": {"description": "S21 H4–H9 comment presentation"},
+  "commentOnlyRepliesHint": "筛选已加载的评论",
+  "@commentOnlyRepliesHint": {"description": "S21 H4–H9 comment presentation"},
+  "commentExpandReplies": "自动展开回复",
+  "@commentExpandReplies": {"description": "S21 H4–H9 comment presentation"},
+  "commentExpandRepliesHint": "预览可见评论的首条回复",
+  "@commentExpandRepliesHint": {"description": "S21 H4–H9 comment presentation"},
+  "commentTranslate": "自动翻译外语评论",
+  "@commentTranslate": {"description": "S21 H4–H9 comment presentation"},
+  "commentTranslateUnavailable": "翻译暂未接入",
+  "@commentTranslateUnavailable": {"description": "S21 H4–H9 comment presentation"},
+  "commentAll": "全部",
+  "@commentAll": {"description": "S21 H4–H9 comment presentation"},
+  "commentAuthorFilter": "作者评论",
+  "@commentAuthorFilter": {"description": "S21 H4–H9 comment presentation"},
+  "commentStampFilter": "带表情",
+  "@commentStampFilter": {"description": "S21 H4–H9 comment presentation"},
+  "commentLocalFilterHint": "筛选仅作用于已加载的评论",
+  "@commentLocalFilterHint": {"description": "S21 H4–H9 comment presentation"},
+  "commentFilterEmpty": "已加载的评论中没有符合条件的内容",
+  "@commentFilterEmpty": {"description": "S21 H4–H9 comment presentation"},
+  "commentViewWork": "查看",
+  "@commentViewWork": {"description": "S21 H4–H9 comment presentation"},
+  "commentWorkUnavailable": "作品信息暂不可用",
+  "@commentWorkUnavailable": {"description": "S21 H4–H9 comment presentation"},
+  "commentAuthorBadge": "作者",
+  "@commentAuthorBadge": {"description": "S21 H4–H9 comment presentation"},
+  "commentMore": "评论操作",
+  "@commentMore": {"description": "S21 H4–H9 comment presentation"},
+  "commentCopy": "复制评论",
+  "@commentCopy": {"description": "S21 H4–H9 comment presentation"},
+  "commentCopyDone": "评论已复制",
+  "@commentCopyDone": {"description": "S21 H4–H9 comment presentation"},
+  "commentCopyFailed": "复制失败，请重试",
+  "@commentCopyFailed": {"description": "S21 H4–H9 comment presentation"},
+  "commentReport": "举报评论",
+  "@commentReport": {"description": "S21 H4–H9 comment presentation"},
+  "commentReportUnavailable": "评论举报暂未接入",
+  "@commentReportUnavailable": {"description": "S21 H4–H9 comment presentation"},
+  "commentLocalHide": "本机屏蔽此作者",
+  "@commentLocalHide": {"description": "S21 H4–H9 comment presentation"},
+  "commentLocalUnhide": "解除本机屏蔽",
+  "@commentLocalUnhide": {"description": "S21 H4–H9 comment presentation"},
+  "commentHideHint": "影响本机作者作品及评论显示",
+  "@commentHideHint": {"description": "S21 H4–H9 comment presentation"},
+  "commentHidden": "此作者已在本机屏蔽",
+  "@commentHidden": {"description": "S21 H4–H9 comment presentation"},
+  "commentReveal": "显示本条评论",
+  "@commentReveal": {"description": "S21 H4–H9 comment presentation"},
+  "commentHiddenSaved": "本机屏蔽已更新",
+  "@commentHiddenSaved": {"description": "S21 H4–H9 comment presentation"},
+  "commentRuleFailed": "本机规则保存失败，请重试",
+  "@commentRuleFailed": {"description": "S21 H4–H9 comment presentation"},
+  "commentRulesRetry": "本机规则读取失败，重新读取",
+  "@commentRulesRetry": {"description": "S21 H4–H9 comment presentation"},
+  "commentNewTitle": "发表评论",
+  "@commentNewTitle": {"description": "S21 H4–H9 comment presentation"},
+  "commentReplyTitle": "回复评论",
+  "@commentReplyTitle": {"description": "S21 H4–H9 comment presentation"},
+  "commentPublicHint": "评论将公开显示在你的 Pixiv 账号下",
+  "@commentPublicHint": {"description": "S21 H4–H9 comment presentation"},
+  "commentInputHint": "支持换行；文字与表情二选一",
+  "@commentInputHint": {"description": "S21 H4–H9 comment presentation"},
+  "commentStampNote": "可用表情回应；不提供评论点赞",
+  "@commentStampNote": {"description": "S21 H4–H9 comment presentation"},
+  "commentRemoveReply": "改为发表评论",
+  "@commentRemoveReply": {"description": "S21 H4–H9 comment presentation"},
+  "commentDraftSaved": "继续编辑草稿",
+  "@commentDraftSaved": {"description": "S21 H4–H9 comment presentation"},
+  "commentReply": "回复",
+  "@commentReply": {"description": "S21 H4–H9 comment presentation"},
+  "commentReadReplies": "查看回复",
+  "@commentReadReplies": {"description": "S21 H4–H9 comment presentation"},
+  "commentPreviewEmpty": "暂无可显示的回复",
+  "@commentPreviewEmpty": {"description": "S21 H4–H9 comment presentation"},
+  "commentPreviewRetry": "回复加载失败，重试",
+  "@commentPreviewRetry": {"description": "S21 H4–H9 comment presentation"},
+  "commentPreviewCollapse": "收起回复",
+  "@commentPreviewCollapse": {"description": "S21 H4–H9 comment presentation"},
+  "commentShowStamps": "更多表情",
+  "@commentShowStamps": {"description": "S21 H4–H9 comment presentation"},
+  "commentHideStamps": "收起表情",
+  "@commentHideStamps": {"description": "S21 H4–H9 comment presentation"},
+  "commentUndo": "撤销",
+  "@commentUndo": {"description": "S21 H4–H9 comment presentation"},
+  "commentCharacterCount": "{count} 个字符",
+  "@commentCharacterCount": {"description": "Draft grapheme count without an unverified remote limit", "placeholders": {"count": {"type": "int"}}},
+  "commentReplyTarget": "回复 @{name}",
+  "@commentReplyTarget": {"description": "Comment reply target", "placeholders": {"name": {"type": "String"}}},
+  "contentSensitiveTitle": "此作品包含敏感内容",
+  "@contentSensitiveTitle": {"description": "S21 J1–J3 content actions"},
+  "contentSensitiveBody": "作品可能包含 R-18 或限制级内容。是否继续查看？",
+  "@contentSensitiveBody": {"description": "S21 J1–J3 content actions"},
+  "contentSensitiveHint": "可在「设置 > 内容偏好」中开启限制模式",
+  "@contentSensitiveHint": {"description": "S21 J1–J3 content actions"},
+  "contentSensitiveSession": "本次会话不再提示",
+  "@contentSensitiveSession": {"description": "S21 J1–J3 content actions"},
+  "contentSensitiveContinue": "继续查看",
+  "@contentSensitiveContinue": {"description": "S21 J1–J3 content actions"},
+  "contentUnavailableTitle": "作品不可见",
+  "@contentUnavailableTitle": {"description": "Unavailable artwork with classified403/404 failure"},
+  "contentUnavailableLearn": "了解原因",
+  "@contentUnavailableLearn": {"description": "S21 J1–J3 content actions"},
+  "contentUnavailableExplanation": "作品可能已删除、设为私密，或因地区或账号限制而无法查看。应用无法确定具体原因。可在官方页面检查访问权限；如果是你的作品，请检查公开范围。",
+  "@contentUnavailableExplanation": {"description": "S21 J1–J3 content actions"},
+  "contentUnavailableBody": "该作品可能已删除、设为私密，或因地区或账号限制无法查看。",
+  "@contentUnavailableBody": {"description": "S21 J1–J3 content actions"},
+  "contentUnavailableForbidden": "403 · 无访问权限",
+  "@contentUnavailableForbidden": {"description": "S21 J1–J3 content actions"},
+  "contentUnavailableMissing": "404 · 未找到作品",
+  "@contentUnavailableMissing": {"description": "S21 J1–J3 content actions"},
+  "contentUnavailableMeta": "作品已删除或不可见",
+  "@contentUnavailableMeta": {"description": "S21 J1–J3 content actions"},
+  "contentBackPrevious": "返回上一页",
+  "@contentBackPrevious": {"description": "S21 J1–J3 content actions"},
+  "contentBrowseRecommended": "浏览推荐",
+  "@contentBrowseRecommended": {"description": "S21 J1–J3 content actions"},
+  "contentOfficialOpening": "正在打开",
+  "@contentOfficialOpening": {"description": "S21 J1–J3 content actions"},
+  "contentOfficialOpened": "已打开官方作品页",
+  "@contentOfficialOpened": {"description": "S21 J1–J3 content actions"},
+  "contentOpenBrowser": "在浏览器打开",
+  "@contentOpenBrowser": {"description": "S21 J1–J3 content actions"},
+  "contentUnavailableOwnHint": "如果是你的作品，请检查 Pixiv 的公开范围设置",
+  "@contentUnavailableOwnHint": {"description": "S21 J1–J3 content actions"},
+  "contentReportTitle": "举报或屏蔽",
+  "@contentReportTitle": {"description": "S21 J1–J3 content actions"},
+  "contentReportReasonRights": "侵权或冒充他人",
+  "@contentReportReasonRights": {"description": "S21 J1–J3 content actions"},
+  "contentReportReasonSensitive": "色情、暴力或敏感内容",
+  "@contentReportReasonSensitive": {"description": "S21 J1–J3 content actions"},
+  "contentReportReasonSpam": "垃圾信息或广告",
+  "@contentReportReasonSpam": {"description": "S21 J1–J3 content actions"},
+  "contentReportReasonOther": "其他问题",
+  "@contentReportReasonOther": {"description": "S21 J1–J3 content actions"},
+  "contentReportReasonLabel": "举报原因",
+  "@contentReportReasonLabel": {"description": "S21 J1–J3 content actions"},
+  "contentReportContinue": "继续举报",
+  "@contentReportContinue": {"description": "S21 J1–J3 content actions"},
+  "contentReportLocalBlock": "在本机屏蔽此用户",
+  "@contentReportLocalBlock": {"description": "S21 J1–J3 content actions"},
+  "contentReportLocalOnly": "不会同步到 Pixiv 账号",
+  "@contentReportLocalOnly": {"description": "S21 J1–J3 content actions"},
+  "contentReportLocalHint": "屏蔽后，该作者的作品和评论在本机显示占位，可临时显示或解除。",
+  "@contentReportLocalHint": {"description": "S21 J1–J3 content actions"},
+  "contentReportSaveLocal": "仅保存本机屏蔽",
+  "@contentReportSaveLocal": {"description": "S21 J1–J3 content actions"},
+  "contentReportUnhideArtwork": "解除本机作品屏蔽",
+  "@contentReportUnhideArtwork": {"description": "S21 J1–J3 content actions"},
+  "contentReportUnhideTag": "解除屏蔽",
+  "@contentReportUnhideTag": {"description": "S21 J1–J3 content actions"},
+  "contentReportOfficialHint": "举报将打开 Pixiv 网页；请在那里重新选择原因并提交。",
+  "@contentReportOfficialHint": {"description": "S21 J1–J3 content actions"},
+  "contentReportOpened": "已打开官方页面，请在页面中选择原因并完成举报",
+  "@contentReportOpened": {"description": "S21 J1–J3 content actions"},
+  "contentReportArtistSubtitle": "对 {name} 的操作",
+  "@contentReportArtistSubtitle": {"description": "S21 report target", "placeholders": {"name": {"type": "String"}}},
+  "contentReportArtworkSubtitle": "作品：{name}",
+  "@contentReportArtworkSubtitle": {"description": "S21 report target", "placeholders": {"name": {"type": "String"}}},
+"artistMessagesUnavailable": "私信接口尚未接入",
+  "artistHandleUnavailable": "未提供账号名称",
+  "artistBioUnavailable": "作者尚未提供简介",
+  "artistOpenExternal": "打开作者外部链接",
+  "artistLinkOpened": "已打开作者链接",
+  "artistAbout": "简介",
+  "artistLinks": "公开链接",
+  "artistLinksUnavailable": "作者尚未提供公开链接",
+  "artistPublicDetails": "公开资料",
+  "artistRegion": "地区",
+  "artistJob": "职业",
+  "artistBirthday": "生日",
+  "artistPublicDetailsHint": "仅展示作者设为公开的资料，未提供的字段显示为 —",
+  "artistPublicBookmarksEmpty": "暂无公开收藏",
+  "artistPublicBookmarksCount": "公开收藏 · {count}",
+  "artistItemTotal": "共 {count} 件作品",
+  "artistNoLoadedMatches": "已加载内容中暂无匹配项",
+  "artistLoadedCount": "已加载 {count} 项",
+  "artistNovelMeta": "{length} 字 · {bookmarks} 收藏",
+  "artistRelations": "作者关系",
+  "artistSearchRelations": "搜索已加载的作者或账号",
+  "artistRelationSource": "接口顺序 · 仅搜索已加载项",
+  "artistFollowingScope": "关注范围",
+  "artistMutualUnavailable": "接口未提供互相关注状态",
+  "artistMutual": "互关未提供",
+  "artistRelationsSummary": "已加载 {loaded} 位 · 资料总数 {total}",
+  "followingDateUnknown": "发布日期未提供",
+  "followingTimeUnknown": "时间未知",
+  "followingToday": "今天",
+  "followingYesterday": "昨天",
+  "followingMoreArtists": "更多",
+  "@artistMessagesUnavailable": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistHandleUnavailable": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistBioUnavailable": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistOpenExternal": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistLinkOpened": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistAbout": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistLinks": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistLinksUnavailable": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistPublicDetails": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistRegion": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistJob": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistBirthday": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistPublicDetailsHint": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistPublicBookmarksEmpty": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistPublicBookmarksCount": {
+    "description": "S21 K artist and following interface",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@artistItemTotal": {
+    "description": "S21 K artist and following interface",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@artistNoLoadedMatches": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistLoadedCount": {
+    "description": "S21 K artist and following interface",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@artistNovelMeta": {
+    "description": "S21 K artist and following interface",
+    "placeholders": {
+      "length": {
+        "type": "String"
+      },
+      "bookmarks": {
+        "type": "String"
+      }
+    }
+  },
+  "@artistRelations": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistSearchRelations": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistRelationSource": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistFollowingScope": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistMutualUnavailable": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistMutual": {
+    "description": "S21 K artist and following interface"
+  },
+  "@artistRelationsSummary": {
+    "description": "S21 K artist and following interface",
+    "placeholders": {
+      "loaded": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@followingDateUnknown": {
+    "description": "S21 K artist and following interface"
+  },
+  "@followingTimeUnknown": {
+    "description": "S21 K artist and following interface"
+  },
+  "@followingToday": {
+    "description": "S21 K artist and following interface"
+  },
+  "@followingYesterday": {
+    "description": "S21 K artist and following interface"
+  },
+  "@followingMoreArtists": {
+    "description": "S21 K artist and following interface"
+  },
+"blockingClearSearch": "清除搜索",
+  "@blockingClearSearch": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingDifferencesTitle": "三者的区别",
+  "@blockingDifferencesTitle": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingDifferencesSubtitle": "三种方式的作用范围不同",
+  "@blockingDifferencesSubtitle": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingSearchHint": "搜索{section}记录",
+  "@blockingSearchHint": {
+    "description": "S21 L1-L7 blocking management",
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "blockingRuleCount": "{section} · {count} 项",
+  "@blockingRuleCount": {
+    "description": "S21 L1-L7 blocking management",
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "blockingQuota": "已用 {count} / {limit} · 用户与标签共用配额",
+  "@blockingQuota": {
+    "description": "S21 L1-L7 blocking management",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "blockingBlockUnavailable": "官方黑名单尚未接入",
+  "@blockingBlockUnavailable": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingLocalDescription": "仅本机隐藏，不同步，不阻止互动",
+  "@blockingLocalDescription": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingNoMatches": "已加载的记录中没有匹配项",
+  "@blockingNoMatches": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingMuteEffect": "作品在搜索、排行等列表隐藏",
+  "@blockingMuteEffect": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingLocalEffect": "本机规则 · 不影响对方互动",
+  "@blockingLocalEffect": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingMuteNoteTitle": "关于官方屏蔽",
+  "@blockingMuteNoteTitle": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingMuteNote": "服务端隐藏作品，搜索、排行等列表生效。\n不阻止关注、评论、私信等互动。\n用户与标签共用配额，以当前账号返回值为准。",
+  "@blockingMuteNote": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingLocalNoteTitle": "仅存于本机",
+  "@blockingLocalNoteTitle": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingLocalNote": "本地规则按当前账号保存在此设备，不同步到其他设备，不影响已保存的下载文件。清除应用数据后规则会丢失。",
+  "@blockingLocalNote": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingLocalFooter": "本地屏蔽规则 · 仅存于本机",
+  "@blockingLocalFooter": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingMuteFooter": "官方屏蔽由 Pixiv 服务端生效",
+  "@blockingMuteFooter": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingBlockExplanation": "用于限制对方互动；本版本暂不提供添加或解除，请在官方 Pixiv 操作。",
+  "@blockingBlockExplanation": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingQuotaExplanation": "官方屏蔽的用户与标签合计计数；实际配额以当前账号返回值为准。",
+  "@blockingQuotaExplanation": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingPremiumTitle": "了解 Premium",
+  "@blockingPremiumTitle": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingPremiumDescription": "将在系统浏览器打开 www.pixiv.net 的 Premium 说明页。不会自动购买或更改账号；实际权益与配额以官方页面和账号结果为准。",
+  "@blockingPremiumDescription": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingPremiumFailed": "无法打开说明页，请重试。",
+  "@blockingPremiumFailed": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingPremiumOpen": "打开官方说明",
+  "@blockingPremiumOpen": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingArtistId": "作者 ID",
+  "@blockingArtistId": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingArtworkId": "作品 ID",
+  "@blockingArtworkId": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingAddLocal": "添加本地屏蔽",
+  "@blockingAddLocal": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingTargetMenu": "选择添加类型",
+  "@blockingTargetMenu": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingAddedCount": "已添加 {count} 项",
+  "@blockingAddedCount": {
+    "description": "S21 L1-L7 blocking management",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "blockingLimitTitle": "已达账号上限 {limit} 项",
+  "@blockingLimitTitle": {
+    "description": "S21 L1-L7 blocking management",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "blockingLimitDescription": "解除已有项，或改用本地屏蔽。",
+  "@blockingLimitDescription": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingAlreadyAdded": "已添加",
+  "@blockingAlreadyAdded": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingAtLimit": "已达上限",
+  "@blockingAtLimit": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingSearchResults": "搜索结果",
+  "@blockingSearchResults": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingLoadedCount": "已加载 {count} 位用户",
+  "@blockingLoadedCount": {
+    "description": "S21 L1-L7 blocking management",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "blockingSearchPrompt": "输入昵称或账号，搜索要屏蔽的作者。也可切换为标签或 ID。",
+  "@blockingSearchPrompt": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingSearchRetry": "搜索失败，重试",
+  "@blockingSearchRetry": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingAppendFailed": "后续结果加载失败，已保留当前列表。",
+  "@blockingAppendFailed": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingCursorStopped": "分页游标异常，已停止继续加载。",
+  "@blockingCursorStopped": {
+    "description": "S21 L1-L7 blocking management"
+  },
+  "blockingSearchHintFooter": "找不到？试试完整昵称或账号；数量仅指已加载结果。",
+  "@blockingSearchHintFooter": {
+    "description": "S21 L1-L7 blocking management"
+  }
 }

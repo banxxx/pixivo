@@ -150,6 +150,8 @@ void registerDownloadFlowTests() {
     );
     await _settle(tester);
     await tester.tap(share);
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('artwork-share-system')));
     await _wait(
       tester,
       () => scenario.media.shared.length == 1 && !scenario.manager.state.isBusy,

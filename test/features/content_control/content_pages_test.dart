@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/theme/app_theme.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
@@ -35,6 +37,9 @@ void main() {
     mute = SyntheticOfficialMute();
     container = ProviderContainer(
       overrides: [
+        artistRepositoryProvider.overrideWithValue(
+          DemoArtistRepository(artworks: const []),
+        ),
         commentRepositoryProvider.overrideWithValue(comments),
         contentControlsRepositoryProvider.overrideWithValue(local),
         accountContentRepositoryProvider.overrideWithValue(account),
@@ -99,7 +104,7 @@ void main() {
     expect(find.text('评论已删除或暂时不可用'), findsOneWidget);
     expect(find.text('表情 101'), findsOneWidget);
     expect(
-      tester.getBottomLeft(find.byType(FilledButton)).dy,
+      tester.getBottomLeft(find.byKey(const ValueKey('comment-input-bar'))).dy,
       greaterThan(790),
     );
     expect(tester.takeException(), isNull);
@@ -109,6 +114,8 @@ void main() {
     (tester) async {
       comments.writeFailure = AppFailureKind.permissionDenied;
       await mount(tester, const CommentsPage(query: query));
+      await tester.tap(find.byKey(const ValueKey('comment-open-composer')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('comment-input')),
         '合成草稿',
@@ -135,6 +142,8 @@ void main() {
     (tester) async {
       comments.writeFailure = AppFailureKind.timeout;
       await mount(tester, const CommentsPage(query: query));
+      await tester.tap(find.byKey(const ValueKey('comment-open-composer')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('comment-input')),
         '待核对草稿',
@@ -142,9 +151,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('发送评论'));
       await tester.pumpAndSettle();
-      expect(find.text('核对发送结果'), findsOneWidget);
+      expect(find.text('核对发送结果'), findsNWidgets(2));
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
-      await tester.tap(find.text('核对发送结果'));
+      await tester.tap(find.text('核对发送结果').last);
       await tester.pumpAndSettle();
       expect(comments.writes, 1);
       await tester.tap(find.text('结束核对'));
@@ -161,7 +170,7 @@ void main() {
   ) async {
     comments.failStamps = true;
     await mount(tester, const CommentsPage(query: query));
-    await tester.tap(find.byTooltip('选择表情'));
+    await tester.tap(find.byKey(const ValueKey('comment-open-composer')));
     await tester.pumpAndSettle();
     expect(find.text('表情加载失败，重试'), findsOneWidget);
     comments.failStamps = false;
@@ -186,13 +195,16 @@ void main() {
         size: const Size(320, 640),
         keyboard: 240,
       );
+      await tester.tap(find.byKey(const ValueKey('comment-open-composer')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('comment-input')),
         '小屏幕草稿',
       );
-      await tester.ensureVisible(find.text('发送评论'));
-      await tester.pump();
-      await tester.tap(find.text('发送评论'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('comment-submit')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('comment-submit')));
       await tester.pumpAndSettle();
       expect(
         container.read(commentSubmissionProvider(query)).isUncertain,

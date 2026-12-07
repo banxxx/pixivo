@@ -1,5 +1,3 @@
-import '../../settings/application/app_preferences_provider.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -11,6 +9,11 @@ import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_image_action.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../settings/application/app_preferences_provider.dart';
+import 'widgets/artwork_bookmark_control.dart';
 import '../../../core/images/image_cache_service.dart';
 import '../../../core/images/image_cache_service_provider.dart';
 import '../../downloads/presentation/artwork_download_actions.dart';
@@ -77,14 +80,8 @@ class ArtworkViewerPage extends ConsumerWidget {
         }
         final availableCount = pages.keys.reduce(math.max) + 1;
         final count = math.max(detail.artwork.pageCount ?? 1, availableCount);
-        if (start >= count) {
-          return _ViewerStatus(
-            artworkId: artworkId,
-            message: context.l10n.artworkViewerPageMessage,
-          );
-        }
         return _ArtworkGallery(
-          key: ValueKey((artworkId, scope, start, detail)),
+          key: ValueKey((artworkId, scope, start)),
           detail: detail,
           pages: pages,
           pageCount: count,
@@ -118,6 +115,8 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
   late int _page;
   final Set<int> _originalPages = {};
   bool _showControls = true;
+  bool _fullScreen = false;
+  bool _showThumbnails = true;
   int _galleryVersion = 0;
   int? _prefetchedFrom;
   ImageCacheService? _prefetchService;
@@ -136,6 +135,25 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(covariant _ArtworkGallery oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _originalPages.removeWhere(
+      (index) =>
+          widget.pages[index]?.images.original !=
+          oldWidget.pages[index]?.images.original,
+    );
+    if (_page >= widget.pageCount && _page < oldWidget.pageCount) {
+      _page = widget.pageCount - 1;
+      _restartGallery();
+    }
+  }
+
+  void _selectPage(int index) {
+    if (index < 0 || index >= widget.pageCount || index == _page) return;
+    _pageController.jumpToPage(index);
+  }
+
   void _toggleControls() => setState(() => _showControls = !_showControls);
 
   void _prefetchAdjacent(ImageCacheService? service) {
@@ -144,6 +162,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
         (_prefetchedFrom == _page && identical(_prefetchService, service))) {
       return;
     }
+    final requestedPage = _page;
     _prefetchedFrom = _page;
     _prefetchService = service;
     final nextIndex = _page + 1 < widget.pageCount ? _page + 1 : _page - 1;
@@ -155,7 +174,11 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
     );
     if (uri == null || uri.scheme != 'https') return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !service.isClosed && ref.read(allowImagePreloadProvider)) {
+      if (mounted &&
+          _page == requestedPage &&
+          !service.isClosed &&
+          identical(service, ref.read(imageCacheServiceProvider)) &&
+          ref.read(allowImagePreloadProvider)) {
         unawaited(service.prefetch(uri));
       }
     });
@@ -234,6 +257,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
     BuildContext context,
     int index,
     ImageCacheService? service,
+    Size viewport,
   ) {
     final page = widget.pages[index];
     final original = _originalPages.contains(index);
@@ -253,7 +277,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
           ? context.l10n.artworkViewerPagePageOptions((index + 1).toString())
           : context.l10n.artworkViewerPagePageOptions2;
       return PhotoViewGalleryPageOptions.customChild(
-        childSize: MediaQuery.sizeOf(context),
+        childSize: viewport,
         child: Center(
           child: Text(message, style: const TextStyle(color: Colors.white70)),
         ),
@@ -282,6 +306,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
               style: TextStyle(color: Colors.white70),
             ),
             TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
               onPressed: () => _retryImage(index, uri!, provider, service),
               child: Text(context.l10n.retryImage),
             ),
@@ -293,123 +318,431 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
 
   @override
   Widget build(BuildContext context) {
+    if (_page >= widget.pageCount) {
+      return _ViewerStatus(
+        artworkId: widget.detail.artwork.id,
+        message: context.l10n.artworkViewerPageMessage,
+      );
+    }
     final service = ref.watch(imageCacheServiceProvider);
     if (ref.watch(allowImagePreloadProvider)) _prefetchAdjacent(service);
     final page = widget.pages[_page];
     final original = _originalPages.contains(_page);
+    final padding = MediaQuery.paddingOf(context);
+    final actionHeight =
+        35 + MediaQuery.textScalerOf(context).scale(9) * 13 / 9;
+    final footerHeight = 48 + actionHeight + padding.bottom;
+    final topHeight = math.max(
+      56.0,
+      MediaQuery.textScalerOf(context).scale(12) + 24,
+    );
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            PhotoViewGallery.builder(
-              key: ValueKey((_galleryVersion, service)),
-              pageController: _pageController,
-              itemCount: widget.pageCount,
-              builder: (context, index) =>
-                  _pageOptions(context, index, service),
-              backgroundDecoration: const BoxDecoration(color: Colors.black),
-              onPageChanged: (index) => setState(() => _page = index),
-              loadingBuilder: (context, event) {
-                final total = event?.expectedTotalBytes;
-                final progress = total == null || total <= 0
-                    ? null
-                    : (event!.cumulativeBytesLoaded / total).clamp(0.0, 1.0);
-                return Center(
-                  child: CircularProgressIndicator(
-                    color: Colors.white70,
-                    value: progress,
-                  ),
-                );
-              },
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          snackBarTheme: Theme.of(context).snackBarTheme.copyWith(
+            behavior: SnackBarBehavior.floating,
+            insetPadding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              (_showControls ? footerHeight - padding.bottom : 0) + 16,
             ),
-            if (_showControls)
+            backgroundColor: const Color(0xFF1F2430),
+            contentTextStyle: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontFamily: 'Noto Sans SC',
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        child: Scaffold(
+          backgroundColor: const Color(0xFF0B0C0E),
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
               Positioned(
-                top: 0,
+                top: _fullScreen ? 0 : padding.top + topHeight,
+                bottom: _fullScreen ? 0 : footerHeight - 10,
                 left: 0,
                 right: 0,
-                child: ColoredBox(
-                  color: const Color(0x99000000),
-                  child: SafeArea(
-                    bottom: false,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return PhotoViewGallery.builder(
+                      key: ValueKey((_galleryVersion, service)),
+                      pageController: _pageController,
+                      itemCount: widget.pageCount,
+                      builder: (context, index) => _pageOptions(
+                        context,
+                        index,
+                        service,
+                        constraints.biggest,
+                      ),
+                      backgroundDecoration: const BoxDecoration(
+                        color: Color(0xFF0B0C0E),
+                      ),
+                      onPageChanged: (index) => setState(() => _page = index),
+                      loadingBuilder: (context, event) {
+                        final total = event?.expectedTotalBytes;
+                        return Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.white70,
+                            semanticsLabel: context.l10n.imageLoading,
+                            value: total == null || total <= 0
+                                ? null
+                                : (event!.cumulativeBytesLoaded / total).clamp(
+                                    0.0,
+                                    1.0,
+                                  ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+              if (_showControls && _fullScreen)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  height: math.max(244, footerHeight + 80),
+                  child: const IgnorePointer(
+                    child: DecoratedBox(
+                      key: ValueKey('viewer-bottom-scrim'),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.transparent, Color(0xCC000000)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (_showControls)
+                Positioned(
+                  top: padding.top,
+                  left: padding.left,
+                  right: padding.right,
+                  height: topHeight,
+                  child: SizedBox(
+                    key: const ValueKey('viewer-topbar'),
                     child: Row(
                       children: [
+                        const SizedBox(width: 7),
                         IconButton(
                           tooltip: context.l10n.back,
                           color: Colors.white,
                           onPressed: () =>
                               _leaveViewer(context, widget.detail.artwork.id),
-                          icon: const Icon(Icons.arrow_back),
+                          icon: const AppGlyphIcon(
+                            AppGlyph.chevronLeft,
+                            size: 22,
+                            color: Colors.white,
+                          ),
                         ),
                         Expanded(
                           child: Text(
                             '${_page + 1} / ${widget.pageCount}'
                             '${widget.detail.snapshotSavedAt == null ? '' : context.l10n.artworkViewerPageChild}',
+                            key: const ValueKey('viewer-page-counter'),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                        ),
-                        ArtworkSaveButton(
-                          detail: widget.detail,
-                          currentPage: _page,
-                          overlay: true,
-                        ),
-                        if (widget.detail.snapshotSavedAt != null)
-                          IconButton(
-                            tooltip: context.l10n.artworkViewerPageTooltip,
-                            color: Colors.white,
-                            onPressed: () => ref.invalidate(
-                              artworkProvider(widget.detail.artwork.id),
+                            maxLines: 2,
+                            style: const TextStyle(
+                              color: Color(0xB3FFFFFF),
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              height: 1.25,
                             ),
-                            icon: const Icon(Icons.refresh),
                           ),
+                        ),
+                        PopupMenuButton<_ViewerCommand>(
+                          key: const ValueKey('viewer-more'),
+                          tooltip: context.l10n.viewerMore,
+                          icon: const AppGlyphIcon(
+                            AppGlyph.more,
+                            size: 22,
+                            color: Colors.white,
+                          ),
+                          onSelected: (command) {
+                            if (!mounted) return;
+                            switch (command) {
+                              case _ViewerCommand.fullScreen:
+                                setState(() => _fullScreen = !_fullScreen);
+                              case _ViewerCommand.thumbnails:
+                                setState(
+                                  () => _showThumbnails = !_showThumbnails,
+                                );
+                              case _ViewerCommand.refresh:
+                                ref.invalidate(
+                                  artworkProvider(widget.detail.artwork.id),
+                                );
+                              case _ViewerCommand.reader:
+                                context.push(
+                                  '/artworks/${Uri.encodeComponent(widget.detail.artwork.id)}/read?page=$_page',
+                                );
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            CheckedPopupMenuItem(
+                              key: const ValueKey('viewer-menu-fullscreen'),
+                              value: _ViewerCommand.fullScreen,
+                              checked: _fullScreen,
+                              child: Text(context.l10n.viewerFullScreen),
+                            ),
+                            CheckedPopupMenuItem(
+                              key: const ValueKey('viewer-menu-thumbnails'),
+                              value: _ViewerCommand.thumbnails,
+                              checked: _showThumbnails,
+                              enabled: widget.pageCount > 1,
+                              child: Text(context.l10n.viewerThumbnails),
+                            ),
+                            if (widget.detail.artwork.kind ==
+                                    ArtworkKind.manga ||
+                                widget.pageCount > 1)
+                              PopupMenuItem(
+                                key: const ValueKey('viewer-menu-reader'),
+                                value: _ViewerCommand.reader,
+                                child: Text(context.l10n.viewerReader),
+                              ),
+                            if (widget.detail.snapshotSavedAt != null)
+                              PopupMenuItem(
+                                key: const ValueKey('viewer-menu-refresh'),
+                                value: _ViewerCommand.refresh,
+                                child: Text(
+                                  context.l10n.artworkViewerPageTooltip,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(width: 7),
                       ],
                     ),
                   ),
                 ),
-              ),
-            if (_showControls && page != null)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: ColoredBox(
-                  color: const Color(0x99000000),
-                  child: SafeArea(
-                    top: false,
-                    child: Center(
-                      child: page.images.original != null && !original
-                          ? TextButton.icon(
-                              style: TextButton.styleFrom(
-                                foregroundColor: Colors.white,
-                              ),
-                              onPressed: () {
-                                _originalPages.add(_page);
-                                _restartGallery();
-                              },
-                              icon: const Icon(Icons.high_quality_outlined),
-                              label: Text(context.l10n.artworkViewerPageLabel),
-                            )
-                          : Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Text(
-                                original
-                                    ? context.l10n.originalImage
-                                    : context.l10n.artworkViewerPageChild2,
-                                style: const TextStyle(color: Colors.white70),
-                              ),
+              if (_showControls)
+                Positioned(
+                  bottom: 0,
+                  left: padding.left,
+                  right: padding.right,
+                  height: footerHeight,
+                  child: Padding(
+                    key: const ValueKey('viewer-controls'),
+                    padding: EdgeInsets.only(bottom: padding.bottom),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 48,
+                          child: _showThumbnails && widget.pageCount > 1
+                              ? _ViewerThumbnails(
+                                  artwork: widget.detail.artwork,
+                                  pages: widget.pages,
+                                  count: widget.pageCount,
+                                  current: _page,
+                                  onSelected: _selectPage,
+                                )
+                              : null,
+                        ),
+                        SizedBox(
+                          key: const ValueKey('viewer-actions'),
+                          height: actionHeight,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                ArtworkShareButton(
+                                  detail: widget.detail,
+                                  viewerStyle: true,
+                                ),
+                                ArtworkBookmarkControl(
+                                  artwork: widget.detail.artwork,
+                                  viewerStyle: true,
+                                ),
+                                AppImageAction(
+                                  key: const ValueKey('viewer-original'),
+                                  label: page?.images.original == null
+                                      ? context.l10n.viewerNoOriginal
+                                      : context.l10n.originalImage,
+                                  tooltip: page?.images.original == null
+                                      ? context.l10n.viewerNoOriginal
+                                      : original
+                                      ? context.l10n.viewerOriginalSelected
+                                      : context.l10n.artworkViewerPageLabel,
+                                  onPressed:
+                                      page?.images.original == null || original
+                                      ? null
+                                      : () {
+                                          _originalPages.add(_page);
+                                          _restartGallery();
+                                        },
+                                  icon: Container(
+                                    key: const ValueKey(
+                                      'viewer-original-badge',
+                                    ),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: Colors.white),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      'HD',
+                                      textScaler: TextScaler.noScaling,
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 7,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                ArtworkSaveButton(
+                                  detail: widget.detail,
+                                  currentPage: _page,
+                                  viewerStyle: true,
+                                ),
+                              ],
                             ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+enum _ViewerCommand { fullScreen, thumbnails, reader, refresh }
+
+class _ViewerThumbnails extends StatefulWidget {
+  const _ViewerThumbnails({
+    required this.artwork,
+    required this.pages,
+    required this.count,
+    required this.current,
+    required this.onSelected,
+  });
+  final Artwork artwork;
+  final Map<int, ArtworkPage> pages;
+  final int count, current;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<_ViewerThumbnails> createState() => _ViewerThumbnailsState();
+}
+
+class _ViewerThumbnailsState extends State<_ViewerThumbnails> {
+  late final ScrollController _controller;
+  @override
+  void initState() {
+    super.initState();
+    _controller = ScrollController(
+      initialScrollOffset: math.max(0, (widget.current - 2) * 48.0),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _ViewerThumbnails oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.current == widget.current &&
+        oldWidget.count == widget.count) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) return;
+      final position = _controller.position;
+      final target =
+          (widget.current * 48 - (position.viewportDimension - 48) / 2).clamp(
+            0.0,
+            position.maxScrollExtent,
+          );
+      _controller.jumpTo(target);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Center(
+      child: SizedBox(
+        key: const ValueKey('viewer-thumbnails'),
+        width: math.min(
+          math.max(48, constraints.maxWidth - 48),
+          widget.count * 48.0,
+        ),
+        height: 48,
+        child: ListView.builder(
+          controller: _controller,
+          scrollDirection: Axis.horizontal,
+          itemExtent: 48,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(48),
+          itemCount: widget.count,
+          itemBuilder: (context, index) {
+            final page = widget.pages[index];
+            final selected = index == widget.current;
+            return Semantics(
+              button: true,
+              selected: selected,
+              label: context.l10n.artworkViewerPageSemanticLabel(
+                widget.artwork.title,
+                '${index + 1}',
+              ),
+              value: page == null ? context.l10n.imageUnavailable : null,
+              child: InkWell(
+                key: ValueKey('viewer-thumb-$index'),
+                onTap: () => widget.onSelected(index),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 10, 6, 2),
+                  child: Container(
+                    key: ValueKey('viewer-thumb-image-$index'),
+                    foregroundDecoration: BoxDecoration(
+                      border: selected
+                          ? Border.all(color: Colors.white, width: 2)
+                          : null,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: IgnorePointer(
+                        child: Opacity(
+                          opacity: selected ? 1 : .55,
+                          child: AppImage(
+                            uri: page == null
+                                ? null
+                                : selectArtworkImage(page.images),
+                            sourceWidth: page?.size?.width,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ),
+  );
 }
 
 class _ViewerStatus extends StatelessWidget {
@@ -435,6 +768,7 @@ class _ViewerStatus extends StatelessWidget {
       foregroundColor: Colors.white,
       leading: IconButton(
         tooltip: context.l10n.back,
+        color: Colors.white,
         onPressed: () => _leaveViewer(context, artworkId),
         icon: const Icon(Icons.arrow_back),
       ),
@@ -450,6 +784,7 @@ class _ViewerStatus extends StatelessWidget {
                 Text(message!, style: const TextStyle(color: Colors.white70)),
                 if (onRetry != null)
                   TextButton(
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
                     onPressed: onRetry,
                     child: Text(context.l10n.retry),
                   ),

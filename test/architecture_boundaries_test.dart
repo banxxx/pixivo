@@ -18,6 +18,28 @@ void main() {
           .whereType<File>()
           .where((file) => file.path.endsWith('.dart'));
 
+  test('tag application and domain do not import platform adapters', () {
+    for (final layer in ['application', 'domain']) {
+      for (final file in sources('lib/features/tags/$layer')) {
+        for (final uri in directives(file)) {
+          expect(
+            uri.contains('/data/') || uri.contains('/app/'),
+            isFalse,
+            reason: '${file.path}: $uri',
+          );
+          if (uri.startsWith('package:')) {
+            expect(
+              layer == 'application' &&
+                  uri.startsWith('package:flutter_riverpod/'),
+              isTrue,
+              reason: '${file.path}: $uri',
+            );
+          }
+        }
+      }
+    }
+  });
+
   test(
     'settings application depends on contracts, not platform or data code',
     () {

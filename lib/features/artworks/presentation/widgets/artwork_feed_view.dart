@@ -77,6 +77,7 @@ class ArtworkFeedSliver extends StatelessWidget {
     this.retryLabel,
     this.fillRemaining = true,
     this.artworkSliver,
+    this.emptyWidget,
     super.key,
   });
 
@@ -89,6 +90,7 @@ class ArtworkFeedSliver extends StatelessWidget {
   final String? retryLabel;
   final bool fillRemaining;
   final Widget? artworkSliver;
+  final Widget? emptyWidget;
 
   Widget _message(Widget child) => fillRemaining && state.nextCursor == null
       ? SliverFillRemaining(hasScrollBody: false, child: child)
@@ -158,10 +160,11 @@ class ArtworkFeedSliver extends StatelessWidget {
           ),
         if (visible.isEmpty)
           _message(
-            PageMessage(
-              title: emptyTitle ?? context.l10n.noArtworks,
-              message: emptyMessage,
-            ),
+            emptyWidget ??
+                PageMessage(
+                  title: emptyTitle ?? context.l10n.noArtworks,
+                  message: emptyMessage,
+                ),
           )
         else
           artworkSliver ?? ArtworkGrid(artworks: visible),

@@ -42,6 +42,33 @@ void main() {
   tearDown(() => client.close());
 
   test(
+    'recommended author handles are optional and mapped without extra requests',
+    () async {
+      adapter.respond = (_) => _response({
+        'user_previews': [
+          {
+            'user': {
+              'id': 200000101,
+              'name': '合成作者',
+              'account': ' synthetic_handle ',
+            },
+            'illusts': [],
+          },
+          {
+            'user': {'id': 200000102, 'name': '无账号名'},
+            'illusts': [],
+          },
+        ],
+      });
+      final page = await repository.fetchArtists(
+        const ArtistQuery.recommended(),
+      );
+      expect(page.items[0].accountName, 'synthetic_handle');
+      expect(page.items[1].accountName, isNull);
+    },
+  );
+
+  test(
     'maps detail fields and retains unknown follow state and counts',
     () async {
       adapter.respond = (_) => _response({

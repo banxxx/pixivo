@@ -6,6 +6,8 @@ import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/core/pagination/page_cursor.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
@@ -29,6 +31,10 @@ void registerSearchFlowTests() {
   ) async {
     final repository = await _mount(tester);
     await _openDiscover(tester);
+    await tester.tap(
+      find.byKey(const ValueKey('discover-entry-/trending-tags')),
+    );
+    await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('trending-tag-星空')));
     await _settle(tester);
 
@@ -37,7 +43,7 @@ void registerSearchFlowTests() {
     expect(_lastSearch(repository).target, SearchTarget.exactMatchForTags);
     await tester.tap(find.byTooltip('筛选搜索'));
     await _settle(tester);
-    await tester.tap(find.text('最早发布'));
+    await tester.tap(find.text('最早'));
     await tester.tap(find.text('应用筛选'));
     await _settle(tester);
 
@@ -57,8 +63,8 @@ void registerSearchFlowTests() {
     await tester.tap(find.byTooltip('返回'));
     await _settle(tester);
     expect(tester.widget<TextField>(input).controller!.text, '星空');
-    expect(find.textContaining('最早发布'), findsOneWidget);
-    expect(find.textContaining('标签精确匹配'), findsOneWidget);
+    expect(find.textContaining('最早'), findsOneWidget);
+    expect(_lastSearch(repository).target, SearchTarget.exactMatchForTags);
     expect(_lastSearch(repository), selected);
     expect(
       repository.calls.where((call) => call.query is SearchFeedQuery),
@@ -73,8 +79,7 @@ void registerSearchFlowTests() {
   ) async {
     final repository = await _mount(tester);
     await _openDiscover(tester);
-    await tester.ensureVisible(find.text('全部排行'));
-    await tester.tap(find.text('全部排行'));
+    await tester.tap(find.byKey(const ValueKey('discover-entry-/rankings')));
     await _settle(tester);
     expect(_lastRanking(repository).mode, RankingMode.day);
     expect(_lastRanking(repository).date, isNull);
@@ -100,16 +105,18 @@ void registerSearchFlowTests() {
     await _settle(tester);
     expect(
       tester
-          .widget<ChoiceChip>(
-            find.ancestor(
-              of: find.text('月榜'),
-              matching: find.byType(ChoiceChip),
-            ),
-          )
+          .widget<Semantics>(find.byKey(const ValueKey('ranking-tab-state-2')))
+          .properties
           .selected,
       isTrue,
     );
-    expect(find.text('2026-02-01'), findsOneWidget);
+    expect(find.text('2026年2月'), findsOneWidget);
+    expect(_lastRanking(repository).date, '2026-02-01');
+    await tester.tap(find.byKey(const ValueKey('ranking-date')));
+    await _settle(tester);
+    expect(find.textContaining('查询日期 2026-02-01'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ranking-date-close')));
+    await _settle(tester);
     expect(tester.takeException(), isNull);
   });
 
@@ -122,9 +129,14 @@ void registerSearchFlowTests() {
       await tester.tap(find.text('新作广场'));
       await _settle(tester);
 
+      await tester.tap(find.byKey(const ValueKey('latest-kind-illustration')));
+      await _settle(tester);
       expect(
-        _lastLatest(repository).contentType,
-        ArtworkContentType.illustration,
+        repository.calls.any(
+          (call) =>
+              call.query == const FeedQuery.latest() && call.cursor == null,
+        ),
+        isTrue,
       );
       expect(find.text('星空合成二'), findsOneWidget);
       await tester.ensureVisible(find.text('加载更多'));
@@ -139,10 +151,19 @@ void registerSearchFlowTests() {
         hasLength(1),
       );
 
-      await tester.ensureVisible(find.text('漫画'));
-      await tester.tap(find.text('漫画'));
+      await tester.tap(find.byKey(const ValueKey('latest-kind-manga')));
       await _settle(tester);
-      expect(_lastLatest(repository).contentType, ArtworkContentType.manga);
+      expect(
+        repository.calls.any(
+          (call) =>
+              call.query ==
+                  const FeedQuery.latest(
+                    contentType: ArtworkContentType.manga,
+                  ) &&
+              call.cursor == null,
+        ),
+        isTrue,
+      );
       expect(find.text('漫画合成二'), findsOneWidget);
       expect(find.text('星空合成一'), findsNothing);
       expect(find.text('星空合成二'), findsNothing);
@@ -180,6 +201,9 @@ Future<_RecordingArtworkRepository> _mount(WidgetTester tester) async {
   final container = ProviderContainer(
     overrides: [
       artworkRepositoryProvider.overrideWithValue(repository),
+      artistRepositoryProvider.overrideWithValue(
+        DemoArtistRepository(artworks: []),
+      ),
       discoveryRepositoryProvider.overrideWithValue(
         _SyntheticDiscoveryRepository(details.first.artwork),
       ),
@@ -200,6 +224,8 @@ Future<void> _openDiscover(WidgetTester tester) async {
 
 Future<void> _setRankingDate(WidgetTester tester, String date) async {
   await tester.tap(find.byKey(const ValueKey('ranking-date')));
+  await _settle(tester);
+  await tester.tap(find.byKey(const ValueKey('ranking-date-input-toggle')));
   await _settle(tester);
   await tester.enterText(
     find.byKey(const ValueKey('ranking-date-input')),
@@ -230,12 +256,6 @@ RankingFeedQuery _lastRanking(_RecordingArtworkRepository repository) =>
     repository.calls
         .map((call) => call.query)
         .whereType<RankingFeedQuery>()
-        .last;
-
-LatestFeedQuery _lastLatest(_RecordingArtworkRepository repository) =>
-    repository.calls
-        .map((call) => call.query)
-        .whereType<LatestFeedQuery>()
         .last;
 
 List<ArtworkDetail> _details() {

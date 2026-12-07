@@ -8,7 +8,7 @@ final class HistoryEntry {
   final DateTime visitedAt;
 }
 
-enum SearchHistoryKind { artworks, artists }
+enum SearchHistoryKind { artworks, artists, manga, novels }
 
 final class SearchHistoryEntry {
   SearchHistoryEntry({

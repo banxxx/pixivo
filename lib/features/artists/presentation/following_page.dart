@@ -1,87 +1,128 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
+import '../../artworks/domain/artwork.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../../artworks/presentation/widgets/artwork_feed_view.dart';
+import '../../novels/domain/novel.dart';
+import '../application/artist_browse_state.dart';
+import 'artist_browse_chrome.dart';
+import 'artist_novel_content.dart';
+import 'following_timeline.dart';
 
-class FollowingPage extends ConsumerStatefulWidget {
+class FollowingPage extends ConsumerWidget {
   const FollowingPage({
     this.initialVisibility = BookmarkVisibility.public,
     super.key,
   });
-
   final BookmarkVisibility initialVisibility;
-
   @override
-  ConsumerState<FollowingPage> createState() => _FollowingPageState();
+  Widget build(BuildContext context, WidgetRef ref) => _FollowingBody(
+    key: ValueKey((initialVisibility, ref.watch(artistBrowseScopeProvider))),
+    initialVisibility: initialVisibility,
+  );
 }
 
-class _FollowingPageState extends ConsumerState<FollowingPage> {
-  late BookmarkVisibility _visibility = widget.initialVisibility;
+class _FollowingBody extends ConsumerStatefulWidget {
+  const _FollowingBody({required this.initialVisibility, super.key});
+  final BookmarkVisibility initialVisibility;
+  @override
+  ConsumerState<_FollowingBody> createState() => _FollowingBodyState();
+}
 
+class _FollowingBodyState extends ConsumerState<_FollowingBody> {
+  late BookmarkVisibility _visibility = widget.initialVisibility;
+  FollowingSection _section = FollowingSection.illustration;
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    // Keep the common source alive across illustration/manga projections.
     final query = FeedQuery.following(visibility: _visibility);
-    final scope = ref.watch(artworkAccountScopeProvider);
-    final feed = ref.watch(artworkFeedProvider(query));
+    final source = ref.watch(artworkFeedProvider(query));
     final controller = ref.read(artworkFeedProvider(query).notifier);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.followingPageTitle),
-        leading: BackButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/discover');
-            }
-          },
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: ArtworkFeedView(
-          state: feed,
-          onRefresh: controller.refresh,
-          onLoadMore: controller.loadMore,
-          scrollKey: const PageStorageKey('following-scroll'),
-          scrollIdentity: (query, controller, scope),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final visibility in BookmarkVisibility.values)
-                      ChoiceChip(
-                        label: Text(
-                          visibility == BookmarkVisibility.public
-                              ? context.l10n.artistFollowButtonTitle
-                              : context.l10n.privateFollowing,
-                        ),
-                        selected: _visibility == visibility,
-                        onSelected: (_) =>
-                            setState(() => _visibility = visibility),
-                      ),
-                  ],
+    final state = projectArtistItems(
+      source,
+      (item) => _section == FollowingSection.manga
+          ? item.kind == ArtworkKind.manga
+          : item.kind != ArtworkKind.manga,
+    );
+    final novelQuery = NovelQuery(
+      kind: NovelFeedKind.following,
+      visibility: _visibility,
+    );
+    final content = _section == FollowingSection.novels
+        ? ArtistNovelFeed(
+            query: novelQuery,
+            prefix: const [],
+            itemBuilder: (context, item, previous) =>
+                FollowingNovelEntry(novel: item, previous: previous),
+            footer: const FollowingRecommendations(),
+          )
+        : ArtworkFeedView(
+            state: state,
+            onRefresh: controller.refresh,
+            onLoadMore: controller.loadMore,
+            scrollKey: const ValueKey('following-scroll'),
+            scrollIdentity: (
+              query,
+              _section,
+              controller,
+              ref.watch(artistBrowseScopeProvider),
+            ),
+            slivers: [
+              ArtworkFeedSliver(
+                state: state,
+                onRefresh: controller.refresh,
+                onLoadMore: controller.loadMore,
+                fillRemaining: false,
+                emptyTitle: state.nextCursor == null
+                    ? l.followingPageEmptyTitle
+                    : l.artistNoLoadedMatches,
+                emptyMessage: l.followingPageEmptyMessage,
+                artworkSliver: SliverList.builder(
+                  itemCount: state.items.length,
+                  itemBuilder: (context, index) => FollowingArtworkEntry(
+                    artwork: state.items[index],
+                    previous: index == 0 ? null : state.items[index - 1],
+                  ),
                 ),
               ),
+              const SliverToBoxAdapter(child: FollowingRecommendations()),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            ],
+          );
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ArtistBrowseHeader(
+              key: const ValueKey('following-header'),
+              title: l.followingPageTitle,
+              actions: [
+                ArtistVisibilityButton(
+                  key: const ValueKey('following-visibility'),
+                  value: _visibility,
+                  onChanged: (value) => setState(() => _visibility = value),
+                ),
+              ],
             ),
-            ArtworkFeedSliver(
-              state: feed,
-              onRefresh: controller.refresh,
-              onLoadMore: controller.loadMore,
-              emptyTitle: context.l10n.followingPageEmptyTitle,
-              emptyMessage: context.l10n.followingPageEmptyMessage,
+            ArtistSectionTabs<FollowingSection>(
+              key: const ValueKey('following-tabs'),
+              values: FollowingSection.values,
+              selected: _section,
+              label: (section) => switch (section) {
+                FollowingSection.illustration => l.illustrations,
+                FollowingSection.manga => l.manga,
+                FollowingSection.novels => l.novels,
+              },
+              keyFor: (section) => 'following-tab-${section.name}',
+              onChanged: (value) => setState(() => _section = value),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            Expanded(child: content),
           ],
         ),
       ),

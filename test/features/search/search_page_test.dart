@@ -14,6 +14,9 @@ import 'package:pixivo/features/artworks/domain/artwork.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/artworks/domain/image_variants.dart';
 import 'package:pixivo/features/search/presentation/search_page.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
 
 void main() {
   const inputKey = ValueKey('search-input');
@@ -24,7 +27,7 @@ void main() {
     final repository = _SearchRepository();
     await _mount(tester, repository);
     expect(repository.calls, isEmpty);
-    expect(find.text('搜索喜欢的作品'), findsOneWidget);
+    expect(find.text('暂无最近搜索'), findsOneWidget);
     await tester.enterText(find.byKey(inputKey), '   ');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -49,7 +52,7 @@ void main() {
       repository.calls.single.query.target,
       SearchTarget.exactMatchForTags,
     );
-    expect(find.text('没有找到作品'), findsOneWidget);
+    expect(find.text('没有找到相关作品'), findsOneWidget);
   });
 
   testWidgets('typing is debounced and submit commits immediately', (
@@ -124,7 +127,7 @@ void main() {
     response.complete(PageResult(items: [_artwork('old', '旧搜索作品')]));
     await tester.pumpAndSettle();
     expect(find.text('旧搜索作品'), findsNothing);
-    expect(find.text('搜索喜欢的作品'), findsOneWidget);
+    expect(find.text('暂无最近搜索'), findsOneWidget);
   });
 
   testWidgets('changing a search keeps the latest response', (tester) async {
@@ -151,8 +154,14 @@ void main() {
     await _mount(tester, repository, page: const SearchPage(initialWord: '花'));
     await tester.tap(find.byTooltip('筛选搜索'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, '标题与说明'));
-    await tester.tap(find.widgetWithText(ChoiceChip, '最早发布'));
+    await tester.tap(
+      find.byKey(
+        const ValueKey('search-filter-target-SearchTarget.titleAndCaption'),
+      ),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('search-filter-sort-SearchSort.dateAscending')),
+    );
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(repository.calls, hasLength(1));
@@ -163,14 +172,20 @@ void main() {
 
     await tester.tap(find.byTooltip('筛选搜索'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, '标题与说明'));
-    await tester.tap(find.widgetWithText(ChoiceChip, '最早发布'));
+    await tester.tap(
+      find.byKey(
+        const ValueKey('search-filter-target-SearchTarget.titleAndCaption'),
+      ),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('search-filter-sort-SearchSort.dateAscending')),
+    );
     await tester.tap(find.text('应用筛选'));
     await tester.pumpAndSettle();
     expect(repository.calls, hasLength(2));
     expect(repository.calls.last.query.target, SearchTarget.titleAndCaption);
     expect(repository.calls.last.query.sort, SearchSort.dateAscending);
-    expect(find.text('标题与说明 · 最早发布'), findsOneWidget);
+    expect(find.text('筛选 2'), findsOneWidget);
   });
 
   testWidgets('date filtering rejects invalid and reversed calendar dates', (
@@ -179,6 +194,10 @@ void main() {
     final repository = _SearchRepository();
     await _mount(tester, repository, page: const SearchPage(initialWord: '花'));
     await tester.tap(find.byTooltip('筛选搜索'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('search-filter-period-SearchPeriod.custom')),
+    );
     await tester.pumpAndSettle();
     final start = find.byKey(const ValueKey('search-start-date'));
     final end = find.byKey(const ValueKey('search-end-date'));
@@ -204,7 +223,9 @@ void main() {
     expect(repository.calls.last.query.endDate, '2026-03-01');
     await tester.tap(find.byTooltip('筛选搜索'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('不限日期'));
+    await tester.tap(
+      find.byKey(const ValueKey('search-filter-period-SearchPeriod.all')),
+    );
     await tester.ensureVisible(find.text('应用筛选'));
     await tester.tap(find.text('应用筛选'));
     await tester.pumpAndSettle();
@@ -245,7 +266,13 @@ Future<void> _mount(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final container = ProviderContainer(
-    overrides: [artworkRepositoryProvider.overrideWithValue(repository)],
+    overrides: [
+      artworkRepositoryProvider.overrideWithValue(repository),
+      artistRepositoryProvider.overrideWithValue(
+        DemoArtistRepository(artworks: []),
+      ),
+      trendingTagsProvider.overrideWith((ref) async => []),
+    ],
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(
@@ -295,7 +322,8 @@ class _SearchRepository extends DemoArtworkRepository {
     PageCursor? cursor,
     CancellationSignal? cancellation,
   }) async {
-    final call = _SearchCall(query as SearchFeedQuery, cancellation);
+    if (query is! SearchFeedQuery) return PageResult(items: []);
+    final call = _SearchCall(query, cancellation);
     calls.add(call);
     return respond?.call(call) ?? PageResult(items: []);
   }

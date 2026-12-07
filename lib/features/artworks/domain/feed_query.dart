@@ -2,7 +2,17 @@ import 'bookmark_visibility.dart';
 
 enum ArtworkContentType { illustration, manga }
 
-enum RankingMode { day, week, month }
+enum RankingMode {
+  day,
+  week,
+  month,
+  weekRookie,
+  weekOriginal,
+  dayMale,
+  dayFemale,
+  dayManga,
+  dayAi,
+}
 
 enum SearchTarget { partialMatchForTags, exactMatchForTags, titleAndCaption }
 

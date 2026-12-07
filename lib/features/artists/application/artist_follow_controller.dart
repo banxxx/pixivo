@@ -10,6 +10,8 @@ import '../../artworks/domain/artist.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../novels/application/novel_providers.dart';
+import '../../novels/domain/novel.dart';
 import '../domain/artist_query.dart';
 import '../domain/artist_repository.dart';
 import 'artist_list_controller.dart';
@@ -343,6 +345,13 @@ final class ArtistFollowController
   }
 
   void _invalidateRelationships(String artistId) {
+    for (final visibility in BookmarkVisibility.values) {
+      ref.invalidate(
+        novelFeedProvider(
+          NovelQuery(kind: NovelFeedKind.following, visibility: visibility),
+        ),
+      );
+    }
     final userId = ref.read(currentUserIdProvider);
     if (userId != null) {
       for (final visibility in BookmarkVisibility.values) {

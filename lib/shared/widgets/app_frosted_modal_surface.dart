@@ -7,18 +7,22 @@ class AppFrostedModalSurface extends StatelessWidget {
   const AppFrostedModalSurface({
     required this.child,
     this.sheet = false,
+    this.borderRadius,
     super.key,
   });
   final Widget child;
   final bool sheet;
+  final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final light = colors.brightness == Brightness.light;
-    final radius = sheet
-        ? const BorderRadius.vertical(top: Radius.circular(22))
-        : BorderRadius.circular(22);
+    final radius =
+        borderRadius ??
+        (sheet
+            ? const BorderRadius.vertical(top: Radius.circular(22))
+            : BorderRadius.circular(22));
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,

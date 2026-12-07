@@ -95,6 +95,282 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
 
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义收藏'**
+  String get detailCustomBookmark;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏到公开'**
+  String get detailBookmarkPublic;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏到私密'**
+  String get detailBookmarkPrivate;
+
+  /// No description provided for @detailBookmarkCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 收藏'**
+  String detailBookmarkCount(int count);
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最多 10 个'**
+  String get detailTagLimit;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'添加标签，回车确认'**
+  String get detailTagInput;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收藏标签'**
+  String get detailEmptyTags;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'添加标签后，收藏会出现在对应标签下'**
+  String get detailEmptyTagsHint;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐'**
+  String get detailSuggestedTags;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'显示在个人主页，任何人可见'**
+  String get detailPublicHint;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'仅自己可见，可随时更改'**
+  String get detailPrivateHint;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏结果尚未确认，请先核对，避免重复写入。'**
+  String get detailBookmarkUncertain;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'分享作品'**
+  String get detailShareTitle;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'系统分享'**
+  String get detailSystemShare;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'复制链接'**
+  String get detailCopyLink;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'生成海报'**
+  String get detailPoster;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'二维码'**
+  String get detailQr;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'海报生成尚未接入'**
+  String get detailPosterUnavailable;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'二维码生成尚未接入'**
+  String get detailQrUnavailable;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'海报与二维码生成暂不可用'**
+  String get detailShareExtrasUnavailable;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器打开'**
+  String get detailOpenBrowser;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'在 pixiv.net 查看原作品'**
+  String get detailOpenBrowserHint;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'将跳转 Pixiv 网页处理'**
+  String get detailReportHint;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'操作未完成，请重试'**
+  String get detailActionFailed;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制作品链接'**
+  String get detailLinkCopied;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'插画'**
+  String get detailIllustration;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'漫画'**
+  String get detailManga;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'动图'**
+  String get detailAnimation;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'作品'**
+  String get detailUnknownKind;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'AI生成'**
+  String get detailAi;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'投稿'**
+  String get detailPublished;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'作品说明翻译尚未接入'**
+  String get detailTranslationUnavailable;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'点赞数据与写入尚未接入'**
+  String get detailLikeUnavailable;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览次数'**
+  String get detailViews;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'已公开收藏'**
+  String get detailPublicSaved;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'已私密收藏'**
+  String get detailPrivateSaved;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏行为'**
+  String get detailBookmarkBehavior;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'默认可见性与点击行为，仅保存在本机。'**
+  String get detailBookmarkBehaviorHint;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'默认可见性'**
+  String get detailDefaultVisibility;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'沿用上一次收藏的可见性'**
+  String get detailLastVisibilityHint;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'点击与提示'**
+  String get detailClickAndNotice;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'长按打开收藏设置'**
+  String get detailLongPress;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'添加标签或修改可见性'**
+  String get detailLongPressHint;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用'**
+  String get detailEnabled;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'显示可关闭的收藏成功提示'**
+  String get detailNoticeHint;
+
+  /// S21 artwork detail and action UI
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixiv 无账号级默认可见性设置，偏好仅保存在本机；长按收藏可修改可见性和标签。'**
+  String get detailBookmarkBehaviorNote;
+
   /// Unsaved session credential indicator
   ///
   /// In zh, this message translates to:
@@ -4286,7 +4562,7 @@ abstract class AppLocalizations {
   /// UI copy from lib/features/comments/presentation/comments_page.dart
   ///
   /// In zh, this message translates to:
-  /// **'作品评论'**
+  /// **'评论'**
   String get commentsPageTitle;
 
   /// UI copy from lib/features/comments/presentation/comments_page.dart
@@ -4436,13 +4712,13 @@ abstract class AppLocalizations {
   /// UI copy from lib/features/comments/presentation/comments_page.dart
   ///
   /// In zh, this message translates to:
-  /// **'写下评论…'**
+  /// **'写下你的评论…'**
   String get commentsPageHintText;
 
   /// UI copy from lib/features/comments/presentation/comments_page.dart
   ///
   /// In zh, this message translates to:
-  /// **'写下回复…'**
+  /// **'写下你的回复…'**
   String get commentsPageHintText2;
 
   /// UI copy from lib/features/comments/presentation/comments_page.dart
@@ -5264,7 +5540,7 @@ abstract class AppLocalizations {
   /// UI copy from lib/features/discover/presentation/ranking_page.dart
   ///
   /// In zh, this message translates to:
-  /// **'选择榜单日期'**
+  /// **'选择日期'**
   String get rankingPageTitle2;
 
   /// UI copy from lib/features/discover/presentation/ranking_page.dart
@@ -9620,6 +9896,2094 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'正在清除，请稍候…'**
   String get cacheWorking;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'数据来自 Pixiv · 下拉刷新'**
+  String get browseTagsSource;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新失败，保留上次的热门标签'**
+  String get browseTagsRefreshFailed;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'已显示 {count} 个热门标签'**
+  String browseTagCount(int count);
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'排行与日期'**
+  String get browseRankingCalendar;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'趋势'**
+  String get browseTrends;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载'**
+  String get browseTagsLoading;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'趋势加载失败，重试'**
+  String get browseTagsRetry;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'找到下一张让你心动的作品'**
+  String get browseDiscoverSubtitle;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'我关注的'**
+  String get browseFollowing;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {count} 个作品'**
+  String browseFollowingLoaded(int count);
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载内容中没有可展示的 R18 作品'**
+  String get browseRestrictedEmpty;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无关注动态'**
+  String get browseFollowingEmpty;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'关注动态加载失败'**
+  String get browseFollowingFailed;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'重试关注动态'**
+  String get browseFollowingRetry;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'特辑加载失败'**
+  String get browseSpotlightFailed;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'重试特辑'**
+  String get browseSpotlightRetry;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜'**
+  String get browseRankings;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'发现你可能喜欢的作者'**
+  String get browseArtistsSource;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'当前推荐已加载完毕'**
+  String get browseArtistsEnd;
+
+  /// S21 A1-A4 main discovery
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get browseRefresh;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'AI生成'**
+  String get latestAiBadge;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚'**
+  String get latestJustNow;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 天前'**
+  String latestDaysAgo(int count);
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 小时前'**
+  String latestHoursAgo(int count);
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 次收藏'**
+  String latestBookmarkCount(int count);
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 次浏览'**
+  String latestViewCount(int count);
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'新作筛选'**
+  String get latestFilterTitle;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'重置'**
+  String get latestReset;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'时间范围'**
+  String get latestTimeRange;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'24 小时内'**
+  String get latestDay;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'近 3 天'**
+  String get latestThreeDays;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'近 7 天'**
+  String get latestWeek;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 作品'**
+  String get latestAiWorks;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'仅非 AI'**
+  String get latestNonAi;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'仅 AI'**
+  String get latestOnlyAi;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'内容分级'**
+  String get latestContentRating;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏 R-18'**
+  String get latestHideRestricted;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'显示 R-18'**
+  String get latestShowRestricted;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'只筛选已允许显示的作品，不改变内容设置'**
+  String get latestRestrictedHint;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'只看多图作品'**
+  String get latestMultiPage;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'时间、AI 与多图筛选仅作用于已加载作品；未知时间或 AI 标记不计入对应条件。'**
+  String get latestFilterNote;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'应用筛选'**
+  String get latestApply;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'最新发布'**
+  String get latestPublicationOrder;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏 AI'**
+  String get latestHideAi;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载作品中没有符合条件的内容，可调整筛选或继续加载。'**
+  String get latestFilteredEmpty;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'仅合并已加载作品，按已知发布时间排序 · 下拉刷新'**
+  String get latestLoadedNote;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'{type}新作未完整加载，已显示的作品仍可浏览'**
+  String latestSourceFailed(String type);
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'特辑分类'**
+  String get spotlightCategory;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'往期特辑'**
+  String get spotlightPast;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'最新'**
+  String get spotlightLatest;
+
+  /// S21 B1-B3 latest artworks and spotlight browsing
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载全部特辑'**
+  String get spotlightEnd;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'上个月'**
+  String get rankingPreviousMonth;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'下个月'**
+  String get rankingNextMonth;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'选择周'**
+  String get rankingChooseWeek;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'返回日历'**
+  String get rankingUseCalendar;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'输入日期'**
+  String get rankingEnterDate;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'仅可选择日本时间今天及之前的日期'**
+  String get rankingCalendarNote;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'按周浏览日历，查询日期：{date}。日历周不代表榜单的统计周期。'**
+  String rankingWeekNote(String date);
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'{range}，查询日期 {date}'**
+  String rankingWeekQuery(String range, String date);
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'榜单说明'**
+  String get rankingAbout;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'按返回顺序展示；数字为当前列表序号，内容过滤后可能与官方名次不同。'**
+  String get rankingOrderNote;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'漫画仅支持综合日榜；男性向／女性向仅支持日榜；原创／新人仅支持周榜。'**
+  String get rankingModeUnavailable;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'新人'**
+  String get rankingNewcomer;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'原创'**
+  String get rankingOriginal;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'AI生成'**
+  String get latestOnlyAiTab;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'首项'**
+  String get rankingFirstItem;
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'当前列表第 {position} 项：{title}'**
+  String rankingListPosition(int position, String title);
+
+  /// S21 C1–C4 ranking navigation and date selection
+  ///
+  /// In zh, this message translates to:
+  /// **'查询 {date}'**
+  String rankingQueryDate(String date);
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'选择月份'**
+  String get rankingChooseMonth;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'上一年'**
+  String get rankingPreviousYear;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'下一年'**
+  String get rankingNextYear;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'仅可选择本月及之前的月份。查询日期 {date}；可手动调整，实际榜期以服务返回为准。'**
+  String rankingMonthNote(String date);
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜筛选'**
+  String get rankingFilterTitle;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'榜单类型'**
+  String get rankingFilterType;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'排行周期'**
+  String get rankingFilterPeriod;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'分类'**
+  String get rankingFilterCategory;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'综合'**
+  String get rankingGeneral;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'男性向'**
+  String get rankingMale;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'女性向'**
+  String get rankingFemale;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'日期'**
+  String get rankingFilterDate;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'今天'**
+  String get rankingToday;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'昨天'**
+  String get rankingYesterday;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'显示 AI 生成作品'**
+  String get rankingShowAi;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'查看榜单'**
+  String get rankingFilterApply;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'此组合暂不支持。漫画仅支持综合日榜；男性向／女性向仅支持日榜；原创／新人仅支持周榜。'**
+  String get rankingFilterUnsupported;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 开关仅筛选已加载作品，仍遵循内容偏好；榜单更新以实际返回为准。'**
+  String get rankingFilterNote;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'小说榜使用独立入口，当前面板暂不支持。'**
+  String get rankingNovelSeparate;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'已在本页隐藏 AI 作品，序号为筛选前的本地顺序。'**
+  String get rankingAiHidden;
+
+  /// S21 D1–D4 ranking extensions
+  ///
+  /// In zh, this message translates to:
+  /// **'当前：{type} · {category}'**
+  String rankingFilterSummary(String type, String category);
+
+  /// S21 ranking artwork type
+  ///
+  /// In zh, this message translates to:
+  /// **'插画'**
+  String get rankingArtworks;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索作品、标签、用户'**
+  String get searchHint;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最近搜索'**
+  String get searchRecent;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'热门标签'**
+  String get searchTrending;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'日榜作品'**
+  String get searchPopular;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'「{word}」的相关作品'**
+  String searchResultsFor(String word);
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'结果中的标签'**
+  String get searchResultTags;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'同词匹配用户'**
+  String get searchMatchingArtists;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部'**
+  String get searchAllArtists;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'作品类型、仅 AI 和收藏数仅筛选已加载作品；未加载的匹配项可继续加载。'**
+  String get searchLocalNotice;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'设置收藏数范围时，不显示收藏数未知的作品。'**
+  String get searchBookmarkUnknown;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'综合与热门排序暂未接入；当前支持最新和最早。'**
+  String get searchUnsupportedSort;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选'**
+  String get searchFilterTitle;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索目标'**
+  String get searchFilterTarget;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'排序'**
+  String get searchFilterSort;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'时间范围'**
+  String get searchFilterPeriod;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 作品'**
+  String get searchFilterAi;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏数区间'**
+  String get searchFilterBookmarks;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'应用筛选'**
+  String get searchFilterApply;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'标签部分'**
+  String get searchTargetPartial;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'标签完全'**
+  String get searchTargetExact;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'标题说明'**
+  String get searchTargetTitle;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最新'**
+  String get searchSortLatest;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最早'**
+  String get searchSortOldest;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get searchPeriodAll;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'近 1 天'**
+  String get searchPeriodDay;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'近 1 周'**
+  String get searchPeriodWeek;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'近 30 天'**
+  String get searchPeriodMonth;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get searchPeriodCustom;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最少收藏'**
+  String get searchMinimum;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最多收藏'**
+  String get searchMaximum;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入非负整数'**
+  String get searchCountError;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'最多收藏不能少于最少收藏'**
+  String get searchCountOrderError;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'小说使用独立检索，当前按标签部分匹配。作品筛选不应用于小说。'**
+  String get searchNovelsNote;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无最近搜索'**
+  String get searchHistoryEmpty;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无热门标签'**
+  String get searchTrendingEmpty;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无日榜作品'**
+  String get searchPopularEmpty;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'本地筛选已开启'**
+  String get searchLocalSummary;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'标签加载失败'**
+  String get searchFailedTags;
+
+  /// S21 E1–E3 search UI
+  ///
+  /// In zh, this message translates to:
+  /// **'日榜作品加载失败'**
+  String get searchFailedPopular;
+
+  /// Search resource tab, includes user accounts
+  ///
+  /// In zh, this message translates to:
+  /// **'用户'**
+  String get searchUsers;
+
+  /// Bookmark count range unit
+  ///
+  /// In zh, this message translates to:
+  /// **'件'**
+  String get searchCountUnit;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不可用'**
+  String get searchSortUnavailable;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'综合'**
+  String get searchSortCombined;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'热门'**
+  String get searchSortPopular;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'没有结果'**
+  String get searchNoResults;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到相关作品'**
+  String get searchNoArtworks;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到相关小说'**
+  String get searchNoNovels;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载结果中暂无匹配'**
+  String get searchLoadedEmpty;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'可以手动继续加载，或调整关键词与筛选条件。'**
+  String get searchLoadedEmptyHint;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'试试更换关键词，或调整搜索目标、排序与时间范围。'**
+  String get searchEmptyHint;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'试试这些趋势标签'**
+  String get searchTryTags;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索建议来自 Pixiv 趋势标签'**
+  String get searchSuggestionSource;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'重试趋势标签'**
+  String get searchRetrySuggestions;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'清除筛选'**
+  String get searchClearFilters;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'返回搜索'**
+  String get searchBackToInput;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'用户检索按最新排序'**
+  String get searchUserOrderHint;
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选 {count}'**
+  String searchFilterCount(String count);
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'「{word}」的相关小说'**
+  String searchNovelResultsFor(String word);
+
+  /// S21 F1–F4 search resource results
+  ///
+  /// In zh, this message translates to:
+  /// **'「{word}」的相关用户'**
+  String searchArtistResultsFor(String word);
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'标签名称无效'**
+  String get tagInvalid;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'受内容偏好保护的作品'**
+  String get tagProtectedArtwork;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'关注标签'**
+  String get tagFollow;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'标签关注暂未开放'**
+  String get tagFollowUnavailable;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'完整统计暂不可用'**
+  String get tagStatsUnavailable;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'按标签精确匹配，最新发布优先；插画／漫画仅筛选已加载结果。'**
+  String get tagArtworkSource;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'按小说标签精确匹配，最新发布优先。'**
+  String get tagNovelSource;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'按此关键词搜索用户；不代表该标签的创作者列表。'**
+  String get tagArtistSource;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'最新作品'**
+  String get tagLatest;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'标签更多操作'**
+  String get tagMore;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'分享标签'**
+  String get tagShare;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'系统分享／复制标签链接'**
+  String get tagShareHint;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'复制标签链接'**
+  String get tagCopyLink;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'举报标签'**
+  String get tagReport;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'标签举报暂未开放'**
+  String get tagReportUnavailable;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏此标签作品'**
+  String get tagHide;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'取消隐藏此标签'**
+  String get tagUnhide;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在本机隐藏标签完全匹配的作品'**
+  String get tagHideHint;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏包含此标签的作品，可在此处或屏蔽管理中取消。此操作不会改变远端推荐频率。'**
+  String get tagHideConfirm;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'移除此标签的本机隐藏规则。其他内容偏好仍然生效。'**
+  String get tagUnhideConfirm;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载隐藏规则'**
+  String get tagReloadRules;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'规则读取失败，点击重试后再操作'**
+  String get tagRulesFailed;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'在 Pixiv 中打开'**
+  String get tagOpen;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'跳转官网标签页'**
+  String get tagOpenHint;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已交给系统分享'**
+  String get tagShared;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'系统分享不可用，可从更多菜单复制标签链接'**
+  String get tagShareUnavailable;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制标签链接'**
+  String get tagCopied;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开标签页，可从更多菜单复制链接'**
+  String get tagOpenFailed;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已在本机隐藏此标签作品'**
+  String get tagHidden;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消此标签的本机隐藏'**
+  String get tagUnhidden;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏规则保存失败，请重新打开更多菜单重试'**
+  String get tagSaveFailed;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'操作未完成，请重试或复制标签链接'**
+  String get tagActionFailed;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为网格视图'**
+  String get tagGridView;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为列表视图'**
+  String get tagListView;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'当前分类暂无结果，可切换分类或下拉刷新。'**
+  String get tagEmpty;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载结果中暂无此分类；可继续加载下一页。'**
+  String get tagLoadedEmpty;
+
+  /// S21 G1-G3 tag detail and local actions
+  ///
+  /// In zh, this message translates to:
+  /// **'当前快照中暂无此分类，可刷新获取新结果。'**
+  String get tagSnapshotEmpty;
+
+  /// A snapshot cannot continue its old cursor.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前快照中暂无匹配。可以刷新获取新结果，或调整关键词与筛选条件。'**
+  String get searchSnapshotEmptyHint;
+
+  /// S21 H1–H3 image viewer controls
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get viewerDownload;
+
+  /// S21 H1–H3 image viewer controls
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get viewerBookmark;
+
+  /// S21 H1–H3 image viewer controls
+  ///
+  /// In zh, this message translates to:
+  /// **'查看器选项'**
+  String get viewerMore;
+
+  /// S21 H1–H3 image viewer controls
+  ///
+  /// In zh, this message translates to:
+  /// **'全屏显示图片'**
+  String get viewerFullScreen;
+
+  /// S21 H1–H3 image viewer controls
+  ///
+  /// In zh, this message translates to:
+  /// **'显示缩略图'**
+  String get viewerThumbnails;
+
+  /// S21 H1–H3 image viewer controls
+  ///
+  /// In zh, this message translates to:
+  /// **'漫画阅读'**
+  String get viewerReader;
+
+  /// S21 H1–H3 image viewer controls
+  ///
+  /// In zh, this message translates to:
+  /// **'无原图'**
+  String get viewerNoOriginal;
+
+  /// S21 H1–H3 image viewer controls
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择原图'**
+  String get viewerOriginalSelected;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'评论显示'**
+  String get commentDisplayTitle;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'重置'**
+  String get commentDisplayReset;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'应用'**
+  String get commentDisplayApply;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'只看有回复'**
+  String get commentOnlyReplies;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选已加载的评论'**
+  String get commentOnlyRepliesHint;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'自动展开回复'**
+  String get commentExpandReplies;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'预览可见评论的首条回复'**
+  String get commentExpandRepliesHint;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'自动翻译外语评论'**
+  String get commentTranslate;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译暂未接入'**
+  String get commentTranslateUnavailable;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get commentAll;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'作者评论'**
+  String get commentAuthorFilter;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'带表情'**
+  String get commentStampFilter;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选仅作用于已加载的评论'**
+  String get commentLocalFilterHint;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载的评论中没有符合条件的内容'**
+  String get commentFilterEmpty;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'查看'**
+  String get commentViewWork;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'作品信息暂不可用'**
+  String get commentWorkUnavailable;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'作者'**
+  String get commentAuthorBadge;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'评论操作'**
+  String get commentMore;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'复制评论'**
+  String get commentCopy;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'评论已复制'**
+  String get commentCopyDone;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'复制失败，请重试'**
+  String get commentCopyFailed;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'举报评论'**
+  String get commentReport;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'评论举报暂未接入'**
+  String get commentReportUnavailable;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'本机屏蔽此作者'**
+  String get commentLocalHide;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'解除本机屏蔽'**
+  String get commentLocalUnhide;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'影响本机作者作品及评论显示'**
+  String get commentHideHint;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'此作者已在本机屏蔽'**
+  String get commentHidden;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'显示本条评论'**
+  String get commentReveal;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'本机屏蔽已更新'**
+  String get commentHiddenSaved;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'本机规则保存失败，请重试'**
+  String get commentRuleFailed;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'本机规则读取失败，重新读取'**
+  String get commentRulesRetry;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'发表评论'**
+  String get commentNewTitle;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'回复评论'**
+  String get commentReplyTitle;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'评论将公开显示在你的 Pixiv 账号下'**
+  String get commentPublicHint;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'支持换行；文字与表情二选一'**
+  String get commentInputHint;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'可用表情回应；不提供评论点赞'**
+  String get commentStampNote;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'改为发表评论'**
+  String get commentRemoveReply;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'继续编辑草稿'**
+  String get commentDraftSaved;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'回复'**
+  String get commentReply;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'查看回复'**
+  String get commentReadReplies;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可显示的回复'**
+  String get commentPreviewEmpty;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'回复加载失败，重试'**
+  String get commentPreviewRetry;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'收起回复'**
+  String get commentPreviewCollapse;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'更多表情'**
+  String get commentShowStamps;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'收起表情'**
+  String get commentHideStamps;
+
+  /// S21 H4–H9 comment presentation
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销'**
+  String get commentUndo;
+
+  /// Draft grapheme count without an unverified remote limit
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个字符'**
+  String commentCharacterCount(int count);
+
+  /// Comment reply target
+  ///
+  /// In zh, this message translates to:
+  /// **'回复 @{name}'**
+  String commentReplyTarget(String name);
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'此作品包含敏感内容'**
+  String get contentSensitiveTitle;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'作品可能包含 R-18 或限制级内容。是否继续查看？'**
+  String get contentSensitiveBody;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'可在「设置 > 内容偏好」中开启限制模式'**
+  String get contentSensitiveHint;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'本次会话不再提示'**
+  String get contentSensitiveSession;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'继续查看'**
+  String get contentSensitiveContinue;
+
+  /// Unavailable artwork with classified403/404 failure
+  ///
+  /// In zh, this message translates to:
+  /// **'作品不可见'**
+  String get contentUnavailableTitle;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'了解原因'**
+  String get contentUnavailableLearn;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'作品可能已删除、设为私密，或因地区或账号限制而无法查看。应用无法确定具体原因。可在官方页面检查访问权限；如果是你的作品，请检查公开范围。'**
+  String get contentUnavailableExplanation;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'该作品可能已删除、设为私密，或因地区或账号限制无法查看。'**
+  String get contentUnavailableBody;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'403 · 无访问权限'**
+  String get contentUnavailableForbidden;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'404 · 未找到作品'**
+  String get contentUnavailableMissing;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'作品已删除或不可见'**
+  String get contentUnavailableMeta;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'返回上一页'**
+  String get contentBackPrevious;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览推荐'**
+  String get contentBrowseRecommended;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'正在打开'**
+  String get contentOfficialOpening;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已打开官方作品页'**
+  String get contentOfficialOpened;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器打开'**
+  String get contentOpenBrowser;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'如果是你的作品，请检查 Pixiv 的公开范围设置'**
+  String get contentUnavailableOwnHint;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'举报或屏蔽'**
+  String get contentReportTitle;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'侵权或冒充他人'**
+  String get contentReportReasonRights;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'色情、暴力或敏感内容'**
+  String get contentReportReasonSensitive;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'垃圾信息或广告'**
+  String get contentReportReasonSpam;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'其他问题'**
+  String get contentReportReasonOther;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'举报原因'**
+  String get contentReportReasonLabel;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'继续举报'**
+  String get contentReportContinue;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'在本机屏蔽此用户'**
+  String get contentReportLocalBlock;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'不会同步到 Pixiv 账号'**
+  String get contentReportLocalOnly;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽后，该作者的作品和评论在本机显示占位，可临时显示或解除。'**
+  String get contentReportLocalHint;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'仅保存本机屏蔽'**
+  String get contentReportSaveLocal;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'解除本机作品屏蔽'**
+  String get contentReportUnhideArtwork;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'解除屏蔽'**
+  String get contentReportUnhideTag;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'举报将打开 Pixiv 网页；请在那里重新选择原因并提交。'**
+  String get contentReportOfficialHint;
+
+  /// S21 J1–J3 content actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已打开官方页面，请在页面中选择原因并完成举报'**
+  String get contentReportOpened;
+
+  /// S21 report target
+  ///
+  /// In zh, this message translates to:
+  /// **'对 {name} 的操作'**
+  String contentReportArtistSubtitle(String name);
+
+  /// S21 report target
+  ///
+  /// In zh, this message translates to:
+  /// **'作品：{name}'**
+  String contentReportArtworkSubtitle(String name);
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'私信接口尚未接入'**
+  String get artistMessagesUnavailable;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'未提供账号名称'**
+  String get artistHandleUnavailable;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'作者尚未提供简介'**
+  String get artistBioUnavailable;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'打开作者外部链接'**
+  String get artistOpenExternal;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'已打开作者链接'**
+  String get artistLinkOpened;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'简介'**
+  String get artistAbout;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'公开链接'**
+  String get artistLinks;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'作者尚未提供公开链接'**
+  String get artistLinksUnavailable;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'公开资料'**
+  String get artistPublicDetails;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'地区'**
+  String get artistRegion;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'职业'**
+  String get artistJob;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'生日'**
+  String get artistBirthday;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'仅展示作者设为公开的资料，未提供的字段显示为 —'**
+  String get artistPublicDetailsHint;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无公开收藏'**
+  String get artistPublicBookmarksEmpty;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'公开收藏 · {count}'**
+  String artistPublicBookmarksCount(String count);
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 件作品'**
+  String artistItemTotal(String count);
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载内容中暂无匹配项'**
+  String get artistNoLoadedMatches;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {count} 项'**
+  String artistLoadedCount(String count);
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'{length} 字 · {bookmarks} 收藏'**
+  String artistNovelMeta(String length, String bookmarks);
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'作者关系'**
+  String get artistRelations;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索已加载的作者或账号'**
+  String get artistSearchRelations;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'接口顺序 · 仅搜索已加载项'**
+  String get artistRelationSource;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'关注范围'**
+  String get artistFollowingScope;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'接口未提供互相关注状态'**
+  String get artistMutualUnavailable;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'互关未提供'**
+  String get artistMutual;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {loaded} 位 · 资料总数 {total}'**
+  String artistRelationsSummary(String loaded, String total);
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'发布日期未提供'**
+  String get followingDateUnknown;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'时间未知'**
+  String get followingTimeUnknown;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'今天'**
+  String get followingToday;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'昨天'**
+  String get followingYesterday;
+
+  /// S21 K artist and following interface
+  ///
+  /// In zh, this message translates to:
+  /// **'更多'**
+  String get followingMoreArtists;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'清除搜索'**
+  String get blockingClearSearch;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'三者的区别'**
+  String get blockingDifferencesTitle;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'三种方式的作用范围不同'**
+  String get blockingDifferencesSubtitle;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索{section}记录'**
+  String blockingSearchHint(String section);
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'{section} · {count} 项'**
+  String blockingRuleCount(String section, int count);
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'已用 {count} / {limit} · 用户与标签共用配额'**
+  String blockingQuota(int count, int limit);
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'官方黑名单尚未接入'**
+  String get blockingBlockUnavailable;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'仅本机隐藏，不同步，不阻止互动'**
+  String get blockingLocalDescription;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载的记录中没有匹配项'**
+  String get blockingNoMatches;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'作品在搜索、排行等列表隐藏'**
+  String get blockingMuteEffect;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'本机规则 · 不影响对方互动'**
+  String get blockingLocalEffect;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'关于官方屏蔽'**
+  String get blockingMuteNoteTitle;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'服务端隐藏作品，搜索、排行等列表生效。\n不阻止关注、评论、私信等互动。\n用户与标签共用配额，以当前账号返回值为准。'**
+  String get blockingMuteNote;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'仅存于本机'**
+  String get blockingLocalNoteTitle;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'本地规则按当前账号保存在此设备，不同步到其他设备，不影响已保存的下载文件。清除应用数据后规则会丢失。'**
+  String get blockingLocalNote;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'本地屏蔽规则 · 仅存于本机'**
+  String get blockingLocalFooter;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'官方屏蔽由 Pixiv 服务端生效'**
+  String get blockingMuteFooter;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'用于限制对方互动；本版本暂不提供添加或解除，请在官方 Pixiv 操作。'**
+  String get blockingBlockExplanation;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'官方屏蔽的用户与标签合计计数；实际配额以当前账号返回值为准。'**
+  String get blockingQuotaExplanation;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'了解 Premium'**
+  String get blockingPremiumTitle;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'将在系统浏览器打开 www.pixiv.net 的 Premium 说明页。不会自动购买或更改账号；实际权益与配额以官方页面和账号结果为准。'**
+  String get blockingPremiumDescription;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开说明页，请重试。'**
+  String get blockingPremiumFailed;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'打开官方说明'**
+  String get blockingPremiumOpen;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'作者 ID'**
+  String get blockingArtistId;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'作品 ID'**
+  String get blockingArtworkId;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'添加本地屏蔽'**
+  String get blockingAddLocal;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'选择添加类型'**
+  String get blockingTargetMenu;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加 {count} 项'**
+  String blockingAddedCount(int count);
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'已达账号上限 {limit} 项'**
+  String blockingLimitTitle(int limit);
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'解除已有项，或改用本地屏蔽。'**
+  String get blockingLimitDescription;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加'**
+  String get blockingAlreadyAdded;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'已达上限'**
+  String get blockingAtLimit;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索结果'**
+  String get blockingSearchResults;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {count} 位用户'**
+  String blockingLoadedCount(int count);
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'输入昵称或账号，搜索要屏蔽的作者。也可切换为标签或 ID。'**
+  String get blockingSearchPrompt;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索失败，重试'**
+  String get blockingSearchRetry;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'后续结果加载失败，已保留当前列表。'**
+  String get blockingAppendFailed;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'分页游标异常，已停止继续加载。'**
+  String get blockingCursorStopped;
+
+  /// S21 L1-L7 blocking management
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到？试试完整昵称或账号；数量仅指已加载结果。'**
+  String get blockingSearchHintFooter;
 }
 
 class _AppLocalizationsDelegate

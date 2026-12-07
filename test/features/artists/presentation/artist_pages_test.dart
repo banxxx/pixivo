@@ -84,7 +84,7 @@ void main() {
     expect(find.text('合成画师'), findsOneWidget);
     expect(find.text('插画'), findsOneWidget);
     expect(find.text('漫画'), findsOneWidget);
-    expect(find.text('粉丝'), findsOneWidget);
+    expect(find.text('简介'), findsOneWidget);
     expect(find.text('粉丝 0'), findsNothing);
     expect(find.text('关注 0'), findsNothing);
     expect(find.text('暂无可展示的插画'), findsOneWidget);
@@ -207,6 +207,8 @@ void main() {
       find.byKey(const ValueKey('artist-follow-synthetic-artist')),
       findsNothing,
     );
+    await tester.tap(find.byKey(const ValueKey('artist-works-about')));
+    await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('artist-private-following')),
       findsOneWidget,
@@ -247,21 +249,19 @@ void main() {
         title: '私密关注',
       ),
     );
-    expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('关注作者')),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('公开关注'));
+    expect(find.text('作者关系'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('artist-relation-visibility')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('公开关注').last);
     await tester.pumpAndSettle();
     expect(
       artists.queries.last,
       ArtistQuery.following(userId: 'synthetic-viewer'),
     );
-    expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('关注作者')),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('私密关注'));
+    expect(find.text('作者关系'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('artist-relation-visibility')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('私密关注').last);
     await tester.pumpAndSettle();
     expect(
       artists.queries.last,
@@ -270,10 +270,7 @@ void main() {
         visibility: BookmarkVisibility.private,
       ),
     );
-    expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('关注作者')),
-      findsOneWidget,
-    );
+    expect(find.text('作者关系'), findsOneWidget);
   });
 
   testWidgets('append failure keeps authors visible and supports retry', (
@@ -305,6 +302,8 @@ void main() {
     final artworks = _Artworks();
     await _mount(tester, _Artists(), const FollowingPage(), artworks: artworks);
     expect(artworks.queries.last, const FeedQuery.following());
+    await tester.tap(find.byKey(const ValueKey('following-visibility')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('私密关注'));
     await tester.pumpAndSettle();
     expect(

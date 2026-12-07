@@ -250,6 +250,9 @@ void main() {
           .update(const AppPreferences());
       await tester.tap(find.byKey(const ValueKey('content-reveal-two')));
       await settleImageWidgets(tester);
+      expect(find.byType(AppImage), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('sensitive-continue')));
+      await settleImageWidgets(tester);
       expect(tester.widget<AppImage>(find.byType(AppImage)).uri, medium);
     },
   );

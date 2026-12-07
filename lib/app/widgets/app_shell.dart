@@ -57,63 +57,75 @@ class AppShell extends StatelessWidget {
                   sigmaX: AppSurfaces.of(context).navigationBlur,
                   sigmaY: AppSurfaces.of(context).navigationBlur,
                 ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppSurfaces.of(context).navigation,
-                    gradient: LinearGradient(
-                      begin: const Alignment(-.57, -.82),
-                      end: const Alignment(.57, .82),
-                      colors: AppSurfaces.of(context).panelHighlights,
-                      stops: const [0, .5, 1],
-                    ),
-                    image: DecorationImage(
-                      image: const AssetImage(
-                        'assets/textures/frost-noise.png',
+                child: ColoredBox(
+                  color: AppSurfaces.of(context).navigation,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: const Alignment(-.57, -.82),
+                        end: const Alignment(.57, .82),
+                        colors: AppSurfaces.of(context).panelHighlights,
+                        stops: const [0, .5, 1],
                       ),
-                      fit: BoxFit.cover,
-                      opacity: AppSurfaces.of(context).panelNoise,
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: AppSurfaces.of(context).panelEdge
-                            .withValues(alpha: .6),
+                      image: DecorationImage(
+                        image: const AssetImage(
+                          'assets/textures/frost-noise.png',
+                        ),
+                        fit: BoxFit.cover,
+                        opacity: AppSurfaces.of(context).panelNoise,
+                      ),
+                      border: Border(
+                        top: BorderSide(
+                          color: AppSurfaces.of(context).panelEdge
+                              .withValues(alpha: .6),
+                        ),
                       ),
                     ),
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 1, 24, 0),
-                      child: SizedBox(
-                        height:
-                            (MediaQuery.textScalerOf(context).scale(11) *
-                                        (16 / 11) +
-                                    33)
-                                .clamp(49.0, double.infinity),
-                        child: Row(
-                          children: [
-                            for (
-                              var index = 0;
-                              index < destinations.length;
-                              index++
-                            )
-                              Expanded(
-                                child: _NavigationItem(
-                                  key: ValueKey('main-navigation-$index'),
-                                  label: destinations[index].label,
-                                  icon: navigationShell.currentIndex == index
-                                      ? destinations[index].active
-                                      : destinations[index].icon,
-                                  selected:
-                                      navigationShell.currentIndex == index,
-                                  onTap: () => navigationShell.goBranch(
-                                    index,
-                                    initialLocation:
-                                        index == navigationShell.currentIndex,
-                                  ),
-                                ),
+                    child: SafeArea(
+                      top: false,
+                      child: Center(
+                        heightFactor: 1,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 664),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 1, 24, 0),
+                            child: SizedBox(
+                              height:
+                                  (MediaQuery.textScalerOf(context).scale(11) *
+                                              (16 / 11) +
+                                          33)
+                                      .clamp(49.0, double.infinity),
+                              child: Row(
+                                children: [
+                                  for (
+                                    var index = 0;
+                                    index < destinations.length;
+                                    index++
+                                  )
+                                    Expanded(
+                                      child: _NavigationItem(
+                                        key: ValueKey('main-navigation-$index'),
+                                        label: destinations[index].label,
+                                        icon:
+                                            navigationShell.currentIndex ==
+                                                index
+                                            ? destinations[index].active
+                                            : destinations[index].icon,
+                                        selected:
+                                            navigationShell.currentIndex ==
+                                            index,
+                                        onTap: () => navigationShell.goBranch(
+                                          index,
+                                          initialLocation:
+                                              index ==
+                                              navigationShell.currentIndex,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
-                          ],
+                            ),
+                          ),
                         ),
                       ),
                     ),

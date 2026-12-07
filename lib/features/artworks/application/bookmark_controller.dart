@@ -534,7 +534,9 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
         !operation.uncertain &&
         operation.confirmed == true &&
         operation.desired) {
-      ref.read(bookmarkFeedbackProvider.notifier).confirmedAddition();
+      ref
+          .read(bookmarkFeedbackProvider.notifier)
+          .confirmedAddition(visibility: operation.confirmedVisibility);
     }
     _put(
       operation.id,

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/app.dart';
 import 'package:pixivo/app/router.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
@@ -46,16 +48,22 @@ void registerContentFlowTests() {
         find.byKey(const ValueKey('artwork-comments-100000001')),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('comment-open-composer')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('comment-input')),
         '主评论草稿',
       );
       await tester.pump();
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('comment-replies-900')));
       await tester.pumpAndSettle();
       expect(find.text('评论回复'), findsOneWidget);
       comments.writeFailure = AppFailureKind.timeout;
       comments.commitBeforeFailure = true;
+      await tester.tap(find.byKey(const ValueKey('comment-open-composer')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('comment-input')),
         '合成回复',
@@ -72,7 +80,11 @@ void registerContentFlowTests() {
             .text,
         '合成回复',
       );
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
       router.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('comment-open-composer')));
       await tester.pumpAndSettle();
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller?.text,
@@ -97,9 +109,13 @@ void registerContentFlowTests() {
       await tester.tap(find.text('撤销'));
       await tester.pumpAndSettle();
       expect(container.read(contentControlsProvider).value.rules, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('content-report-cancel')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('内容操作'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('本地隐藏此作品'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('content-report-cancel')));
       await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey('content-reveal-100000001')).first,
@@ -155,6 +171,9 @@ Future<ProviderContainer> _mount(
         DemoArtworkRepository(details: [detail]),
       ),
       currentUserIdProvider.overrideWithValue('200000001'),
+      artistRepositoryProvider.overrideWithValue(
+        DemoArtistRepository(artworks: [detail.artwork]),
+      ),
       commentRepositoryProvider.overrideWithValue(comments),
       contentControlsRepositoryProvider.overrideWithValue(
         SyntheticContentControls(),

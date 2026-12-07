@@ -321,6 +321,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('profile-stat-works')));
       await tester.pumpAndSettle();
       expect(find.byType(ArtistPage), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('artist-works-about')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('好 P 友'));
       await tester.tap(find.text('好 P 友'));
       await tester.pumpAndSettle();

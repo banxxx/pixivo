@@ -1,298 +1,249 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/page_header.dart';
-import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../../artworks/presentation/widgets/artwork_feed_view.dart';
-import '../../auth/application/auth_providers.dart';
+import '../../artworks/presentation/widgets/artwork_grid.dart';
 import '../../content_control/application/official_mute_provider.dart';
 import '../../content_control/domain/official_mute.dart';
 import '../../content_control/presentation/blocking_management_page.dart';
+import '../../novels/domain/novel.dart';
+import '../application/artist_browse_state.dart';
 import '../application/artist_providers.dart';
-import '../domain/artist_detail.dart';
-import 'artist_avatar.dart';
+import 'artist_about.dart';
+import 'artist_browse_chrome.dart';
 import 'artist_failure_message.dart';
-import 'artist_follow_button.dart';
+import 'artist_novel_content.dart';
+import 'artist_profile_hero.dart';
 
-class ArtistPage extends ConsumerStatefulWidget {
-  const ArtistPage({required this.artistId, super.key});
-
+class ArtistPage extends ConsumerWidget {
+  const ArtistPage({
+    required this.artistId,
+    this.initialSection = ArtistSection.illustration,
+    super.key,
+  });
   final String artistId;
-
+  final ArtistSection initialSection;
   @override
-  ConsumerState<ArtistPage> createState() => _ArtistPageState();
+  Widget build(BuildContext context, WidgetRef ref) => _ArtistBody(
+    key: ValueKey((
+      artistId,
+      initialSection,
+      ref.watch(artistBrowseScopeProvider),
+    )),
+    artistId: artistId,
+    initialSection: initialSection,
+  );
 }
 
-class _ArtistPageState extends ConsumerState<ArtistPage> {
-  ArtworkContentType _contentType = ArtworkContentType.illustration;
-
+class _ArtistBody extends ConsumerStatefulWidget {
+  const _ArtistBody({
+    required this.artistId,
+    required this.initialSection,
+    super.key,
+  });
+  final String artistId;
+  final ArtistSection initialSection;
   @override
-  void didUpdateWidget(covariant ArtistPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.artistId != widget.artistId) {
-      _contentType = ArtworkContentType.illustration;
-    }
-  }
+  ConsumerState<_ArtistBody> createState() => _ArtistBodyState();
+}
 
+class _ArtistBodyState extends ConsumerState<_ArtistBody> {
+  late ArtistSection _section = widget.initialSection;
   Future<void> _refreshDetail() async {
     ref.invalidate(artistDetailProvider(widget.artistId));
     try {
       await ref.read(artistDetailProvider(widget.artistId).future);
     } catch (_) {
-      // The profile section presents its own error and retry action.
+      /* independent profile retry */
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final appBar = AppBar(
-      title: Text(context.l10n.artistPageTitle),
-      actions: [
-        if (widget.artistId.trim().isNotEmpty)
-          IconButton(
-            tooltip: context.l10n.artistPageTooltip,
-            onPressed: () => context.push(
-              '/artists/${Uri.encodeComponent(widget.artistId)}/series',
-            ),
-            icon: const Icon(Icons.library_books_outlined),
-          ),
-      ],
-      leading: BackButton(
-        onPressed: () {
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go('/discover');
-          }
-        },
-      ),
-    );
+    final l = context.l10n;
     if (widget.artistId.trim().isEmpty) {
       return Scaffold(
-        appBar: appBar,
-        body: PageMessage(
-          title: context.l10n.artistPageTitle2,
-          icon: Icons.person_outline,
-        ),
-      );
-    }
-    final query = FeedQuery.artistWorks(
-      artistId: widget.artistId,
-      contentType: _contentType,
-    );
-    final scope = ref.watch(artworkAccountScopeProvider);
-    final detail = ref.watch(artistDetailProvider(widget.artistId));
-    final feed = ref.watch(artworkFeedProvider(query));
-    final controller = ref.read(artworkFeedProvider(query).notifier);
-    final knownDetail = detail.asData?.value;
-    Future<void> refresh() async {
-      await Future.wait([_refreshDetail(), controller.refresh()]);
-    }
-
-    return Scaffold(
-      appBar: appBar,
-      body: SafeArea(
-        top: false,
-        child: ArtworkFeedView(
-          state: feed,
-          onRefresh: refresh,
-          onLoadMore: controller.loadMore,
-          scrollKey: PageStorageKey('artist-scroll-${widget.artistId}'),
-          scrollIdentity: (query, controller, scope),
-          slivers: [
-            SliverToBoxAdapter(
-              child: detail.when(
-                data: (profile) => _ArtistProfile(detail: profile),
-                loading: () => Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      semanticsLabel: context.l10n.artistPageSemanticsLabel,
-                    ),
-                  ),
-                ),
-                error: (error, _) =>
-                    ArtistFailureMessage(error: error, onRetry: _refreshDetail),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final type in ArtworkContentType.values)
-                      ChoiceChip(
-                        key: ValueKey('artist-works-${type.name}'),
-                        label: Text(_typeLabel(type, knownDetail)),
-                        selected: _contentType == type,
-                        onSelected: (_) => setState(() => _contentType = type),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            ArtworkFeedSliver(
-              state: feed,
-              onRefresh: controller.refresh,
-              onLoadMore: controller.loadMore,
-              emptyTitle: _contentType == ArtworkContentType.illustration
-                  ? context.l10n.artistPageEmptyTitle
-                  : context.l10n.artistPageEmptyTitle2,
-              fillRemaining: false,
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _typeLabel(ArtworkContentType type, ArtistDetail? detail) {
-    final label = type == ArtworkContentType.illustration
-        ? context.l10n.illustrations
-        : context.l10n.manga;
-    final count = type == ArtworkContentType.illustration
-        ? detail?.illustrationCount
-        : detail?.mangaCount;
-    return count == null ? label : '$label $count';
-  }
-}
-
-class _ArtistProfile extends ConsumerWidget {
-  const _ArtistProfile({required this.detail});
-
-  final ArtistDetail detail;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final artist = detail.artist;
-    final artistId = artist.id;
-    final ownProfile =
-        artistId != null && ref.watch(currentUserIdProvider) == artistId;
-    final routeId = artistId == null ? null : Uri.encodeComponent(artistId);
-    final mute = ref.watch(officialMuteProvider);
-    final muteEntry = mute.value?.entries
-        .where(
-          (entry) =>
-              entry.kind == OfficialMuteKind.artist && entry.value == artistId,
-        )
-        .firstOrNull;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (detail.backgroundImageUrl != null)
-          SizedBox(
-            height: 120,
-            child: AppImage(uri: detail.backgroundImageUrl),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        body: SafeArea(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  ArtistAvatar(artist: artist, size: 64),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      artist.name.trim().isEmpty
-                          ? context.l10n.unknownArtist
-                          : artist.name,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                  ),
-                ],
+              ArtistBrowseHeader(title: l.artistPageTitle),
+              Expanded(
+                child: PageMessage(
+                  title: l.artistPageTitle2,
+                  icon: Icons.person_outline,
+                ),
               ),
-              const SizedBox(height: 12),
-              ArtistFollowButton(artist: artist),
-              if (muteEntry != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    children: [
-                      Text(context.l10n.artistPageChildren),
-                      TextButton(
-                        onPressed:
-                            mute.isSaving ||
-                                mute.isLoading ||
-                                mute.needsVerification
-                            ? null
-                            : () => confirmOfficialMute(
-                                context,
-                                ref,
-                                muteEntry,
-                                muted: false,
-                              ),
-                        child: Text(context.l10n.artistPageChild),
-                      ),
-                    ],
-                  ),
-                ),
-              if (detail.description.trim().isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(detail.description),
-              ],
-              if (routeId != null) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    TextButton(
-                      key: const ValueKey('artist-following'),
-                      onPressed: () =>
-                          context.push('/artists/$routeId/following'),
-                      child: Text(
-                        detail.followingCount == null
-                            ? context.l10n.artistFollowButtonBuild6
-                            : context.l10n.artistPageChild2(
-                                (detail.followingCount).toString(),
-                              ),
-                      ),
-                    ),
-                    TextButton(
-                      key: const ValueKey('artist-followers'),
-                      onPressed: () =>
-                          context.push('/artists/$routeId/followers'),
-                      child: Text(context.l10n.followers),
-                    ),
-                    TextButton(
-                      key: const ValueKey('artist-mypixiv'),
-                      onPressed: () =>
-                          context.push('/artists/$routeId/mypixiv'),
-                      child: Text(
-                        detail.myPixivCount == null
-                            ? context.l10n.friends
-                            : context.l10n.artistPageChild3(
-                                (detail.myPixivCount).toString(),
-                              ),
-                      ),
-                    ),
-                    if (ownProfile)
-                      TextButton(
-                        key: const ValueKey('artist-private-following'),
-                        onPressed: () => context.push(
-                          '/artists/$routeId/following?visibility=private',
-                        ),
-                        child: Text(context.l10n.privateFollowing),
-                      ),
-                  ],
-                ),
-              ],
             ],
           ),
         ),
-      ],
-    );
+      );
+    }
+    final detail = ref.watch(artistDetailProvider(widget.artistId));
+    final profile = detail.asData?.value;
+    final mute = ref.watch(officialMuteProvider);
+    final muted = mute.value?.entries
+        .where(
+          (entry) =>
+              entry.kind == OfficialMuteKind.artist &&
+              entry.value == widget.artistId,
+        )
+        .firstOrNull;
+    final prefix = <Widget>[
+      SliverToBoxAdapter(
+        child: detail.when(
+          data: (value) => ArtistProfileHero(detail: value),
+          loading: () => SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                ArtistBrowseHeader(title: l.artistPageTitle),
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
+                ),
+              ],
+            ),
+          ),
+          error: (error, _) => SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                ArtistBrowseHeader(title: l.artistPageTitle),
+                ArtistFailureMessage(error: error, onRetry: _refreshDetail),
+              ],
+            ),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: ArtistSectionTabs<ArtistSection>(
+          key: const ValueKey('artist-section-tabs'),
+          values: ArtistSection.values,
+          selected: _section,
+          distribute: true,
+          label: (section) => switch (section) {
+            ArtistSection.illustration => l.illustrations,
+            ArtistSection.manga => l.manga,
+            ArtistSection.novels => l.novels,
+            ArtistSection.bookmarks => l.bookmark,
+            ArtistSection.about => l.artistAbout,
+          },
+          keyFor: (section) => 'artist-works-${section.name}',
+          onChanged: (section) => setState(() => _section = section),
+        ),
+      ),
+      if (muted != null)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(l.artistPageChildren),
+                TextButton(
+                  onPressed:
+                      mute.isSaving || mute.isLoading || mute.needsVerification
+                      ? null
+                      : () => confirmOfficialMute(
+                          context,
+                          ref,
+                          muted,
+                          muted: false,
+                        ),
+                  child: Text(l.artistPageChild),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
+    Widget content;
+    if (_section == ArtistSection.about) {
+      content = RefreshIndicator(
+        onRefresh: _refreshDetail,
+        child: CustomScrollView(
+          key: PageStorageKey(('artist-about', widget.artistId)),
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            ...prefix,
+            if (profile != null)
+              SliverToBoxAdapter(
+                child: ArtistAbout(key: ValueKey(profile), detail: profile),
+              ),
+          ],
+        ),
+      );
+    } else if (_section == ArtistSection.novels) {
+      content = ArtistNovelFeed(
+        query: NovelQuery(kind: NovelFeedKind.artist, userId: widget.artistId),
+        prefix: prefix,
+        onRefreshProfile: _refreshDetail,
+        total: profile?.novelCount,
+      );
+    } else {
+      final query = _section == ArtistSection.bookmarks
+          ? FeedQuery.bookmarks(userId: widget.artistId)
+          : FeedQuery.artistWorks(
+              artistId: widget.artistId,
+              contentType: _section == ArtistSection.manga
+                  ? ArtworkContentType.manga
+                  : ArtworkContentType.illustration,
+            );
+      final feed = ref.watch(artworkFeedProvider(query)),
+          ctl = ref.read(artworkFeedProvider(query).notifier);
+      final total = switch (_section) {
+        ArtistSection.manga => profile?.mangaCount,
+        ArtistSection.bookmarks => profile?.publicBookmarkCount,
+        _ => profile?.illustrationCount,
+      };
+      content = ArtworkFeedView(
+        state: feed,
+        onRefresh: () async {
+          await Future.wait([_refreshDetail(), ctl.refresh()]);
+        },
+        onLoadMore: ctl.loadMore,
+        scrollKey: PageStorageKey(('artist', widget.artistId, _section)),
+        scrollIdentity: (query, ctl, ref.watch(artistBrowseScopeProvider)),
+        slivers: [
+          ...prefix,
+          ArtworkFeedSliver(
+            state: feed,
+            artworkSliver: ArtworkGrid(
+              artworks: feed.items,
+              cardBuilder: (artwork) =>
+                  ArtworkCard(artwork: artwork, preserveAspectRatio: true),
+            ),
+            onRefresh: ctl.refresh,
+            onLoadMore: ctl.loadMore,
+            fillRemaining: false,
+            emptyTitle: _section == ArtistSection.illustration
+                ? l.artistPageEmptyTitle
+                : _section == ArtistSection.manga
+                ? l.artistPageEmptyTitle2
+                : l.artistPublicBookmarksEmpty,
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                _section == ArtistSection.bookmarks
+                    ? l.artistPublicBookmarksCount(total?.toString() ?? '—')
+                    : l.artistItemTotal(total?.toString() ?? '—'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return Scaffold(body: SafeArea(top: false, bottom: false, child: content));
   }
 }

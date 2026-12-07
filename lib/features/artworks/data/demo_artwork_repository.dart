@@ -253,6 +253,12 @@ class DemoArtworkRepository implements ArtworkRepository {
       LatestFeedQuery(:final contentType) => all.where(
         (artwork) => _matchesContent(artwork, contentType),
       ),
+      RankingFeedQuery(mode: RankingMode.dayAi) => all.where(
+        (artwork) => artwork.isAiGenerated,
+      ),
+      RankingFeedQuery(mode: RankingMode.dayManga) => all.where(
+        (artwork) => artwork.kind == ArtworkKind.manga,
+      ),
       RankingFeedQuery() => all,
       SearchFeedQuery() => all.where(
         (artwork) => _matchesSearch(artwork, query),

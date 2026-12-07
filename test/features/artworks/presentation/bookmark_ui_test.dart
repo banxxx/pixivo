@@ -91,7 +91,7 @@ void main() {
     ]);
     await tester.pumpAndSettle();
     expect(find.text('旧账号草稿'), findsNothing);
-    expect(find.text('账号已变化，请重新打开收藏设置'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bookmark-editor-sheet')), findsNothing);
     expect(repository.writes, isEmpty);
   });
 
@@ -113,7 +113,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('bookmark-one')));
       await tester.pumpAndSettle();
-      expect(find.text('收藏设置'), findsOneWidget);
+      expect(find.text('自定义收藏'), findsOneWidget);
       expect(repository.writes, isEmpty);
       await tester.tap(
         find.byKey(const ValueKey('bookmark-visibility-private')),
@@ -130,7 +130,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('bookmark-two')));
       await tester.pumpAndSettle();
-      expect(find.text('收藏设置'), findsNothing);
+      expect(find.text('自定义收藏'), findsNothing);
       expect(
         (await repository.getBookmarkDetail('two')).visibility,
         BookmarkVisibility.private,
