@@ -51,20 +51,37 @@ class NovelFeedController extends PageListController<Novel> {
   PageListState<Novel> build() {
     final repo = ref.watch(novelRepositoryProvider);
     final scope = ref.watch(artworkAccountScopeProvider);
+    final user = ref.watch(currentUserIdProvider);
     final revision = query.kind == NovelFeedKind.bookmarks
         ? ref.watch(novelRevisionProvider)
         : 0;
     return initialize(
-      identity: (repo, scope, revision),
+      identity: (repo, scope, revision, user),
       readIdentity: () => (
         ref.read(novelRepositoryProvider),
         ref.read(artworkAccountScopeProvider),
         query.kind == NovelFeedKind.bookmarks
             ? ref.read(novelRevisionProvider)
             : 0,
+        ref.read(currentUserIdProvider),
       ),
-      loadPage: ({cursor, cancellation}) =>
-          repo.fetch(query, cursor: cursor, cancellation: cancellation),
+      loadPage: ({cursor, cancellation}) async {
+        final request = repo.fetch(
+          query,
+          cursor: cursor,
+          cancellation: cancellation,
+        );
+        if (query.kind != NovelFeedKind.recommended &&
+            query.kind != NovelFeedKind.search) {
+          return request;
+        }
+        try {
+          return await request.timeout(const Duration(seconds: 20));
+        } on TimeoutException {
+          cancellation?.cancel();
+          throw const AppFailure(AppFailureKind.timeout);
+        }
+      },
       itemId: (n) => n.id,
     );
   }
@@ -75,6 +92,7 @@ final novelDetailProvider = FutureProvider.autoDispose.family<Novel, String>((
   id,
 ) {
   ref.watch(artworkAccountScopeProvider);
+  ref.watch(currentUserIdProvider);
   final cancel = CancellationSignal();
   ref.onDispose(cancel.cancel);
   return ref.watch(novelRepositoryProvider).detail(id, cancellation: cancel);
@@ -91,6 +109,7 @@ final novelDocumentProvider = FutureProvider.autoDispose
 final novelSeriesProvider = FutureProvider.autoDispose
     .family<NovelSeriesResult, String>((ref, id) {
       ref.watch(artworkAccountScopeProvider);
+      ref.watch(currentUserIdProvider);
       final cancel = CancellationSignal();
       ref.onDispose(cancel.cancel);
       return ref
@@ -242,7 +261,21 @@ class NovelActionController extends Notifier<NovelActionState> {
     List<String> tags = const [],
   }) async {
     if (state.busy || state.uncertain) return false;
+    final identity = (
+      ref.read(novelRepositoryProvider),
+      ref.read(artworkAccountScopeProvider),
+      ref.read(currentUserIdProvider),
+    );
     if (state.value == null && !await verify()) return false;
+    if (!ref.mounted ||
+        identity !=
+            (
+              ref.read(novelRepositoryProvider),
+              ref.read(artworkAccountScopeProvider),
+              ref.read(currentUserIdProvider),
+            )) {
+      return false;
+    }
     return _perform(desired, visibility: visibility, tags: tags);
   }
 
@@ -261,6 +294,13 @@ class NovelActionController extends Notifier<NovelActionState> {
     final generation = ++_generation;
     final cancel = _request = CancellationSignal();
     final repo = ref.read(novelRepositoryProvider);
+    final account = ref.read(artworkAccountScopeProvider);
+    final user = ref.read(currentUserIdProvider);
+    bool current() =>
+        _current(generation) &&
+        identical(repo, ref.read(novelRepositoryProvider)) &&
+        account == ref.read(artworkAccountScopeProvider) &&
+        user == ref.read(currentUserIdProvider);
     state = NovelActionState(
       value: before.value,
       detail: before.detail,
@@ -271,34 +311,54 @@ class NovelActionController extends Notifier<NovelActionState> {
     if (desired != null) {
       try {
         if (key.kind == NovelActionKind.bookmark) {
-          await repo.bookmark(
-            key.id,
-            desired,
-            visibility: visibility,
-            tags: tags,
-            cancellation: cancel,
-          );
+          await repo
+              .bookmark(
+                key.id,
+                desired,
+                visibility: visibility,
+                tags: tags,
+                cancellation: cancel,
+              )
+              .timeout(const Duration(seconds: 20));
         } else {
-          await repo.setWatching(key.id, desired, cancellation: cancel);
+          await repo
+              .setWatching(key.id, desired, cancellation: cancel)
+              .timeout(const Duration(seconds: 20));
         }
+      } on TimeoutException {
+        cancel.cancel();
+        if (current()) {
+          state = NovelActionState(
+            value: before.value,
+            detail: before.detail,
+            uncertain: true,
+            failure: const AppFailure(AppFailureKind.timeout),
+          );
+        }
+        return false;
       } catch (error) {
         writeError = error;
       }
     }
-    if (!_current(generation)) return false;
+    if (!current()) return false;
     try {
       BookmarkDetail? detail;
       bool? actual;
       if (key.kind == NovelActionKind.bookmark) {
-        detail = await repo.bookmarkDetail(key.id, cancellation: cancel);
+        detail = await repo
+            .bookmarkDetail(key.id, cancellation: cancel)
+            .timeout(const Duration(seconds: 20));
         actual = detail.isBookmarked;
       } else {
-        actual = (await repo.series(
-          key.id,
-          cancellation: cancel,
-        )).series.watching;
+        final result = await repo
+            .series(key.id, cancellation: cancel)
+            .timeout(const Duration(seconds: 20));
+        if (result.series.id != key.id || result.series.masked) {
+          throw const AppFailure(AppFailureKind.permissionDenied);
+        }
+        actual = result.series.watching;
       }
-      if (!_current(generation)) return false;
+      if (!current()) return false;
       if (actual == null) throw const AppFailure(AppFailureKind.invalidData);
       final matches =
           desired == null ||
@@ -329,12 +389,15 @@ class NovelActionController extends Notifier<NovelActionState> {
       }
       return matches;
     } catch (error) {
-      if (_current(generation)) {
+      if (error is TimeoutException) cancel.cancel();
+      if (current()) {
         state = NovelActionState(
           value: before.value,
           detail: before.detail,
           uncertain: desired != null || before.uncertain,
-          failure: novelFailure(error),
+          failure: error is TimeoutException
+              ? const AppFailure(AppFailureKind.timeout)
+              : novelFailure(error),
         );
       }
       return false;

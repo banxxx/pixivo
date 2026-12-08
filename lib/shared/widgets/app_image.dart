@@ -7,6 +7,15 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../core/images/image_cache_service.dart';
 import '../../core/images/image_cache_service_provider.dart';
 
+enum AppImagePhase { loading, ready, missing, failed, retrying }
+
+typedef AppImageStateBuilder = Widget Function(
+  BuildContext context,
+  Widget child,
+  AppImagePhase phase,
+  VoidCallback? retry,
+);
+
 /// Shared rendering for bundle assets and scoped, cached network images.
 class AppImage extends ConsumerStatefulWidget {
   const AppImage({
@@ -14,6 +23,7 @@ class AppImage extends ConsumerStatefulWidget {
     this.sourceWidth,
     this.fit = BoxFit.cover,
     this.foreground,
+    this.stateBuilder,
     super.key,
   });
 
@@ -24,12 +34,19 @@ class AppImage extends ConsumerStatefulWidget {
   /// Painted only after a frame decodes; loading, retry and safety controls
   /// must never be covered by presentation overlays.
   final Widget? foreground;
+  final AppImageStateBuilder? stateBuilder;
 
   @override
   ConsumerState<AppImage> createState() => _AppImageState();
 }
 
 class _AppImageState extends ConsumerState<AppImage> {
+  Widget _present(
+    BuildContext context,
+    Widget child,
+    AppImagePhase phase, [
+    VoidCallback? retry,
+  ]) => widget.stateBuilder?.call(context, child, phase, retry) ?? child;
   Object? _currentIdentity;
   Object? _pendingRetry;
   int _reload = 0;
@@ -69,7 +86,7 @@ class _AppImageState extends ConsumerState<AppImage> {
     final uri = widget.uri;
     if (uri == null) {
       _currentIdentity = null;
-      return const _MissingImage();
+      return _present(context, const _MissingImage(), AppImagePhase.missing);
     }
     final isAsset =
         uri.scheme == 'asset' &&
@@ -81,7 +98,7 @@ class _AppImageState extends ConsumerState<AppImage> {
     if (!isAsset &&
         (uri.scheme != 'https' || service == null || service.isClosed)) {
       _currentIdentity = null;
-      return const _MissingImage();
+      return _present(context, const _MissingImage(), AppImagePhase.missing);
     }
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -108,7 +125,11 @@ class _AppImageState extends ConsumerState<AppImage> {
                 )
               : service!.imageProvider(uri, decodeWidth: decodeWidth);
         } catch (_) {
-          return const _MissingImage();
+          return _present(
+            context,
+            const _MissingImage(),
+            AppImagePhase.missing,
+          );
         }
         return Image(
           key: ValueKey((identity, _reload)),
@@ -120,38 +141,60 @@ class _AppImageState extends ConsumerState<AppImage> {
           excludeFromSemantics: true,
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
               frame != null || wasSynchronouslyLoaded
-              ? widget.foreground == null
-                    ? child
-                    : Stack(
-                        fit: StackFit.expand,
-                        children: [child, widget.foreground!],
-                      )
-              : const _ImagePlaceholder(),
+              ? _present(
+                  context,
+                  widget.foreground == null
+                      ? child
+                      : Stack(
+                          fit: StackFit.expand,
+                          children: [child, widget.foreground!],
+                        ),
+                  AppImagePhase.ready,
+                )
+              : _present(
+                  context,
+                  const _ImagePlaceholder(),
+                  AppImagePhase.loading,
+                ),
           loadingBuilder: (context, child, progress) => progress == null
               ? child
-              : _ImagePlaceholder(
-                  progress:
-                      progress.expectedTotalBytes != null &&
-                          progress.expectedTotalBytes! > 0
-                      ? (progress.cumulativeBytesLoaded /
-                                progress.expectedTotalBytes!)
-                            .clamp(0.0, 1.0)
-                      : null,
+              : _present(
+                  context,
+                  _ImagePlaceholder(
+                    progress:
+                        progress.expectedTotalBytes != null &&
+                            progress.expectedTotalBytes! > 0
+                        ? (progress.cumulativeBytesLoaded /
+                                  progress.expectedTotalBytes!)
+                              .clamp(0.0, 1.0)
+                        : null,
+                  ),
+                  AppImagePhase.loading,
                 ),
-          errorBuilder: (context, error, stackTrace) => ColoredBox(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: Center(
-              child: _pendingRetry == identity
-                  ? const SizedBox.square(
-                      dimension: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : IconButton(
-                      tooltip: context.l10n.retryImage,
-                      onPressed: () => _retry(identity, provider, uri, service),
-                      icon: const Icon(Icons.broken_image_outlined),
-                    ),
+          errorBuilder: (context, error, stackTrace) => _present(
+            context,
+            ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: Center(
+                child: _pendingRetry == identity
+                    ? const SizedBox.square(
+                        dimension: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : IconButton(
+                        tooltip: context.l10n.retryImage,
+                        onPressed: () =>
+                            _retry(identity, provider, uri, service),
+                        icon: const Icon(Icons.broken_image_outlined),
+                      ),
+              ),
             ),
+            _pendingRetry == identity
+                ? AppImagePhase.retrying
+                : AppImagePhase.failed,
+            _pendingRetry == identity
+                ? null
+                : () => _retry(identity, provider, uri, service),
           ),
         );
       },

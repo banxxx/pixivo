@@ -43,6 +43,7 @@ final commentWorkContextProvider = Provider.autoDispose
         return CommentWorkContext(
           title: novel.title,
           author: novel.author,
+          textLength: novel.textLength,
           thumbnail: ref.watch(novelGateProvider(novel)) == null
               ? novel.cover
               : null,

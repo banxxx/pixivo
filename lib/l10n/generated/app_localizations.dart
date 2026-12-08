@@ -95,6 +95,1578 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
 
+  /// S21 V2 阅读书架：阅读书架
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读书架'**
+  String get shelfTitle;
+
+  /// S21 V2 阅读书架：本机
+  ///
+  /// In zh, this message translates to:
+  /// **'本机'**
+  String get shelfLocal;
+
+  /// S21 V2 阅读书架：漫画追更
+  ///
+  /// In zh, this message translates to:
+  /// **'漫画追更'**
+  String get shelfManga;
+
+  /// S21 V2 阅读书架：小说追更
+  ///
+  /// In zh, this message translates to:
+  /// **'小说追更'**
+  String get shelfNovels;
+
+  /// S21 V2 阅读书架：管理
+  ///
+  /// In zh, this message translates to:
+  /// **'管理'**
+  String get shelfManage;
+
+  /// S21 V2 阅读书架：完成
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get shelfDone;
+
+  /// S21 V2 阅读书架：全选已加载
+  ///
+  /// In zh, this message translates to:
+  /// **'全选已加载'**
+  String get shelfSelectAll;
+
+  /// S21 V2 阅读书架：已选 {count} 项
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 项'**
+  String shelfSelected(String count);
+
+  /// S21 V2 阅读书架：接口顺序
+  ///
+  /// In zh, this message translates to:
+  /// **'接口顺序'**
+  String get shelfSource;
+
+  /// S21 V2 阅读书架：最近更新
+  ///
+  /// In zh, this message translates to:
+  /// **'最近更新'**
+  String get shelfUpdated;
+
+  /// S21 V2 阅读书架：最近阅读
+  ///
+  /// In zh, this message translates to:
+  /// **'最近阅读'**
+  String get shelfRead;
+
+  /// S21 V2 阅读书架：书架显示
+  ///
+  /// In zh, this message translates to:
+  /// **'书架显示'**
+  String get shelfFilter;
+
+  /// S21 V2 阅读书架：筛选仅作用于已加载的书架内容
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选仅作用于已加载的书架内容'**
+  String get shelfFilterHint;
+
+  /// S21 V2 阅读书架：显示范围
+  ///
+  /// In zh, this message translates to:
+  /// **'显示范围'**
+  String get shelfRange;
+
+  /// S21 V2 阅读书架：全部
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get shelfAll;
+
+  /// S21 V2 阅读书架：有未读更新
+  ///
+  /// In zh, this message translates to:
+  /// **'有未读更新'**
+  String get shelfUnread;
+
+  /// S21 V2 阅读书架：本机排序
+  ///
+  /// In zh, this message translates to:
+  /// **'本机排序'**
+  String get shelfOrder;
+
+  /// S21 V2 阅读书架：本机排序不会改变 Pixiv 上的系列顺序。
+  ///
+  /// In zh, this message translates to:
+  /// **'本机排序不会改变 Pixiv 上的系列顺序。'**
+  String get shelfOrderHint;
+
+  /// S21 V2 阅读书架：小说系列更新时间未提供，保留接口顺序。
+  ///
+  /// In zh, this message translates to:
+  /// **'小说系列更新时间未提供，保留接口顺序。'**
+  String get shelfDateUnavailable;
+
+  /// S21 V2 阅读书架：进度仅保存在本机；移除记录不会取消追更。
+  ///
+  /// In zh, this message translates to:
+  /// **'进度仅保存在本机；移除记录不会取消追更。'**
+  String get shelfLocalHint;
+
+  /// S21 V2 阅读书架：仅显示此设备的阅读记录
+  ///
+  /// In zh, this message translates to:
+  /// **'仅显示此设备的阅读记录'**
+  String get shelfLocalFooter;
+
+  /// S21 V2 阅读书架：已加载 {count} 项
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {count} 项'**
+  String shelfLoaded(String count);
+
+  /// S21 V2 阅读书架：还没有本机阅读记录
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有本机阅读记录'**
+  String get shelfEmptyLocal;
+
+  /// S21 V2 阅读书架：打开漫画或小说后，会在这里保留阅读进度。
+  ///
+  /// In zh, this message translates to:
+  /// **'打开漫画或小说后，会在这里保留阅读进度。'**
+  String get shelfEmptyLocalHint;
+
+  /// S21 V2 阅读书架：还没有追更的小说
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有追更的小说'**
+  String get shelfEmptyNovels;
+
+  /// S21 V2 阅读书架：还没有追更的漫画
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有追更的漫画'**
+  String get shelfEmptyManga;
+
+  /// S21 V2 阅读书架：在系列详情中追更后，会显示在这里。
+  ///
+  /// In zh, this message translates to:
+  /// **'在系列详情中追更后，会显示在这里。'**
+  String get shelfEmptyWatchHint;
+
+  /// S21 V2 阅读书架：已加载内容中没有未读更新
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载内容中没有未读更新'**
+  String get shelfEmptyFiltered;
+
+  /// S21 V2 阅读书架：缺少本机记录的系列状态未知；可重置筛选或继续加载。
+  ///
+  /// In zh, this message translates to:
+  /// **'缺少本机记录的系列状态未知；可重置筛选或继续加载。'**
+  String get shelfEmptyFilteredHint;
+
+  /// S21 V2 阅读书架：重置筛选
+  ///
+  /// In zh, this message translates to:
+  /// **'重置筛选'**
+  String get shelfReset;
+
+  /// S21 V2 阅读书架：登录后同步追更书架
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后同步追更书架'**
+  String get shelfLoginTitle;
+
+  /// S21 V2 阅读书架：追更需要登录；本机阅读记录仍可直接查看。
+  ///
+  /// In zh, this message translates to:
+  /// **'追更需要登录；本机阅读记录仍可直接查看。'**
+  String get shelfLoginHint;
+
+  /// S21 V2 阅读书架：查看本机记录
+  ///
+  /// In zh, this message translates to:
+  /// **'查看本机记录'**
+  String get shelfShowLocal;
+
+  /// S21 V2 阅读书架：书架暂时加载失败
+  ///
+  /// In zh, this message translates to:
+  /// **'书架暂时加载失败'**
+  String get shelfLoadFailed;
+
+  /// S21 V2 阅读书架：本机阅读记录读取失败
+  ///
+  /// In zh, this message translates to:
+  /// **'本机阅读记录读取失败'**
+  String get shelfLocalFailed;
+
+  /// S21 V2 阅读书架：发现小说
+  ///
+  /// In zh, this message translates to:
+  /// **'发现小说'**
+  String get shelfDiscoverNovels;
+
+  /// S21 V2 阅读书架：去发现作品
+  ///
+  /// In zh, this message translates to:
+  /// **'去发现作品'**
+  String get shelfDiscoverArtwork;
+
+  /// S21 V2 阅读书架：返回上一页
+  ///
+  /// In zh, this message translates to:
+  /// **'返回上一页'**
+  String get shelfBack;
+
+  /// S21 V2 阅读书架：继续
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get shelfContinue;
+
+  /// S21 V2 阅读书架：目录
+  ///
+  /// In zh, this message translates to:
+  /// **'目录'**
+  String get shelfDirectory;
+
+  /// S21 V2 阅读书架：未读状态未知
+  ///
+  /// In zh, this message translates to:
+  /// **'未读状态未知'**
+  String get shelfUnknownUpdate;
+
+  /// S21 V2 阅读书架：暂无已知未读更新
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无已知未读更新'**
+  String get shelfNoUnread;
+
+  /// S21 V2 阅读书架：更新时间未提供
+  ///
+  /// In zh, this message translates to:
+  /// **'更新时间未提供'**
+  String get shelfDateMissing;
+
+  /// S21 V2 阅读书架：此内容暂不可显示
+  ///
+  /// In zh, this message translates to:
+  /// **'此内容暂不可显示'**
+  String get shelfHidden;
+
+  /// S21 V2 阅读书架：暂无封面
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无封面'**
+  String get shelfCoverMissing;
+
+  /// S21 V2 阅读书架：第 {page} 页{total}
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page} 页{total}'**
+  String shelfLocalPage(String page, String total);
+
+  /// S21 V2 阅读书架：小说 · {state}
+  ///
+  /// In zh, this message translates to:
+  /// **'小说 · {state}'**
+  String shelfLocalNovel(String state);
+
+  /// S21 V2 阅读书架：阅读中
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读中'**
+  String get shelfReading;
+
+  /// S21 V2 阅读书架：已读完
+  ///
+  /// In zh, this message translates to:
+  /// **'已读完'**
+  String get shelfCompleted;
+
+  /// S21 V2 阅读书架：尚未保存
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未保存'**
+  String get shelfUnsaved;
+
+  /// S21 V2 阅读书架：移除 {count} 条本机记录
+  ///
+  /// In zh, this message translates to:
+  /// **'移除 {count} 条本机记录'**
+  String shelfRemoveLocal(String count);
+
+  /// S21 V2 阅读书架：取消追更 {count} 部
+  ///
+  /// In zh, this message translates to:
+  /// **'取消追更 {count} 部'**
+  String shelfRemoveWatch(String count);
+
+  /// S21 V2 阅读书架：移除本机阅读记录？
+  ///
+  /// In zh, this message translates to:
+  /// **'移除本机阅读记录？'**
+  String get shelfRemoveLocalTitle;
+
+  /// S21 V2 阅读书架：只清除这 {count} 条本机进度。\nPixiv 追更、作品收藏和已下载文件均保留。
+  ///
+  /// In zh, this message translates to:
+  /// **'只清除这 {count} 条本机进度。\nPixiv 追更、作品收藏和已下载文件均保留。'**
+  String shelfRemoveLocalBody(String count);
+
+  /// S21 V2 阅读书架：取消追更 {count} 部系列？
+  ///
+  /// In zh, this message translates to:
+  /// **'取消追更 {count} 部系列？'**
+  String shelfRemoveWatchTitle(String count);
+
+  /// S21 V2 阅读书架：将从书架移除所选系列，作品收藏和本机阅读位置会保留。
+  ///
+  /// In zh, this message translates to:
+  /// **'将从书架移除所选系列，作品收藏和本机阅读位置会保留。'**
+  String get shelfRemoveWatchBody;
+
+  /// S21 V2 阅读书架：移除记录
+  ///
+  /// In zh, this message translates to:
+  /// **'移除记录'**
+  String get shelfConfirmLocal;
+
+  /// S21 V2 阅读书架：取消追更
+  ///
+  /// In zh, this message translates to:
+  /// **'取消追更'**
+  String get shelfConfirmWatch;
+
+  /// S21 V2 阅读书架：重试失败项
+  ///
+  /// In zh, this message translates to:
+  /// **'重试失败项'**
+  String get shelfRetryFailed;
+
+  /// S21 V2 阅读书架：核对未确认项
+  ///
+  /// In zh, this message translates to:
+  /// **'核对未确认项'**
+  String get shelfVerify;
+
+  /// S21 V2 阅读书架：已完成 {done} 项，{failed} 项未完成。
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成 {done} 项，{failed} 项未完成。'**
+  String shelfResult(String done, String failed);
+
+  /// S21 V2 阅读书架：结果仍待确认；远端仅核对状态，本机写入完成前不重复操作。
+  ///
+  /// In zh, this message translates to:
+  /// **'结果仍待确认；远端仅核对状态，本机写入完成前不重复操作。'**
+  String get shelfPendingHint;
+
+  /// S21 V2 阅读书架：正在处理…
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理…'**
+  String get shelfBusy;
+
+  /// S21 V2 阅读书架：重新读取本机记录
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取本机记录'**
+  String get shelfReloadLocal;
+
+  /// S21 V2 阅读书架：重试未保存进度
+  ///
+  /// In zh, this message translates to:
+  /// **'重试未保存进度'**
+  String get shelfSavedRetry;
+
+  /// S21 V1 小说系列：小说系列
+  ///
+  /// In zh, this message translates to:
+  /// **'小说系列'**
+  String get novelSeriesHeading;
+
+  /// S21 V1 小说系列：追更
+  ///
+  /// In zh, this message translates to:
+  /// **'追更'**
+  String get novelSeriesWatch;
+
+  /// S21 V1 小说系列：已追更
+  ///
+  /// In zh, this message translates to:
+  /// **'已追更'**
+  String get novelSeriesWatching;
+
+  /// S21 V1 小说系列：核对追更状态
+  ///
+  /// In zh, this message translates to:
+  /// **'核对追更状态'**
+  String get novelSeriesVerify;
+
+  /// S21 V1 小说系列：正在核对…
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对…'**
+  String get novelSeriesWatchingBusy;
+
+  /// S21 V1 小说系列：已加入追更书架。
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入追更书架。'**
+  String get novelSeriesWatchAdded;
+
+  /// S21 V1 小说系列：已取消追更，本机阅读位置和收藏已保留。
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消追更，本机阅读位置和收藏已保留。'**
+  String get novelSeriesWatchRemoved;
+
+  /// S21 V1 小说系列：追更未完成，请重试。
+  ///
+  /// In zh, this message translates to:
+  /// **'追更未完成，请重试。'**
+  String get novelSeriesWatchFailed;
+
+  /// S21 V1 小说系列：追更结果待核对，请勿重复提交。
+  ///
+  /// In zh, this message translates to:
+  /// **'追更结果待核对，请勿重复提交。'**
+  String get novelSeriesWatchUnknown;
+
+  /// S21 V1 小说系列：登录后追更系列
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后追更系列'**
+  String get novelSeriesLoginTitle;
+
+  /// S21 V1 小说系列：登录 Pixiv 后可将此系列加入追更书架，统一查看更新。
+  ///
+  /// In zh, this message translates to:
+  /// **'登录 Pixiv 后可将此系列加入追更书架，统一查看更新。'**
+  String get novelSeriesLoginBody;
+
+  /// S21 V1 小说系列：取消追更？
+  ///
+  /// In zh, this message translates to:
+  /// **'取消追更？'**
+  String get novelSeriesUnfollowTitle;
+
+  /// S21 V1 小说系列：取消后不再在追更书架显示。本机阅读位置和作品收藏会保留。
+  ///
+  /// In zh, this message translates to:
+  /// **'取消后不再在追更书架显示。本机阅读位置和作品收藏会保留。'**
+  String get novelSeriesUnfollowBody;
+
+  /// S21 V1 小说系列：取消追更
+  ///
+  /// In zh, this message translates to:
+  /// **'取消追更'**
+  String get novelSeriesUnfollow;
+
+  /// S21 V1 小说系列：章节
+  ///
+  /// In zh, this message translates to:
+  /// **'章节'**
+  String get novelSeriesChapters;
+
+  /// S21 V1 小说系列：总字数
+  ///
+  /// In zh, this message translates to:
+  /// **'总字数'**
+  String get novelSeriesTotalText;
+
+  /// S21 V1 小说系列：最近更新
+  ///
+  /// In zh, this message translates to:
+  /// **'最近更新'**
+  String get novelSeriesLastUpdate;
+
+  /// S21 V1 小说系列：系列作者、连载状态与更新统计暂不可用
+  ///
+  /// In zh, this message translates to:
+  /// **'系列作者、连载状态与更新统计暂不可用'**
+  String get novelSeriesMetadataUnavailable;
+
+  /// S21 V1 小说系列：封面取自已加载章节
+  ///
+  /// In zh, this message translates to:
+  /// **'封面取自已加载章节'**
+  String get novelSeriesSourceCover;
+
+  /// S21 V1 小说系列：暂无系列简介
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无系列简介'**
+  String get novelSeriesCaptionEmpty;
+
+  /// S21 V1 小说系列：目录 · 已加载 {count} 篇
+  ///
+  /// In zh, this message translates to:
+  /// **'目录 · 已加载 {count} 篇'**
+  String novelSeriesLoadedDirectory(String count);
+
+  /// S21 V1 小说系列：共 {count} 篇
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 篇'**
+  String novelSeriesCount(String count);
+
+  /// S21 V1 小说系列：排序与序号仅对应已加载列表
+  ///
+  /// In zh, this message translates to:
+  /// **'排序与序号仅对应已加载列表'**
+  String get novelSeriesOrderHint;
+
+  /// S21 V1 小说系列：正序
+  ///
+  /// In zh, this message translates to:
+  /// **'正序'**
+  String get novelSeriesAscending;
+
+  /// S21 V1 小说系列：倒序
+  ///
+  /// In zh, this message translates to:
+  /// **'倒序'**
+  String get novelSeriesDescending;
+
+  /// S21 V1 小说系列：从首篇开始阅读
+  ///
+  /// In zh, this message translates to:
+  /// **'从首篇开始阅读'**
+  String get novelSeriesFirst;
+
+  /// S21 V1 小说系列：继续阅读
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读'**
+  String get novelSeriesContinue;
+
+  /// S21 V1 小说系列：在读
+  ///
+  /// In zh, this message translates to:
+  /// **'在读'**
+  String get novelSeriesReading;
+
+  /// S21 V1 小说系列：已读
+  ///
+  /// In zh, this message translates to:
+  /// **'已读'**
+  String get novelSeriesRead;
+
+  /// S21 V1 小说系列：首篇信息暂不可用
+  ///
+  /// In zh, this message translates to:
+  /// **'首篇信息暂不可用'**
+  String get novelSeriesStartUnknown;
+
+  /// S21 V1 小说系列：返回小说推荐
+  ///
+  /// In zh, this message translates to:
+  /// **'返回小说推荐'**
+  String get novelSeriesReturnRecommendations;
+
+  /// S21 V1 小说系列：还没有可读章节
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可读章节'**
+  String get novelSeriesEmpty;
+
+  /// S21 V1 小说系列：重新加载可检查是否有可用内容。
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载可检查是否有可用内容。'**
+  String get novelSeriesEmptyHint;
+
+  /// S21 V1 小说系列：小说系列加载失败
+  ///
+  /// In zh, this message translates to:
+  /// **'小说系列加载失败'**
+  String get novelSeriesLoadFailed;
+
+  /// S21 V1 小说系列：已经保存的本机阅读位置不会改变。
+  ///
+  /// In zh, this message translates to:
+  /// **'已经保存的本机阅读位置不会改变。'**
+  String get novelSeriesLoadFailedHint;
+
+  /// S21 V1 小说系列：此系列内容暂不可显示
+  ///
+  /// In zh, this message translates to:
+  /// **'此系列内容暂不可显示'**
+  String get novelSeriesBlocked;
+
+  /// S21 V1 小说系列：此章节暂不可显示
+  ///
+  /// In zh, this message translates to:
+  /// **'此章节暂不可显示'**
+  String get novelSeriesChapterHidden;
+
+  /// S21 V1 小说系列：章节暂时无法打开
+  ///
+  /// In zh, this message translates to:
+  /// **'章节暂时无法打开'**
+  String get novelSeriesChapterFailed;
+
+  /// S21 V1 小说系列：正在打开…
+  ///
+  /// In zh, this message translates to:
+  /// **'正在打开…'**
+  String get novelSeriesOpening;
+
+  /// S21 V1 小说系列：系列分享链接暂不可用
+  ///
+  /// In zh, this message translates to:
+  /// **'系列分享链接暂不可用'**
+  String get novelSeriesShareUnavailable;
+
+  /// S21 V1 小说系列：本机阅读位置读取失败，重试
+  ///
+  /// In zh, this message translates to:
+  /// **'本机阅读位置读取失败，重试'**
+  String get novelSeriesLibraryFailed;
+
+  /// S21 V1 小说系列：从首篇重新开始
+  ///
+  /// In zh, this message translates to:
+  /// **'从首篇重新开始'**
+  String get novelSeriesFirstMenu;
+
+  /// S21 V1 小说系列：本页没有章节，可继续加载
+  ///
+  /// In zh, this message translates to:
+  /// **'本页没有章节，可继续加载'**
+  String get novelSeriesLoadedEmpty;
+
+  /// S21 V1 小说系列：序号不代表系列总篇序号
+  ///
+  /// In zh, this message translates to:
+  /// **'序号不代表系列总篇序号'**
+  String get novelSeriesNotOfficial;
+
+  /// S21 U2 小说空结果提示，不包含未支持的时间范围
+  ///
+  /// In zh, this message translates to:
+  /// **'尝试减少关键词，或调整匹配方式与排序。'**
+  String get novelDiscoveryEmptyHint;
+
+  /// S21 U2 小说搜索输入提示
+  ///
+  /// In zh, this message translates to:
+  /// **'输入关键词搜索小说，可在结果页调整匹配方式与时间排序。'**
+  String get novelDiscoverySearchHint;
+
+  /// S21 U2 小说筛选面板标题
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选'**
+  String get novelDiscoveryFilterTitle;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'小说推荐'**
+  String get novelDiscoveryTitle;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'小说排行'**
+  String get novelDiscoveryRanking;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读书架'**
+  String get novelDiscoveryShelf;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'为你推荐'**
+  String get novelDiscoveryForYou;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'更多推荐'**
+  String get novelDiscoveryMore;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新推荐'**
+  String get novelDiscoveryRefresh;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'本周热门'**
+  String get novelDiscoveryWeekly;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'查看周榜'**
+  String get novelDiscoveryWeekAction;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐暂时加载失败'**
+  String get novelDiscoveryFailed;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'重试推荐'**
+  String get novelDiscoveryRetry;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'周榜暂时加载失败'**
+  String get novelDiscoveryWeekFailed;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无小说'**
+  String get novelDiscoveryEmpty;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载内容暂不可显示'**
+  String get novelDiscoveryHidden;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐更新中'**
+  String get novelDiscoveryUpdating;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'重置'**
+  String get novelDiscoveryReset;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'匹配方式'**
+  String get novelDiscoveryMatch;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'排序'**
+  String get novelDiscoverySort;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'最新'**
+  String get novelDiscoveryNewest;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'最早'**
+  String get novelDiscoveryOldest;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'按关键词、匹配方式与时间排序重新搜索。暂不支持综合排序。'**
+  String get novelDiscoveryFilterHint;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'应用筛选'**
+  String get novelDiscoveryApply;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'清除关键词'**
+  String get novelDiscoveryClearWord;
+
+  /// S21 U2 小说推荐与搜索界面文案
+  ///
+  /// In zh, this message translates to:
+  /// **'小说作品'**
+  String get novelDiscoveryTagWorks;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说排行榜'**
+  String get novelRankTitle;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐'**
+  String get novelRankRecommended;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'新人'**
+  String get novelRankRookie;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新榜单'**
+  String get novelRankLatest;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择日期'**
+  String get novelRankChooseDate;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'上个月'**
+  String get novelRankPreviousMonth;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'下个月'**
+  String get novelRankNextMonth;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'一 二 三 四 五 六 日'**
+  String get novelRankWeekdays;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'按所选日期查询，未发布的榜单可能为空。'**
+  String get novelRankDateHint;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看榜单'**
+  String get novelRankView;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'序号仅表示当前列表顺序'**
+  String get novelRankSourceOrder;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'序号 {order}'**
+  String novelRankOrder(String order);
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏数 {count}'**
+  String novelRankBookmarks(String count);
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏数未知'**
+  String get novelRankUnknownCount;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 字'**
+  String novelRankLength(String count);
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get novelRankMore;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'追加失败 · 点击重试'**
+  String get novelRankMoreFailed;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'分页已停止 · 重新加载'**
+  String get novelRankRestart;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'榜单加载失败'**
+  String get novelRankFailed;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载内容暂不可显示'**
+  String get novelRankHidden;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容设置已隐藏这些小说，可查询其他日期或继续加载。'**
+  String get novelRankHiddenBody;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选榜单暂无内容'**
+  String get novelRankEmpty;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以选择其他日期，或返回最新榜单。'**
+  String get novelRankEmptyBody;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前榜单分类和日期已保留。'**
+  String get novelRankRetained;
+
+  /// Novel ranking page and calendar interaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择其他日期'**
+  String get novelRankChooseOther;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'章节'**
+  String get mangaSeriesChapterTab;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'简介'**
+  String get mangaSeriesSynopsisTab;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新记录'**
+  String get mangaSeriesUpdatesTab;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'作品简介'**
+  String get mangaSeriesSynopsisHeading;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无系列简介'**
+  String get mangaSeriesNoSynopsis;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'—'**
+  String get mangaSeriesUnknown;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已读话数'**
+  String get mangaSeriesReadCount;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态'**
+  String get mangaSeriesStatus;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get mangaSeriesUpdated;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载章节的发布时间'**
+  String get mangaSeriesLatestKnown;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载章节暂无发布时间'**
+  String get mangaSeriesNoUpdates;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录'**
+  String get mangaSeriesDirectory;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部章节'**
+  String get mangaSeriesAllChapters;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'排序仅作用于已加载章节'**
+  String get mangaSeriesOnlyLoaded;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已显示 {count} 话'**
+  String mangaSeriesLoaded(String count);
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多章节'**
+  String get mangaSeriesMore;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 话'**
+  String mangaSeriesCount(String count);
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入追更书架，可从“我的”继续阅读。'**
+  String get mangaSeriesFollowingAdded;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消追更，收藏与阅读位置已保留。'**
+  String get mangaSeriesFollowingRemoved;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消追更此系列？'**
+  String get mangaSeriesUnfollowTitle;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'《{title}》将从追更书架移除，已收藏的作品和本机阅读位置会保留。'**
+  String mangaSeriesUnfollowBody(String title);
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后追更漫画'**
+  String get mangaSeriesLoginTitle;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录 Pixiv 账号后可追更系列，当前公开章节仍可继续阅读。'**
+  String get mangaSeriesLoginBody;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'这一话暂时无法打开'**
+  String get mangaSeriesUnavailableTitle;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'你可以返回目录阅读其他可访问的章节。'**
+  String get mangaSeriesUnavailableBody;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回漫画目录'**
+  String get mangaSeriesReturnDirectory;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法分享此系列'**
+  String get mangaSeriesShareUnavailable;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'此系列暂不可见'**
+  String get mangaSeriesHidden;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'在读'**
+  String get mangaSeriesReading;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已读'**
+  String get mangaSeriesCompleted;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始阅读'**
+  String get mangaSeriesStart;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读'**
+  String get mangaSeriesContinue;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'从第一话阅读'**
+  String get mangaSeriesFirst;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'系列'**
+  String get mangaSeriesSeriesBadge;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用封面'**
+  String get mangaSeriesNoCover;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用章节'**
+  String get mangaSeriesNoChapters;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'系列暂时无法加载'**
+  String get mangaSeriesLoadFailed;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读记录暂时无法读取'**
+  String get mangaSeriesLibraryFailed;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查章节'**
+  String get mangaSeriesOpenPending;
+
+  /// Manga series detail interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览漫画推荐'**
+  String get mangaSeriesPermissionRecovery;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说'**
+  String get novelDetailHeading;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开简介'**
+  String get novelCaptionExpand;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起简介'**
+  String get novelCaptionCollapse;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'作者其他小说'**
+  String get novelAuthorOthers;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录'**
+  String get novelDetailCatalog;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部'**
+  String get novelDetailAll;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'所属系列'**
+  String get novelDetailSeries;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'独立篇章'**
+  String get novelDetailNoSeries;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'在读'**
+  String get novelDetailReading;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说详情加载失败'**
+  String get novelDetailLoadFailed;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'作品内容暂时无法获取，请稍后重试。'**
+  String get novelDetailLoadMessage;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'这篇小说暂时无法查看'**
+  String get novelDetailUnavailable;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'作品可能已删除、设为非公开，或当前账号没有访问权限。'**
+  String get novelDetailUnavailableMessage;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后收藏小说'**
+  String get novelBookmarkLoginTitle;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录 Pixiv 账号后可收藏小说。当前小说的公开内容仍可继续阅读。'**
+  String get novelBookmarkLoginBody;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'去登录'**
+  String get novelGoLogin;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载'**
+  String get novelReload;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义收藏'**
+  String get novelBookmarkEdit;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败，范围和标签已保留'**
+  String get novelBookmarkFailed;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存结果待确认，请重新读取；不会重复提交。'**
+  String get novelBookmarkUncertain;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选收藏标签'**
+  String get novelBookmarkSelected;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加标签，回车确认'**
+  String get novelBookmarkInput;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多 10 个'**
+  String get novelBookmarkLimit;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'公开收藏会显示在个人主页，可随时更改'**
+  String get novelBookmarkPublicNote;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'私密收藏仅自己可见，可随时更改'**
+  String get novelBookmarkPrivateNote;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏到公开'**
+  String get novelBookmarkSavePublic;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏到私密'**
+  String get novelBookmarkSavePrivate;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已公开收藏'**
+  String get novelBookmarkSavedPublic;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已私密收藏'**
+  String get novelBookmarkSavedPrivate;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'作品标签'**
+  String get novelBookmarkSuggestions;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享'**
+  String get novelDetailShare;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制链接'**
+  String get novelDetailCopy;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器打开'**
+  String get novelDetailOfficial;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作未完成，请重试'**
+  String get novelDetailActionFailed;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接已复制'**
+  String get novelDetailCopied;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多'**
+  String get novelDetailMore;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分内容暂时无法获取'**
+  String get novelDetailModuleFailed;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无其他小说'**
+  String get novelDetailNoOthers;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'未选择标签'**
+  String get novelDetailNoTags;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏已确认，默认范围未保存。可重试保存偏好。'**
+  String get novelBookmarkPreferenceFailed;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取收藏状态'**
+  String get novelBookmarkVerify;
+
+  /// Novel detail and bookmark interaction copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏'**
+  String get novelBookmarkRemove;
+
+  /// No description provided for @favoritesUnknownResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项取消结果待核对，核对前不会再次发送取消请求。'**
+  String favoritesUnknownResult(String count);
+
+  /// Read-only reconciliation for uncertain batch removal.
+  ///
+  /// In zh, this message translates to:
+  /// **'核对取消结果'**
+  String get favoritesReconcile;
+
+  /// No description provided for @favoritesTagsScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'{visibility}收藏 · 已加载 {count} 个标签'**
+  String favoritesTagsScope(String visibility, String count);
+
+  /// Search only bookmark tags already loaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索已加载标签'**
+  String get favoritesSearchLoadedTags;
+
+  /// No matches among loaded tags; suggest another search without promising more pages.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载标签中没有匹配项，请尝试其他关键词。'**
+  String get favoritesNoLoadedTagMatch;
+
+  /// Bookmark tag source note.
+  ///
+  /// In zh, this message translates to:
+  /// **'标签来自 Pixiv 收藏数据，与本地合集无关。'**
+  String get favoritesTagsSource;
+
+  /// M downloads actual local usage card title
+  ///
+  /// In zh, this message translates to:
+  /// **'存储空间'**
+  String get downloadManageStorage;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'今天'**
+  String get downloadManageToday;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'更早'**
+  String get downloadManageEarlier;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停'**
+  String get downloadManagePaused;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'全部暂停'**
+  String get downloadManagePauseAll;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'全部重试'**
+  String get downloadManageRetryAll;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'重试只补失败页，已完成的图片不会重复下载。'**
+  String get downloadManageRetryHint;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 张 · {bytes}'**
+  String downloadManageFileMeta(String count, String bytes);
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已知可释放体积'**
+  String get downloadManageKnownBytes;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'已知 {bytes}'**
+  String downloadManageKnownOnly(String bytes);
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'未完成文件的实际体积可能更大。只清理所选本机内容，相册或系统“文件”副本不受影响。'**
+  String get downloadManageCleanupNote;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'超出的任务会排队'**
+  String get downloadManageQueueHint;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'原图更清晰，占用更多空间'**
+  String get downloadManageQualityHint;
+
+  /// S21 M1/M5–M9 download management design and scoped actions
+  ///
+  /// In zh, this message translates to:
+  /// **'下载内容仅保存在本机，不会同步到 Pixiv 账号。'**
+  String get downloadManageLocalOnly;
+
   /// S21 artwork detail and action UI
   ///
   /// In zh, this message translates to:
@@ -11979,11 +13551,2879 @@ abstract class AppLocalizations {
   /// **'分页游标异常，已停止继续加载。'**
   String get blockingCursorStopped;
 
+  /// Local rule placeholder badge
+  ///
+  /// In zh, this message translates to:
+  /// **'本地'**
+  String get contentLocalBadge;
+
+  /// Official mute placeholder badge
+  ///
+  /// In zh, this message translates to:
+  /// **'已屏蔽'**
+  String get contentMutedBadge;
+
+  /// Redacted local rule card title
+  ///
+  /// In zh, this message translates to:
+  /// **'已本地屏蔽内容'**
+  String get contentLocalTitle;
+
+  /// Redacted official mute card title
+  ///
+  /// In zh, this message translates to:
+  /// **'已屏蔽作品'**
+  String get contentMutedTitle;
+
+  /// Local rule card explanation
+  ///
+  /// In zh, this message translates to:
+  /// **'仅存于本机 · 可随时显示'**
+  String get contentLocalNote;
+
+  /// Official mute card explanation
+  ///
+  /// In zh, this message translates to:
+  /// **'官方屏蔽 · 列表不显示'**
+  String get contentMutedNote;
+
+  /// Author mute status banner
+  ///
+  /// In zh, this message translates to:
+  /// **'已屏蔽此用户'**
+  String get contentMuteBannerTitle;
+
+  /// Author mute effect
+  ///
+  /// In zh, this message translates to:
+  /// **'作品会从搜索、排行等列表隐藏'**
+  String get contentMuteBannerNote;
+
+  /// Author mute progress semantics
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对解除结果'**
+  String get contentMuteSaving;
+
+  /// Compact author mute removal action
+  ///
+  /// In zh, this message translates to:
+  /// **'解除'**
+  String get contentMuteRemove;
+
   /// S21 L1-L7 blocking management
   ///
   /// In zh, this message translates to:
   /// **'找不到？试试完整昵称或账号；数量仅指已加载结果。'**
   String get blockingSearchHintFooter;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有下载任务'**
+  String get downloadEmptyTitle;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'在作品详情页选择下载，就能离线查看插画、漫画与动图。'**
+  String get downloadEmptyBody;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'去发现作品'**
+  String get downloadEmptyDiscover;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'允许保存到相册？'**
+  String get downloadExportTitle;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'将已下载的 {count} 项任务复制到系统相册，不会重新下载。Pixivo 内的离线文件仍保留，也不会读取、修改或删除你的其他照片。'**
+  String downloadExportBody(String count);
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'继续后系统可能请求“添加照片”权限。下载到 Pixivo 私有目录不需要相册授权。'**
+  String get downloadExportPermissionNote;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项任务 · 已知 {size}'**
+  String downloadSelectionSummary(String count, String size);
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'只移除 Pixivo 私有下载文件与任务记录，不取消 Pixiv 收藏。删除后需重新下载才能离线查看。'**
+  String get downloadDeleteNote;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开下载'**
+  String get downloadMissingTitle;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'《{title}》的部分或全部离线文件已不在 Pixivo 下载目录，可能被清理或移动。Pixivo 不会寻找外部位置，也不会删除相册副本。'**
+  String downloadMissingBody(String title);
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'移除记录只清理下载列表，不会删除任何外部文件。'**
+  String get downloadMissingNote;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'仍有 {count} 页可打开。重新下载只补缺失／失败页，已有文件保留；部分文件仍在时不提供仅移除记录。'**
+  String downloadMissingPartial(String count);
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'移除记录'**
+  String get downloadMissingRemove;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'重新下载'**
+  String get downloadMissingRetry;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'打开已有页'**
+  String get downloadMissingOpen;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'下载作品'**
+  String get downloadOptionsTitle;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 页'**
+  String downloadOptionsPageCount(String count);
+
+  /// History count unknown while loading or after initial read failure
+  ///
+  /// In zh, this message translates to:
+  /// **'记录数量暂不可用'**
+  String get historyCountUnavailable;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'标签与 Pixiv 账号同步'**
+  String get tagsSync;
+
+  /// Save bookmark tag action
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get tagsSave;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'公开与私密收藏的标签分别统计'**
+  String get tagsSeparate;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'按接口顺序'**
+  String get tagsServerOrder;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'添加收藏标签'**
+  String get tagsAddTooltip;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'标签数量暂不可用'**
+  String get tagsCountUnknown;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 件 · {scope}'**
+  String tagsRowCount(int count, String scope);
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'长按查看标签操作'**
+  String get tagsMenuHint;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'全局重命名和删除尚未接入。可打开单件作品的收藏设置调整标签；现有收藏会保留。'**
+  String get tagsGlobalUnavailable;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名标签'**
+  String get tagsRename;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'删除标签'**
+  String get tagsDelete;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'选择作品'**
+  String get tagsPick;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」已在{scope}收藏中。继续会把所选 {count} 个作品加入该标签，不会创建重复标签。'**
+  String tagsDuplicateBody(String name, String scope, int count);
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'加入已有标签'**
+  String get tagsJoinExisting;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'作品标签已满'**
+  String get tagsLimitTitle;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'所选作品中有 {count} 个已有 10 个收藏标签。请先移除一个标签，或取消勾选这些作品。'**
+  String tagsLimitBody(int count);
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'取消勾选已满作品'**
+  String get tagsUnselectFull;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'取消勾选后，仍可为其余 {count} 个作品添加。'**
+  String tagsAfterUnselect(int count);
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'部分作品详情暂不可读取或收藏范围已变化。已保留选择，请重试检查。'**
+  String get tagsPreflightFailed;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'写入结果尚未确认，请先核对，避免重复添加。'**
+  String get tagsUnknown;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'核对未确认结果'**
+  String get tagsReconcile;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'账号或收藏来源已变化，请返回重新打开。'**
+  String get tagsScopeChanged;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {count} 件 · {scope}'**
+  String tagsDetailLoaded(int count, String scope);
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'输入标签名称'**
+  String get tagsNameHint;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查或保存标签'**
+  String get tagsAdding;
+
+  /// S21 bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'已隐藏的作品'**
+  String get tagsHiddenWork;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'继续上次浏览'**
+  String get historyResume;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get historyContinue;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 个作品'**
+  String historyCount(int count);
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览时间范围'**
+  String get historyRangeTitle;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'今天'**
+  String get historyRangeToday;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'最近7天'**
+  String get historyRangeWeek;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'最近30天'**
+  String get historyRangeMonth;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'全部时间'**
+  String get historyRangeAll;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'昨天'**
+  String get historyYesterday;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'更早'**
+  String get historyEarlier;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'历史记录仅保存在本机，可在设置中关闭'**
+  String get historyLocalNotice;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'此时间范围内没有浏览记录'**
+  String get historyRangeEmpty;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'可以切换到其他时间范围查看。'**
+  String get historyRangeEmptyHint;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'内容已隐藏'**
+  String get historyHidden;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'清空全部浏览历史'**
+  String get historyClearAll;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 条记录删除失败，已保留选择，可重试。'**
+  String historyRemoveFailed(int count);
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'选择记录'**
+  String get historySelectHint;
+
+  /// S21 M3 browsing history
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览于 {time}'**
+  String historyTimeLabel(String time);
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'大小下载后确定'**
+  String get downloadOptionsUnknownSize;
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'下载 {count} 页'**
+  String downloadOptionsCountAction(String count);
+
+  /// S21 download options and recovery UI
+  ///
+  /// In zh, this message translates to:
+  /// **'页码范围 · 1–{count}'**
+  String downloadOptionsRangeHint(String count);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'目录'**
+  String get readerDirectory;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'本文目录'**
+  String get readerDocument;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'系列篇章'**
+  String get readerSeries;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个本文目录项'**
+  String readerSourceItems(int count);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'定位到当前目录项'**
+  String get readerCurrentItem;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'正序'**
+  String get readerForward;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'倒序'**
+  String get readerReverse;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读进度'**
+  String get readerProgress;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'本文进度 · {percent}%'**
+  String readerDocumentProgress(int percent);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'按原文位置跳转；关闭面板不会提交未确认的输入。'**
+  String get readerProgressHint;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'跳转到本文目录项'**
+  String get readerJumpLabel;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'可输入 1–{count}'**
+  String readerJumpHint(int count);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 1–{count} 范围内的目录序号'**
+  String readerJumpError(int count);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'跳转'**
+  String get readerJump;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'返回阅读'**
+  String get readerReturn;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'设置即时生效'**
+  String get readerInstant;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'背景'**
+  String get readerBackground;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'浅灰'**
+  String get readerGray;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'深色'**
+  String get readerDark;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'行距'**
+  String get readerLineHeight;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'紧凑'**
+  String get readerCompact;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get readerStandard;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'宽松'**
+  String get readerLoose;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复默认'**
+  String get readerReset;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'更多字号 · {size}'**
+  String readerFontMore(int size);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读设置尚未保存'**
+  String get readerPreferencesUnsaved;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'重试保存设置'**
+  String get readerPreferencesRetry;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读位置尚未保存'**
+  String get readerProgressUnsaved;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'重试保存位置'**
+  String get readerProgressRetry;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读进度已保存在本机。'**
+  String get readerSaved;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存阅读进度…'**
+  String get readerSaving;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'已到本文末尾'**
+  String get readerEnd;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'标记本文已读完'**
+  String get readerComplete;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'本文已标记读完'**
+  String get readerCompleted;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读下一篇'**
+  String get readerNext;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可访问的下一篇'**
+  String get readerNoNext;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'已读到最新一篇'**
+  String get readerLatest;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'{title}\n后续更新可从追更书架继续阅读。'**
+  String readerLatestHint(String title);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'核对系列最新篇章'**
+  String get readerLatestCheck;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏当前小说与追更整个系列分别管理。'**
+  String get readerWatchSeparate;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入追更'**
+  String get readerWatched;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'返回系列'**
+  String get readerBackSeries;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'正文暂时无法加载'**
+  String get readerBodyFailed;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'{title}\n已有阅读位置仍然保留。'**
+  String readerBodyFailureHint(String title);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载本文'**
+  String get readerReload;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'返回小说详情'**
+  String get readerBackDetail;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'目录项 {index}'**
+  String readerSourceLabel(int index);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'上一段'**
+  String get readerPreviousPart;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'下一段'**
+  String get readerNextPart;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'字号'**
+  String get readerSettings;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读来源已变化，请重新打开。'**
+  String get readerScopeChanged;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {count} 篇；排序仅作用于已加载列表。'**
+  String readerLoadedSeries(int count);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'当前阅读'**
+  String get readerCurrent;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读'**
+  String get readerContinue;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读预览'**
+  String get readerPreview;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭面板'**
+  String get readerClose;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'显示阅读工具栏'**
+  String get readerShowControls;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'收起阅读工具栏'**
+  String get readerHideControls;
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'目录项 {index} / {count} · {percent}%'**
+  String readerProgressPosition(int index, int count, int percent);
+
+  /// S21 novel reader
+  ///
+  /// In zh, this message translates to:
+  /// **'未确认最新篇章，可前往系列查看。'**
+  String get readerUnknownLatest;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'播放速度'**
+  String get ugoiraSpeedTitle;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'仅影响预览，不改变导出文件'**
+  String get ugoiraSpeedHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'当前速度'**
+  String get ugoiraCurrentSpeed;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'上一帧'**
+  String get ugoiraPreviousFrame;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'下一帧'**
+  String get ugoiraNextFrame;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'循环播放'**
+  String get ugoiraLoop;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'单次播放'**
+  String get ugoiraOnce;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停 · 点击画面或播放按钮继续。'**
+  String get ugoiraPausedHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'导出动图'**
+  String get ugoiraExportTitle;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'GIF · 保存到本机下载'**
+  String get ugoiraExportDestination;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'文件格式'**
+  String get ugoiraFormatTitle;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'画面尺寸'**
+  String get ugoiraDimensionTitle;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'最长边 1024 px · 保持原比例，不放大'**
+  String get ugoiraDimensionHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'动画时长'**
+  String get ugoiraDurationTitle;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'256 色 · 原帧时序，按 10 ms 精度编码'**
+  String get ugoiraTimingHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'保持前台；离开或切至后台会取消本次导出。'**
+  String get ugoiraForegroundHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'开始导出 GIF'**
+  String get ugoiraStartExport;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'正在导出'**
+  String get ugoiraExportingTitle;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'导出期间请保持应用开启'**
+  String get ugoiraKeepOpen;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'完成后进入本机下载，可再保存到相册。'**
+  String get ugoiraAfterExportHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'导出完成'**
+  String get ugoiraExportComplete;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'导出未完成'**
+  String get ugoiraExportFailed;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'GIF · 已保留动图缓存'**
+  String get ugoiraCacheRetained;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存到本机下载，离线也可打开。'**
+  String get ugoiraFileRetained;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'相册是否支持动画播放，取决于系统和目标应用。'**
+  String get ugoiraAlbumCompatibility;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'分享文件'**
+  String get ugoiraShareFile;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'重新导出'**
+  String get ugoiraRetryExport;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'返回播放器'**
+  String get ugoiraBackPlayer;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'取消本次导出？'**
+  String get ugoiraCancelTitle;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'正在生成的文件会被丢弃，已缓存的动图仍可继续播放。'**
+  String get ugoiraCancelMessage;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'取消导出'**
+  String get ugoiraCancelExport;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'继续导出'**
+  String get ugoiraContinueExport;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'无法添加到相册'**
+  String get ugoiraAlbumDenied;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'系统已拒绝所需权限，可前往设置允许添加照片。已导出的文件仍保存在本机下载。'**
+  String get ugoiraAlbumDeniedHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'打开系统设置'**
+  String get ugoiraOpenSettings;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'文件仍保存在本机，也可以通过系统分享。'**
+  String get ugoiraPermissionHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'未能打开系统设置，请在设备设置中查找 Pixivo。'**
+  String get ugoiraSettingsFailed;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'未能分享文件，请重试或前往下载管理查看文件。'**
+  String get ugoiraShareFailed;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'文件已交给系统分享'**
+  String get ugoiraShareDone;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'动图暂时无法播放'**
+  String get ugoiraLoadFailed;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备动图，完成后即可播放。'**
+  String get ugoiraLoadingHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'预览设置仅保留在本次播放中'**
+  String get ugoiraControlsHint;
+
+  /// S21 animated player and export
+  ///
+  /// In zh, this message translates to:
+  /// **'文件大小待确认'**
+  String get ugoiraOutputUnknown;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读设置'**
+  String get mangaSettings;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'设置即时生效'**
+  String get mangaSettingsImmediate;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读方式'**
+  String get mangaReadingMode;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'右向左'**
+  String get mangaRightToLeft;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'左向右'**
+  String get mangaLeftToRight;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'连续滚动'**
+  String get mangaContinuous;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'图片适配'**
+  String get mangaImageFit;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'适合屏幕'**
+  String get mangaFitScreen;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'适合宽度'**
+  String get mangaFitWidth;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'沉浸时显示页码'**
+  String get mangaShowPage;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'显示在屏幕底部，避免遮挡正文'**
+  String get mangaShowPageHint;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'记住阅读位置'**
+  String get mangaRemember;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'下次打开时继续阅读'**
+  String get mangaRememberHint;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'双页阅读'**
+  String get mangaDoublePage;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'宽屏并排显示，保持完整比例'**
+  String get mangaDoubleHint;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'横屏或较宽屏幕可使用双页阅读。\n适合屏幕会完整显示图片，长页可切换适合宽度。'**
+  String get mangaFitHint;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'设置未保存，请重试刚才的选择'**
+  String get mangaSettingsFailed;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 {counter} 页'**
+  String mangaCurrentPage(String counter);
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'目标页码'**
+  String get mangaTargetPage;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'清除页码'**
+  String get mangaClearPage;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'可跳转至 1–{count} 页'**
+  String mangaPageRange(String count);
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 1–{count} 范围内的页码'**
+  String mangaInvalidPage(String count);
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'页览'**
+  String get mangaPageOverview;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 {counter} 页 · 点选后继续阅读'**
+  String mangaOverviewHint(String counter);
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'{page} · 当前页'**
+  String mangaCurrentThumbnail(String page);
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page} 页加载中'**
+  String mangaPageLoading(String page);
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page} 页图片未加载'**
+  String mangaPageFailed(String page);
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'可继续翻页阅读其他页面'**
+  String get mangaKeepReading;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'重试本页'**
+  String get mangaRetryPage;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'显示或隐藏阅读控制栏'**
+  String get mangaToggleControls;
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读位置未保存 · 点击重试'**
+  String get mangaProgressFailed;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'连续滚动时保持单页'**
+  String get mangaContinuousSingle;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'双页使用适合屏幕；关闭双页后可选适合宽度。'**
+  String get mangaSpreadFitHint;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'未知'**
+  String get mangaUnknownTotal;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'{title} · 共 {count} 话'**
+  String mangaChapterSummary(String title, String count);
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'正序 · 最早在前'**
+  String get mangaChapterOldest;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'倒序 · 最新在前'**
+  String get mangaChapterNewest;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'定位当前话'**
+  String get mangaLocateCurrent;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'章节暂不可用或阅读位置未保存，请重试；当前位置已保留。'**
+  String get mangaChapterOpenFailed;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'已显示 {count} / {total} 话'**
+  String mangaChaptersLoaded(String count, String total);
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 页'**
+  String mangaChapterPages(String count);
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读至 {page} / {total} 页'**
+  String mangaChapterProgress(String page, String total);
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'已读完'**
+  String get mangaChapterRead;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'未读'**
+  String get mangaChapterUnread;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'章节暂不可用，当前阅读位置已保留'**
+  String get mangaChapterUnavailable;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'本话已读完'**
+  String get mangaChapterComplete;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} / {count} 页 · {status}'**
+  String mangaChapterCompleteInfo(String count, String status);
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'已读到最新一话'**
+  String get mangaChapterLatest;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'下一话'**
+  String get mangaNextChapterLabel;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'独立作品，没有章节目录'**
+  String get mangaStandalone;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'可以回到章节目录，或重新阅读本话。'**
+  String get mangaChapterLatestHint;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未确认后续章节，可查看目录或继续加载。'**
+  String get mangaChapterUnconfirmed;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读下一话'**
+  String get mangaContinueNext;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'重新阅读本话'**
+  String get mangaReread;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'返回章节目录'**
+  String get mangaReturnChapters;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'下一组'**
+  String get mangaNextSpread;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'上一组'**
+  String get mangaPreviousSpread;
+
+  /// S21 manga continuous/spread/chapter states
+  ///
+  /// In zh, this message translates to:
+  /// **'{title} · 双页 · {direction}'**
+  String mangaSpreadSubtitle(String title, String direction);
+
+  /// S21 basic manga reader
+  ///
+  /// In zh, this message translates to:
+  /// **'章节目录'**
+  String get mangaChapterDirectory;
+
+  /// S21 continuous reader local image status
+  ///
+  /// In zh, this message translates to:
+  /// **'可继续滑动阅读其他页面'**
+  String get mangaKeepScrolling;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'先连接翻译服务'**
+  String get mangaAiConnect;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译前，需要先在设置中连接你的 AI 翻译服务。'**
+  String get mangaAiConnectNote;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'配置完成后回到{position}。'**
+  String mangaAiReturn(String position);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'前往设置'**
+  String get mangaAiGoSettings;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读原图'**
+  String get mangaAiReadOriginal;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译服务已配置'**
+  String get mangaAiServiceReady;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译服务尚未启用'**
+  String get mangaAiServicePending;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译配置读取失败，请重试。'**
+  String get mangaAiConfigFailed;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取配置'**
+  String get mangaAiReload;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'原文语言'**
+  String get mangaAiSource;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'译为'**
+  String get mangaAiTarget;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'自动识别'**
+  String get mangaAiAutomatic;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'简体中文'**
+  String get mangaAiSimplified;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'繁體中文'**
+  String get mangaAiTraditional;
+
+  /// Localized language label stays readable with bundled CJK fonts
+  ///
+  /// In zh, this message translates to:
+  /// **'韩语'**
+  String get mangaAiKorean;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'选择本次翻译使用的语言'**
+  String get mangaAiLanguageSubtitle;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'原文语言：{language}'**
+  String mangaAiSourceValue(String language);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译范围'**
+  String get mangaAiRange;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'当前页 · {page}'**
+  String mangaAiCurrent(String page);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'当前双页 · {first}–{last}'**
+  String mangaAiSpread(String first, String last);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'本话 · {count} 页'**
+  String mangaAiChapter(String count);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'仅处理所选页面；翻页后不会自动开始新的翻译。'**
+  String get mangaAiRangeNote;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'开始翻译本页'**
+  String get mangaAiStartPage;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'开始翻译当前双页'**
+  String get mangaAiStartSpread;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'开始翻译本话'**
+  String get mangaAiStartChapter;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'页数或图片元数据尚不完整，暂不能翻译整话。'**
+  String get mangaAiMissingPages;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'识别文字将发送给当前翻译服务；原始漫画保持不变。'**
+  String get mangaAiDisclosure;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'译图展示尚未接入，当前继续阅读原图。'**
+  String get mangaAiRenderingPending;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'{chapter} · 第 {page} 页'**
+  String mangaAiPosition(String chapter, String page);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page} 页'**
+  String mangaAiPagePosition(String page);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译中 · {done} / {count} 页'**
+  String mangaAiRunning(String done, String count);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理第 {page} 页，可继续阅读'**
+  String mangaAiProcessing(String page);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get mangaAiCancel;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'查看翻译结果'**
+  String get mangaAiResult;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译任务已结束'**
+  String get mangaAiFinished;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'本页翻译未完成'**
+  String get mangaAiFailedTitle;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'本话翻译部分完成'**
+  String get mangaAiPartialTitle;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译处理已完成'**
+  String get mangaAiCompleteTitle;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'剩余翻译已取消'**
+  String get mangaAiCancelledTitle;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译请求未完成，请稍后重试。\n原图仍可正常阅读。'**
+  String get mangaAiFailureNote;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'本页处理超时，请稍后重试。\n原图仍可正常阅读。'**
+  String get mangaAiTimeoutNote;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译结果与页面不匹配，原图已保留。'**
+  String get mangaAiInvalidResultNote;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'只重试第 {page} 页，已完成的译文会保留。'**
+  String mangaAiRetryNote(String page);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'重试本页翻译'**
+  String get mangaAiRetryPage;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'重试失败的 {count} 页'**
+  String mangaAiRetryFailed(String count);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 页已翻译'**
+  String mangaAiTranslatedCount(String count);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'{empty} 页未识别到文字 · {failed} 页翻译失败'**
+  String mangaAiOtherCount(String empty, String failed);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 页尚未完成'**
+  String mangaAiCancelledCount(String count);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'查看原图'**
+  String get mangaAiViewOriginal;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成的译文会保留；未识别到文字的页面继续显示原图。'**
+  String get mangaAiPreserve;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'未识别到可翻译文字'**
+  String get mangaAiNoTextTitle;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page} 页 · 原图已保留'**
+  String mangaAiNoTextPosition(String page);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'可能是无对白画面，也可能文字不够清晰。\n可检查原图后重新识别。'**
+  String get mangaAiNoTextNote;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'重新识别本页'**
+  String get mangaAiRecognize;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'继续未完成的 {count} 页'**
+  String mangaAiResume(String count);
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'新建翻译'**
+  String get mangaAiNew;
+
+  /// S21 manga translation reader states
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 页'**
+  String mangaAiTotal(String count);
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'文字对照'**
+  String get mangaTextCompare;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'原文对照'**
+  String get mangaTextOriginalCompare;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'文字排版'**
+  String get mangaTextLayout;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'原图'**
+  String get mangaTextOriginal;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'译图'**
+  String get mangaTextTranslated;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'返回译图'**
+  String get mangaTextReturn;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'重译此处'**
+  String get mangaTextRetry;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'调整排版'**
+  String get mangaTextAdjust;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'保留原文'**
+  String get mangaTextKeep;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'原文'**
+  String get mangaTextOriginalLabel;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 译文'**
+  String get mangaTextTranslatedLabel;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'识别原文'**
+  String get mangaTextDetected;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'点选下方文字查看完整原文与译文，也可以直接点按漫画中的编号。'**
+  String get mangaTextListHint;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'已保留漫画中的原文'**
+  String get mangaTextRetained;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'此处文字无法安全覆盖背景，已保留原图。译文在对照中完整阅读。'**
+  String get mangaTextUnsafe;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'译文无法以可读字号放入原区域，请在对照中查看全文。'**
+  String get mangaTextTooSmall;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'当前语言或字形尚未验证竖排，保留原文或上次可读排版。'**
+  String get mangaTextUnsupported;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'当前翻译服务尚不支持单处重译。'**
+  String get mangaTextRetryUnavailable;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'此处重译未完成，原译文已保留，可重试。'**
+  String get mangaTextRetryFailed;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'正在重译此处，原译文仍可阅读。'**
+  String get mangaTextRetrying;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'自动'**
+  String get mangaTextAutomatic;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'横排'**
+  String get mangaTextHorizontal;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'竖排'**
+  String get mangaTextVertical;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'列从右到左'**
+  String get mangaTextRtlColumns;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'列从左到右'**
+  String get mangaTextLtrColumns;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'字从左到右 · 行从上到下'**
+  String get mangaTextHorizontalHint;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'只调整文字区域，不改变翻页方向。'**
+  String get mangaTextDirectionHint;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'字号在可读范围内自适应，放不下时查看完整译文。'**
+  String get mangaTextPreviewHint;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'应用范围'**
+  String get mangaTextScope;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'此处文字'**
+  String get mangaTextRegionScope;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'当前页'**
+  String get mangaTextPageScope;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'本话已译'**
+  String get mangaTextChapterScope;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'应用到此处'**
+  String get mangaTextApplyRegion;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'应用到当前页'**
+  String get mangaTextApplyPage;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'应用到本话已译页面'**
+  String get mangaTextApplyChapter;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复自动'**
+  String get mangaTextReset;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销'**
+  String get mangaTextUndo;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'本页暂无译文，继续显示原图。'**
+  String get mangaTextNoPage;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'上一处'**
+  String get mangaTextPrevious;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'下一处'**
+  String get mangaTextNext;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'对白'**
+  String get mangaTextDialogue;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'旁白'**
+  String get mangaTextNarration;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'画外音'**
+  String get mangaTextOffscreen;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'标识'**
+  String get mangaTextSign;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'拟声词'**
+  String get mangaTextSoundEffect;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'文字'**
+  String get mangaTextUnknown;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'气泡内'**
+  String get mangaTextInBubble;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'气泡外'**
+  String get mangaTextOutside;
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page} 页 · 第 {region} 处文字 · {kind}'**
+  String mangaTextPosition(String page, String region, String kind);
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page} 页 · {count} 处文字'**
+  String mangaTextListPosition(String page, String count);
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {region} 处文字预览'**
+  String mangaTextPreviewPosition(String region);
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新 {applied} 处排版，{skipped} 处保留原样'**
+  String mangaTextApplied(String applied, String skipped);
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'本期作品'**
+  String get spotDetailWorks;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'作品'**
+  String get spotDetailWorksAction;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'特辑内容'**
+  String get spotDetailTitle;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'特辑'**
+  String get spotDetailCategory;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览器阅读'**
+  String get spotDetailBrowser;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'正在打开'**
+  String get spotDetailOpening;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'已在浏览器打开，返回后继续浏览'**
+  String get spotDetailOpened;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法打开原文'**
+  String get spotDetailOpenFailed;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'正文与更多作品将在 Pixivision 网页中打开。'**
+  String get spotDetailOnlineBody;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'本期作品清单暂不可用，请在原文中查看。'**
+  String get spotDetailWorksUnknown;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'已提供 {count} 件作品'**
+  String spotDetailKnownWorks(String count);
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'仅显示已提供的作品，正文与更多作品请在 Pixivision 查看。'**
+  String get spotDetailKnownOnly;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部'**
+  String get spotDetailAllWorks;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'特辑暂时无法加载'**
+  String get spotDetailFailed;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'请稍后重试，或返回发现页浏览其他内容。'**
+  String get spotDetailFailedBody;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'返回发现'**
+  String get spotDetailDiscover;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'作品加载失败，点击重试'**
+  String get spotDetailWorkRetry;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'此作品暂不可显示'**
+  String get spotDetailWorkHidden;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'分享特辑'**
+  String get spotDetailShareTitle;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixivision · 原文链接'**
+  String get spotDetailShareMeta;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'在 Pixivision 查看本期特辑'**
+  String get spotDetailShareBrowserBody;
+
+  /// S21 spotlight detail
+  ///
+  /// In zh, this message translates to:
+  /// **'操作未完成，请重试'**
+  String get spotDetailActionFailed;
+
+  /// Series watch failure distinct from chapter access
+  ///
+  /// In zh, this message translates to:
+  /// **'追更操作未完成：{reason}'**
+  String mangaSeriesWatchFailed(String reason);
+
+  /// S21 manga translated reading and typesetting
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 处译文在对照中阅读'**
+  String mangaTextPending(String count);
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'小说收藏'**
+  String get nfTitle;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'选择'**
+  String get nfSelect;
+
+  /// No description provided for @nfSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 项'**
+  String nfSelected(String count);
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'全选已加载'**
+  String get nfAllLoaded;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'仅选择已加载内容'**
+  String get nfOnlyLoaded;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'按收藏顺序'**
+  String get nfSourceOrder;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏时间未提供'**
+  String get nfMissingTime;
+
+  /// No description provided for @nfRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏 {count} 项'**
+  String nfRemove(String count);
+
+  /// No description provided for @nfConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏 {count} 篇小说？'**
+  String nfConfirmTitle(String count);
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'此操作会同步到 Pixiv。只处理当前已选作品，不影响系列追更与本机阅读记录。'**
+  String get nfConfirmBody;
+
+  /// No description provided for @nfResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消 {done} 篇，另 {failed} 篇未完成。'**
+  String nfResult(String done, String failed);
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'结果待确认；先核对状态，不重复提交取消操作。'**
+  String get nfPending;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'核对未确认项'**
+  String get nfVerify;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有公开收藏'**
+  String get nfEmptyPublic;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有私密收藏'**
+  String get nfEmptyPrivate;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'喜欢的小说可以收藏在这里。'**
+  String get nfEmptyHint;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'私密收藏仅你自己可见。'**
+  String get nfPrivateHint;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'该标签下暂无小说'**
+  String get nfTagEmpty;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'可以更换标签，查看其他已收藏小说。'**
+  String get nfTagEmptyHint;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'选择其他标签'**
+  String get nfOtherTag;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏暂时加载失败'**
+  String get nfFailure;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'当前收藏范围与标签已保留，请稍后重试。'**
+  String get nfFailureHint;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏标签'**
+  String get nfTagTitle;
+
+  /// No description provided for @nfTagScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'{scope}收藏 · 已加载标签'**
+  String nfTagScope(String scope);
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索已加载标签'**
+  String get nfTagSearch;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载标签中没有匹配项'**
+  String get nfTagNone;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'标签来自 Pixiv 收藏数据，与本地合集无关。'**
+  String get nfTagNote;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'标签管理待接入；可在单篇收藏中编辑标签。'**
+  String get nfTagManagePending;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看小说收藏'**
+  String get nfGuest;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'公开和私密收藏分别读取，登录后继续查看。'**
+  String get nfGuestHint;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'发现小说'**
+  String get nfRead;
+
+  /// No description provided for @nfLoaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {count} 篇'**
+  String nfLoaded(String count);
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑收藏'**
+  String get nfEdit;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'作者未提供'**
+  String get nfNoAuthor;
+
+  /// No description provided for @nfLength.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 字'**
+  String nfLength(String count);
+
+  /// No description provided for @nfTagCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前标签：{tag}'**
+  String nfTagCurrent(String tag);
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get nfLoadMore;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏详情读取失败，可重试'**
+  String get nfRetryEdit;
+
+  /// 小说收藏界面
+  ///
+  /// In zh, this message translates to:
+  /// **'此内容暂不可显示'**
+  String get nfHidden;
+
+  /// W2 novel bookmark tags ntTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'小说收藏标签'**
+  String get ntTitle;
+
+  /// W2 novel bookmark tags ntCreateTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'新增收藏标签'**
+  String get ntCreateTitle;
+
+  /// W2 novel bookmark tags ntName
+  ///
+  /// In zh, this message translates to:
+  /// **'标签名称'**
+  String get ntName;
+
+  /// W2 novel bookmark tags ntNameHint
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入标签名称'**
+  String get ntNameHint;
+
+  /// W2 novel bookmark tags ntNameNote
+  ///
+  /// In zh, this message translates to:
+  /// **'标签会加到所选小说；每篇最多 10 个收藏标签'**
+  String get ntNameNote;
+
+  /// W2 novel bookmark tags ntNameRequired
+  ///
+  /// In zh, this message translates to:
+  /// **'标签名称不能为空，请输入后保存。'**
+  String get ntNameRequired;
+
+  /// W2 novel bookmark tags ntNameSpace
+  ///
+  /// In zh, this message translates to:
+  /// **'单个标签不能包含空白字符。'**
+  String get ntNameSpace;
+
+  /// W2 novel bookmark tags ntSelectRequired
+  ///
+  /// In zh, this message translates to:
+  /// **'请至少选择 1 篇已收藏小说。'**
+  String get ntSelectRequired;
+
+  /// W2 novel bookmark tags ntPickTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'选择已收藏小说'**
+  String get ntPickTitle;
+
+  /// W2 novel bookmark tags ntLoadedTags
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {count} 个标签'**
+  String ntLoadedTags(String count);
+
+  /// W2 novel bookmark tags ntCountUnknown
+  ///
+  /// In zh, this message translates to:
+  /// **'标签数量未确认'**
+  String get ntCountUnknown;
+
+  /// W2 novel bookmark tags ntOrder
+  ///
+  /// In zh, this message translates to:
+  /// **'按接口顺序'**
+  String get ntOrder;
+
+  /// W2 novel bookmark tags ntEmpty
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收藏标签'**
+  String get ntEmpty;
+
+  /// W2 novel bookmark tags ntEmptyHint
+  ///
+  /// In zh, this message translates to:
+  /// **'为已收藏小说添加标签后，会显示在这里。'**
+  String get ntEmptyHint;
+
+  /// W2 novel bookmark tags ntNoMatch
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的标签'**
+  String get ntNoMatch;
+
+  /// W2 novel bookmark tags ntClearSearch
+  ///
+  /// In zh, this message translates to:
+  /// **'清空搜索'**
+  String get ntClearSearch;
+
+  /// W2 novel bookmark tags ntSync
+  ///
+  /// In zh, this message translates to:
+  /// **'标签与 Pixiv 账号同步'**
+  String get ntSync;
+
+  /// W2 novel bookmark tags ntSeparate
+  ///
+  /// In zh, this message translates to:
+  /// **'公开与私密收藏的标签分别统计'**
+  String get ntSeparate;
+
+  /// W2 novel bookmark tags ntMenuHint
+  ///
+  /// In zh, this message translates to:
+  /// **'长按标签查看管理选项'**
+  String get ntMenuHint;
+
+  /// W2 novel bookmark tags ntUnavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'当前连接不支持全局重命名或删除；可进入单篇小说编辑收藏标签。'**
+  String get ntUnavailable;
+
+  /// W2 novel bookmark tags ntManage
+  ///
+  /// In zh, this message translates to:
+  /// **'管理收藏标签'**
+  String get ntManage;
+
+  /// W2 novel bookmark tags ntAdd
+  ///
+  /// In zh, this message translates to:
+  /// **'添加标签'**
+  String get ntAdd;
+
+  /// W2 novel bookmark tags ntPreflightFail
+  ///
+  /// In zh, this message translates to:
+  /// **'部分小说暂时无法核对，请重试；尚未提交修改。'**
+  String get ntPreflightFail;
+
+  /// W2 novel bookmark tags ntFullTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'小说标签已满'**
+  String get ntFullTitle;
+
+  /// W2 novel bookmark tags ntFullBody
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 篇小说已有 10 个标签，可取消勾选后继续处理其余作品。'**
+  String ntFullBody(String count);
+
+  /// W2 novel bookmark tags ntExcludeFull
+  ///
+  /// In zh, this message translates to:
+  /// **'取消勾选已满作品'**
+  String get ntExcludeFull;
+
+  /// W2 novel bookmark tags ntConfirmNew
+  ///
+  /// In zh, this message translates to:
+  /// **'添加收藏标签？'**
+  String get ntConfirmNew;
+
+  /// W2 novel bookmark tags ntConfirmExisting
+  ///
+  /// In zh, this message translates to:
+  /// **'已存在同名标签'**
+  String get ntConfirmExisting;
+
+  /// W2 novel bookmark tags ntConfirmBody
+  ///
+  /// In zh, this message translates to:
+  /// **'把所选 {count} 篇小说加入“{tag}”；保留已有标签，不创建重复标签。'**
+  String ntConfirmBody(String count, String tag);
+
+  /// W2 novel bookmark tags ntConfirmAdd
+  ///
+  /// In zh, this message translates to:
+  /// **'加入标签'**
+  String get ntConfirmAdd;
+
+  /// W2 novel bookmark tags ntProgress
+  ///
+  /// In zh, this message translates to:
+  /// **'添加“{tag}” · 已处理 {done} / {total} 篇'**
+  String ntProgress(String tag, String done, String total);
+
+  /// W2 novel bookmark tags ntResult
+  ///
+  /// In zh, this message translates to:
+  /// **'{added} 篇已完成，{remaining} 篇未完成。'**
+  String ntResult(String added, String remaining);
+
+  /// W2 novel bookmark tags ntUncertain
+  ///
+  /// In zh, this message translates to:
+  /// **'同步结果尚未确认，请先核对未确认项。'**
+  String get ntUncertain;
+
+  /// W2 novel bookmark tags ntPending
+  ///
+  /// In zh, this message translates to:
+  /// **'查看未完成操作'**
+  String get ntPending;
+
+  /// W2 novel bookmark tags ntStop
+  ///
+  /// In zh, this message translates to:
+  /// **'停止后续处理'**
+  String get ntStop;
+
+  /// W2 novel bookmark tags ntStopping
+  ///
+  /// In zh, this message translates to:
+  /// **'处理当前作品后停止'**
+  String get ntStopping;
+
+  /// W2 novel bookmark tags ntSuccess
+  ///
+  /// In zh, this message translates to:
+  /// **'已为 {count} 篇小说确认标签。'**
+  String ntSuccess(String count);
+
+  /// W2 novel bookmark tags ntJobEmpty
+  ///
+  /// In zh, this message translates to:
+  /// **'没有待处理的标签操作'**
+  String get ntJobEmpty;
+
+  /// W2 novel bookmark tags ntNoCandidates
+  ///
+  /// In zh, this message translates to:
+  /// **'当前范围没有已收藏小说'**
+  String get ntNoCandidates;
+
+  /// W2 novel bookmark tags ntTagSearch
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索已加载标签'**
+  String get ntTagSearch;
+
+  /// W2 novel bookmark tags ntRetryRemaining
+  ///
+  /// In zh, this message translates to:
+  /// **'继续未完成项'**
+  String get ntRetryRemaining;
+
+  /// W2 novel bookmark tags ntFullItem
+  ///
+  /// In zh, this message translates to:
+  /// **'标签已满'**
+  String get ntFullItem;
+
+  /// W2 novel bookmark tags ntNotStarted
+  ///
+  /// In zh, this message translates to:
+  /// **'未处理'**
+  String get ntNotStarted;
+
+  /// End a known failed novel tag job without undoing confirmed remote changes
+  ///
+  /// In zh, this message translates to:
+  /// **'结束本次操作，保留已完成修改'**
+  String get ntDismissKnown;
+
+  /// X1 novel comments ncEmptyTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有评论'**
+  String get ncEmptyTitle;
+
+  /// X1 novel comments ncEmptyBody
+  ///
+  /// In zh, this message translates to:
+  /// **'来分享你的阅读感受。'**
+  String get ncEmptyBody;
+
+  /// X1 novel comments ncErrorTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'评论暂时加载失败'**
+  String get ncErrorTitle;
+
+  /// X1 novel comments ncErrorBody
+  ///
+  /// In zh, this message translates to:
+  /// **'当前小说信息已保留，请稍后重试。'**
+  String get ncErrorBody;
+
+  /// X1 novel comments ncReload
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载'**
+  String get ncReload;
+
+  /// X1 novel comments ncBack
+  ///
+  /// In zh, this message translates to:
+  /// **'返回上一页'**
+  String get ncBack;
+
+  /// X1 novel comments ncAppendRetry
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多失败 · 点击重试'**
+  String get ncAppendRetry;
+
+  /// X1 novel comments ncSent
+  ///
+  /// In zh, this message translates to:
+  /// **'评论已发送'**
+  String get ncSent;
+
+  /// X1 novel comments ncSending
+  ///
+  /// In zh, this message translates to:
+  /// **'发送中…'**
+  String get ncSending;
+
+  /// X1 novel comments ncFailed
+  ///
+  /// In zh, this message translates to:
+  /// **'发送失败，草稿已保留，可编辑后重试。'**
+  String get ncFailed;
+
+  /// X1 novel comments ncRetrySend
+  ///
+  /// In zh, this message translates to:
+  /// **'重新发送'**
+  String get ncRetrySend;
+
+  /// X1 novel comments ncExpressions
+  ///
+  /// In zh, this message translates to:
+  /// **'表情'**
+  String get ncExpressions;
+
+  /// X1 novel comments ncEmoji
+  ///
+  /// In zh, this message translates to:
+  /// **'绘文字'**
+  String get ncEmoji;
+
+  /// X1 novel comments ncStamps
+  ///
+  /// In zh, this message translates to:
+  /// **'表情贴图'**
+  String get ncStamps;
+
+  /// X1 novel comments ncEmojiUnavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'绘文字目录暂不可用，可继续输入文字。'**
+  String get ncEmojiUnavailable;
+
+  /// X1 novel comments ncSavedText
+  ///
+  /// In zh, this message translates to:
+  /// **'文字草稿已保留'**
+  String get ncSavedText;
+
+  /// X1 novel comments ncSendStamp
+  ///
+  /// In zh, this message translates to:
+  /// **'发送贴图'**
+  String get ncSendStamp;
+
+  /// X1 novel comments ncReturnInput
+  ///
+  /// In zh, this message translates to:
+  /// **'返回输入'**
+  String get ncReturnInput;
+
+  /// X1 novel comments ncDiscardTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃未发送的评论？'**
+  String get ncDiscardTitle;
+
+  /// X1 novel comments ncDiscardBody
+  ///
+  /// In zh, this message translates to:
+  /// **'离开后将丢弃本次输入。选择取消可继续编辑。'**
+  String get ncDiscardBody;
+
+  /// X1 novel comments ncDiscard
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃输入'**
+  String get ncDiscard;
+
+  /// X1 novel comments ncReplyGroup
+  ///
+  /// In zh, this message translates to:
+  /// **'回复'**
+  String get ncReplyGroup;
+
+  /// X1 novel comments ncSelectExpression
+  ///
+  /// In zh, this message translates to:
+  /// **'选择表情'**
+  String get ncSelectExpression;
+
+  /// X1 novel comments ncExpressionHint
+  ///
+  /// In zh, this message translates to:
+  /// **'绘文字随正文发送，贴图独立发送'**
+  String get ncExpressionHint;
 }
 
 class _AppLocalizationsDelegate

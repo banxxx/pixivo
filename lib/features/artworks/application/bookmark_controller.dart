@@ -226,8 +226,9 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
 
   Future<BookmarkBatchResult> addTagToBookmarks(
     Iterable<String> ids,
-    String name,
-  ) async {
+    String name, {
+    BookmarkVisibility? requiredVisibility,
+  }) async {
     final selected = ids.toSet().toList(growable: false);
     final tag = name.trim();
     final successful = <String>[];
@@ -263,6 +264,8 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
       }
       if (current?.confirmedBookmarked != true ||
           current?.visibility == null ||
+          (requiredVisibility != null &&
+              current?.visibility != requiredVisibility) ||
           current?.tags == null) {
         failures[id] = const AppFailure(AppFailureKind.invalidData);
         continue;

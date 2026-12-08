@@ -5,7 +5,13 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../features/artworks/presentation/artwork_detail_page.dart';
 import '../features/novels/presentation/novel_browse_page.dart';
+import '../features/novels/presentation/novel_recommendations_page.dart';
+import '../features/novels/domain/novel.dart';
+import '../features/novels/presentation/novel_ranking_page.dart';
 import '../features/novels/presentation/novel_bookmarks_page.dart';
+import '../features/novels/presentation/novel_tags_page.dart';
+import '../features/novels/presentation/novel_tag_create_page.dart';
+import '../features/novels/presentation/novel_tag_progress_page.dart';
 import '../features/novels/presentation/novel_detail_page.dart';
 import '../features/novels/presentation/novel_reader_page.dart';
 import '../features/novels/presentation/novel_series_page.dart';
@@ -13,6 +19,7 @@ import '../features/artworks/application/artwork_account_scope.dart';
 import '../features/artworks/presentation/artwork_viewer_page.dart';
 import '../features/artworks/presentation/bookmarks_page.dart';
 import '../features/artworks/presentation/bookmark_tags_page.dart';
+import '../features/artworks/presentation/bookmark_tag_detail_page.dart';
 import '../features/artworks/presentation/bookmark_tag_create_page.dart';
 import '../features/artworks/domain/bookmark_visibility.dart';
 import '../features/artists/domain/artist_query.dart';
@@ -50,6 +57,7 @@ import '../features/content_control/presentation/blocking_management_page.dart';
 import '../features/manga/presentation/manga_reader_page.dart';
 import '../features/manga/presentation/manga_series_page.dart';
 import '../features/manga/presentation/manga_shelf_page.dart';
+import '../features/reading_shelf/domain/shelf_entry.dart';
 import '../features/ugoira/presentation/ugoira_player_page.dart';
 import 'widgets/app_shell.dart';
 import 'widgets/startup_page.dart';
@@ -143,14 +151,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/tags',
-        builder: (context, state) =>
-            TagDetailPage(tag: state.uri.queryParameters['name'] ?? ''),
+        builder: (context, state) => TagDetailPage(
+          tag: state.uri.queryParameters['name'] ?? '',
+          initialNovels: state.uri.queryParameters['type'] == 'novel',
+        ),
       ),
       GoRoute(
         path: '/search',
         builder: (context, state) => SearchPage(
           initialWord: state.uri.queryParameters['word'] ?? '',
           initialArtists: state.uri.queryParameters['type'] == 'artists',
+          initialNovels: state.uri.queryParameters['type'] == 'novel',
           initialTarget:
               SearchTarget.values
                   .where(
@@ -175,6 +186,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => _NovelAccountPage(
           builder: () => MangaShelfPage(
             initialNovels: state.uri.queryParameters['type'] == 'novel',
+            initialTab: switch (state.uri.queryParameters['tab']) {
+              'manga' => ShelfTab.manga,
+              'novels' => ShelfTab.novels,
+              _ => ShelfTab.local,
+            },
           ),
         ),
       ),
@@ -184,9 +200,61 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             _NovelAccountPage(builder: () => const NovelBrowsePage()),
       ),
       GoRoute(
-        path: '/novels/bookmarks',
+        path: '/novels/recommended',
         builder: (context, state) =>
-            _NovelAccountPage(builder: () => const NovelBookmarksPage()),
+            _NovelAccountPage(builder: () => const NovelRecommendationsPage()),
+      ),
+      GoRoute(
+        path: '/novels/rankings',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => NovelRankingPage(
+            initialRanking: state.uri.queryParameters['mode'] == 'week'
+                ? NovelRanking.week
+                : NovelRanking.day,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/novels/bookmarks',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => NovelBookmarksPage(
+            initialVisibility:
+                state.uri.queryParameters['visibility'] == 'private'
+                ? BookmarkVisibility.private
+                : BookmarkVisibility.public,
+            initialTag:
+                state.uri.queryParameters['tag']?.trim().isNotEmpty == true
+                ? state.uri.queryParameters['tag']!.trim()
+                : null,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/novels/bookmarks/tags',
+        builder: (_, state) => _NovelAccountPage(
+          builder: () => NovelTagsPage(
+            initialVisibility:
+                state.uri.queryParameters['visibility'] == 'private'
+                ? BookmarkVisibility.private
+                : BookmarkVisibility.public,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/novels/bookmarks/tags/new',
+        builder: (_, state) => _NovelAccountPage(
+          builder: () => NovelTagCreatePage(
+            initialVisibility:
+                state.uri.queryParameters['visibility'] == 'private'
+                ? BookmarkVisibility.private
+                : BookmarkVisibility.public,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/novels/bookmarks/tags/progress',
+        builder: (_, _) =>
+            _NovelAccountPage(builder: () => const NovelTagProgressPage()),
       ),
       GoRoute(
         path: '/novel-series/:id',
@@ -197,7 +265,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/novels/:id/read',
         builder: (context, state) => _NovelAccountPage(
-          builder: () => NovelReaderPage(id: state.pathParameters['id']!),
+          builder: () => NovelReaderPage(
+            id: state.pathParameters['id']!,
+            fromStart: state.uri.queryParameters['start'] == '1',
+          ),
         ),
       ),
       GoRoute(
@@ -213,6 +284,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             id: state.pathParameters['id']!,
             parentId: state.pathParameters['commentId'],
           ),
+        ),
+      ),
+      GoRoute(
+        path: '/novels/:id/author',
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => NovelAuthorNovelsPage(id: state.pathParameters['id']!),
         ),
       ),
       GoRoute(
@@ -258,6 +335,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) =>
                 BookmarkTagsPage(initialVisibility: _visibility(state)),
             routes: [
+              GoRoute(
+                path: 'view',
+                builder: (context, state) => BookmarkTagDetailPage(
+                  tag: state.uri.queryParameters['tag'] ?? '',
+                  visibility: _visibility(state),
+                ),
+              ),
               GoRoute(
                 path: 'new',
                 builder: (context, state) => BookmarkTagCreatePage(

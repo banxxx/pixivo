@@ -175,6 +175,7 @@ void main() {
     await tap(t, 'search-sort-oldest');
     await tap(t, 'search-novel-filter');
     await tap(t, 'search-novel-target-text');
+    await tap(t, 'nd-filter-apply');
     expect(f.novels.queries.last.oldestFirst, isTrue);
     expect(f.novels.queries.last.target, NovelSearchTarget.text);
     expect(f.novels.queries.last.date, isNull);
@@ -394,6 +395,7 @@ void main() {
       expect(t.takeException(), isNull);
       await tap(t, 'search-novel-filter');
       await tap(t, 'search-novel-target-keyword');
+      await tap(t, 'nd-filter-apply');
       await tap(t, 'search-kind-artists');
       expect(t.takeException(), isNull);
       f.artworks.onSearch = (q, c, s) async => PageResult(items: []);

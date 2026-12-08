@@ -899,6 +899,28 @@ final class DownloadManager {
       }) ??
       const [];
 
+  /// Only forget fully missing records. Never call file or platform deletion.
+  Future<bool> removeMissingRecord(String id) async =>
+      await _action(() async {
+        final job = _jobs[id];
+        if (job == null ||
+            job.pages.isEmpty ||
+            job.pages.any(
+              (p) =>
+                  p.status != DownloadPageStatus.missing ||
+                  p.relativePath != null ||
+                  p.originalRelativePath != null,
+            )) {
+          return false;
+        }
+        await _store.deleteJob(scope, id);
+        _checkActive();
+        _jobs.remove(id);
+        _publish();
+        return true;
+      }) ??
+      false;
+
   Future<DownloadBatchResult> deleteJobs(Set<String> ids) async =>
       await _action(() async {
         final succeeded = <String>{};
@@ -947,7 +969,10 @@ final class DownloadManager {
       }) ??
       DownloadBatchResult();
 
-  Future<DownloadBatchResult> exportJobs(Set<String> ids) async =>
+  Future<DownloadBatchResult> exportJobs(
+    Set<String> ids, {
+    bool Function()? isCurrent,
+  }) async =>
       await _action(() async {
         final succeeded = <String>{};
         final failures = <String, DownloadFailure>{};
@@ -988,6 +1013,8 @@ final class DownloadManager {
                   );
                   throw const DownloadFailure(DownloadFailureKind.notFound);
                 }
+                _checkActive();
+                if (isCurrent?.call() == false) throw const RequestCancelled();
                 await _mediaActions.exportImage(uri);
                 _checkActive();
                 _exportCompleted++;
@@ -1030,6 +1057,53 @@ final class DownloadManager {
       _publish();
       return DownloadShareOutcome.unavailable;
     }
+  }
+
+  bool get supportsFileMediaActions =>
+      _mediaActions is DownloadFileMediaActions;
+
+  Future<DownloadShareOutcome> shareGeneratedGif(
+    String id, {
+    ShareOrigin? origin,
+    required bool Function() isCurrent,
+  }) async {
+    await initialize();
+    _checkActive();
+    if (!isCurrent()) throw const RequestCancelled();
+    final media = _mediaActions;
+    if (media is! DownloadFileMediaActions) {
+      throw const DownloadFailure(DownloadFailureKind.unsupported);
+    }
+    final job = _jobs[id];
+    if (job == null ||
+        job.kind != DownloadKind.animationGif ||
+        !job.isCompleted ||
+        job.pages.length != 1) {
+      throw const DownloadFailure(DownloadFailureKind.notFound);
+    }
+    final path = job.pages.single.relativePath;
+    final uri = path == null ? null : await _localFileUri(path);
+    _checkActive();
+    if (!isCurrent()) throw const RequestCancelled();
+    if (uri == null) throw const DownloadFailure(DownloadFailureKind.notFound);
+    final result = await (media as DownloadFileMediaActions).shareFile(
+      uri,
+      origin: origin,
+      isCurrent: () => _active && isCurrent(),
+    );
+    _checkActive();
+    if (!isCurrent()) throw const RequestCancelled();
+    return result;
+  }
+
+  Future<bool> openAlbumSettings() async {
+    _checkActive();
+    final media = _mediaActions;
+    if (media is! DownloadFileMediaActions) return false;
+    final result = await (media as DownloadFileMediaActions)
+        .openAlbumSettings();
+    _checkActive();
+    return result;
   }
 
   void dismissError() {

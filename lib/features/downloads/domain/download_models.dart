@@ -358,3 +358,13 @@ abstract interface class DownloadMediaActions {
     ShareOrigin? origin,
   });
 }
+
+/// Optional native actions for an explicitly selected, verified generated file.
+abstract interface class DownloadFileMediaActions {
+  Future<DownloadShareOutcome> shareFile(
+    Uri file, {
+    ShareOrigin? origin,
+    required bool Function() isCurrent,
+  });
+  Future<bool> openAlbumSettings();
+}

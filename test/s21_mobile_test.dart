@@ -111,13 +111,28 @@ void main() {
     );
     await mount(false);
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('暂停'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const ValueKey('ugoira-play')))
+          .tooltip,
+      '暂停',
+    );
     await mount(true);
     await tester.pump();
-    expect(find.text('播放'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const ValueKey('ugoira-play')))
+          .tooltip,
+      '播放',
+    );
     await tester.tap(find.byKey(const ValueKey('ugoira-play')));
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('暂停'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const ValueKey('ugoira-play')))
+          .tooltip,
+      '暂停',
+    );
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(() async => Future<void>.delayed(Duration.zero));
   });

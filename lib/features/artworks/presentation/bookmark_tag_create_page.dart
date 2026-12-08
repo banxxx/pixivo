@@ -3,12 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../core/errors/app_failure.dart';
-import '../../auth/application/auth_providers.dart';
-import '../application/artwork_account_scope.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_modal.dart';
+import '../../content_control/application/content_control_providers.dart';
 import '../application/artwork_feed_controller.dart';
+import '../application/artwork_feed_state.dart';
 import '../application/bookmark_controller.dart';
+import '../application/bookmark_tag_capacity.dart';
 import '../application/bookmark_tags_controller.dart';
+import '../application/favorites_scope.dart';
 import '../domain/artwork.dart';
 import '../domain/bookmark_tags_query.dart';
 import '../domain/bookmark_visibility.dart';
@@ -16,16 +19,15 @@ import '../domain/feed_query.dart';
 import 'widgets/artwork_feed_view.dart';
 import 'widgets/artwork_grid.dart';
 import 'widgets/artwork_login_message.dart';
-import 'widgets/bookmark_edit_sheet.dart';
+import 'widgets/bookmark_tag_components.dart';
+import 'widgets/favorites_components.dart';
 
 class BookmarkTagCreatePage extends ConsumerStatefulWidget {
   const BookmarkTagCreatePage({
     this.initialVisibility = BookmarkVisibility.public,
     super.key,
   });
-
   final BookmarkVisibility initialVisibility;
-
   @override
   ConsumerState<BookmarkTagCreatePage> createState() =>
       _BookmarkTagCreatePageState();
@@ -33,21 +35,33 @@ class BookmarkTagCreatePage extends ConsumerStatefulWidget {
 
 class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
   final _name = TextEditingController();
-  final _selected = <String>{};
-  final _failures = <String>{};
+  final _scroll = ScrollController();
+  final _selected = <String>{}, _full = <String>{};
   final _retained = <String, Artwork>{};
-  final _failureMessages = <String, String>{};
   late BookmarkVisibility _visibility = widget.initialVisibility;
-  bool _saving = false;
-  String? _error;
-
+  bool _busy = false;
+  bool _awaitingConfirmation = false;
+  int _operation = 0;
+  String? _error, _pendingTag;
   @override
   void dispose() {
     _name.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
+  bool _current(FavoritesScope scope, int op) =>
+      mounted && op == _operation && scope == ref.read(favoritesScopeProvider);
+  void _reset() {
+    _selected.clear();
+    _full.clear();
+    _retained.clear();
+    _error = null;
+    _pendingTag = null;
+  }
+
   void _back() {
+    if (_busy) return;
     if (context.canPop()) {
       context.pop();
     } else {
@@ -55,8 +69,74 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
     }
   }
 
+  Future<bool?> _confirm(FavoritesScope scope, int op, Widget child) async {
+    setState(() => _awaitingConfirmation = true);
+    try {
+      return await showAppDialog<bool>(
+        context: context,
+        builder: (_) => FavoritesScopeGuard(scope: scope, child: child),
+      );
+    } finally {
+      if (_current(scope, op)) {
+        setState(() => _awaitingConfirmation = false);
+      }
+    }
+  }
+
+  Future<void> _reconcile() async {
+    if (_busy) return;
+    final scope = ref.read(favoritesScopeProvider), op = ++_operation;
+    final ids = List.of(_selected);
+    setState(() => _busy = true);
+    try {
+      final controller = ref.read(bookmarkControllerProvider.notifier);
+      for (final id in ids) {
+        if (!_current(scope, op)) return;
+        if (ref.read(bookmarkProvider(id)).needsConfirmation) {
+          await controller.reconcile(id);
+        }
+        if (!_current(scope, op)) return;
+        final value = ref.read(bookmarkProvider(id));
+        if (!value.needsConfirmation &&
+            value.error == null &&
+            value.confirmedBookmarked == true &&
+            value.tags?.contains(_pendingTag) == true) {
+          setState(() {
+            _selected.remove(id);
+            _retained.remove(id);
+          });
+        }
+      }
+      if (!_current(scope, op)) return;
+      final unknown = _selected.any(
+        (id) => ref.read(bookmarkProvider(id)).needsConfirmation,
+      );
+      setState(() {
+        _error = unknown
+            ? context.l10n.tagsUnknown
+            : _selected.isEmpty
+            ? null
+            : context.l10n.bookmarkTagCreatePageSave6('${_selected.length}');
+        if (!unknown) _pendingTag = null;
+      });
+      if (_selected.isEmpty) {
+        _busy = false;
+        _back();
+      }
+    } finally {
+      if (_current(scope, op)) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _save(String userId, List<Artwork> items) async {
+    if (_busy ||
+        _selected.any(
+          (id) => ref.read(bookmarkProvider(id)).needsConfirmation,
+        )) {
+      return;
+    }
     final name = _name.text.trim();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     if (name.isEmpty || _selected.isEmpty || RegExp(r'\s').hasMatch(name)) {
       setState(
         () => _error = name.isEmpty
@@ -67,249 +147,381 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
       );
       return;
     }
-    final scope = ref.read(artworkAccountScopeProvider);
-    final tags = ref.read(
-      bookmarkTagsProvider(
-        BookmarkTagsQuery(userId: userId, visibility: _visibility),
-      ),
-    );
-    final existing = tags.items.any((tag) => tag.name == name);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          existing
-              ? context.l10n.bookmarkTagCreatePageTitle
-              : context.l10n.bookmarkTagCreatePageTitle2,
-        ),
-        content: Text(
-          context.l10n.bookmarkTagCreatePageContent(
-            (name).toString(),
-            (_selected.length).toString(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.bookmarkTagCreatePageChild),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.bookmarkTagCreatePageChild2),
-          ),
-        ],
-      ),
-    );
-    if (!mounted ||
-        confirmed != true ||
-        scope != ref.read(artworkAccountScopeProvider)) {
-      return;
-    }
+    FocusScope.of(context).unfocus();
+    final scope = ref.read(favoritesScopeProvider), op = ++_operation;
+    final ids = Set<String>.of(_selected);
+    final snapshots = {
+      for (final item in items)
+        if (ids.contains(item.id)) item.id: item,
+    };
     setState(() {
-      _saving = true;
+      _busy = true;
       _error = null;
-      _retained.addAll({
-        for (final item in items)
-          if (_selected.contains(item.id)) item.id: item,
-      });
+      _retained.addAll(snapshots);
     });
-    final result = await ref
-        .read(bookmarkControllerProvider.notifier)
-        .addTagToBookmarks(List.of(_selected), name);
-    if (!mounted || scope != ref.read(artworkAccountScopeProvider)) return;
-    if (result.cancelled) {
-      setState(() {
-        _saving = false;
-        _selected.clear();
-        _failures.clear();
-        _retained.clear();
-        _failureMessages.clear();
-        _error = context.l10n.bookmarkTagCreatePageSave4;
-      });
-      return;
-    }
-    setState(() {
-      _saving = false;
-      _selected.removeAll(result.successfulIds);
-      _retained.removeWhere((id, _) => result.successfulIds.contains(id));
-      _failures
-        ..clear()
-        ..addAll(result.failures.keys);
-      _failureMessages.clear();
-      for (final entry in result.failures.entries) {
-        final detail = ref.read(bookmarkProvider(entry.key));
-        _failureMessages[entry.key] =
-            entry.value.kind == AppFailureKind.invalidData &&
-                (detail.tags?.length ?? 0) >= 10
-            ? context.l10n.bookmarkTagCreatePageSave5
-            : bookmarkFailureText(entry.value);
-      }
-      if (_failures.isNotEmpty) {
-        _error = context.l10n.bookmarkTagCreatePageSave6(
-          (_failures.length).toString(),
-        );
-      }
-    });
-    if (_failures.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.bookmarkTagCreatePageContent2)),
+    try {
+      final capacity = await ref.read(bookmarkTagCapacityProvider)(
+        ids,
+        name,
+        _visibility,
       );
-      _back();
+      if (!mounted || !_current(scope, op) || capacity.cancelled) return;
+      setState(
+        () => _full
+          ..clear()
+          ..addAll(capacity.full),
+      );
+      if (capacity.unreadable.isNotEmpty) {
+        setState(() => _error = context.l10n.tagsPreflightFailed);
+        return;
+      }
+      if (capacity.full.isNotEmpty) {
+        final remove = await _confirm(
+          scope,
+          op,
+          BookmarkTagLimit(
+            works: [
+              for (final id in capacity.full)
+                if (snapshots[id] != null) snapshots[id]!,
+            ],
+            remaining: ids.length - capacity.full.length,
+          ),
+        );
+        if (!mounted || !_current(scope, op) || remove != true) return;
+        setState(() {
+          _selected.removeAll(capacity.full);
+          _retained.removeWhere((id, _) => capacity.full.contains(id));
+          _full.clear();
+        });
+        ids.removeAll(capacity.full);
+        if (ids.isEmpty) return;
+      }
+      final tags = ref.read(
+        bookmarkTagsProvider(
+          BookmarkTagsQuery(userId: userId, visibility: _visibility),
+        ),
+      );
+      final same = tags.items.where((tag) => tag.name == name);
+      final confirm = await _confirm(
+        scope,
+        op,
+        BookmarkTagConfirm(
+          name: name,
+          visibility: _visibility,
+          count: ids.length,
+          existing: same.isEmpty ? null : same.first,
+        ),
+      );
+      if (!_current(scope, op) || confirm != true) return;
+      _pendingTag = name;
+      final result = await ref
+          .read(bookmarkControllerProvider.notifier)
+          .addTagToBookmarks(ids, name, requiredVisibility: _visibility);
+      if (!mounted || !_current(scope, op) || result.cancelled) return;
+      setState(() {
+        _selected.removeAll(result.successfulIds);
+        _retained.removeWhere((id, _) => result.successfulIds.contains(id));
+        final unknown = _selected.any(
+          (id) => ref.read(bookmarkProvider(id)).needsConfirmation,
+        );
+        _error = unknown
+            ? context.l10n.tagsUnknown
+            : _selected.isEmpty
+            ? null
+            : context.l10n.bookmarkTagCreatePageSave6('${_selected.length}');
+        if (!unknown) _pendingTag = null;
+      });
+      if (_selected.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.bookmarkTagCreatePageContent2)),
+        );
+        _busy = false;
+        _back();
+      }
+    } finally {
+      if (_current(scope, op)) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(artworkAccountScopeProvider, (_, _) {
-      if (!mounted) return;
-      setState(() {
-        _selected.clear();
-        _failures.clear();
-        _retained.clear();
-        _failureMessages.clear();
-        _saving = false;
+    ref.listen(
+      favoritesScopeProvider,
+      (_, _) => setState(() {
+        _operation++;
+        _reset();
+        _busy = false;
+        _awaitingConfirmation = false;
         _name.clear();
-        _error = null;
-      });
-    });
-    final userId = ref.watch(currentUserIdProvider);
-    final appBar = AppBar(
-      title: Text(context.l10n.bookmarkTagCreatePageTitle3),
-      leading: BackButton(onPressed: _saving ? null : _back),
+        _visibility = BookmarkVisibility.public;
+      }),
     );
-    if (userId == null) {
-      return Scaffold(appBar: appBar, body: const ArtworkLoginMessage());
-    }
-    final query = FeedQuery.bookmarks(userId: userId, visibility: _visibility);
-    final scope = ref.watch(artworkAccountScopeProvider);
-    final feed = ref.watch(artworkFeedProvider(query));
-    final controller = ref.read(artworkFeedProvider(query).notifier);
-    ref.watch(
-      bookmarkTagsProvider(
-        BookmarkTagsQuery(userId: userId, visibility: _visibility),
-      ),
+    final scope = ref.watch(favoritesScopeProvider),
+        s = context.l10n,
+        c = Theme.of(context).colorScheme;
+    final bookmarks = ref.watch(bookmarkControllerProvider);
+    final unknown = _selected.any(
+      (id) => bookmarks[id]?.needsConfirmation == true,
     );
+    final userId = scope.userId;
+    final query = userId == null
+        ? null
+        : FeedQuery.bookmarks(userId: userId, visibility: _visibility);
+    final feed = query == null ? null : ref.watch(artworkFeedProvider(query));
+    final controller = query == null
+        ? null
+        : ref.read(artworkFeedProvider(query).notifier);
     final items = {
-      for (final item in feed.items) item.id: item,
+      for (final item in feed?.items ?? <Artwork>[]) item.id: item,
       ..._retained,
     }.values.toList();
-    return PopScope(
-      canPop: !_saving,
-      child: Scaffold(
-        appBar: appBar,
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-              key: const ValueKey('bookmark-tag-create-save'),
-              onPressed: _saving ? null : () => _save(userId, items),
-              child: Text(
-                _saving
-                    ? context.l10n.artistFollowButtonBuild
-                    : context.l10n.bookmarkTagCreatePageChild3(
-                        (_selected.length).toString(),
-                      ),
-              ),
-            ),
-          ),
+    if (userId != null) {
+      ref.watch(
+        bookmarkTagsProvider(
+          BookmarkTagsQuery(userId: userId, visibility: _visibility),
         ),
+      );
+    }
+    final bar = AppBar(
+      toolbarHeight: 52,
+      leadingWidth:
+          60 +
+          (MediaQuery.textScalerOf(context).scale(13) - 13).clamp(0, 40) * 2,
+      centerTitle: true,
+      leading: TextButton(
+        onPressed: _busy ? null : _back,
+        child: Text(s.cancel, style: const TextStyle(fontSize: 13)),
+      ),
+      title: Text(
+        s.bookmarkTagCreatePageTitle3,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: favoritesText(context, 15, weight: FontWeight.w600),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('bookmark-tag-create-save'),
+          onPressed: userId == null || _busy || unknown
+              ? null
+              : () => _save(userId, items),
+          child: Text(s.tagsSave, style: const TextStyle(fontSize: 13)),
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+    if (userId == null) {
+      return Scaffold(appBar: bar, body: const ArtworkLoginMessage());
+    }
+    final visible = ArtworkFeedState(
+      items: items,
+      hasLoaded: feed!.hasLoaded || items.isNotEmpty,
+      nextCursor: feed.nextCursor,
+      isInitialLoading: feed.isInitialLoading && items.isEmpty,
+      isRefreshing: feed.isRefreshing,
+      isLoadingMore: feed.isLoadingMore,
+      initialError: items.isEmpty ? feed.initialError : null,
+      refreshError:
+          feed.refreshError ?? (items.isNotEmpty ? feed.initialError : null),
+      loadMoreError: feed.loadMoreError,
+      requiresManualLoad: feed.requiresManualLoad,
+      cursorLoopDetected: feed.cursorLoopDetected,
+      snapshotSavedAt: feed.snapshotSavedAt,
+    );
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        appBar: bar,
         body: SafeArea(
           top: false,
           child: ArtworkFeedView(
-            state: feed,
-            onRefresh: controller.refresh,
-            onLoadMore: controller.loadMore,
+            scrollController: _scroll,
+            state: visible,
+            onRefresh: _busy ? () async {} : controller!.refresh,
+            onLoadMore: controller!.loadMore,
+            automaticLoadingEnabled: !_busy && _selected.isEmpty,
             scrollKey: const PageStorageKey('bookmark-tag-create-scroll'),
-            scrollIdentity: (query, controller, scope),
+            scrollIdentity: (scope, query),
             slivers: [
+              if (_busy && !_awaitingConfirmation)
+                SliverToBoxAdapter(
+                  child: LinearProgressIndicator(semanticsLabel: s.tagsAdding),
+                ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  key: const ValueKey('tag-name-wrap'),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Text(
+                        s.bookmarkTagCreatePageLabelText,
+                        style: favoritesText(context, 11, secondary: true),
+                      ),
+                      const SizedBox(height: 8),
                       TextField(
                         key: const ValueKey('bookmark-tag-name'),
                         controller: _name,
-                        enabled: !_saving,
+                        enabled: !_busy && !unknown,
+                        style: favoritesText(context, 14),
+                        onChanged: (_) => setState(() {
+                          _full.clear();
+                        }),
                         decoration: InputDecoration(
-                          labelText:
-                              context.l10n.bookmarkTagCreatePageLabelText,
-                          helperText:
-                              context.l10n.bookmarkTagCreatePageHelperText,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          for (final visibility in BookmarkVisibility.values)
-                            ChoiceChip(
-                              label: Text(
-                                visibility == BookmarkVisibility.public
-                                    ? context.l10n.bookmarkTagCreatePageLabel
-                                    : context.l10n.bookmarkTagCreatePageLabel2,
-                              ),
-                              selected: _visibility == visibility,
-                              onSelected: _saving
-                                  ? null
-                                  : (_) => setState(() {
-                                      _visibility = visibility;
-                                      _selected.clear();
-                                      _failures.clear();
-                                      _retained.clear();
-                                      _failureMessages.clear();
-                                    }),
-                            ),
-                          TextButton(
-                            onPressed: _saving
+                          hintText: s.tagsNameHint,
+                          isDense: true,
+                          filled: true,
+                          fillColor: c.surfaceContainerLow,
+                          suffixIcon: IconButton(
+                            tooltip: s.clear,
+                            onPressed: _busy || unknown
                                 ? null
-                                : () => setState(
-                                    () => _selected.addAll(
-                                      items.map((item) => item.id),
-                                    ),
-                                  ),
-                            child: Text(
-                              context.l10n.bookmarkTagCreatePageChild4,
-                            ),
+                                : () => setState(() {
+                                    _name.clear();
+                                    _full.clear();
+                                  }),
+                            icon: const AppGlyphIcon(AppGlyph.close, size: 14),
                           ),
-                        ],
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
                       ),
-                      if (_error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            _error!,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
+                      const SizedBox(height: 6),
+                      Text(
+                        s.bookmarkTagCreatePageHelperText,
+                        style: favoritesText(context, 9, secondary: true),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: TagVisibilityTabs(
+                  value: _visibility,
+                  onChanged: _busy || unknown
+                      ? null
+                      : (v) => setState(() {
+                          _visibility = v;
+                          _reset();
+                        }),
+                ),
+              ),
+              if (_error != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    key: const ValueKey('tag-create-error'),
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      _error!,
+                      style: favoritesText(
+                        context,
+                        12,
+                      ).copyWith(color: c.error),
+                    ),
+                  ),
+                ),
+              if (unknown)
+                SliverToBoxAdapter(
+                  child: TextButton(
+                    key: const ValueKey('tag-reconcile'),
+                    onPressed: _busy ? null : _reconcile,
+                    child: Text(s.tagsReconcile),
+                  ),
+                ),
+              if (_full.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      s.tagsLimitTitle,
+                      style: favoritesText(
+                        context,
+                        12,
+                      ).copyWith(color: c.error),
+                    ),
+                  ),
+                ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  key: const ValueKey('tag-pick-header'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${s.tagsPick} · ${s.bookmarksPageTitle2('${_selected.length}')}',
+                          style: favoritesText(context, 11),
                         ),
-                      for (final entry in _failureMessages.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            '${_retained[entry.key]?.title ?? context.l10n.bookmarkTagCreatePageChild5} · ${entry.value}',
-                          ),
+                      ),
+                      TextButton(
+                        key: const ValueKey('tag-select-loaded'),
+                        onPressed: _busy || unknown
+                            ? null
+                            : () => setState(
+                                () => _selected.addAll(items.map((a) => a.id)),
+                              ),
+                        child: Text(
+                          s.bookmarkTagCreatePageChild4,
+                          style: const TextStyle(fontSize: 10),
                         ),
+                      ),
                     ],
                   ),
                 ),
               ),
               ArtworkFeedSliver(
-                state: feed,
+                state: visible,
                 onRefresh: controller.refresh,
                 onLoadMore: controller.loadMore,
-                emptyTitle: context.l10n.bookmarkTagCreatePageEmptyTitle,
+                emptyTitle: s.bookmarkTagCreatePageEmptyTitle,
                 artworkSliver: ArtworkGrid(
                   artworks: items,
                   selectedIds: _selected,
-                  selectionEnabled: !_saving,
+                  selectionEnabled: !_busy && !unknown,
                   onSelectionChanged: (id) => setState(() {
-                    if (!_selected.add(id)) _selected.remove(id);
+                    if (!_selected.add(id)) {
+                      _selected.remove(id);
+                      _retained.remove(id);
+                    }
+                    _full.remove(id);
                   }),
+                  cardBuilder: (artwork) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ArtworkCard(
+                        artwork: artwork,
+                        selected: _selected.contains(artwork.id),
+                        onSelectionChanged: _busy || unknown
+                            ? null
+                            : () => setState(() {
+                                if (!_selected.add(artwork.id)) {
+                                  _selected.remove(artwork.id);
+                                  _retained.remove(artwork.id);
+                                }
+                                _full.remove(artwork.id);
+                              }),
+                      ),
+                      if (_full.contains(artwork.id))
+                        Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Text(
+                            ref.watch(artworkContentGateProvider(artwork)) ==
+                                    null
+                                ? '${artwork.title} · ${s.bookmarkTagCreatePageSave5}'
+                                : s.bookmarkTagCreatePageSave5,
+                            style: favoritesText(
+                              context,
+                              10,
+                            ).copyWith(color: c.error),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ],

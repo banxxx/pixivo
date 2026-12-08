@@ -1,6 +1,9 @@
 package com.poso.pixivo
 
 import android.os.StatFs
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -42,6 +45,14 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.poso.pixivo/album_settings")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "open") result.notImplemented()
+                else try {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    result.success(true)
+                } catch (_: Exception) { result.success(false) }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.poso.pixivo/privacy")
             .setMethodCallHandler { call, result ->
                 if (call.method != "setEnabled") result.notImplemented()

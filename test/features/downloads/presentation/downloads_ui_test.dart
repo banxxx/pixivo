@@ -146,11 +146,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(fixture.manager.state.jobs.single.format, DownloadFormat.original);
     expect(fixture.manager.state.jobs.single.pages.single.index, 1);
-    expect(find.text('下载选项'), findsNothing);
+    expect(find.text('下载作品'), findsNothing);
     await tester.longPress(find.byTooltip('保存原图'));
     await tester.pumpAndSettle();
-    expect(find.text('下载选项'), findsOneWidget);
-    expect(find.text('长按“保存原图”打开'), findsOneWidget);
+    expect(find.text('下载作品'), findsOneWidget);
+    expect(find.textContaining('长按“保存原图”打开'), findsOneWidget);
   });
 
   testWidgets('account change discards an open download choice', (
@@ -164,9 +164,8 @@ void main() {
     await tester.longPress(find.byTooltip('保存原图'));
     await tester.pumpAndSettle();
     container.read(_accountProvider.notifier).change();
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('download-confirm')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('download-confirm')), findsNothing);
     expect(fixture.manager.state.jobs, isEmpty);
   });
 
@@ -204,7 +203,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('downloads-wifi-only')));
     await tester.pumpAndSettle();
     expect(fixture.manager.state.preferences.wifiOnly, isTrue);
-    await tester.tap(find.widgetWithText(ChoiceChip, '4'));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('downloads-concurrent')),
+        matching: find.text('4'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(fixture.manager.state.preferences.maxConcurrent, 4);
   });
@@ -237,7 +241,7 @@ void main() {
     await tester.tap(find.text('确认删除'));
     await tester.pumpAndSettle();
     expect(fixture.store.jobs, isEmpty);
-    expect(find.text('没有失败的下载'), findsOneWidget);
+    expect(find.text('还没有下载任务'), findsOneWidget);
   });
 
   testWidgets('album export requires the explicit add-photos action', (
@@ -256,7 +260,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('downloads-export-selected')));
     await tester.pumpAndSettle();
     expect(fixture.media.exported, isEmpty);
-    expect(find.textContaining('添加照片权限'), findsOneWidget);
+    expect(find.textContaining('系统可能请求'), findsOneWidget);
     await tester.tap(find.text('开始保存'));
     await tester.pumpAndSettle();
     expect(fixture.media.exported, hasLength(1));
@@ -325,21 +329,23 @@ Future<void> _mountOptions(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () async {
-              result(
-                await showDownloadOptions(
-                  context,
-                  detail: detail,
-                  currentPage: currentPage,
-                ),
-              );
-            },
-            child: const Text('打开选项'),
+    ProviderScope(
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result(
+                  await showDownloadOptions(
+                    context,
+                    detail: detail,
+                    currentPage: currentPage,
+                  ),
+                );
+              },
+              child: const Text('打开选项'),
+            ),
           ),
         ),
       ),

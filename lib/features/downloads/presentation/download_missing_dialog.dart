@@ -1,0 +1,69 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
+
+import '../../../shared/widgets/app_glyph.dart';
+import '../domain/download_models.dart';
+import 'download_confirmation_dialog.dart';
+
+enum MissingDownloadAction { retry, remove, openAvailable }
+
+class DownloadMissingDialog extends StatelessWidget {
+  const DownloadMissingDialog({
+    required this.job,
+    required this.availablePages,
+    super.key,
+  });
+  final DownloadJob job;
+  final int availablePages;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    final canForget =
+        job.pages.isNotEmpty &&
+        job.pages.every(
+          (p) =>
+              p.status == DownloadPageStatus.missing &&
+              p.relativePath == null &&
+              p.originalRelativePath == null,
+        );
+    return DownloadConfirmationDialog(
+      key: const ValueKey('download-missing-dialog'),
+      title: s.downloadMissingTitle,
+      message: s.downloadMissingBody(job.title),
+      note: availablePages > 0
+          ? s.downloadMissingPartial('$availablePages')
+          : s.downloadMissingNote,
+      icon: AppGlyph.image,
+      danger: true,
+      minHeight: 330,
+      actions: [
+        DownloadDialogAction(
+          label: s.cancel,
+          onPressed: () => Navigator.pop(context),
+        ),
+        if (canForget)
+          DownloadDialogAction(
+            key: const ValueKey('download-missing-remove'),
+            label: s.downloadMissingRemove,
+            onPressed: () =>
+                Navigator.pop(context, MissingDownloadAction.remove),
+          ),
+        if (availablePages > 0)
+          DownloadDialogAction(
+            key: const ValueKey('download-missing-available'),
+            label: s.downloadMissingOpen,
+            onPressed: () =>
+                Navigator.pop(context, MissingDownloadAction.openAvailable),
+          ),
+        DownloadDialogAction(
+          key: const ValueKey('download-missing-retry'),
+          label: job.kind == DownloadKind.animationGif
+              ? s.downloadsPageChild14
+              : s.downloadMissingRetry,
+          primary: true,
+          onPressed: () => Navigator.pop(context, MissingDownloadAction.retry),
+        ),
+      ],
+    );
+  }
+}

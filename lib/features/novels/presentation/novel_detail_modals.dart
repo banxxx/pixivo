@@ -1,0 +1,277 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
+
+import '../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../shared/widgets/app_modal.dart';
+import '../application/novel_action_scope.dart';
+import '../application/novel_providers.dart';
+import '../domain/novel.dart';
+
+class NovelModalGuard extends ConsumerStatefulWidget {
+  const NovelModalGuard({required this.novel, required this.child, super.key});
+  final Novel novel;
+  final Widget child;
+  @override
+  ConsumerState<NovelModalGuard> createState() => _NovelModalGuardState();
+}
+
+class _NovelModalGuardState extends ConsumerState<NovelModalGuard> {
+  late final _scope = ref.read(novelActionScopeProvider);
+  bool _closing = false;
+  @override
+  Widget build(BuildContext context) {
+    final stale =
+        _scope != ref.watch(novelActionScopeProvider) ||
+        ref.watch(novelGateProvider(widget.novel)) != null;
+    if (stale && !_closing) {
+      _closing = true;
+      final route = ModalRoute.of(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || route == null || !route.isActive) return;
+        if (route.isCurrent) {
+          Navigator.of(context).pop();
+        } else {
+          Navigator.of(context).removeRoute(route);
+        }
+      });
+    }
+    return stale ? const SizedBox.shrink() : widget.child;
+  }
+}
+
+Future<void> requestNovelLogin(
+  BuildContext context,
+  WidgetRef ref,
+  Novel novel,
+) async {
+  final scope = ref.read(novelActionScopeProvider);
+  final result = await showAppDialog<bool>(
+    context: context,
+    useSafeArea: false,
+    builder: (_) =>
+        NovelModalGuard(novel: novel, child: const NovelLoginDialog()),
+  );
+  if (result == true &&
+      context.mounted &&
+      scope == ref.read(novelActionScopeProvider) &&
+      ref.read(novelGateProvider(novel)) == null) {
+    await context.push(
+      Uri(
+        path: '/login',
+        queryParameters: {'next': '/novels/${Uri.encodeComponent(novel.id)}'},
+      ).toString(),
+    );
+  }
+}
+
+class NovelLoginDialog extends StatelessWidget {
+  const NovelLoginDialog({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final safe = MediaQuery.viewPaddingOf(context);
+    final large = MediaQuery.textScalerOf(context).scale(14) > 21;
+    Widget action(bool confirm) => SizedBox(
+      height: large ? 64 : 48,
+      child: FilledButton(
+        key: ValueKey(confirm ? 'novel-login-confirm' : 'novel-login-cancel'),
+        onPressed: () => Navigator.pop(context, confirm),
+        style: FilledButton.styleFrom(
+          backgroundColor: confirm
+              ? null
+              : Theme.of(context).colorScheme.surfaceContainerHighest,
+          foregroundColor: confirm
+              ? null
+              : Theme.of(context).colorScheme.onSurface,
+        ),
+        child: Text(confirm ? l.novelGoLogin : l.cancel),
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: math.max(safe.top, safe.bottom)),
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        constraints: const BoxConstraints(maxWidth: 340),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 25, vertical: 24),
+        child: AppFrostedModalSurface(
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              key: const ValueKey('novel-login-dialog'),
+              constraints: const BoxConstraints(minHeight: 300),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF1FF),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(
+                        Icons.help_outline,
+                        color: Color(0xFF2F6BFF),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l.novelBookmarkLoginTitle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        height: 1.45,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l.novelBookmarkLoginBody,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.6,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (large) ...[
+                      action(false),
+                      const SizedBox(height: 12),
+                      action(true),
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: action(false)),
+                          const SizedBox(width: 12),
+                          Expanded(child: action(true)),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class NovelSheetShell extends StatelessWidget {
+  const NovelSheetShell({
+    required this.title,
+    required this.subtitle,
+    required this.body,
+    required this.footer,
+    this.height = 504,
+    this.closeEnabled = true,
+    super.key,
+  });
+  final String title, subtitle;
+  final Widget body, footer;
+  final double height;
+  final bool closeEnabled;
+  @override
+  Widget build(BuildContext context) {
+    final m = MediaQuery.of(context);
+    final large = m.textScaler.scale(14) > 21;
+    final available = math.max(
+      160.0,
+      m.size.height - m.padding.top - m.viewInsets.bottom,
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: m.viewInsets.bottom),
+      child: AppFrostedModalSurface(
+        sheet: true,
+        child: SizedBox(
+          width: double.infinity,
+          height: math.min(large ? available : height, available),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 22,
+                child: Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE1E4E8),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              height: 1.45,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              height: 1.4,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      key: const ValueKey('novel-sheet-close'),
+                      tooltip: context.l10n.cancel,
+                      onPressed: closeEnabled
+                          ? () => Navigator.pop(context)
+                          : null,
+                      icon: const Icon(Icons.close, size: 20),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: body,
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  4,
+                  16,
+                  math.max(34, m.padding.bottom),
+                ),
+                child: footer,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

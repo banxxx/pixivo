@@ -11,12 +11,11 @@ import '../../../shared/widgets/browse_chrome.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../core/config/app_data_mode.dart';
 import '../../artworks/application/artwork_account_scope.dart';
-import '../../artworks/application/artwork_providers.dart';
-import '../../artworks/presentation/widgets/artwork_image.dart';
 import '../../artworks/presentation/widgets/artwork_login_message.dart';
-import '../../settings/presentation/settings_sections.dart';
 import '../application/spotlight_providers.dart';
 import '../domain/spotlight.dart';
+
+export 'spotlight_detail_page.dart';
 
 class SpotlightPage extends ConsumerStatefulWidget {
   const SpotlightPage({super.key});
@@ -389,73 +388,4 @@ class _SpotlightArticleRow extends StatelessWidget {
       ),
     ),
   );
-}
-
-class SpotlightDetailPage extends ConsumerWidget {
-  const SpotlightDetailPage({required this.id, this.article, super.key});
-  final String id;
-  final SpotlightArticle? article;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final data = article?.id == id ? article : null;
-    final valid = RegExp(r'^[1-9]\d*$').hasMatch(id);
-    final url = data != null
-        ? spotlightArticleUri(data.url.toString())
-        : (valid ? Uri.https('www.pixivision.net', '/zh/a/$id') : null);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.spotlightPageTitle),
-        actions: const [BrowseHomeAction()],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            data?.title ?? context.l10n.spotlightPageChildren,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 20),
-          if (data?.body != null) ...[
-            Text(data!.body!, style: Theme.of(context).textTheme.bodyLarge),
-            const SizedBox(height: 20),
-            for (final work in data.relatedArtworkIds)
-              _RelatedArtwork(id: work),
-          ] else if (url != null) ...[
-            Text(context.l10n.spotlightPageChildren2),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: () => openSettingsLink(context, ref, url),
-              icon: const Icon(Icons.open_in_new),
-              label: Text(context.l10n.spotlightPageLabel),
-            ),
-          ] else
-            Text(context.l10n.spotlightPageChildren3),
-        ],
-      ),
-    );
-  }
-}
-
-class _RelatedArtwork extends ConsumerWidget {
-  const _RelatedArtwork({required this.id});
-  final String id;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(artworkProvider(id))
-      .when(
-        loading: () => const LinearProgressIndicator(),
-        error: (_, _) => TextButton(
-          onPressed: () => ref.invalidate(artworkProvider(id)),
-          child: Text(context.l10n.spotlightPageChild7),
-        ),
-        data: (d) => InkWell(
-          onTap: () => context.push('/artworks/$id'),
-          child: Column(
-            children: [
-              SizedBox(height: 210, child: ArtworkImage(artwork: d.artwork)),
-              Text(d.artwork.title),
-            ],
-          ),
-        ),
-      );
 }

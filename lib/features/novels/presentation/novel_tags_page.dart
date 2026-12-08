@@ -1,0 +1,300 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/l10n/app_strings.dart';
+
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_modal.dart';
+import '../../artworks/domain/bookmark_tag.dart';
+import '../../artworks/domain/bookmark_visibility.dart';
+import '../application/novel_action_scope.dart';
+import '../application/novel_favorites_providers.dart';
+import '../application/novel_tag_job.dart';
+import 'novel_favorites_modals.dart';
+import 'novel_favorites_widgets.dart';
+import 'novel_tag_components.dart';
+import 'novel_widgets.dart';
+
+class NovelTagsPage extends ConsumerWidget {
+  const NovelTagsPage({
+    this.initialVisibility = BookmarkVisibility.public,
+    super.key,
+  });
+  final BookmarkVisibility initialVisibility;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _Manager(
+    key: ValueKey((ref.watch(novelActionScopeProvider), initialVisibility)),
+    initial: initialVisibility,
+  );
+}
+
+class _Manager extends ConsumerStatefulWidget {
+  const _Manager({required this.initial, super.key});
+  final BookmarkVisibility initial;
+  @override
+  ConsumerState<_Manager> createState() => _ManagerState();
+}
+
+class _ManagerState extends ConsumerState<_Manager> {
+  late BookmarkVisibility _visibility = widget.initial;
+  late final _scope = ref.read(novelActionScopeProvider);
+  final _search = TextEditingController();
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  String get _base => '/novels/bookmarks/tags?visibility=${_visibility.name}';
+  void _add() {
+    if (ref.read(novelTagJobProvider).unresolved) {
+      context.push('/novels/bookmarks/tags/progress');
+    } else {
+      context.push('/novels/bookmarks/tags/new?visibility=${_visibility.name}');
+    }
+  }
+
+  Future<void> _menu(BookmarkTag tag) => showAppBottomSheet<void>(
+    context: context,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    builder: (_) => NovelFavoriteGuard(
+      scope: _scope,
+      child: NovelTagActions(tag: tag, visibility: _visibility),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n,
+        c = Theme.of(context).colorScheme,
+        p = novelFavoriteTagsProvider(_visibility),
+        s = ref.watch(p),
+        job = ref.watch(novelTagJobProvider);
+    final large = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final controller = ref.read(p.notifier), guest = _scope.user == null;
+    final tags = s.items
+        .where(
+          (t) =>
+              t.name.toLowerCase().contains(_search.text.trim().toLowerCase()),
+        )
+        .toList();
+    return Scaffold(
+      appBar: novelTagsHeader(
+        context,
+        title: l.ntTitle,
+        back: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/novels/bookmarks?visibility=${_visibility.name}');
+          }
+        },
+        actions: [
+          IconButton(
+            key: const ValueKey('nt-add'),
+            tooltip: l.tagsAddTooltip,
+            onPressed: guest || job.busy ? null : _add,
+            icon: Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: c.primaryContainer.withValues(alpha: .35),
+              ),
+              child: AppGlyphIcon(AppGlyph.plus, size: 18, color: c.primary),
+            ),
+          ),
+          const SizedBox(width: 16),
+        ],
+      ),
+      bottomNavigationBar: Container(
+        key: const ValueKey('nt-footer'),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          6,
+          16,
+          MediaQuery.paddingOf(context).bottom,
+        ),
+        constraints: BoxConstraints(minHeight: 57 + (large ? 16 : 0)),
+        child: Text(
+          l.ntMenuHint,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 9, color: c.onSurfaceVariant),
+        ),
+      ),
+      body: guest
+          ? NovelFavoriteStatus(
+              title: l.nfGuest,
+              message: l.nfGuestHint,
+              action: l.novelGoLogin,
+              onAction: () => context.push(
+                Uri(
+                  path: '/login',
+                  queryParameters: {'next': _base},
+                ).toString(),
+              ),
+            )
+          : Column(
+              children: [
+                NovelTagRange(
+                  value: _visibility,
+                  onChanged: (v) => setState(() {
+                    _visibility = v;
+                    _search.clear();
+                  }),
+                ),
+                NovelTagBanner(
+                  uncertain: job.uncertain,
+                  onPending: job.unresolved
+                      ? () => context.push('/novels/bookmarks/tags/progress')
+                      : null,
+                ),
+                SizedBox(
+                  key: const ValueKey('nt-search-wrap'),
+                  height: large ? 76 : 52,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    child: TextField(
+                      key: const ValueKey('nt-search'),
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      style: const TextStyle(fontSize: 12),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: true,
+                        fillColor: c.surfaceContainerLow,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        hintText: l.ntTagSearch,
+                        prefixIcon: const Icon(Icons.search, size: 16),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                key: const ValueKey('nt-clear'),
+                                onPressed: () => setState(_search.clear),
+                                icon: const Icon(Icons.close, size: 16),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  key: const ValueKey('nt-summary'),
+                  height: large ? 48 : 34,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            s.hasLoaded
+                                ? l.ntLoadedTags(s.items.length.toString())
+                                : l.ntCountUnknown,
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: c.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          l.ntOrder,
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: c.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: s.isInitialLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : tags.isEmpty
+                      ? NovelFavoriteStatus(
+                          title: s.initialError != null
+                              ? l.nfFailure
+                              : _search.text.isNotEmpty
+                              ? l.ntNoMatch
+                              : l.ntEmpty,
+                          message: s.initialError != null
+                              ? l.nfFailureHint
+                              : l.ntEmptyHint,
+                          action: s.initialError != null
+                              ? l.retry
+                              : _search.text.isNotEmpty
+                              ? l.ntClearSearch
+                              : l.ntAdd,
+                          onAction: s.initialError != null
+                              ? controller.refresh
+                              : _search.text.isNotEmpty
+                              ? () => setState(_search.clear)
+                              : _add,
+                        )
+                      : RefreshIndicator(
+                          onRefresh: controller.refresh,
+                          child: ListView(
+                            key: ValueKey(('nt-list', _visibility)),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              if (s.isRefreshing)
+                                const LinearProgressIndicator(),
+                              if (s.refreshError != null)
+                                NovelError(s.refreshError, controller.refresh),
+                              for (final tag in tags)
+                                NovelTagListRow(
+                                  tag: tag,
+                                  visibility: _visibility,
+                                  onMenu: () => _menu(tag),
+                                  onOpen: () => context.push(
+                                    Uri(
+                                      path: '/novels/bookmarks',
+                                      queryParameters: {
+                                        'visibility': _visibility.name,
+                                        'tag': tag.name,
+                                      },
+                                    ).toString(),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                ),
+                if (s.loadMoreError != null)
+                  Text(novelFailureLabel(s.loadMoreError)),
+                if (s.canLoadMore)
+                  TextButton(
+                    key: const ValueKey('nt-more'),
+                    onPressed: s.isLoadingMore ? null : controller.loadMore,
+                    child: Text(l.nfLoadMore),
+                  ),
+                if (job.started && !job.busy && job.remaining.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      l.ntSuccess(job.added.length.toString()),
+                      key: const ValueKey('nt-success'),
+                      style: TextStyle(fontSize: 11, color: c.primary),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}

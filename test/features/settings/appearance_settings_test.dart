@@ -208,6 +208,7 @@ void main() {
         preferences: const NovelReadingPreferences(
           fontSize: 23,
           theme: NovelTheme.night,
+          lineHeight: 2.2,
         ),
       );
       await f.mount(t);
@@ -224,6 +225,7 @@ void main() {
       await settleImageWidgets(t);
       expect(f.reading.library.preferences.fontSize, 23);
       expect(f.reading.library.preferences.theme, NovelTheme.sepia);
+      expect(f.reading.library.preferences.lineHeight, 2.2);
       await tapSettingsText(t, '标准');
       expect(f.reading.library.preferences.fontSize, 19);
       expect(f.reading.library.preferences.theme, NovelTheme.sepia);
@@ -243,7 +245,7 @@ void main() {
       await f.mount(t);
       f.reading.failSave = true;
       await tapSettingsText(t, '大');
-      expect(f.reading.library.preferences.fontSize, 19);
+      expect(f.reading.library.preferences.fontSize, 14);
       f.reading.failSave = false;
       await f.container
           .read(novelReadingProvider.notifier)

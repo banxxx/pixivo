@@ -374,12 +374,13 @@ void main() {
       await tester.tap(find.text('全选已加载作品'));
       await tester.tap(find.byKey(const ValueKey('bookmark-tag-create-save')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('确认添加'));
+      expect(find.byKey(const ValueKey('tag-limit-dialog')), findsOneWidget);
+      await tester.tap(find.text('取消').last);
       await tester.pumpAndSettle();
-      expect((await repository.getBookmarkDetail('two')).tags, ['风景']);
+      expect((await repository.getBookmarkDetail('two')).tags, isEmpty);
       expect((await repository.getBookmarkDetail('one')).tags, hasLength(10));
       expect(find.text('合成one · 标签已满 10/10'), findsOneWidget);
-      expect(find.text('保存标签 · 已选 1 项'), findsOneWidget);
+      expect(find.textContaining('已选 2 项'), findsOneWidget);
     },
   );
 

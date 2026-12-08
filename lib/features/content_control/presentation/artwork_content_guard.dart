@@ -4,6 +4,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../artworks/domain/artwork.dart';
 import '../application/content_control_providers.dart';
+import '../application/content_action_scope.dart';
 import 'artwork_sensitive_dialog.dart';
 
 /// Never builds the image/gallery subtree until the policy permits it.
@@ -12,16 +13,22 @@ class ArtworkContentGuard extends ConsumerWidget {
     required this.artwork,
     required this.child,
     this.compact = false,
+    this.cardStyle = false,
+    this.allowReveal = true,
     super.key,
   });
   final Artwork artwork;
   final Widget child;
   final bool compact;
+  final bool cardStyle;
+  final bool allowReveal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gate = ref.watch(artworkContentGateProvider(artwork));
     if (gate == null) return child;
+    final scope = ref.watch(contentRevealScopeProvider);
+    final colors = Theme.of(context).colorScheme;
     final message = switch (gate) {
       ArtworkContentGate.restoring => context.l10n.artworkContentGuardChildren,
       ArtworkContentGate.restoreFailed =>
@@ -31,7 +38,10 @@ class ArtworkContentGuard extends ConsumerWidget {
       ArtworkContentGate.sensitive => context.l10n.artworkContentGuardChildren5,
       ArtworkContentGate.restricted =>
         context.l10n.artworkContentGuardChildren6,
-      ArtworkContentGate.muted => context.l10n.artworkContentGuardChildren7,
+      ArtworkContentGate.muted =>
+        cardStyle
+            ? context.l10n.contentMutedBadge
+            : context.l10n.artworkContentGuardChildren7,
     };
     if (compact) {
       // A tiny preview has no space for the full explanation or reveal action.
@@ -52,7 +62,9 @@ class ArtworkContentGuard extends ConsumerWidget {
         gate == ArtworkContentGate.ai ||
         gate == ArtworkContentGate.sensitive;
     return ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      color: cardStyle && Theme.of(context).brightness == Brightness.light
+          ? const Color(0xFFEDF0F5)
+          : colors.surfaceContainerHighest,
       child: Center(
         child: SingleChildScrollView(
           child: Padding(
@@ -60,26 +72,61 @@ class ArtworkContentGuard extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (cardStyle) ...[
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.visibility_off_outlined,
+                      size: 20,
+                      color: colors.onSurfaceVariant.withValues(alpha: .55),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 Text(
                   message,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: cardStyle ? 11 : null,
+                    height: cardStyle ? 16 / 11 : null,
+                    color: cardStyle
+                        ? colors.onSurfaceVariant
+                        : colors.onSurface,
                   ),
                 ),
-                if (canReveal)
+                if (canReveal && allowReveal)
                   TextButton(
                     key: ValueKey('content-reveal-${artwork.id}'),
+                    style: cardStyle
+                        ? TextButton.styleFrom(
+                            minimumSize: const Size(72, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            textStyle: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(fontSize: 10, height: 1.4),
+                          )
+                        : null,
                     onPressed: () {
+                      if (!context.mounted ||
+                          scope != ref.read(contentRevealScopeProvider)) {
+                        return;
+                      }
                       if (gate == ArtworkContentGate.sensitive) {
                         showSensitiveArtworkDialog(context, ref, artwork);
                       } else {
                         ref
                             .read(contentControlsProvider.notifier)
-                            .reveal(artwork.id);
+                            .revealLocal(artwork);
                       }
                     },
-                    child: Text(context.l10n.artworkContentGuardChild),
+                    child: cardStyle
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.visibility_outlined, size: 12),
+                              const SizedBox(width: 4),
+                              Text(context.l10n.artworkContentGuardChild),
+                            ],
+                          )
+                        : Text(context.l10n.artworkContentGuardChild),
                   ),
                 if (gate == ArtworkContentGate.restoreFailed)
                   TextButton(

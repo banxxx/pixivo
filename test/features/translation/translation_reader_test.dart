@@ -14,20 +14,21 @@ void main() {
       final container = await mountMangaApp(tester);
       container.read(appRouterProvider).push('/artworks/demo-chapter-1/read');
       await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       await tester.tap(find.byTooltip('下一页'));
       await settleImageWidgets(tester);
       final readerElement = tester.element(find.byType(PhotoViewGallery));
       expect(find.text('2 / 4'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('manga-translation')));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, '服务设置'));
+      await tester.tap(find.widgetWithText(TextButton, '前往设置'));
       await tester.pumpAndSettle();
       expect(find.byType(TranslationSettingsPage), findsOneWidget);
       await tester.tap(find.text('暂不设置'));
       await settleImageWidgets(tester);
       expect(find.byType(TranslationSettingsPage), findsNothing);
-      expect(find.text('模型仅提供文字翻译；漫画识别与译文覆盖尚未接入，当前继续阅读原图。'), findsOneWidget);
-      await tester.tap(find.byTooltip('关闭'));
+      expect(find.text('先连接翻译服务'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('manga-sheet-close')));
       await tester.pumpAndSettle();
       expect(find.text('2 / 4'), findsOneWidget);
       expect(

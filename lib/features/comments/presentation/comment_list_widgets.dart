@@ -52,7 +52,9 @@ class CommentWorkHeader extends StatelessWidget {
                 ),
                 if (work != null)
                   Text(
-                    work!.author.name,
+                    work!.textLength == null
+                        ? work!.author.name
+                        : '${work!.author.name} · ${l.novelDetailPageChildren2(work!.textLength.toString())}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

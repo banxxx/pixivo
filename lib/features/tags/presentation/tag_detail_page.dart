@@ -29,7 +29,12 @@ import 'tag_actions_sheet.dart';
 import 'tag_artwork_row.dart';
 
 class TagDetailPage extends ConsumerWidget {
-  const TagDetailPage({required this.tag, super.key});
+  const TagDetailPage({
+    required this.tag,
+    this.initialNovels = false,
+    super.key,
+  });
+  final bool initialNovels;
   final String tag;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,8 +48,13 @@ class TagDetailPage extends ConsumerWidget {
       );
     }
     return _TagDetailBody(
-      key: ValueKey((name, ref.watch(artworkAccountScopeProvider))),
+      key: ValueKey((
+        name,
+        initialNovels,
+        ref.watch(artworkAccountScopeProvider),
+      )),
       tag: name,
+      initialNovels: initialNovels,
     );
   }
 }
@@ -52,14 +62,21 @@ class TagDetailPage extends ConsumerWidget {
 enum _Resource { artworks, manga, novels, artists }
 
 class _TagDetailBody extends ConsumerStatefulWidget {
-  const _TagDetailBody({required this.tag, super.key});
+  const _TagDetailBody({
+    required this.tag,
+    required this.initialNovels,
+    super.key,
+  });
+  final bool initialNovels;
   final String tag;
   @override
   ConsumerState<_TagDetailBody> createState() => _TagDetailBodyState();
 }
 
 class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
-  _Resource _kind = _Resource.artworks;
+  late _Resource _kind = widget.initialNovels
+      ? _Resource.novels
+      : _Resource.artworks;
   bool _list = false, _busy = false;
   Object get _owner => (
     widget.tag,
@@ -188,17 +205,21 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
       word: widget.tag,
       target: SearchTarget.exactMatchForTags,
     );
-    final source = ref.watch(artworkFeedProvider(query));
-    final controller = ref.read(artworkFeedProvider(query).notifier);
-    final state = projectSearchFeed(
-      source,
-      const SearchFilters(target: SearchTarget.exactMatchForTags),
-      manga: _kind == _Resource.manga,
-    );
-    final preview = source.items
+    final artworkKind = _kind == _Resource.artworks || _kind == _Resource.manga;
+    final source = artworkKind ? ref.watch(artworkFeedProvider(query)) : null;
+    final controller = artworkKind
+        ? ref.read(artworkFeedProvider(query).notifier)
+        : null;
+    final state = source == null
+        ? null
+        : projectSearchFeed(
+            source,
+            const SearchFilters(target: SearchTarget.exactMatchForTags),
+            manga: _kind == _Resource.manga,
+          );
+    final preview = source?.items
         .where((a) => ref.watch(artworkContentGateProvider(a)) == null)
         .firstOrNull;
-    final artworkKind = _kind == _Resource.artworks || _kind == _Resource.manga;
     final intro = Column(
       children: [
         _TagHeader(
@@ -216,7 +237,11 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Text(
-            _kind == _Resource.artists ? l.searchMatchingArtists : l.tagLatest,
+            _kind == _Resource.artists
+                ? l.searchMatchingArtists
+                : _kind == _Resource.novels
+                ? l.novelDiscoveryTagWorks
+                : l.tagLatest,
             style: const TextStyle(
               fontSize: 13,
               height: 20 / 13,
@@ -357,8 +382,8 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
             Expanded(
               child: artworkKind
                   ? ArtworkFeedView(
-                      state: state,
-                      onRefresh: controller.refresh,
+                      state: state!,
+                      onRefresh: controller!.refresh,
                       onLoadMore: controller.loadMore,
                       scrollKey: const ValueKey('tag-feed'),
                       scrollIdentity: (query, controller, scope, _kind, _list),

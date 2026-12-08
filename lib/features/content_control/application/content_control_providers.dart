@@ -167,6 +167,22 @@ final class ContentControlsController extends Notifier<ContentControlsState> {
     state = state.copyWith(revealed: {...state.revealed, artworkId});
   }
 
+  /// A stale local reveal must never grant sensitive or official-mute access.
+  bool revealLocal(Artwork artwork) {
+    final officialMute = ref.read(officialMuteProvider).value;
+    final gate = _resolveGate(
+      artwork,
+      state,
+      restricted: ref.read(effectiveRestrictedModeProvider),
+      muted: officialMute?.matches(artwork) ?? artwork.isMuted == true,
+    );
+    if (gate != ArtworkContentGate.localRule && gate != ArtworkContentGate.ai) {
+      return false;
+    }
+    reveal(artwork.id);
+    return true;
+  }
+
   bool confirmSensitive(Artwork artwork, {bool forSession = false}) {
     // Recheck immediately before granting permission: an open prompt cannot
     // override a rule, restricted mode or official mute that changed meanwhile.

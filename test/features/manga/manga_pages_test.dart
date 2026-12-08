@@ -47,6 +47,7 @@ void main() {
     );
     container.read(appRouterProvider).push('/artworks/demo-chapter-1/read');
     await settleImageWidgets(tester);
+    await revealMangaControls(tester);
     expect(find.text('1–2 / 4'), findsOneWidget);
     await tester.tap(find.byTooltip('下一页'));
     await settleImageWidgets(tester);
@@ -60,12 +61,13 @@ void main() {
     final container = await mountMangaApp(tester);
     container.read(appRouterProvider).push('/artworks/demo-chapter-1/read');
     await settleImageWidgets(tester);
+    await revealMangaControls(tester);
     for (var page = 0; page < 2; page++) {
       await tester.tap(find.byTooltip('下一页'));
       await tester.pump();
     }
     expect(find.text('3 / 4'), findsOneWidget);
-    await tester.tap(find.byTooltip('缩略目录'));
+    await tester.tap(find.byKey(const ValueKey('manga-overview')));
     await settleImageWidgets(tester);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('manga-index-3')),
@@ -96,15 +98,17 @@ void main() {
           .read(appRouterProvider)
           .push('/artworks/demo-chapter-1/read?page=3');
       await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       await tester.tap(find.text('读完本章'));
       await settleImageWidgets(tester);
-      expect(find.text('本章已读完'), findsOneWidget);
-      expect(find.text('已到第一章'), findsOneWidget);
-      final next = find.widgetWithText(FilledButton, '下一章');
+      expect(find.text('本话已读完'), findsOneWidget);
+      expect(find.text('第 2 章 · 阅读示例'), findsOneWidget);
+      final next = find.byKey(const ValueKey('manga-continue-next'));
       await tester.ensureVisible(next);
       await tester.pumpAndSettle();
       await tester.tap(next);
       await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       expect(find.text('第 2 章 · 阅读示例'), findsOneWidget);
       expect(find.text('1 / 4'), findsOneWidget);
       expect(
@@ -147,6 +151,7 @@ void main() {
     );
     container.read(appRouterProvider).push('/artworks/demo-chapter-1/read');
     await settleImageWidgets(tester);
+    await revealMangaControls(tester);
     expect(find.byKey(const ValueKey('manga-page-jump')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('下一页'));

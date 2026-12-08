@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../artworks/application/artwork_account_scope.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../history/application/local_storage_providers.dart';
 import '../data/stored_manga_reading_repository.dart';
 import '../domain/manga_reading.dart';
@@ -36,12 +37,15 @@ final class MangaReadingController extends Notifier<MangaReadingState> {
   MangaReadingState build() {
     final repository = ref.watch(mangaReadingRepositoryProvider);
     ref.watch(artworkAccountScopeProvider);
+    ref.watch(currentUserIdProvider);
     final generation = ++_generation;
     _tail = Future.value();
     ref.onDispose(() => _generation++);
     scheduleMicrotask(() async {
       try {
-        final library = await repository.read();
+        final library = await repository.read().timeout(
+          const Duration(seconds: 20),
+        );
         if (_current(generation)) state = MangaReadingState(library: library);
       } catch (error) {
         if (_current(generation)) {
@@ -53,17 +57,22 @@ final class MangaReadingController extends Notifier<MangaReadingState> {
   }
 
   Future<bool> _enqueue(
-    Future<void> Function(MangaReadingRepository repository) action,
-  ) {
+    Future<void> Function(MangaReadingRepository repository) action, {
+    bool Function()? isCurrent,
+  }) {
     final generation = _generation;
     final repository = ref.read(mangaReadingRepositoryProvider);
     final result = _tail.then((_) async {
-      if (!_current(generation) || state.library == null) return false;
+      if (!_current(generation) ||
+          state.library == null ||
+          isCurrent?.call() == false) {
+        return false;
+      }
       try {
         await action(repository);
-        return _current(generation);
+        return _current(generation) && isCurrent?.call() != false;
       } catch (error) {
-        if (_current(generation)) {
+        if (_current(generation) && isCurrent?.call() != false) {
           state = MangaReadingState(
             library: state.library,
             failure: _failure(error),
@@ -77,11 +86,13 @@ final class MangaReadingController extends Notifier<MangaReadingState> {
     return result;
   }
 
-  Future<bool> record(MangaReadingProgress value) => _enqueue((
-    repository,
-  ) async {
+  Future<bool> record(
+    MangaReadingProgress value, {
+    bool Function()? isCurrent,
+  }) => _enqueue((repository) async {
     final generation = _generation;
     final library = state.library!;
+    if (!library.preferences.rememberPosition) return;
     final entries = [
       value,
       ...library.entries.where((entry) => entry.artwork.id != value.artwork.id),
@@ -94,28 +105,31 @@ final class MangaReadingController extends Notifier<MangaReadingState> {
       unsavedIds: {...state.unsavedIds, value.artwork.id},
     );
     await repository.saveProgress(value);
-    if (_current(generation)) {
+    if (_current(generation) && isCurrent?.call() != false) {
       state = MangaReadingState(
         library: state.library,
         unsavedIds: {...state.unsavedIds}..remove(value.artwork.id),
       );
     }
-  });
+  }, isCurrent: isCurrent);
 
-  Future<bool> savePreferences(MangaReadingPreferences preferences) =>
-      _enqueue((repository) async {
-        final generation = _generation;
-        await repository.savePreferences(preferences);
-        if (_current(generation)) {
-          state = MangaReadingState(
-            library: MangaReadingLibrary(
-              preferences: preferences,
-              entries: state.library!.entries,
-            ),
-            unsavedIds: state.unsavedIds,
-          );
-        }
-      });
+  Future<bool> savePreferences(
+    MangaReadingPreferences preferences, {
+    bool Function()? isCurrent,
+  }) => _enqueue((repository) async {
+    if (isCurrent?.call() == false) return;
+    final generation = _generation;
+    await repository.savePreferences(preferences);
+    if (_current(generation) && isCurrent?.call() != false) {
+      state = MangaReadingState(
+        library: MangaReadingLibrary(
+          preferences: preferences,
+          entries: state.library!.entries,
+        ),
+        unsavedIds: state.unsavedIds,
+      );
+    }
+  }, isCurrent: isCurrent);
 
   Future<bool> remove(String artworkId) => _enqueue((repository) async {
     final generation = _generation;
@@ -136,5 +150,10 @@ final class MangaReadingController extends Notifier<MangaReadingState> {
   bool _current(int generation) => ref.mounted && generation == _generation;
 }
 
-AppFailure _failure(Object error) =>
-    error is AppFailure ? error : const AppFailure(AppFailureKind.storage);
+AppFailure _failure(Object error) => error is AppFailure
+    ? error
+    : AppFailure(
+        error is TimeoutException
+            ? AppFailureKind.timeout
+            : AppFailureKind.storage,
+      );

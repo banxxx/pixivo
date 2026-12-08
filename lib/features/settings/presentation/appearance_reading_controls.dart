@@ -94,6 +94,7 @@ class _ReadingState extends ConsumerState<AppearanceReadingControls> {
                     (latest) => NovelReadingPreferences(
                       fontSize: size,
                       theme: latest.theme,
+                      lineHeight: latest.lineHeight,
                     ),
                   )
                 : null,
@@ -119,6 +120,7 @@ class _ReadingState extends ConsumerState<AppearanceReadingControls> {
                       NovelTheme.paper => s.paperTheme,
                       NovelTheme.sepia => s.sepiaTheme,
                       NovelTheme.night => s.nightTheme,
+                      NovelTheme.gray => s.readerGray,
                     },
                     child: TextButton(
                       key: ValueKey('reading-theme-${theme.name}'),
@@ -127,6 +129,7 @@ class _ReadingState extends ConsumerState<AppearanceReadingControls> {
                               (latest) => NovelReadingPreferences(
                                 fontSize: latest.fontSize,
                                 theme: theme,
+                                lineHeight: latest.lineHeight,
                               ),
                             )
                           : null,
@@ -145,6 +148,7 @@ class _ReadingState extends ConsumerState<AppearanceReadingControls> {
                             NovelTheme.paper => const Color(0xFFFAF9F5),
                             NovelTheme.sepia => const Color(0xFFF3E8D8),
                             NovelTheme.night => const Color(0xFF2A2C30),
+                            NovelTheme.gray => const Color(0xFFF6F7F9),
                           },
                           border: Border.all(
                             color: p?.theme == theme
@@ -215,6 +219,7 @@ class _FontSheetState extends ConsumerState<_FontSizeSheet> {
           NovelReadingPreferences(
             fontSize: _size,
             theme: state.library!.preferences.theme,
+            lineHeight: state.library!.preferences.lineHeight,
           ),
         );
     if (!mounted) return;

@@ -63,16 +63,26 @@ void registerNovelFlowTests() {
       final router = c.read(appRouterProvider);
       router.push('/novels');
       await settleImageWidgets(tester);
-      expect(find.byKey(const ValueKey('novel-810001')), findsOneWidget);
-      await tester.tap(find.text('排行榜'));
+      expect(find.byKey(const ValueKey('nd-card-810001')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('nd-rankings')));
       await settleImageWidgets(tester);
       expect(find.text('日榜'), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('novel-search')), '车站');
-      await tester.tap(find.byTooltip('提交搜索'));
+      await tester.tap(find.byKey(const ValueKey('nr-back')));
       await settleImageWidgets(tester);
-      expect(find.byKey(const ValueKey('novel-810002')), findsOneWidget);
-      expect(find.byKey(const ValueKey('novel-810001')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('novel-810002')));
+      await tester.tap(find.byKey(const ValueKey('novel-search')));
+      await settleImageWidgets(tester);
+      await tester.enterText(find.byKey(const ValueKey('search-input')), '车站');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await settleImageWidgets(tester);
+      expect(
+        find.byKey(const ValueKey('search-novel-row-810002')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('search-novel-row-810001')),
+        findsNothing,
+      );
+      await tester.tap(find.text('雨停后的车站'));
       await settleImageWidgets(tester);
       await tester.tap(find.byKey(const ValueKey('novel-read')));
       await settleImageWidgets(tester);
@@ -105,13 +115,15 @@ void registerNovelFlowTests() {
     expect(offset, greaterThan(0));
     await tester.tap(find.byTooltip('阅读设置'));
     await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('更多字号'));
+    await tester.pumpAndSettle();
     final slider = tester.widget<Slider>(
       find.byKey(const ValueKey('novel-font-size')),
     );
     slider.onChanged!(26);
     await tester.pump();
-    await tester.tap(find.text('夜间'));
-    await tester.tap(find.text('应用设置'));
+    await tester.tap(find.byKey(const ValueKey('reader-theme-night')));
+    await tester.tap(find.byKey(const ValueKey('reader-sheet-close')));
     await settleImageWidgets(tester);
     expect(local.library.preferences.fontSize, 26);
     expect(local.library.preferences.theme, NovelTheme.night);
@@ -130,11 +142,11 @@ void registerNovelFlowTests() {
       final router = c.read(appRouterProvider);
       router.push('/novels/810001');
       await settleImageWidgets(tester);
-      await tester.tap(find.text('标签与公开范围'));
+      await tester.tap(find.byKey(const ValueKey('novel-top-bookmark')));
       await settleImageWidgets(tester);
       await tester.tap(find.text('私密'));
       await tester.enterText(find.byType(TextField), '合成 旅途');
-      await tester.tap(find.text('保存收藏'));
+      await tester.tap(find.byKey(const ValueKey('novel-bookmark-save')));
       await settleImageWidgets(tester);
       expect(
         (await repo.bookmarkDetail('810001')).visibility,
@@ -151,20 +163,26 @@ void registerNovelFlowTests() {
       await settleImageWidgets(tester);
       await tester.tap(find.text('私密'));
       await settleImageWidgets(tester);
-      await tester.tap(find.text('全部标签'));
+      await tester.tap(find.byKey(const ValueKey('nf-tag')));
       await settleImageWidgets(tester);
-      await tester.tap(find.text('合成'));
+      await tester.tap(find.byKey(const ValueKey('nf-tag-合成')));
       await settleImageWidgets(tester);
-      await tester.tap(find.text('选择'));
+      await tester.tap(find.byKey(const ValueKey('nf-select')));
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('novel-810001')));
-      await tester.tap(find.byKey(const ValueKey('novel-810002')));
+      await tester.tap(find.byKey(const ValueKey('nf-row-810001')));
+      await tester.tap(find.byKey(const ValueKey('nf-row-810002')));
       await tester.pump();
-      await tester.tap(find.text('取消所选收藏（2）'));
+      await tester.tap(find.byKey(const ValueKey('nf-remove')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('取消收藏').last);
+      await tester.tap(find.byKey(const ValueKey('nf-confirm')));
       await settleImageWidgets(tester);
-      expect(find.text('已取消 1 篇，1 篇未成功，请逐项核对'), findsOneWidget);
+      expect(find.byKey(const ValueKey('nf-row-810001')), findsNothing);
+      expect(
+        tester
+            .widget<Checkbox>(find.byKey(const ValueKey('nf-check-810002')))
+            .value,
+        true,
+      );
       expect((await repo.bookmarkDetail('810002')).isBookmarked, true);
     },
   );
@@ -177,12 +195,16 @@ void registerNovelFlowTests() {
       final router = c.read(appRouterProvider);
       router.push('/novel-series/810200');
       await settleImageWidgets(tester);
-      await tester.tap(find.text('加入追更'));
+      await tester.tap(find.byKey(const ValueKey('ns-watch')));
       await settleImageWidgets(tester);
       expect((await remote.watchlist()).items, hasLength(1));
-      await tester.tap(find.text('从第一篇阅读'));
+      await tester.tap(find.byKey(const ValueKey('ns-read')));
       await settleImageWidgets(tester);
-      await tester.tap(find.text('下一篇'));
+      await tester.tap(find.byKey(const ValueKey('reader-toc')));
+      await settleImageWidgets(tester);
+      await tester.tap(find.byKey(const ValueKey('reader-directory-series')));
+      await settleImageWidgets(tester);
+      await tester.tap(find.byKey(const ValueKey('reader-series-810002')));
       await settleImageWidgets(tester);
       expect(
         find.descendant(of: find.byType(AppBar), matching: find.text('雨停后的车站')),
@@ -194,7 +216,13 @@ void registerNovelFlowTests() {
       );
       router.push('/reading?type=novel');
       await settleImageWidgets(tester);
-      await tester.tap(find.byTooltip('移除小说阅读记录').first);
+      await tester.tap(find.byKey(const ValueKey('shelf-manage')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('novel-continue-810002')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('shelf-remove')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('shelf-confirm')));
       await settleImageWidgets(tester);
       expect((await remote.watchlist()).items, hasLength(1));
       expect(tester.takeException(), isNull);
@@ -267,7 +295,7 @@ void registerNovelFlowTests() {
       await tester.tap(find.byTooltip('阅读设置'));
       await settleImageWidgets(tester);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('应用设置'));
+      await tester.tap(find.byKey(const ValueKey('reader-sheet-close')));
       await settleImageWidgets(tester);
       await tester.tap(find.byTooltip('小说目录'));
       await settleImageWidgets(tester);

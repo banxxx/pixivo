@@ -63,6 +63,17 @@ final class HistoryState {
   );
 }
 
+final class HistoryRemovalResult {
+  HistoryRemovalResult({
+    required Iterable<String> removed,
+    required Iterable<String> failed,
+    required this.cancelled,
+  }) : removed = Set.unmodifiable(removed),
+       failed = Set.unmodifiable(failed);
+  final Set<String> removed, failed;
+  final bool cancelled;
+}
+
 final class HistoryController extends Notifier<HistoryState> {
   late HistoryRepository _repository;
   HistoryRepository? _injectedRepository;
@@ -159,6 +170,56 @@ final class HistoryController extends Notifier<HistoryState> {
 
   Future<void> removeArtwork(String artworkId) =>
       _enqueue((repository) => repository.removeArtwork(artworkId));
+
+  /// Local deletion is idempotent. Continue independent items and return exact
+  /// outcomes so refresh errors cannot cause already removed IDs to be retried.
+  Future<HistoryRemovalResult> removeArtworks(
+    Iterable<String> artworkIds,
+  ) async {
+    final ids = artworkIds.toSet();
+    final generation = _generation, scope = _scope;
+    final removed = <String>{}, failed = <String>{};
+    final snapshots = {for (final e in state.browsing) e.artwork.id: e};
+    AppFailure? failure;
+    await _enqueue((repository) async {
+      for (final id in ids) {
+        if (!_isCurrent(generation, scope)) return;
+        try {
+          await repository.removeArtwork(id);
+          if (!_isCurrent(generation, scope)) return;
+          removed.add(id);
+          state = state.copyWith(
+            browsing: state.browsing
+                .where((entry) => entry.artwork.id != id)
+                .toList(),
+          );
+        } on RequestCancelled {
+          rethrow;
+        } catch (error) {
+          if (!_isCurrent(generation, scope)) return;
+          failed.add(id);
+          failure ??= _failure(error);
+        }
+      }
+    });
+    final cancelled = !_isCurrent(generation, scope);
+    if (!cancelled && failed.isNotEmpty) {
+      final present = state.browsing.map((e) => e.artwork.id).toSet();
+      state = state.copyWith(
+        error: failure,
+        browsing: [
+          ...state.browsing,
+          for (final id in failed)
+            if (!present.contains(id) && snapshots[id] != null) snapshots[id]!,
+        ],
+      );
+    }
+    return HistoryRemovalResult(
+      removed: removed,
+      failed: {...failed, ...ids.difference(removed).difference(failed)},
+      cancelled: cancelled,
+    );
+  }
 
   Future<void> removeSearch(SearchHistoryEntry entry) =>
       _enqueue((repository) => repository.removeSearch(entry));

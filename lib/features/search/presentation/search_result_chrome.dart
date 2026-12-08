@@ -10,6 +10,7 @@ import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../../novels/application/novel_providers.dart';
+import '../../auth/application/auth_providers.dart';
 import 'search_filters_sheet.dart';
 
 class SearchResultMeta extends StatelessWidget {
@@ -64,6 +65,7 @@ class SearchSortButton extends ConsumerWidget {
       final box = context.findRenderObject()! as RenderBox;
       final anchor = box.localToGlobal(Offset.zero) & box.size;
       final scope = ref.read(artworkAccountScopeProvider);
+      final user = novel ? ref.read(currentUserIdProvider) : null;
       final Object repo = novel
           ? ref.read(novelRepositoryProvider)
           : ref.read(artworkRepositoryProvider);
@@ -86,6 +88,7 @@ class SearchSortButton extends ConsumerWidget {
       if (!context.mounted ||
           result == null ||
           scope != ref.read(artworkAccountScopeProvider) ||
+          novel && user != ref.read(currentUserIdProvider) ||
           !identical(
             repo,
             novel
@@ -120,6 +123,7 @@ class _SortMenu extends ConsumerWidget {
     });
     ref.listen(artworkAccountScopeProvider, (_, _) => close());
     if (novel) {
+      ref.listen(currentUserIdProvider, (_, _) => close());
       ref.listen(novelRepositoryProvider, (_, _) => close());
     } else {
       ref.listen(artworkRepositoryProvider, (_, _) => close());

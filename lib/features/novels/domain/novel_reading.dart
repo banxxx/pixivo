@@ -1,14 +1,26 @@
 import 'novel.dart';
 
-enum NovelTheme { paper, sepia, night }
+enum NovelTheme { paper, sepia, night, gray }
 
 final class NovelReadingPreferences {
   const NovelReadingPreferences({
-    this.fontSize = 19,
+    this.fontSize = 14,
     this.theme = NovelTheme.paper,
+    this.lineHeight = 1.9,
   });
   final double fontSize;
   final NovelTheme theme;
+  final double lineHeight;
+
+  NovelReadingPreferences copyWith({
+    double? fontSize,
+    NovelTheme? theme,
+    double? lineHeight,
+  }) => NovelReadingPreferences(
+    fontSize: fontSize ?? this.fontSize,
+    theme: theme ?? this.theme,
+    lineHeight: lineHeight ?? this.lineHeight,
+  );
 }
 
 final class NovelProgress {

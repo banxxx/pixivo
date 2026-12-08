@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pixivo/app/app.dart';
 import 'package:pixivo/app/router.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/data/demo_artworks.dart';
@@ -32,6 +34,7 @@ Future<ProviderContainer> mountMangaApp(
   addTearDown(tester.view.resetDevicePixelRatio);
   final container = ProviderContainer(
     overrides: [
+      artistRepositoryProvider.overrideWithValue(DemoArtistRepository()),
       artworkRepositoryProvider.overrideWithValue(
         DemoArtworkRepository(details: details ?? demoMangaDetails),
       ),
@@ -52,6 +55,19 @@ Future<ProviderContainer> mountMangaApp(
   return container;
 }
 
+Future<void> revealMangaControls(WidgetTester tester) async {
+  if (find.byKey(const ValueKey('manga-next')).evaluate().isEmpty) {
+    await tester.tapAt(
+      Offset(
+        tester.view.physicalSize.width / 2,
+        tester.view.physicalSize.height / 2,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 350));
+    await settleImageWidgets(tester);
+  }
+}
+
 void registerMangaFlowTests() {
   testWidgets(
     'detail reader and local continue entry restore the same logical page',
@@ -66,9 +82,11 @@ void registerMangaFlowTests() {
       await settleImageWidgets(tester);
       await tester.tap(read);
       await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       expect(find.text('1 / 4'), findsOneWidget);
       await tester.tap(find.byTooltip('下一页'));
       await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       expect(find.text('2 / 4'), findsOneWidget);
       router.pop();
       await settleImageWidgets(tester);
@@ -79,6 +97,7 @@ void registerMangaFlowTests() {
         find.byKey(const ValueKey('manga-continue-demo-chapter-1')),
       );
       await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       expect(find.text('2 / 4'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -89,20 +108,27 @@ void registerMangaFlowTests() {
       final container = await mountMangaApp(tester);
       container.read(appRouterProvider).push('/artworks/demo-chapter-1/read');
       await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       await tester.drag(find.byType(PhotoViewGallery), const Offset(300, 0));
       await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       expect(find.text('2 / 4'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('manga-direction')));
+      await tester.tap(find.byKey(const ValueKey('manga-settings')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('从左向右').last);
+      await tester.tap(find.text('左向右').last);
       await settleImageWidgets(tester);
+      await tester.tap(find.byKey(const ValueKey('manga-sheet-close')));
+      await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       expect(find.text('2 / 4'), findsOneWidget);
       await tester.drag(find.byType(PhotoViewGallery), const Offset(-300, 0));
       await settleImageWidgets(tester);
       expect(find.text('3 / 4'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('manga-direction')));
+      await tester.tap(find.byKey(const ValueKey('manga-settings')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('连续滚动').last);
+      await settleImageWidgets(tester);
+      await tester.tap(find.byKey(const ValueKey('manga-sheet-close')));
       await settleImageWidgets(tester);
       expect(find.text('3 / 4'), findsOneWidget);
       expect(
@@ -123,22 +149,32 @@ void registerMangaFlowTests() {
       final container = await mountMangaApp(tester, details: [detail]);
       container.read(appRouterProvider).push('/artworks/demo-chapter-1/read');
       await settleImageWidgets(tester);
+      await revealMangaControls(tester);
       await tester.tap(find.byKey(const ValueKey('manga-page-jump')));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('manga-page-input')),
         '99',
       );
-      await tester.tap(find.text('跳转'));
       await tester.pumpAndSettle();
-      expect(find.text('请输入 1–4 的页码'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('manga-jump-submit')),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(find.text('请输入 1–4 范围内的页码'), findsOneWidget);
       await tester.enterText(
         find.byKey(const ValueKey('manga-page-input')),
         '2',
       );
+      await tester.pump();
       await tester.tap(find.text('跳转'));
       await settleImageWidgets(tester);
       expect(find.text('第 2 页暂无图片资源'), findsOneWidget);
+      await revealMangaControls(tester);
       expect(find.text('2 / 4'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -161,7 +197,7 @@ void registerMangaFlowTests() {
         find.byKey(const ValueKey('manga-watched-demo-manga')),
         findsOneWidget,
       );
-      expect(find.textContaining('尚无本机阅读记录'), findsOneWidget);
+      expect(find.text('未读状态未知'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('manga-watched-demo-manga')));
       await settleImageWidgets(tester);
       expect(find.text('已追更'), findsOneWidget);

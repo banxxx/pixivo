@@ -8,19 +8,35 @@ import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../artworks/application/artwork_account_scope.dart';
+import '../application/manga_reader_scope.dart';
+import 'manga_reader_components.dart';
+import '../../artworks/presentation/widgets/artwork_bookmark_control.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/artwork_detail.dart';
-import '../../artworks/presentation/widgets/artwork_image.dart';
+import '../domain/manga_repository.dart';
+import 'manga_chapter_sheets.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../../content_control/presentation/artwork_content_guard.dart';
 import '../application/manga_reading_providers.dart';
 import '../domain/manga_reading.dart';
 import 'manga_labels.dart';
-import 'manga_series_page.dart';
+
 import '../../translation/presentation/translation_settings_page.dart';
-import '../../translation/presentation/translation_components.dart';
+import '../application/manga_translation_controller.dart';
+import '../domain/manga_translation.dart';
+import 'manga_translation_sheets.dart';
+import '../application/manga_typesetting_controller.dart';
+import '../domain/manga_typesetting.dart';
+import 'manga_text_layout.dart';
+import 'manga_text_sheets.dart';
 import '../../../shared/widgets/app_modal.dart';
+
+final mangaSystemUiProvider = Provider<Future<void> Function(bool)>(
+  (ref) =>
+      (immersive) => SystemChrome.setEnabledSystemUIMode(
+        immersive ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+      ),
+);
 
 class MangaReaderPage extends ConsumerWidget {
   const MangaReaderPage({required this.artworkId, this.initialPage, super.key});
@@ -28,7 +44,8 @@ class MangaReaderPage extends ConsumerWidget {
   final int? initialPage;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scope = ref.watch(artworkAccountScopeProvider);
+    final scope = ref.watch(mangaReaderScopeProvider);
+    final typesetter = ref.watch(mangaTypesetterProvider);
     final detail = ref.watch(artworkProvider(artworkId));
     return detail.when(
       loading: () => _status(context, const CircularProgressIndicator()),
@@ -59,6 +76,21 @@ class MangaReaderPage extends ConsumerWidget {
         if (reading.isLoading) {
           return _status(context, const CircularProgressIndicator());
         }
+        if (reading.library == null) {
+          return _status(
+            context,
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(mangaFailureLabel(reading.failure)),
+                TextButton(
+                  onPressed: () => ref.invalidate(mangaReadingProvider),
+                  child: Text(context.l10n.accountPageRetryLabel),
+                ),
+              ],
+            ),
+          );
+        }
         MangaPages pages;
         try {
           pages = MangaPages(detail);
@@ -68,13 +100,17 @@ class MangaReaderPage extends ConsumerWidget {
         final start =
             initialPage ??
             pages.restoreIndex(
-              reading.library?.forArtwork(artworkId)?.pageIndex ?? 0,
+              reading.library!.preferences.rememberPosition
+                  ? reading.library!.forArtwork(artworkId)?.pageIndex ?? 0
+                  : 0,
             );
         if (!pages.contains(start)) {
           return _status(context, Text(context.l10n.mangaReaderPageData2));
         }
         return _MangaReader(
-          key: ValueKey((artworkId, scope, detail, initialPage)),
+          key: ValueKey((artworkId, scope, detail, initialPage, typesetter)),
+          typesetter: typesetter,
+          scope: scope,
           detail: detail,
           pages: pages,
           initialPage: start,
@@ -100,16 +136,20 @@ class MangaReaderPage extends ConsumerWidget {
 
 class _MangaReader extends ConsumerStatefulWidget {
   const _MangaReader({
+    required this.scope,
     required this.detail,
     required this.pages,
     required this.initialPage,
     required this.initialPreferences,
+    required this.typesetter,
     super.key,
   });
+  final MangaReaderScope scope;
   final ArtworkDetail detail;
   final MangaPages pages;
   final int initialPage;
   final MangaReadingPreferences initialPreferences;
+  final MangaTypesetter typesetter;
   @override
   ConsumerState<_MangaReader> createState() => _MangaReaderState();
 }
@@ -118,7 +158,39 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
     with WidgetsBindingObserver {
   late int _page;
   late MangaReadingPreferences _preferences;
-  bool _controls = true;
+  bool _controls = false;
+  bool _sheetOpen = false;
+  ProviderSubscription<AsyncValue<ArtworkDetail>>? _chapterRequest;
+  double _scrollFraction = 0;
+  final _readyPages = <int>{};
+  final _translationDraft = MangaTranslationDraft();
+  late final MangaTranslationController _translation;
+  late final MangaTypesettingController _typography;
+  final _imageSizes = <int, Size>{};
+  Object? _imageGeometry;
+  MangaTranslationRequest? _displayRequest;
+  bool _showTranslated = false;
+  String? _layoutMessage;
+  String? _selectedRegion;
+  int? _selectedRegionPage;
+  late final Future<void> Function(bool) _systemUi;
+  bool get _valid =>
+      mounted &&
+      identical(ref.read(mangaTypesetterProvider), widget.typesetter) &&
+      ref.read(mangaReaderScopeProvider) == widget.scope &&
+      ref.read(artworkContentGateProvider(widget.detail.artwork)) == null;
+  void _chrome() {
+    if (!_valid || ModalRoute.of(context)?.isCurrent != true) return;
+    unawaited(_systemUi(!_controls && !_sheetOpen).catchError((Object _) {}));
+  }
+
+  void _toggle() {
+    if (_valid) {
+      setState(() => _controls = !_controls);
+      _chrome();
+    }
+  }
+
   int _layoutVersion = 0;
   bool _completed = false;
   bool _settingsBusy = false;
@@ -127,49 +199,76 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
   @override
   void initState() {
     super.initState();
+    _systemUi = ref.read(mangaSystemUiProvider);
     _page = widget.initialPage;
     _preferences = widget.initialPreferences;
+    _translation = MangaTranslationController(
+      engine: ref.read(mangaTranslationEngineProvider),
+      timeout: ref.read(mangaTranslationPageTimeoutProvider),
+      isCurrent: () => _valid,
+    )..addListener(_translationChanged);
+    _typography = MangaTypesettingController(
+      isCurrent: (target) =>
+          _valid &&
+          identical(_translation.resultFor(target.result.page), target.result),
+    )..addListener(_layoutChanged);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _save();
+      if (mounted) {
+        _save();
+        _chrome();
+      }
     });
   }
 
   @override
   void dispose() {
+    _typography.removeListener(_layoutChanged);
+    _typography.dispose();
+    _translation.removeListener(_translationChanged);
+    _translation.dispose();
     WidgetsBinding.instance.removeObserver(this);
+    _chapterRequest?.close();
     _saveTimer?.cancel();
+    unawaited(_systemUi(false).catchError((Object _) {}));
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _save();
+    if (state != AppLifecycleState.resumed) {
+      _translation.cancel();
+      _save();
+    } else {
+      _chrome();
+    }
   }
 
   void _save() {
+    unawaited(_saveAndWait());
+  }
+
+  Future<bool> _saveAndWait() {
     _saveTimer?.cancel();
-    if (!mounted ||
-        ref.read(artworkContentGateProvider(widget.detail.artwork)) != null) {
-      return;
+    if (!_valid || !_preferences.rememberPosition) {
+      return Future.value(_valid);
     }
-    unawaited(
-      ref
-          .read(mangaReadingProvider.notifier)
-          .record(
-            MangaReadingProgress(
-              artwork: widget.detail.artwork,
-              pageIndex: _page,
-              pageCount: widget.pages.totalKnown ? widget.pages.length : null,
-              completed: _completed,
-              updatedAt: DateTime.now().toUtc(),
-            ),
+    return ref
+        .read(mangaReadingProvider.notifier)
+        .record(
+          MangaReadingProgress(
+            artwork: widget.detail.artwork,
+            pageIndex: _page,
+            pageCount: widget.pages.totalKnown ? widget.pages.length : null,
+            completed: _completed,
+            updatedAt: DateTime.now().toUtc(),
           ),
-    );
+          isCurrent: () => _valid,
+        );
   }
 
   void _changed(int page) {
-    if (_page == page) return;
+    if (!_valid || _page == page) return;
     setState(() {
       _page = page;
       _completed = false;
@@ -179,543 +278,1249 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
   }
 
   void _jump(int page) {
-    if (!widget.pages.contains(page)) return;
+    if (!_valid || !widget.pages.contains(page)) return;
     setState(() {
       _page = page;
       _completed = false;
+      _scrollFraction = 0;
       _layoutVersion++;
     });
     _save();
   }
 
-  Future<void> _setPreferences(MangaReadingPreferences preferences) async {
-    if (_settingsBusy) return;
+  Future<bool> _setPreferences(MangaReadingPreferences preferences) async {
+    if (_settingsBusy || !_valid) return false;
     setState(() => _settingsBusy = true);
     final saved = await ref
         .read(mangaReadingProvider.notifier)
-        .savePreferences(preferences);
-    if (!mounted) return;
+        .savePreferences(preferences, isCurrent: () => _valid);
+    if (!_valid) return false;
     setState(() {
       _settingsBusy = false;
-      if (saved || ref.read(mangaReadingProvider).library == null) {
+      if (saved) {
+        final layoutChanged =
+            _preferences.mode != preferences.mode ||
+            _preferences.doublePage != preferences.doublePage ||
+            _preferences.imageFit != preferences.imageFit;
         _preferences = preferences;
-        _layoutVersion++;
+        if (layoutChanged) _layoutVersion++;
+        if (!preferences.rememberPosition) _saveTimer?.cancel();
       }
     });
+    return saved;
   }
 
-  Future<void> _translationSettings() async {
-    final configure = await showAppBottomSheet<bool>(
+  Future<T?> _sheet<T>(WidgetBuilder builder) async {
+    if (!_valid || _sheetOpen) return null;
+    setState(() => _sheetOpen = true);
+    unawaited(_systemUi(false).catchError((Object _) {}));
+    final result = await showAppBottomSheet<T>(
       context: context,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
-      builder: (context) => TranslationSheet(
-        title: context.l10n.translationTitle,
-        subtitle: context.l10n.translationReaderSettings,
-        height: 280,
-        onClose: () => Navigator.pop(context),
-        footer: TranslationButton(
-          context.l10n.translationReaderSettings,
-          onPressed: () => Navigator.pop(context, true),
+      builder: (context) => MangaReaderScopeGuard(
+        scope: widget.scope,
+        detail: widget.detail,
+        child: Consumer(
+          builder: (context, sheetRef, _) {
+            if (!identical(
+              sheetRef.watch(mangaTypesetterProvider),
+              widget.typesetter,
+            )) {
+              final route = ModalRoute.of(context), nav = Navigator.of(context);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted && route?.isActive == true) {
+                  nav.removeRoute(route!);
+                }
+              });
+              return const SizedBox.shrink();
+            }
+            return builder(context);
+          },
         ),
-        children: [TranslationNote(context.l10n.translationReaderNote)],
       ),
     );
-    if (configure != true || !mounted) return;
-    // Push keeps the existing reader subtree, zoom and scroll controllers alive.
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => const TranslationSettingsPage(fromReader: true),
-      ),
-    );
-    if (mounted) unawaited(_translationSettings());
+    if (!_valid) return null;
+    setState(() => _sheetOpen = false);
+    _chrome();
+    return result;
   }
 
-  Future<void> _jumpDialog() async {
-    final controller = TextEditingController(text: '${_page + 1}');
-    String? error;
-    final result = await showDialog<int>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(context.l10n.mangaReaderPageTitle2),
-          content: TextField(
-            key: const ValueKey('manga-page-input'),
-            controller: controller,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: '1–${widget.pages.length}',
-              errorText: error,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.l10n.cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                final page = int.tryParse(controller.text);
-                if (page == null || !widget.pages.contains(page - 1)) {
-                  setDialogState(
-                    () => error = context.l10n.mangaReaderPageOnPressed(
-                      (widget.pages.length).toString(),
-                    ),
-                  );
-                  return;
-                }
-                Navigator.pop(context, page - 1);
-              },
-              child: Text(context.l10n.mangaReaderPageChild),
-            ),
-          ],
-        ),
+  Future<void> _settings(bool wide) async {
+    await _sheet<void>(
+      (_) => MangaSettingsSheet(
+        initial: _preferences,
+        wide: wide,
+        onSave: _setPreferences,
       ),
     );
-    // The closing route may still animate using its controller.
-    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
-    if (mounted && result != null) _jump(result);
+  }
+
+  Future<bool> _prepareChapter(MangaChapter chapter) async {
+    if (!_valid ||
+        !chapter.available ||
+        ref.read(artworkContentGateProvider(chapter.artwork!)) != null) {
+      return false;
+    }
+    try {
+      _chapterRequest?.close();
+      _chapterRequest = ref.listenManual(
+        artworkProvider(chapter.id),
+        (_, _) {},
+      );
+      if (ref.read(artworkProvider(chapter.id)).hasError) {
+        ref.invalidate(artworkProvider(chapter.id));
+      }
+      final detail = await ref.read(artworkProvider(chapter.id).future);
+      if (!_valid ||
+          ref.read(artworkContentGateProvider(detail.artwork)) != null) {
+        return false;
+      }
+      final pages = MangaPages(detail);
+      if (pages.pages.isEmpty) return false;
+      return await _saveAndWait() && _valid;
+    } catch (_) {
+      _chapterRequest?.close();
+      _chapterRequest = null;
+      return false;
+    }
+  }
+
+  Future<void> _chapterAction(MangaChapterAction? action) async {
+    if (!_valid || action == null) {
+      _chapterRequest?.close();
+      _chapterRequest = null;
+      return;
+    }
+    switch (action.kind) {
+      case MangaChapterActionKind.directory:
+        await _chapters();
+      case MangaChapterActionKind.restart:
+        _jump(0);
+      case MangaChapterActionKind.chapter:
+        context.pushReplacement(
+          '/artworks/${Uri.encodeComponent(action.id!)}/read${action.fromBeginning ? '?page=0' : ''}',
+        );
+    }
+  }
+
+  Future<void> _chapters() async {
+    if (widget.detail.artwork.series == null) return;
+    final action = await _sheet<MangaChapterAction>(
+      (_) => MangaChapterSheet(
+        detail: widget.detail,
+        page: _page,
+        prepare: _prepareChapter,
+      ),
+    );
+    await _chapterAction(action);
+  }
+
+  void _translationChanged() {
+    if (_valid) {
+      setState(() {
+        if (!identical(_displayRequest, _translation.request)) {
+          _displayRequest = _translation.request;
+          _showTranslated = true;
+          _layoutMessage = null;
+        }
+      });
+    }
+  }
+
+  void _layoutChanged() {
+    if (_valid) setState(() {});
+  }
+
+  MangaTranslationResult? _resultFor(int index) {
+    final sources = _translationSources([index]);
+    return sources.isEmpty ? null : _translation.resultFor(sources.single);
+  }
+
+  MangaLayoutTarget _target(
+    MangaTranslationResult result,
+    MangaTranslationRegion region,
+  ) => MangaLayoutTarget(
+    artwork: widget.detail.artwork.id,
+    from: _translation.request!.sourceLanguage,
+    result: result,
+    region: region,
+  );
+
+  Size _imageSize(int index) {
+    if (_imageSizes[index] case final size?) return size;
+    final viewport = MediaQuery.sizeOf(context);
+    final meta = widget.pages.pages[index]?.size ?? widget.detail.artwork.size;
+    if (meta == null) return Size.zero;
+    final paired =
+        _preferences.doublePage &&
+        viewport.width >= 600 &&
+        _preferences.mode != MangaReadingMode.continuous;
+    final width = paired ? (viewport.width - 2) / 2 : viewport.width;
+    return _preferences.mode == MangaReadingMode.continuous ||
+            _preferences.imageFit == MangaImageFit.width
+        ? Size(width, width / meta.aspectRatio)
+        : applyBoxFit(
+            BoxFit.contain,
+            Size(meta.width.toDouble(), meta.height.toDouble()),
+            Size(width, viewport.height),
+          ).destination;
+  }
+
+  MangaLayoutFallback? _fallback(
+    MangaTranslationResult result,
+    MangaTranslationRegion r, [
+    MangaLayoutOptions? options,
+  ]) {
+    final rect = mangaRegionRect(r, _imageSize(result.page.index));
+    if (result.regions.any(
+      (other) =>
+          other.id != r.id &&
+          mangaRegionRect(other, _imageSize(result.page.index)).overlaps(rect),
+    )) {
+      return MangaLayoutFallback.overlap;
+    }
+    return widget.typesetter
+        .plan(
+          r,
+          result.target,
+          rect.size,
+          options ?? _typography.options(_target(result, r)),
+          minimumFontSize: MediaQuery.textScalerOf(context).scale(12),
+        )
+        .fallback;
+  }
+
+  Future<void> _textFlow({
+    String? regionId,
+    int? page,
+    bool layout = false,
+  }) async {
+    if (!_valid || _sheetOpen) return;
+    final index = page ?? _page;
+    var selected = regionId;
+    var showLayout = layout;
+    while (_valid) {
+      final result = _resultFor(index);
+      if (result == null || result.regions.isEmpty) return;
+      final region =
+          result.regions.where((r) => r.id == selected).firstOrNull ??
+          result.regions.first;
+      setState(() {
+        _selectedRegion = selected;
+        _selectedRegionPage = index;
+      });
+      final action = await _sheet<MangaTextAction>(
+        (_) => showLayout
+            ? MangaTypesettingSheet(
+                result: result,
+                region: region,
+                typesetter: widget.typesetter,
+                initial: _typography.options(_target(result, region)),
+                local: selected != null,
+              )
+            : selected == null
+            ? MangaRegionListSheet(result: result)
+            : MangaRegionCompareSheet(
+                controller: _translation,
+                page: result.page,
+                regionId: region.id,
+                fallback: _fallback,
+              ),
+      );
+      if (!_valid) return;
+      setState(() {
+        _selectedRegion = null;
+        _selectedRegionPage = null;
+      });
+      if (action == null) {
+        if (showLayout && selected != null) {
+          showLayout = false;
+          continue;
+        }
+        return;
+      }
+      switch (action.kind) {
+        case MangaTextActionKind.region:
+          selected = action.region;
+          showLayout = false;
+        case MangaTextActionKind.layout:
+          selected = action.region;
+          showLayout = true;
+        case MangaTextActionKind.applied:
+          final targets = <MangaLayoutTarget>[];
+          final results = action.scope == MangaLayoutScope.translatedChapter
+              ? [for (var i = 0; i < widget.pages.length; i++) ?_resultFor(i)]
+              : [result];
+          for (final r in results) {
+            for (final region in r.regions) {
+              if (action.scope != MangaLayoutScope.region ||
+                  region.id == action.region) {
+                targets.add(_target(r, region));
+              }
+            }
+          }
+          final change = _typography.apply(
+            targets,
+            action.options!,
+            fits: (t, o) => _fallback(t.result, t.region, o) == null,
+          );
+          setState(() {
+            _showTranslated = true;
+            _controls = true;
+            _layoutMessage = context.l10n.mangaTextApplied(
+              '${change.applied}',
+              '${change.skipped}',
+            );
+          });
+          return;
+        case MangaTextActionKind.done:
+          return;
+      }
+    }
+  }
+
+  List<int> get _translationVisible {
+    final paired =
+        _preferences.doublePage &&
+        MediaQuery.sizeOf(context).width >= 600 &&
+        _preferences.mode != MangaReadingMode.continuous;
+    final step = paired ? 2 : 1;
+    return widget.pages.spread((_page ~/ step) * step, doublePage: paired);
+  }
+
+  List<MangaTranslationPage> _translationSources(Iterable<int> indexes) => [
+    for (final index in indexes)
+      if ((widget.pages.pages[index]?.images.original ??
+              widget.pages.pages[index]?.images.large ??
+              widget.pages.pages[index]?.images.medium)
+          case final uri?)
+        MangaTranslationPage(index, uri),
+  ];
+
+  Future<void> _translationSettings({bool showResult = false}) async {
+    var resultView =
+        showResult || (_translation.request != null && !_translation.running);
+    while (_valid) {
+      final visible = _translationVisible;
+      final current = _translationSources(visible);
+      final all = _translationSources([
+        ...visible,
+        for (var i = 0; i < widget.pages.length; i++)
+          if (!visible.contains(i)) i,
+      ]);
+      final ready =
+          visible.every(_readyPages.contains) &&
+          current.length == visible.length;
+      final action = await _sheet<MangaAiAction>(
+        (context) => resultView && _translation.request != null
+            ? MangaTranslationResultSheet(controller: _translation)
+            : MangaTranslationPanel(
+                artworkId: widget.detail.artwork.id,
+                position: context.l10n.mangaAiPosition(
+                  widget.detail.artwork.title,
+                  '${_page + 1}',
+                ),
+                draft: _translationDraft,
+                currentPages: current,
+                allPages:
+                    widget.pages.totalKnown && all.length == widget.pages.length
+                    ? all
+                    : null,
+                currentReady: ready,
+                controller: _translation,
+              ),
+      );
+      if (!mounted || !_valid || action == null) return;
+      switch (action.kind) {
+        case MangaAiActionKind.settings:
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => MangaReaderScopeGuard(
+                scope: widget.scope,
+                detail: widget.detail,
+                child: const TranslationSettingsPage(fromReader: true),
+              ),
+            ),
+          );
+          if (!_valid) return;
+          ref.invalidate(mangaTranslationModelProvider);
+          resultView = false;
+        case MangaAiActionKind.source:
+        case MangaAiActionKind.target:
+          final source = action.kind == MangaAiActionKind.source;
+          final choice = await _sheet<MangaAiAction>(
+            (_) => MangaTranslationLanguageSheet(
+              source: source,
+              draft: _translationDraft,
+              engine: _translation.engine,
+            ),
+          );
+          if (!_valid) return;
+          if (choice?.language case final value?) {
+            if (source) {
+              _translationDraft.source = value;
+            } else {
+              _translationDraft.target = value;
+            }
+          }
+          resultView = false;
+        case MangaAiActionKind.start:
+          if (visible.every(_readyPages.contains) && action.request != null) {
+            setState(() => _controls = true);
+            unawaited(_translation.start(action.request!));
+          }
+          return;
+        case MangaAiActionKind.retry:
+          unawaited(_translation.retryFailures());
+          return;
+        case MangaAiActionKind.recognize:
+          unawaited(_translation.recognizeAgain(action.page!));
+          return;
+        case MangaAiActionKind.resume:
+          unawaited(_translation.resumeCancelled());
+          return;
+        case MangaAiActionKind.page:
+          setState(() => _showTranslated = false);
+          _jump(action.page!);
+          return;
+        case MangaAiActionKind.original:
+          setState(() => _showTranslated = false);
+          return;
+        case MangaAiActionKind.fresh:
+          resultView = false;
+        case MangaAiActionKind.result:
+          resultView = true;
+      }
+    }
+  }
+
+  String _counter(int start, int step) =>
+      '${start + 1}${step == 2 && start + 1 < widget.pages.length ? '–${start + 2}' : ''} / ${widget.pages.totalKnown ? widget.pages.length : context.l10n.mangaReaderPageChild4('${widget.pages.length}')}';
+
+  Future<void> _jumpDialog() async {
+    final result = await _sheet<int>(
+      (_) => MangaJumpSheet(
+        page: _page,
+        count: widget.pages.length,
+        counter: _counter(_page, 1),
+      ),
+    );
+    if (_valid && result != null) _jump(result);
   }
 
   Future<void> _indexSheet() async {
-    final selected = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: Colors.black,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => SizedBox(
-        height: MediaQuery.sizeOf(context).height * .72,
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                context.l10n.mangaReaderPageChild2,
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-            Expanded(
-              child: GridView.builder(
-                padding: const EdgeInsets.all(16),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 140,
-                  childAspectRatio: .65,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                ),
-                itemCount: widget.pages.length,
-                itemBuilder: (context, index) => InkWell(
-                  key: ValueKey('manga-index-$index'),
-                  onTap: () => Navigator.pop(context, index),
-                  child: Column(
-                    children: [
-                      Expanded(child: _pageImage(index)),
-                      Text(
-                        context.l10n.mangaReaderPageChildren2(
-                          (index + 1).toString(),
-                          (index == _page
-                                  ? context.l10n.mangaReaderPageChildren
-                                  : '')
-                              .toString(),
-                        ),
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+    final selected = await _sheet<int>(
+      (context) => MangaSheet(
+        title: context.l10n.mangaPageOverview,
+        subtitle: context.l10n.mangaOverviewHint(_counter(_page, 1)),
+        height: 662,
+        body: MangaOverviewGrid(
+          detail: widget.detail,
+          pages: widget.pages,
+          page: _page,
         ),
       ),
     );
-    if (mounted && selected != null) _jump(selected);
+    if (_valid && selected != null) _jump(selected);
   }
 
   Widget _pageImage(int index) {
-    final page = widget.pages.pages[index];
-    if (page == null) {
-      return Center(
-        child: Text(
-          context.l10n.artworkViewerPagePageOptions((index + 1).toString()),
-          style: const TextStyle(color: Colors.white70),
-          textAlign: TextAlign.center,
-        ),
-      );
-    }
-    return Semantics(
-      label: context.l10n.downloadsPageTitle7((index + 1).toString()),
-      child: ArtworkImage(
-        key: ValueKey((widget.detail.artwork.id, index)),
-        artwork: widget.detail.artwork,
-        page: page,
-        usage: ArtworkImageUsage.detail,
-        fit: BoxFit.contain,
-      ),
+    final result = _showTranslated ? _resultFor(index) : null;
+    return MangaPageImage(
+      key: ValueKey((widget.detail.artwork.id, index)),
+      detail: widget.detail,
+      pages: widget.pages,
+      index: index,
+      continuous: _preferences.mode == MangaReadingMode.continuous,
+      overlay: result != null && result.regions.isNotEmpty
+          ? MangaTranslationOverlay(
+              result: result,
+              typesetter: widget.typesetter,
+              selectedId: _selectedRegionPage == index ? _selectedRegion : null,
+              options: (r) => _typography.options(_target(result, r)),
+              onRegion: (id) => _textFlow(regionId: id, page: index),
+              onSize: (size) => _imageSizes[index] = size,
+              label: (n) => context.l10n.mangaTextPosition(
+                '${index + 1}',
+                '$n',
+                context.l10n.mangaTextCompare,
+              ),
+            )
+          : null,
+      onReady: (ready) {
+        if (!_valid || _readyPages.contains(index) == ready) return;
+        setState(() {
+          if (ready) {
+            _readyPages.add(index);
+          } else {
+            _readyPages.remove(index);
+          }
+        });
+      },
     );
   }
 
   Future<void> _finish() async {
+    if (!_valid || _sheetOpen) return;
     setState(() => _completed = widget.pages.totalKnown);
     _save();
-    await showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (context) => SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                widget.pages.totalKnown
-                    ? context.l10n.mangaReaderPageChildren3
-                    : context.l10n.mangaReaderPageChildren4,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              if (widget.detail.artwork.series != null)
-                MangaChapterNavigation(
-                  artworkId: widget.detail.artwork.id,
-                  seriesId: widget.detail.artwork.series!.id,
-                  beforeNavigate: () {
-                    _save();
-                    Navigator.pop(context);
-                  },
-                ),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _jump(0);
-                },
-                child: Text(context.l10n.mangaReaderPageChild3),
-              ),
-            ],
-          ),
-        ),
+    final action = await _sheet<MangaChapterAction>(
+      (_) => MangaCompletionSheet(
+        detail: widget.detail,
+        count: widget.pages.length,
+        totalKnown: widget.pages.totalKnown,
+        prepare: _prepareChapter,
       ),
     );
+    await _chapterAction(action);
   }
 
   @override
   Widget build(BuildContext context) {
-    final reading = ref.watch(mangaReadingProvider);
-    final series = widget.detail.artwork.series;
-    final darkTheme = ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: Colors.black,
-      textTheme: Theme.of(context).textTheme
-          .apply(bodyColor: Colors.white, displayColor: Colors.white),
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF4C7DFF),
-        brightness: Brightness.dark,
-      ),
-    );
+    final reading = ref.watch(mangaReadingProvider),
+        series = widget.detail.artwork.series;
+    final s = context.l10n;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _save();
+        if (didPop) {
+          _translation.cancel();
+          _save();
+        }
       },
-      child: Theme(
-        data: darkTheme,
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light,
-          child: Scaffold(
-            backgroundColor: Colors.black,
-            body: LayoutBuilder(
-              builder: (context, constraints) {
-                final doublePage =
-                    _preferences.doublePage &&
-                    constraints.maxWidth >= 600 &&
-                    _preferences.mode != MangaReadingMode.continuous;
-                final step = doublePage ? 2 : 1;
-                final visibleStart = (_page ~/ step) * step;
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (_preferences.mode == MangaReadingMode.continuous)
-                      _ContinuousPages(
-                        key: ValueKey((_layoutVersion, constraints.maxWidth)),
-                        pages: widget.pages,
-                        initialPage: _page,
-                        pageBuilder: _pageImage,
-                        onChanged: _changed,
-                        onTap: () => setState(() => _controls = !_controls),
-                      )
-                    else
-                      _PagedPages(
-                        key: ValueKey((
-                          _layoutVersion,
-                          doublePage,
-                          _preferences.mode,
-                          constraints.maxWidth,
-                        )),
-                        count: (widget.pages.length / step).ceil(),
-                        initialPage: _page ~/ step,
-                        reverse:
-                            _preferences.mode == MangaReadingMode.rightToLeft,
-                        onChanged: (index) => _changed(index * step),
-                        builder: (index) => Row(
-                          textDirection:
-                              _preferences.mode == MangaReadingMode.rightToLeft
-                              ? TextDirection.rtl
-                              : TextDirection.ltr,
-                          children: [
-                            for (final page in widget.pages.spread(
-                              index * step,
-                              doublePage: doublePage,
-                            ))
-                              Expanded(child: _pageImage(page)),
-                          ],
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: mangaBackground,
+          resizeToAvoidBottomInset: false,
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              final doublePage =
+                  _preferences.doublePage &&
+                  constraints.maxWidth >= 600 &&
+                  _preferences.mode != MangaReadingMode.continuous;
+              final step = doublePage ? 2 : 1, start = (_page ~/ step) * step;
+              final imageGeometry = (
+                constraints.biggest,
+                _preferences.mode,
+                doublePage,
+                _preferences.imageFit,
+              );
+              if (_imageGeometry != imageGeometry) {
+                _imageGeometry = imageGeometry;
+                _imageSizes.clear();
+              }
+              final wideControls =
+                  constraints.maxWidth >= 760 &&
+                  MediaQuery.textScalerOf(context).scale(14) <= 20;
+              final rtl = _preferences.mode == MangaReadingMode.rightToLeft;
+              final fitWidth =
+                  !doublePage && _preferences.imageFit == MangaImageFit.width;
+              final canTranslate = widget.pages
+                  .spread(start, doublePage: doublePage)
+                  .every(_readyPages.contains);
+              Widget tool(
+                String key,
+                IconData icon,
+                String label,
+                VoidCallback? tap,
+              ) => Expanded(
+                child: TextButton(
+                  key: ValueKey(key),
+                  onPressed: tap,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor: Colors.white38,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 21),
+                      const SizedBox(height: 4),
+                      Text(
+                        label,
+                        style: mangaText(
+                          11,
+                          color: tap == null
+                              ? Colors.white38
+                              : Colors.white.withValues(alpha: .8),
                         ),
-                        onTap: () => setState(() => _controls = !_controls),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    if (_controls)
-                      Align(
-                        alignment: Alignment.topCenter,
-                        child: ColoredBox(
-                          color: const Color(0xDD000000),
-                          child: SafeArea(
-                            bottom: false,
-                            child: Row(
-                              children: [
-                                IconButton(
-                                  tooltip: context.l10n.back,
-                                  onPressed: () {
-                                    _save();
-                                    _leave(context, widget.detail.artwork.id);
-                                  },
-                                  icon: const Icon(Icons.arrow_back),
+                    ],
+                  ),
+                ),
+              );
+              Widget next(bool forward) => SizedBox(
+                width: math.min(100, constraints.maxWidth * .26),
+                child: TextButton(
+                  key: ValueKey(forward ? 'manga-next' : 'manga-previous'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: EdgeInsets.zero,
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor: Colors.white38,
+                  ),
+                  onPressed: forward
+                      ? (start + step < widget.pages.length
+                            ? () => _jump(start + step)
+                            : null)
+                      : (start > 0 ? () => _jump(start - step) : null),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        (forward == rtl)
+                            ? Icons.chevron_left
+                            : Icons.chevron_right,
+                        size: 18,
+                      ),
+                      Flexible(
+                        child: Text(
+                          forward
+                              ? (doublePage
+                                    ? s.mangaNextSpread
+                                    : s.mangaReaderPageTooltip3)
+                              : (doublePage
+                                    ? s.mangaPreviousSpread
+                                    : s.mangaReaderPageTooltip2),
+                          style: const TextStyle(fontSize: 12),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+              final pageNavigation = Row(
+                children: [
+                  Tooltip(
+                    message: rtl
+                        ? s.mangaReaderPageTooltip3
+                        : s.mangaReaderPageTooltip2,
+                    child: next(rtl),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextButton(
+                      key: const ValueKey('manga-page-jump'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: _jumpDialog,
+                      child: Text(
+                        _counter(start, step),
+                        style: mangaText(15, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Tooltip(
+                    message: rtl
+                        ? s.mangaReaderPageTooltip2
+                        : s.mangaReaderPageTooltip3,
+                    child: next(!rtl),
+                  ),
+                ],
+              );
+              final readingProgress = SizedBox(
+                key: const ValueKey('manga-progress-area'),
+                height: 48,
+                child: Directionality(
+                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 3,
+                      thumbColor: Colors.white,
+                      activeTrackColor: const Color(0xff2f6bff),
+                      inactiveTrackColor: const Color(0x38ffffff),
+                      overlayShape: SliderComponentShape.noOverlay,
+                      trackShape: const RectangularSliderTrackShape(),
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 8,
+                      ),
+                    ),
+                    child: Slider(
+                      key: const ValueKey('manga-progress-slider'),
+                      padding: EdgeInsets.zero,
+                      min: 0,
+                      max: math.max(1, widget.pages.length - 1).toDouble(),
+                      value: _page.toDouble(),
+                      semanticFormatterCallback: (value) =>
+                          '${value.round() + 1}',
+                      onChanged: widget.pages.length == 1
+                          ? null
+                          : (value) => _jump(value.round()),
+                    ),
+                  ),
+                ),
+              );
+              final readingTools = Row(
+                children: [
+                  tool(
+                    'manga-overview',
+                    Icons.grid_view,
+                    s.mangaPageOverview,
+                    _indexSheet,
+                  ),
+                  const SizedBox(width: 8),
+                  tool(
+                    'manga-translation',
+                    Icons.translate,
+                    s.translationTitle,
+                    canTranslate ? _translationSettings : null,
+                  ),
+                  const SizedBox(width: 8),
+                  tool(
+                    'manga-chapters',
+                    Icons.list,
+                    s.mangaChapterDirectory,
+                    series == null ? null : _chapters,
+                  ),
+                  const SizedBox(width: 8),
+                  tool(
+                    'manga-settings',
+                    Icons.tune,
+                    s.mangaSettings,
+                    () => _settings(constraints.maxWidth >= 600),
+                  ),
+                ],
+              );
+              final hasTranslations = _translation.translated > 0;
+              final currentText = _resultFor(_page);
+              final hasCurrentText =
+                  currentText?.regions.isNotEmpty == true &&
+                  _readyPages.contains(_page);
+              final fallbackCount = hasCurrentText
+                  ? currentText!.regions
+                        .where((r) => _fallback(currentText, r) != null)
+                        .length
+                  : 0;
+              Widget translatedArrow(bool forward) => IconButton(
+                key: ValueKey(forward ? 'manga-next' : 'manga-previous'),
+                tooltip: forward
+                    ? s.mangaReaderPageTooltip3
+                    : s.mangaReaderPageTooltip2,
+                color: Colors.white,
+                disabledColor: Colors.white38,
+                onPressed: forward
+                    ? (start + step < widget.pages.length
+                          ? () => _jump(start + step)
+                          : null)
+                    : (start > 0 ? () => _jump(start - step) : null),
+                icon: Icon(
+                  forward == rtl ? Icons.chevron_left : Icons.chevron_right,
+                ),
+              );
+              final translatedNavigation = Row(
+                children: [
+                  translatedArrow(rtl),
+                  Expanded(
+                    child: TextButton(
+                      key: const ValueKey('manga-page-jump'),
+                      onPressed: _jumpDialog,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        padding: EdgeInsets.zero,
+                      ),
+                      child: Text(
+                        _counter(start, step),
+                        style: mangaText(13, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: Row(
+                      children: [
+                        for (final (show, label) in [
+                          (false, s.mangaTextOriginal),
+                          (true, s.mangaTextTranslated),
+                        ])
+                          Expanded(
+                            child: TextButton(
+                              key: ValueKey(
+                                show
+                                    ? 'manga-show-translated'
+                                    : 'manga-show-original',
+                              ),
+                              onPressed: () =>
+                                  setState(() => _showTranslated = show),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
                                 ),
-                                Expanded(
-                                  child: Text(
-                                    widget.detail.artwork.title,
+                                backgroundColor: _showTranslated == show
+                                    ? Colors.white
+                                    : const Color(0x26ffffff),
+                                foregroundColor: _showTranslated == show
+                                    ? const Color(0xff15171b)
+                                    : Colors.white,
+                              ),
+                              child: Text(
+                                label,
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  translatedArrow(!rtl),
+                ],
+              );
+              final translationActions = Row(
+                key: const ValueKey('manga-text-actions'),
+                children: [
+                  Expanded(
+                    child: Text(
+                      mangaLanguageLabel(
+                        context,
+                        _translation.request?.targetLanguage ??
+                            MangaLanguage.simplifiedChinese,
+                      ),
+                      style: mangaText(12, color: Colors.white70),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('manga-open-text-list'),
+                    onPressed: hasCurrentText ? () => _textFlow() : null,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(88, 48),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(
+                      s.mangaTextCompare,
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('manga-open-typesetting'),
+                    onPressed: hasCurrentText && !_translation.running
+                        ? () => _textFlow(layout: true)
+                        : null,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(88, 48),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(
+                      s.mangaTextLayout,
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+                ],
+              );
+              final notice =
+                  _layoutMessage ??
+                  (_showTranslated && hasTranslations
+                      ? !hasCurrentText
+                            ? s.mangaTextNoPage
+                            : fallbackCount > 0
+                            ? s.mangaTextPending('$fallbackCount')
+                            : null
+                      : null);
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Semantics(
+                    label: s.mangaToggleControls,
+                    button: true,
+                    onTap: _toggle,
+                    child: KeyedSubtree(
+                      key: const ValueKey('manga-viewport'),
+                      child: _preferences.mode == MangaReadingMode.continuous
+                          ? _ContinuousPages(
+                              key: ValueKey((
+                                _layoutVersion,
+                                constraints.maxWidth,
+                              )),
+                              pages: widget.pages,
+                              initialPage: _page,
+                              initialFraction: _scrollFraction,
+                              pageBuilder: _pageImage,
+                              onChanged: (page, fraction) {
+                                _scrollFraction = fraction;
+                                _changed(page);
+                              },
+                              onTap: _toggle,
+                              onFinish: _finish,
+                            )
+                          : _PagedPages(
+                              key: ValueKey((
+                                _layoutVersion,
+                                doublePage,
+                                _preferences.mode,
+                                constraints.maxWidth,
+                              )),
+                              count: (widget.pages.length / step).ceil(),
+                              initialPage: _page ~/ step,
+                              reverse: rtl,
+                              fitWidth: fitWidth,
+                              onChanged: (index) => _changed(index * step),
+                              sizeForPage: (index, viewport) {
+                                final size =
+                                    widget.pages.pages[index]?.size ??
+                                    widget.detail.artwork.size;
+                                return fitWidth && size != null
+                                    ? Size(
+                                        viewport.width,
+                                        viewport.width *
+                                            size.height /
+                                            size.width,
+                                      )
+                                    : viewport;
+                              },
+                              builder: (index) => MangaSpread(
+                                indexes: widget.pages.spread(
+                                  index * step,
+                                  doublePage: doublePage,
+                                ),
+                                pages: widget.pages,
+                                detail: widget.detail,
+                                reverse: rtl,
+                                pageBuilder: _pageImage,
+                              ),
+                              onTap: _toggle,
+                            ),
+                    ),
+                  ),
+                  if (!_controls && !_sheetOpen && _preferences.showPageNumber)
+                    Positioned(
+                      right: 16,
+                      bottom: math.max(
+                        24,
+                        MediaQuery.viewPaddingOf(context).bottom,
+                      ),
+                      child: Container(
+                        key: const ValueKey('manga-immersive-counter'),
+                        constraints: const BoxConstraints(minWidth: 66),
+                        height: 26,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xb80b0c0e),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          _counter(start, step),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            color: Color(0xccffffff),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (_controls && !_sheetOpen) ...[
+                    if (_translation.request != null &&
+                        (!hasTranslations ||
+                            _translation.running ||
+                            _translation.completed < _translation.pages.length))
+                      Positioned(
+                        top: MediaQuery.viewPaddingOf(context).top + 76,
+                        left: 16,
+                        right: 16,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: math.max(64, constraints.maxHeight * .3),
+                          ),
+                          child: SingleChildScrollView(
+                            child: MangaTranslationTaskBar(
+                              controller: _translation,
+                              onResult: () =>
+                                  _translationSettings(showResult: true),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: Container(
+                        key: const ValueKey('manga-top-controls'),
+                        padding: EdgeInsets.fromLTRB(
+                          wideControls ? 24 : 12,
+                          wideControls
+                              ? math.max(
+                                  24,
+                                  MediaQuery.paddingOf(context).top - 20,
+                                )
+                              : math.max(
+                                  40,
+                                  MediaQuery.paddingOf(context).top - 4,
+                                ),
+                          wideControls ? 24 : 12,
+                          wideControls ? 16 : 14,
+                        ),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0xf50b0c0e), Color(0x000b0c0e)],
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              tooltip: s.back,
+                              onPressed: () {
+                                _save();
+                                _leave(context, widget.detail.artwork.id);
+                              },
+                              icon: const Icon(
+                                Icons.chevron_left,
+                                size: 24,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    series?.title ??
+                                        widget.detail.artwork.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (series != null)
-                                  IconButton(
-                                    tooltip:
-                                        context.l10n.mangaReaderPageTooltip,
-                                    onPressed: () {
-                                      _save();
-                                      context.push(
-                                        '/manga/series/${Uri.encodeComponent(series.id)}',
-                                      );
-                                    },
-                                    icon: const Icon(
-                                      Icons.library_books_outlined,
+                                    style: mangaText(
+                                      16,
+                                      color: Colors.white,
+                                      weight: FontWeight.w600,
                                     ),
                                   ),
-                                IconButton(
-                                  tooltip: context.l10n.mangaReaderPageChild2,
-                                  onPressed: _indexSheet,
-                                  icon: const Icon(Icons.grid_view),
-                                ),
-                              ],
+                                  if (series != null)
+                                    Text(
+                                      doublePage
+                                          ? s.mangaSpreadSubtitle(
+                                              widget.detail.artwork.title,
+                                              rtl
+                                                  ? s.mangaRightToLeft
+                                                  : s.mangaLeftToRight,
+                                            )
+                                          : widget.detail.artwork.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: mangaText(
+                                        12,
+                                        color: const Color(0xb3ffffff),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 4),
+                            IconTheme(
+                              data: const IconThemeData(color: Colors.white),
+                              child: ArtworkBookmarkControl(
+                                artwork: widget.detail.artwork,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    if (_controls)
-                      Align(
-                        alignment: Alignment.bottomCenter,
-                        child: ColoredBox(
-                          color: const Color(0xDD000000),
-                          child: SafeArea(
-                            top: false,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxHeight: constraints.maxHeight * .52,
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (notice != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                              child: Container(
+                                key: const ValueKey('manga-layout-notice'),
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                padding: const EdgeInsets.only(
+                                  left: 12,
+                                  right: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xf520232a),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        notice,
+                                        style: mangaText(
+                                          13,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                    if (_layoutMessage != null &&
+                                        _typography.canUndo)
+                                      TextButton(
+                                        key: const ValueKey(
+                                          'manga-layout-undo',
+                                        ),
+                                        onPressed: () {
+                                          _typography.undo();
+                                          setState(() => _layoutMessage = null);
+                                        },
+                                        child: Text(
+                                          s.mangaTextUndo,
+                                          style: mangaText(
+                                            13,
+                                            color: const Color(0xffafc9ff),
+                                          ),
+                                        ),
+                                      )
+                                    else if (hasCurrentText)
+                                      TextButton(
+                                        key: const ValueKey(
+                                          'manga-layout-view',
+                                        ),
+                                        onPressed: () => _textFlow(),
+                                        child: Text(
+                                          s.mangaTextCompare,
+                                          style: mangaText(
+                                            12,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
-                              child: SingleChildScrollView(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
+                            ),
+                          Container(
+                            key: const ValueKey('manga-bottom-controls'),
+                            constraints: BoxConstraints(
+                              maxHeight: constraints.maxHeight * .52,
+                            ),
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Color(0x000b0c0e),
+                                  Color(0xeb0b0c0e),
+                                  Color(0xf50b0c0e),
+                                ],
+                                stops: [0, .22, 1],
+                              ),
+                            ),
+                            child: SingleChildScrollView(
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  wideControls ? 40 : 16,
+                                  wideControls ? 20 : 8,
+                                  wideControls ? 40 : 16,
+                                  math.max(
+                                    wideControls ? 30 : 34,
+                                    MediaQuery.viewPaddingOf(context).bottom,
                                   ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (reading.failure != null)
-                                        Wrap(
-                                          alignment: WrapAlignment.center,
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
-                                          children: [
-                                            Text(
-                                              mangaFailureLabel(
-                                                reading.failure,
-                                              ),
-                                            ),
-                                            TextButton(
-                                              onPressed: reading.library == null
-                                                  ? () => ref.invalidate(
-                                                      mangaReadingProvider,
-                                                    )
-                                                  : _save,
-                                              child: Text(
-                                                context
-                                                    .l10n
-                                                    .accountPageRetryLabel,
-                                              ),
-                                            ),
-                                          ],
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (reading.failure != null)
+                                      TextButton(
+                                        key: const ValueKey(
+                                          'manga-progress-retry',
                                         ),
-                                      if (widget.detail.snapshotSavedAt != null)
-                                        Text(
-                                          context.l10n.mangaReaderPageChildren5,
+                                        onPressed: _save,
+                                        child: Text(
+                                          s.mangaProgressFailed,
+                                          style: mangaText(
+                                            12,
+                                            color: Colors.white,
+                                          ),
                                         ),
-                                      Wrap(
-                                        alignment: WrapAlignment.center,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        spacing: 4,
-                                        children: [
-                                          IconButton(
-                                            tooltip: context
-                                                .l10n
-                                                .mangaReaderPageTooltip2,
-                                            onPressed: visibleStart <= 0
-                                                ? null
-                                                : () => _jump(
-                                                    math.max(
-                                                      0,
-                                                      visibleStart - step,
-                                                    ),
-                                                  ),
-                                            icon: const Icon(
-                                              Icons.skip_previous,
-                                            ),
-                                          ),
-                                          TextButton(
-                                            key: const ValueKey(
-                                              'manga-page-jump',
-                                            ),
-                                            onPressed: _jumpDialog,
-                                            child: Text(
-                                              '${visibleStart + 1}${doublePage && visibleStart + 1 < widget.pages.length ? '–${visibleStart + 2}' : ''} / ${widget.pages.totalKnown ? widget.pages.length : context.l10n.mangaReaderPageChild4((widget.pages.length).toString())}',
-                                            ),
-                                          ),
-                                          IconButton(
-                                            tooltip: context
-                                                .l10n
-                                                .mangaReaderPageTooltip3,
-                                            onPressed:
-                                                visibleStart + step >=
-                                                    widget.pages.length
-                                                ? null
-                                                : () => _jump(
-                                                    visibleStart + step,
-                                                  ),
-                                            icon: const Icon(Icons.skip_next),
-                                          ),
-                                          if (visibleStart + step >=
-                                              widget.pages.length)
-                                            TextButton(
-                                              onPressed: _finish,
-                                              child: Text(
-                                                context
-                                                    .l10n
-                                                    .mangaReaderPageChild5,
-                                              ),
-                                            ),
-                                        ],
                                       ),
-                                      Wrap(
-                                        alignment: WrapAlignment.center,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        spacing: 8,
+                                    if (widget.detail.snapshotSavedAt != null)
+                                      Text(
+                                        s.mangaReaderPageChildren5,
+                                        style: mangaText(
+                                          12,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    if (hasTranslations) ...[
+                                      translationActions,
+                                      const SizedBox(height: 6),
+                                      translatedNavigation,
+                                      const SizedBox(height: 6),
+                                      if (!_showTranslated) ...[
+                                        readingProgress,
+                                        const SizedBox(height: 6),
+                                      ],
+                                      readingTools,
+                                    ] else if (wideControls) ...[
+                                      Row(
                                         children: [
-                                          DropdownButton<MangaReadingMode>(
-                                            key: const ValueKey(
-                                              'manga-direction',
-                                            ),
-                                            value: _preferences.mode,
-                                            items: [
-                                              for (final mode
-                                                  in MangaReadingMode.values)
-                                                DropdownMenuItem(
-                                                  value: mode,
-                                                  child: Text(
-                                                    mangaModeLabel(mode),
-                                                  ),
-                                                ),
-                                            ],
-                                            onChanged: _settingsBusy
-                                                ? null
-                                                : (mode) {
-                                                    if (mode != null) {
-                                                      unawaited(
-                                                        _setPreferences(
-                                                          MangaReadingPreferences(
-                                                            mode: mode,
-                                                            doublePage:
-                                                                _preferences
-                                                                    .doublePage,
-                                                          ),
-                                                        ),
-                                                      );
-                                                    }
-                                                  },
+                                          Expanded(
+                                            flex: 3,
+                                            child: pageNavigation,
                                           ),
-                                          FilterChip(
-                                            label: Text(
-                                              context.l10n.mangaReaderPageLabel,
-                                            ),
-                                            selected: _preferences.doublePage,
-                                            onSelected: _settingsBusy
-                                                ? null
-                                                : (value) => unawaited(
-                                                    _setPreferences(
-                                                      MangaReadingPreferences(
-                                                        mode: _preferences.mode,
-                                                        doublePage: value,
-                                                      ),
-                                                    ),
-                                                  ),
-                                          ),
-                                          TextButton(
-                                            key: const ValueKey(
-                                              'manga-translation',
-                                            ),
-                                            onPressed: _translationSettings,
-                                            child: Text(
-                                              context.l10n.translationTitle,
-                                            ),
+                                          const SizedBox(width: 24),
+                                          Expanded(
+                                            flex: 2,
+                                            child: readingTools,
                                           ),
                                         ],
                                       ),
+                                      const SizedBox(height: 8),
+                                      readingProgress,
+                                    ] else ...[
+                                      pageNavigation,
+                                      const SizedBox(height: 6),
+                                      readingProgress,
+                                      const SizedBox(height: 6),
+                                      readingTools,
                                     ],
-                                  ),
+                                    if (series == null)
+                                      Text(
+                                        s.mangaStandalone,
+                                        style: mangaText(
+                                          12,
+                                          color: Colors.white70,
+                                        ),
+                                      ),
+                                    if (start + step >= widget.pages.length)
+                                      TextButton(
+                                        key: const ValueKey('manga-finish'),
+                                        onPressed: _finish,
+                                        child: Text(
+                                          s.mangaReaderPageChild5,
+                                          style: mangaText(
+                                            12,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    if (!_controls)
-                      Positioned(
-                        top: MediaQuery.paddingOf(context).top + 4,
-                        right: 8,
-                        child: IconButton(
-                          tooltip: context.l10n.mangaReaderPageTooltip4,
-                          onPressed: () => setState(() => _controls = true),
-                          icon: const Icon(
-                            Icons.more_horiz,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+                    ),
                   ],
-                );
-              },
-            ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -726,6 +1531,8 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
 class _PagedPages extends StatefulWidget {
   const _PagedPages({
     required this.count,
+    required this.sizeForPage,
+    required this.fitWidth,
     required this.initialPage,
     required this.reverse,
     required this.builder,
@@ -734,6 +1541,8 @@ class _PagedPages extends StatefulWidget {
     super.key,
   });
   final int count;
+  final Size Function(int, Size) sizeForPage;
+  final bool fitWidth;
   final int initialPage;
   final bool reverse;
   final Widget Function(int) builder;
@@ -757,15 +1566,69 @@ class _PagedPagesState extends State<_PagedPages> {
     itemCount: widget.count,
     reverse: widget.reverse,
     onPageChanged: widget.onChanged,
-    backgroundDecoration: const BoxDecoration(color: Colors.black),
+    backgroundDecoration: const BoxDecoration(color: mangaBackground),
     builder: (context, index) => PhotoViewGalleryPageOptions.customChild(
       child: widget.builder(index),
-      childSize: MediaQuery.sizeOf(context),
+      childSize: widget.sizeForPage(index, MediaQuery.sizeOf(context)),
+      basePosition: widget.fitWidth ? Alignment.topCenter : Alignment.center,
       initialScale: 1.0,
       minScale: 1.0,
       maxScale: 4.0,
-      onTapUp: (_, _, _) => widget.onTap(),
+      onTapUp: (_, details, _) {
+        final x = details.localPosition.dx,
+            width = MediaQuery.sizeOf(context).width;
+        if (x >= width * .25 && x <= width * .75) widget.onTap();
+      },
     ),
+  );
+}
+
+class MangaSpread extends StatelessWidget {
+  const MangaSpread({
+    required this.indexes,
+    required this.pages,
+    required this.detail,
+    required this.reverse,
+    required this.pageBuilder,
+    super.key,
+  });
+  final List<int> indexes;
+  final MangaPages pages;
+  final ArtworkDetail detail;
+  final bool reverse;
+  final Widget Function(int) pageBuilder;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      if (indexes.length == 1) return pageBuilder(indexes.single);
+      final ratios = [
+        for (final index in indexes)
+          (pages.pages[index]?.size ?? detail.artwork.size)?.aspectRatio ?? 1.0,
+      ];
+      final height = math.min(
+        box.maxHeight,
+        (box.maxWidth - 2) / (ratios[0] + ratios[1]),
+      );
+      return Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          textDirection: reverse ? TextDirection.rtl : TextDirection.ltr,
+          children: [
+            SizedBox(
+              width: height * ratios[0],
+              height: height,
+              child: pageBuilder(indexes[0]),
+            ),
+            const SizedBox(width: 2),
+            SizedBox(
+              width: height * ratios[1],
+              height: height,
+              child: pageBuilder(indexes[1]),
+            ),
+          ],
+        ),
+      );
+    },
   );
 }
 
@@ -773,23 +1636,26 @@ class _ContinuousPages extends StatefulWidget {
   const _ContinuousPages({
     required this.pages,
     required this.initialPage,
+    required this.initialFraction,
     required this.pageBuilder,
     required this.onChanged,
     required this.onTap,
+    required this.onFinish,
     super.key,
   });
   final MangaPages pages;
   final int initialPage;
+  final double initialFraction;
   final Widget Function(int) pageBuilder;
-  final ValueChanged<int> onChanged;
-  final VoidCallback onTap;
+  final void Function(int, double) onChanged;
+  final VoidCallback onTap, onFinish;
   @override
   State<_ContinuousPages> createState() => _ContinuousPagesState();
 }
 
 class _ContinuousPagesState extends State<_ContinuousPages> {
   ScrollController? _controller;
-  List<double> _offsets = const [];
+  List<double> _offsets = const [], _heights = const [];
   @override
   void dispose() {
     _controller?.dispose();
@@ -797,52 +1663,72 @@ class _ContinuousPagesState extends State<_ContinuousPages> {
   }
 
   void _scrolled() {
-    final offset = _controller!.offset + 1;
-    var lower = 0;
-    var upper = _offsets.length - 2;
+    final offset = math.max(0.0, _controller!.offset);
+    var lower = 0, upper = _heights.length - 1;
     while (lower < upper) {
       final middle = (lower + upper + 1) ~/ 2;
-      if (_offsets[middle] <= offset) {
+      if (_offsets[middle] <= offset + .01) {
         lower = middle;
       } else {
         upper = middle - 1;
       }
     }
-    widget.onChanged(lower);
+    widget.onChanged(
+      lower,
+      ((offset - _offsets[lower]) / _heights[lower]).clamp(0, 1),
+    );
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final heights = [
-        for (var index = 0; index < widget.pages.length; index++)
-          math.max(
-            160.0,
-            widget.pages.pages[index]?.size == null
-                ? constraints.maxHeight
-                : constraints.maxWidth *
-                      widget.pages.pages[index]!.size!.height /
-                      widget.pages.pages[index]!.size!.width,
-          ),
+    builder: (context, box) {
+      _heights = [
+        for (var i = 0; i < widget.pages.length; i++)
+          widget.pages.pages[i]?.size == null
+              ? box.maxHeight
+              : box.maxWidth *
+                    widget.pages.pages[i]!.size!.height /
+                    widget.pages.pages[i]!.size!.width,
       ];
       _offsets = [0];
-      for (final height in heights) {
-        _offsets.add(_offsets.last + height);
+      for (final height in _heights) {
+        _offsets.add(_offsets.last + height + 8);
       }
       _controller ??= ScrollController(
-        initialScrollOffset: _offsets[widget.initialPage],
+        initialScrollOffset:
+            _offsets[widget.initialPage] +
+            widget.initialFraction * _heights[widget.initialPage],
       )..addListener(_scrolled);
       return GestureDetector(
-        onTap: widget.onTap,
+        onTapUp: (details) {
+          final x = details.localPosition.dx;
+          if (x >= box.maxWidth * .25 && x <= box.maxWidth * .75) {
+            widget.onTap();
+          }
+        },
         child: ListView.builder(
+          key: const ValueKey('manga-continuous-list'),
           controller: _controller,
           padding: EdgeInsets.zero,
-          itemCount: heights.length + 1,
-          itemBuilder: (context, index) => index == heights.length
-              ? SizedBox(height: constraints.maxHeight)
-              : SizedBox(
-                  height: heights[index],
-                  child: widget.pageBuilder(index),
+          itemCount: _heights.length + 1,
+          itemBuilder: (context, index) => index == _heights.length
+              ? SizedBox(
+                  height: math.min(160, box.maxHeight * .25),
+                  child: Center(
+                    child: TextButton(
+                      key: const ValueKey('manga-continuous-finish'),
+                      onPressed: widget.onFinish,
+                      child: Text(context.l10n.mangaReaderPageChild5),
+                    ),
+                  ),
+                )
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: SizedBox(
+                    key: ValueKey('manga-continuous-page-$index'),
+                    height: _heights[index],
+                    child: widget.pageBuilder(index),
+                  ),
                 ),
         ),
       );

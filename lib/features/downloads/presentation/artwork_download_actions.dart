@@ -6,11 +6,11 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../shared/widgets/app_image_action.dart';
 import '../../../shared/widgets/app_glyph.dart';
 
-import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/domain/artwork_detail.dart';
 import '../../artworks/domain/artwork_page.dart';
 import '../../artworks/presentation/widgets/artwork_share_sheet.dart';
 import '../application/download_controller.dart';
+import '../application/download_action_scope.dart';
 import 'download_labels.dart';
 import 'download_options_sheet.dart';
 
@@ -36,66 +36,94 @@ class ArtworkSaveButton extends ConsumerStatefulWidget {
 
 class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
   bool _submitting = false;
+  bool _choosing = false;
+  int _operation = 0;
 
   Future<void> _save({bool options = false}) async {
-    if (_submitting) return;
-    final scope = ref.read(artworkAccountScopeProvider);
+    if (_submitting || _choosing) return;
+    final scope = ref.read(downloadActionScopeProvider);
+    final operation = ++_operation;
+    final detail = widget.detail;
+    final currentPage = widget.currentPage;
+    setState(() {
+      _choosing = options;
+      _submitting = !options;
+    });
     final controller = ref.read(downloadControllerProvider.notifier);
-    DownloadOptions? selection;
-    if (options) {
-      selection = await showDownloadOptions(
-        context,
-        detail: widget.detail,
-        currentPage: widget.currentPage,
-        initialQuality: ref
-            .read(downloadControllerProvider)
-            .preferences
-            .quality,
-      );
+    try {
+      DownloadOptions? selection;
+      if (options) {
+        selection = await showDownloadOptions(
+          context,
+          detail: widget.detail,
+          currentPage: widget.currentPage,
+          initialQuality: ref
+              .read(downloadControllerProvider)
+              .preferences
+              .quality,
+        );
+        if (!mounted ||
+            selection == null ||
+            operation != _operation ||
+            scope != ref.read(downloadActionScopeProvider)) {
+          return;
+        }
+      }
+      setState(() {
+        _choosing = false;
+        _submitting = true;
+      });
+      final id = selection == null
+          ? await controller.saveOriginal(detail, currentPage: currentPage)
+          : await controller.enqueue(
+              detail,
+              quality: selection.quality,
+              format: selection.format,
+              fromPage: selection.fromPage,
+              toPage: selection.toPage,
+            );
       if (!mounted ||
-          selection == null ||
-          scope != ref.read(artworkAccountScopeProvider)) {
+          operation != _operation ||
+          scope != ref.read(downloadActionScopeProvider)) {
         return;
       }
-    }
-    setState(() => _submitting = true);
-    final id = selection == null
-        ? await controller.saveOriginal(
-            widget.detail,
-            currentPage: widget.currentPage,
-          )
-        : await controller.enqueue(
-            widget.detail,
-            quality: selection.quality,
-            format: selection.format,
-            fromPage: selection.fromPage,
-            toPage: selection.toPage,
-          );
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    if (scope != ref.read(artworkAccountScopeProvider)) return;
-    final error = ref.read(downloadControllerProvider).error;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error == null && id != null
-              ? context.l10n.artworkDownloadActionsContent
-              : error == null
-              ? context.l10n.artworkDownloadActionsContent2
-              : downloadFailureLabel(error),
+      final error = ref.read(downloadControllerProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error == null && id != null
+                ? context.l10n.artworkDownloadActionsContent
+                : error == null
+                ? context.l10n.artworkDownloadActionsContent2
+                : downloadFailureLabel(error),
+          ),
+          action: id == null
+              ? null
+              : SnackBarAction(
+                  label: context.l10n.artworkDownloadActionsLabel,
+                  onPressed: () => context.push('/downloads'),
+                ),
         ),
-        action: id == null
-            ? null
-            : SnackBarAction(
-                label: context.l10n.artworkDownloadActionsLabel,
-                onPressed: () => context.push('/downloads'),
-              ),
-      ),
-    );
+      );
+    } finally {
+      if (mounted && operation == _operation) {
+        setState(() {
+          _submitting = false;
+          _choosing = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(downloadActionScopeProvider, (_, _) {
+      _operation++;
+      setState(() {
+        _submitting = false;
+        _choosing = false;
+      });
+    });
     final state = ref.watch(downloadControllerProvider);
     final pages = widget.detail.pages;
     final page =
@@ -106,7 +134,8 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
     final ready =
         ref.watch(downloadManagerProvider) != null &&
         !state.isLoading &&
-        !_submitting;
+        !_submitting &&
+        !_choosing;
     if (widget.viewerStyle) {
       return AppImageAction(
         key: ValueKey('save-original-${widget.detail.artwork.id}'),

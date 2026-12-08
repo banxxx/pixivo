@@ -9,7 +9,7 @@ import '../../artworks/presentation/widgets/artwork_feed_view.dart';
 import '../../artworks/presentation/widgets/artwork_grid.dart';
 import '../../content_control/application/official_mute_provider.dart';
 import '../../content_control/domain/official_mute.dart';
-import '../../content_control/presentation/blocking_management_page.dart';
+import '../../content_control/presentation/artist_mute_banner.dart';
 import '../../novels/domain/novel.dart';
 import '../application/artist_browse_state.dart';
 import '../application/artist_providers.dart';
@@ -95,7 +95,10 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
     final prefix = <Widget>[
       SliverToBoxAdapter(
         child: detail.when(
-          data: (value) => ArtistProfileHero(detail: value),
+          data: (value) => ArtistProfileHero(
+            detail: value,
+            statusBanner: muted == null ? null : ArtistMuteBanner(entry: muted),
+          ),
           loading: () => SafeArea(
             bottom: false,
             child: Column(
@@ -119,6 +122,13 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
           ),
         ),
       ),
+      if (muted != null && profile == null)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: ArtistMuteBanner(entry: muted),
+          ),
+        ),
       SliverToBoxAdapter(
         child: ArtistSectionTabs<ArtistSection>(
           key: const ValueKey('artist-section-tabs'),
@@ -136,30 +146,6 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
           onChanged: (section) => setState(() => _section = section),
         ),
       ),
-      if (muted != null)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(l.artistPageChildren),
-                TextButton(
-                  onPressed:
-                      mute.isSaving || mute.isLoading || mute.needsVerification
-                      ? null
-                      : () => confirmOfficialMute(
-                          context,
-                          ref,
-                          muted,
-                          muted: false,
-                        ),
-                  child: Text(l.artistPageChild),
-                ),
-              ],
-            ),
-          ),
-        ),
     ];
     Widget content;
     if (_section == ArtistSection.about) {

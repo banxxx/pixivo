@@ -10,14 +10,19 @@ class SearchEmptyState extends ConsumerWidget {
     required this.title,
     required this.onEditWord,
     this.onReset,
+    this.onFilter,
+    this.onClearWord,
+    this.body,
     this.onTag,
     this.partial = false,
     this.snapshot = false,
     super.key,
   });
   final String title;
+  final String? body;
   final VoidCallback onEditWord;
   final VoidCallback? onReset;
+  final VoidCallback? onFilter, onClearWord;
   final ValueChanged<String>? onTag;
   final bool partial;
   final bool snapshot;
@@ -85,7 +90,7 @@ class SearchEmptyState extends ConsumerWidget {
                 ? l.searchSnapshotEmptyHint
                 : partial
                 ? l.searchLoadedEmptyHint
-                : l.searchEmptyHint,
+                : body ?? l.searchEmptyHint,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 10,
@@ -175,6 +180,24 @@ class SearchEmptyState extends ConsumerWidget {
                         ),
                       ],
                     ),
+            ),
+          if (onFilter != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: OutlinedButton(
+                key: const ValueKey('nd-empty-filter'),
+                onPressed: onFilter,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(160, 48),
+                ),
+                child: Text(l.searchPageTooltip2),
+              ),
+            ),
+          if (onClearWord != null)
+            TextButton(
+              key: const ValueKey('nd-empty-clear'),
+              onPressed: onClearWord,
+              child: Text(l.novelDiscoveryClearWord),
             ),
           if (onReset != null)
             Padding(

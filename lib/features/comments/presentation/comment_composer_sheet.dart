@@ -60,7 +60,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     final controller = ref.read(commentSubmissionProvider(_query).notifier);
     if (!ref.read(commentSubmissionProvider(_query)).canEdit) return;
     _focus.unfocus();
-    controller.setDraft(CommentDraft(stampId: stamp.id));
+    controller.selectStamp(stamp.id);
     _text.clear();
     setState(() => _allStamps = false);
   }
@@ -86,7 +86,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     ref.listen(provider, (previous, next) {
       if (next.phase == CommentSubmissionPhase.sent &&
           previous?.phase != next.phase) {
-        _text.clear();
+        _text.text = next.draft.text;
       }
     });
     void close() {
@@ -244,9 +244,8 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                               onPressed: state.canEdit
                                   ? () {
                                       if (_current) {
-                                        controller.setDraft(
-                                          const CommentDraft(),
-                                        );
+                                        controller.useTextDraft();
+                                        _text.text = controller.textDraft;
                                       }
                                     }
                                   : null,

@@ -161,6 +161,9 @@ class CommentsFixture {
     container = ProviderContainer(
       overrides: [
         commentRepositoryProvider.overrideWithValue(repository),
+        // This fixture mounts the shared page directly. Novel route/gate
+        // behavior is exercised by NovelCommentsFixture with real providers.
+        commentWriteAccessProvider.overrideWith((ref, query) => true),
         commentWorkContextProvider.overrideWith((ref, query) => work),
         commentActionsProvider.overrideWithValue(actions),
         currentUserIdProvider.overrideWithValue(guest ? null : '200000001'),

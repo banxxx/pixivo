@@ -27,10 +27,20 @@ final class StoredNovelReadingRepository implements NovelReadingRepository {
           final theme = NovelTheme.values.firstWhere(
             (theme) => theme.name == raw['theme'],
           );
-          if (!font.isFinite || font < 14 || font > 32) {
+          final lineHeight = (raw['lineHeight'] as num?)?.toDouble() ?? 1.9;
+          if (!font.isFinite ||
+              font < 14 ||
+              font > 32 ||
+              !lineHeight.isFinite ||
+              lineHeight < 1.6 ||
+              lineHeight > 2.2) {
             throw const FormatException();
           }
-          preferences = NovelReadingPreferences(fontSize: font, theme: theme);
+          preferences = NovelReadingPreferences(
+            fontSize: font,
+            theme: theme,
+            lineHeight: lineHeight,
+          );
         } else {
           final id = raw['id'] as String;
           final offset = raw['offset'] as int;
@@ -67,7 +77,10 @@ final class StoredNovelReadingRepository implements NovelReadingRepository {
   Future<void> savePreferences(NovelReadingPreferences value) {
     if (!value.fontSize.isFinite ||
         value.fontSize < 14 ||
-        value.fontSize > 32) {
+        value.fontSize > 32 ||
+        !value.lineHeight.isFinite ||
+        value.lineHeight < 1.6 ||
+        value.lineHeight > 2.2) {
       throw const AppFailure(AppFailureKind.invalidData);
     }
     return storage.writeReadingState(
@@ -77,6 +90,7 @@ final class StoredNovelReadingRepository implements NovelReadingRepository {
           'version': 1,
           'fontSize': value.fontSize,
           'theme': value.theme.name,
+          'lineHeight': value.lineHeight,
         }),
         updatedAt: DateTime.now().toUtc(),
       ),

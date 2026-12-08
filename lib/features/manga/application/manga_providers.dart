@@ -76,6 +76,7 @@ final class MangaSeriesState {
     this.isAppending = false,
     this.failure,
     this.cursorLoop = false,
+    this.failureFromAppend = false,
   });
   final MangaSeries? series;
   final List<MangaChapter> chapters;
@@ -84,6 +85,7 @@ final class MangaSeriesState {
   final bool isAppending;
   final AppFailure? failure;
   final bool cursorLoop;
+  final bool failureFromAppend;
 }
 
 final class MangaSeriesController extends Notifier<MangaSeriesState> {
@@ -96,6 +98,7 @@ final class MangaSeriesController extends Notifier<MangaSeriesState> {
   MangaSeriesState build() {
     ref.watch(mangaRepositoryProvider);
     ref.watch(artworkAccountScopeProvider);
+    ref.watch(currentUserIdProvider);
     final generation = ++_generation;
     _request?.cancel();
     _consumed.clear();
@@ -163,11 +166,17 @@ final class MangaSeriesController extends Notifier<MangaSeriesState> {
       );
     } catch (error) {
       if (_current(generation)) {
+        final failure = _failure(error);
+        final unavailable =
+            !append &&
+            (failure.kind == AppFailureKind.permissionDenied ||
+                failure.kind == AppFailureKind.notFound);
         state = MangaSeriesState(
-          series: previous.series,
-          chapters: previous.chapters,
-          nextCursor: previous.nextCursor,
-          failure: _failure(error),
+          series: unavailable ? null : previous.series,
+          chapters: unavailable ? const [] : previous.chapters,
+          nextCursor: unavailable ? null : previous.nextCursor,
+          failure: failure,
+          failureFromAppend: append,
         );
       }
     }

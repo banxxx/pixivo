@@ -29,12 +29,14 @@ final class CommentWorkContext {
     this.thumbnail,
     this.createdAt,
     this.commentCount,
+    this.textLength,
   });
   final String title;
   final Artist author;
   final Uri? thumbnail;
   final DateTime? createdAt;
   final int? commentCount;
+  final int? textLength;
 }
 
 abstract interface class CommentActions {

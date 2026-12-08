@@ -12,6 +12,835 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get shelfTitle => '阅读书架';
+
+  @override
+  String get shelfLocal => '本机';
+
+  @override
+  String get shelfManga => '漫画追更';
+
+  @override
+  String get shelfNovels => '小说追更';
+
+  @override
+  String get shelfManage => '管理';
+
+  @override
+  String get shelfDone => '完成';
+
+  @override
+  String get shelfSelectAll => '全选已加载';
+
+  @override
+  String shelfSelected(String count) {
+    return '已选 $count 项';
+  }
+
+  @override
+  String get shelfSource => '接口顺序';
+
+  @override
+  String get shelfUpdated => '最近更新';
+
+  @override
+  String get shelfRead => '最近阅读';
+
+  @override
+  String get shelfFilter => '书架显示';
+
+  @override
+  String get shelfFilterHint => '筛选仅作用于已加载的书架内容';
+
+  @override
+  String get shelfRange => '显示范围';
+
+  @override
+  String get shelfAll => '全部';
+
+  @override
+  String get shelfUnread => '有未读更新';
+
+  @override
+  String get shelfOrder => '本机排序';
+
+  @override
+  String get shelfOrderHint => '本机排序不会改变 Pixiv 上的系列顺序。';
+
+  @override
+  String get shelfDateUnavailable => '小说系列更新时间未提供，保留接口顺序。';
+
+  @override
+  String get shelfLocalHint => '进度仅保存在本机；移除记录不会取消追更。';
+
+  @override
+  String get shelfLocalFooter => '仅显示此设备的阅读记录';
+
+  @override
+  String shelfLoaded(String count) {
+    return '已加载 $count 项';
+  }
+
+  @override
+  String get shelfEmptyLocal => '还没有本机阅读记录';
+
+  @override
+  String get shelfEmptyLocalHint => '打开漫画或小说后，会在这里保留阅读进度。';
+
+  @override
+  String get shelfEmptyNovels => '还没有追更的小说';
+
+  @override
+  String get shelfEmptyManga => '还没有追更的漫画';
+
+  @override
+  String get shelfEmptyWatchHint => '在系列详情中追更后，会显示在这里。';
+
+  @override
+  String get shelfEmptyFiltered => '已加载内容中没有未读更新';
+
+  @override
+  String get shelfEmptyFilteredHint => '缺少本机记录的系列状态未知；可重置筛选或继续加载。';
+
+  @override
+  String get shelfReset => '重置筛选';
+
+  @override
+  String get shelfLoginTitle => '登录后同步追更书架';
+
+  @override
+  String get shelfLoginHint => '追更需要登录；本机阅读记录仍可直接查看。';
+
+  @override
+  String get shelfShowLocal => '查看本机记录';
+
+  @override
+  String get shelfLoadFailed => '书架暂时加载失败';
+
+  @override
+  String get shelfLocalFailed => '本机阅读记录读取失败';
+
+  @override
+  String get shelfDiscoverNovels => '发现小说';
+
+  @override
+  String get shelfDiscoverArtwork => '去发现作品';
+
+  @override
+  String get shelfBack => '返回上一页';
+
+  @override
+  String get shelfContinue => '继续';
+
+  @override
+  String get shelfDirectory => '目录';
+
+  @override
+  String get shelfUnknownUpdate => '未读状态未知';
+
+  @override
+  String get shelfNoUnread => '暂无已知未读更新';
+
+  @override
+  String get shelfDateMissing => '更新时间未提供';
+
+  @override
+  String get shelfHidden => '此内容暂不可显示';
+
+  @override
+  String get shelfCoverMissing => '暂无封面';
+
+  @override
+  String shelfLocalPage(String page, String total) {
+    return '第 $page 页$total';
+  }
+
+  @override
+  String shelfLocalNovel(String state) {
+    return '小说 · $state';
+  }
+
+  @override
+  String get shelfReading => '阅读中';
+
+  @override
+  String get shelfCompleted => '已读完';
+
+  @override
+  String get shelfUnsaved => '尚未保存';
+
+  @override
+  String shelfRemoveLocal(String count) {
+    return '移除 $count 条本机记录';
+  }
+
+  @override
+  String shelfRemoveWatch(String count) {
+    return '取消追更 $count 部';
+  }
+
+  @override
+  String get shelfRemoveLocalTitle => '移除本机阅读记录？';
+
+  @override
+  String shelfRemoveLocalBody(String count) {
+    return '只清除这 $count 条本机进度。\nPixiv 追更、作品收藏和已下载文件均保留。';
+  }
+
+  @override
+  String shelfRemoveWatchTitle(String count) {
+    return '取消追更 $count 部系列？';
+  }
+
+  @override
+  String get shelfRemoveWatchBody => '将从书架移除所选系列，作品收藏和本机阅读位置会保留。';
+
+  @override
+  String get shelfConfirmLocal => '移除记录';
+
+  @override
+  String get shelfConfirmWatch => '取消追更';
+
+  @override
+  String get shelfRetryFailed => '重试失败项';
+
+  @override
+  String get shelfVerify => '核对未确认项';
+
+  @override
+  String shelfResult(String done, String failed) {
+    return '已完成 $done 项，$failed 项未完成。';
+  }
+
+  @override
+  String get shelfPendingHint => '结果仍待确认；远端仅核对状态，本机写入完成前不重复操作。';
+
+  @override
+  String get shelfBusy => '正在处理…';
+
+  @override
+  String get shelfReloadLocal => '重新读取本机记录';
+
+  @override
+  String get shelfSavedRetry => '重试未保存进度';
+
+  @override
+  String get novelSeriesHeading => '小说系列';
+
+  @override
+  String get novelSeriesWatch => '追更';
+
+  @override
+  String get novelSeriesWatching => '已追更';
+
+  @override
+  String get novelSeriesVerify => '核对追更状态';
+
+  @override
+  String get novelSeriesWatchingBusy => '正在核对…';
+
+  @override
+  String get novelSeriesWatchAdded => '已加入追更书架。';
+
+  @override
+  String get novelSeriesWatchRemoved => '已取消追更，本机阅读位置和收藏已保留。';
+
+  @override
+  String get novelSeriesWatchFailed => '追更未完成，请重试。';
+
+  @override
+  String get novelSeriesWatchUnknown => '追更结果待核对，请勿重复提交。';
+
+  @override
+  String get novelSeriesLoginTitle => '登录后追更系列';
+
+  @override
+  String get novelSeriesLoginBody => '登录 Pixiv 后可将此系列加入追更书架，统一查看更新。';
+
+  @override
+  String get novelSeriesUnfollowTitle => '取消追更？';
+
+  @override
+  String get novelSeriesUnfollowBody => '取消后不再在追更书架显示。本机阅读位置和作品收藏会保留。';
+
+  @override
+  String get novelSeriesUnfollow => '取消追更';
+
+  @override
+  String get novelSeriesChapters => '章节';
+
+  @override
+  String get novelSeriesTotalText => '总字数';
+
+  @override
+  String get novelSeriesLastUpdate => '最近更新';
+
+  @override
+  String get novelSeriesMetadataUnavailable => '系列作者、连载状态与更新统计暂不可用';
+
+  @override
+  String get novelSeriesSourceCover => '封面取自已加载章节';
+
+  @override
+  String get novelSeriesCaptionEmpty => '暂无系列简介';
+
+  @override
+  String novelSeriesLoadedDirectory(String count) {
+    return '目录 · 已加载 $count 篇';
+  }
+
+  @override
+  String novelSeriesCount(String count) {
+    return '共 $count 篇';
+  }
+
+  @override
+  String get novelSeriesOrderHint => '排序与序号仅对应已加载列表';
+
+  @override
+  String get novelSeriesAscending => '正序';
+
+  @override
+  String get novelSeriesDescending => '倒序';
+
+  @override
+  String get novelSeriesFirst => '从首篇开始阅读';
+
+  @override
+  String get novelSeriesContinue => '继续阅读';
+
+  @override
+  String get novelSeriesReading => '在读';
+
+  @override
+  String get novelSeriesRead => '已读';
+
+  @override
+  String get novelSeriesStartUnknown => '首篇信息暂不可用';
+
+  @override
+  String get novelSeriesReturnRecommendations => '返回小说推荐';
+
+  @override
+  String get novelSeriesEmpty => '还没有可读章节';
+
+  @override
+  String get novelSeriesEmptyHint => '重新加载可检查是否有可用内容。';
+
+  @override
+  String get novelSeriesLoadFailed => '小说系列加载失败';
+
+  @override
+  String get novelSeriesLoadFailedHint => '已经保存的本机阅读位置不会改变。';
+
+  @override
+  String get novelSeriesBlocked => '此系列内容暂不可显示';
+
+  @override
+  String get novelSeriesChapterHidden => '此章节暂不可显示';
+
+  @override
+  String get novelSeriesChapterFailed => '章节暂时无法打开';
+
+  @override
+  String get novelSeriesOpening => '正在打开…';
+
+  @override
+  String get novelSeriesShareUnavailable => '系列分享链接暂不可用';
+
+  @override
+  String get novelSeriesLibraryFailed => '本机阅读位置读取失败，重试';
+
+  @override
+  String get novelSeriesFirstMenu => '从首篇重新开始';
+
+  @override
+  String get novelSeriesLoadedEmpty => '本页没有章节，可继续加载';
+
+  @override
+  String get novelSeriesNotOfficial => '序号不代表系列总篇序号';
+
+  @override
+  String get novelDiscoveryEmptyHint => '尝试减少关键词，或调整匹配方式与排序。';
+
+  @override
+  String get novelDiscoverySearchHint => '输入关键词搜索小说，可在结果页调整匹配方式与时间排序。';
+
+  @override
+  String get novelDiscoveryFilterTitle => '筛选';
+
+  @override
+  String get novelDiscoveryTitle => '小说推荐';
+
+  @override
+  String get novelDiscoveryRanking => '小说排行';
+
+  @override
+  String get novelDiscoveryShelf => '阅读书架';
+
+  @override
+  String get novelDiscoveryForYou => '为你推荐';
+
+  @override
+  String get novelDiscoveryMore => '更多推荐';
+
+  @override
+  String get novelDiscoveryRefresh => '刷新推荐';
+
+  @override
+  String get novelDiscoveryWeekly => '本周热门';
+
+  @override
+  String get novelDiscoveryWeekAction => '查看周榜';
+
+  @override
+  String get novelDiscoveryFailed => '推荐暂时加载失败';
+
+  @override
+  String get novelDiscoveryRetry => '重试推荐';
+
+  @override
+  String get novelDiscoveryWeekFailed => '周榜暂时加载失败';
+
+  @override
+  String get novelDiscoveryEmpty => '暂无小说';
+
+  @override
+  String get novelDiscoveryHidden => '已加载内容暂不可显示';
+
+  @override
+  String get novelDiscoveryUpdating => '推荐更新中';
+
+  @override
+  String get novelDiscoveryReset => '重置';
+
+  @override
+  String get novelDiscoveryMatch => '匹配方式';
+
+  @override
+  String get novelDiscoverySort => '排序';
+
+  @override
+  String get novelDiscoveryNewest => '最新';
+
+  @override
+  String get novelDiscoveryOldest => '最早';
+
+  @override
+  String get novelDiscoveryFilterHint => '按关键词、匹配方式与时间排序重新搜索。暂不支持综合排序。';
+
+  @override
+  String get novelDiscoveryApply => '应用筛选';
+
+  @override
+  String get novelDiscoveryClearWord => '清除关键词';
+
+  @override
+  String get novelDiscoveryTagWorks => '小说作品';
+
+  @override
+  String get novelRankTitle => '小说排行榜';
+
+  @override
+  String get novelRankRecommended => '推荐';
+
+  @override
+  String get novelRankRookie => '新人';
+
+  @override
+  String get novelRankLatest => '最新榜单';
+
+  @override
+  String get novelRankChooseDate => '选择日期';
+
+  @override
+  String get novelRankPreviousMonth => '上个月';
+
+  @override
+  String get novelRankNextMonth => '下个月';
+
+  @override
+  String get novelRankWeekdays => '一 二 三 四 五 六 日';
+
+  @override
+  String get novelRankDateHint => '按所选日期查询，未发布的榜单可能为空。';
+
+  @override
+  String get novelRankView => '查看榜单';
+
+  @override
+  String get novelRankSourceOrder => '序号仅表示当前列表顺序';
+
+  @override
+  String novelRankOrder(String order) {
+    return '序号 $order';
+  }
+
+  @override
+  String novelRankBookmarks(String count) {
+    return '收藏数 $count';
+  }
+
+  @override
+  String get novelRankUnknownCount => '收藏数未知';
+
+  @override
+  String novelRankLength(String count) {
+    return '$count 字';
+  }
+
+  @override
+  String get novelRankMore => '加载更多';
+
+  @override
+  String get novelRankMoreFailed => '追加失败 · 点击重试';
+
+  @override
+  String get novelRankRestart => '分页已停止 · 重新加载';
+
+  @override
+  String get novelRankFailed => '榜单加载失败';
+
+  @override
+  String get novelRankHidden => '已加载内容暂不可显示';
+
+  @override
+  String get novelRankHiddenBody => '内容设置已隐藏这些小说，可查询其他日期或继续加载。';
+
+  @override
+  String get novelRankEmpty => '所选榜单暂无内容';
+
+  @override
+  String get novelRankEmptyBody => '可以选择其他日期，或返回最新榜单。';
+
+  @override
+  String get novelRankRetained => '当前榜单分类和日期已保留。';
+
+  @override
+  String get novelRankChooseOther => '选择其他日期';
+
+  @override
+  String get mangaSeriesChapterTab => '章节';
+
+  @override
+  String get mangaSeriesSynopsisTab => '简介';
+
+  @override
+  String get mangaSeriesUpdatesTab => '更新记录';
+
+  @override
+  String get mangaSeriesSynopsisHeading => '作品简介';
+
+  @override
+  String get mangaSeriesNoSynopsis => '暂无系列简介';
+
+  @override
+  String get mangaSeriesUnknown => '—';
+
+  @override
+  String get mangaSeriesReadCount => '已读话数';
+
+  @override
+  String get mangaSeriesStatus => '状态';
+
+  @override
+  String get mangaSeriesUpdated => '更新';
+
+  @override
+  String get mangaSeriesLatestKnown => '已加载章节的发布时间';
+
+  @override
+  String get mangaSeriesNoUpdates => '已加载章节暂无发布时间';
+
+  @override
+  String get mangaSeriesDirectory => '目录';
+
+  @override
+  String get mangaSeriesAllChapters => '查看全部章节';
+
+  @override
+  String get mangaSeriesOnlyLoaded => '排序仅作用于已加载章节';
+
+  @override
+  String mangaSeriesLoaded(String count) {
+    return '已显示 $count 话';
+  }
+
+  @override
+  String get mangaSeriesMore => '加载更多章节';
+
+  @override
+  String mangaSeriesCount(String count) {
+    return '共 $count 话';
+  }
+
+  @override
+  String get mangaSeriesFollowingAdded => '已加入追更书架，可从“我的”继续阅读。';
+
+  @override
+  String get mangaSeriesFollowingRemoved => '已取消追更，收藏与阅读位置已保留。';
+
+  @override
+  String get mangaSeriesUnfollowTitle => '取消追更此系列？';
+
+  @override
+  String mangaSeriesUnfollowBody(String title) {
+    return '《$title》将从追更书架移除，已收藏的作品和本机阅读位置会保留。';
+  }
+
+  @override
+  String get mangaSeriesLoginTitle => '登录后追更漫画';
+
+  @override
+  String get mangaSeriesLoginBody => '登录 Pixiv 账号后可追更系列，当前公开章节仍可继续阅读。';
+
+  @override
+  String get mangaSeriesUnavailableTitle => '这一话暂时无法打开';
+
+  @override
+  String get mangaSeriesUnavailableBody => '你可以返回目录阅读其他可访问的章节。';
+
+  @override
+  String get mangaSeriesReturnDirectory => '返回漫画目录';
+
+  @override
+  String get mangaSeriesShareUnavailable => '暂时无法分享此系列';
+
+  @override
+  String get mangaSeriesHidden => '此系列暂不可见';
+
+  @override
+  String get mangaSeriesReading => '在读';
+
+  @override
+  String get mangaSeriesCompleted => '已读';
+
+  @override
+  String get mangaSeriesStart => '开始阅读';
+
+  @override
+  String get mangaSeriesContinue => '继续阅读';
+
+  @override
+  String get mangaSeriesFirst => '从第一话阅读';
+
+  @override
+  String get mangaSeriesSeriesBadge => '系列';
+
+  @override
+  String get mangaSeriesNoCover => '暂无可用封面';
+
+  @override
+  String get mangaSeriesNoChapters => '暂无可用章节';
+
+  @override
+  String get mangaSeriesLoadFailed => '系列暂时无法加载';
+
+  @override
+  String get mangaSeriesLibraryFailed => '阅读记录暂时无法读取';
+
+  @override
+  String get mangaSeriesOpenPending => '正在检查章节';
+
+  @override
+  String get mangaSeriesPermissionRecovery => '浏览漫画推荐';
+
+  @override
+  String get novelDetailHeading => '小说';
+
+  @override
+  String get novelCaptionExpand => '展开简介';
+
+  @override
+  String get novelCaptionCollapse => '收起简介';
+
+  @override
+  String get novelAuthorOthers => '作者其他小说';
+
+  @override
+  String get novelDetailCatalog => '目录';
+
+  @override
+  String get novelDetailAll => '查看全部';
+
+  @override
+  String get novelDetailSeries => '所属系列';
+
+  @override
+  String get novelDetailNoSeries => '独立篇章';
+
+  @override
+  String get novelDetailReading => '在读';
+
+  @override
+  String get novelDetailLoadFailed => '小说详情加载失败';
+
+  @override
+  String get novelDetailLoadMessage => '作品内容暂时无法获取，请稍后重试。';
+
+  @override
+  String get novelDetailUnavailable => '这篇小说暂时无法查看';
+
+  @override
+  String get novelDetailUnavailableMessage => '作品可能已删除、设为非公开，或当前账号没有访问权限。';
+
+  @override
+  String get novelBookmarkLoginTitle => '登录后收藏小说';
+
+  @override
+  String get novelBookmarkLoginBody => '登录 Pixiv 账号后可收藏小说。当前小说的公开内容仍可继续阅读。';
+
+  @override
+  String get novelGoLogin => '去登录';
+
+  @override
+  String get novelReload => '重新加载';
+
+  @override
+  String get novelBookmarkEdit => '自定义收藏';
+
+  @override
+  String get novelBookmarkFailed => '保存失败，范围和标签已保留';
+
+  @override
+  String get novelBookmarkUncertain => '保存结果待确认，请重新读取；不会重复提交。';
+
+  @override
+  String get novelBookmarkSelected => '已选收藏标签';
+
+  @override
+  String get novelBookmarkInput => '添加标签，回车确认';
+
+  @override
+  String get novelBookmarkLimit => '最多 10 个';
+
+  @override
+  String get novelBookmarkPublicNote => '公开收藏会显示在个人主页，可随时更改';
+
+  @override
+  String get novelBookmarkPrivateNote => '私密收藏仅自己可见，可随时更改';
+
+  @override
+  String get novelBookmarkSavePublic => '收藏到公开';
+
+  @override
+  String get novelBookmarkSavePrivate => '收藏到私密';
+
+  @override
+  String get novelBookmarkSavedPublic => '已公开收藏';
+
+  @override
+  String get novelBookmarkSavedPrivate => '已私密收藏';
+
+  @override
+  String get novelBookmarkSuggestions => '作品标签';
+
+  @override
+  String get novelDetailShare => '分享';
+
+  @override
+  String get novelDetailCopy => '复制链接';
+
+  @override
+  String get novelDetailOfficial => '在浏览器打开';
+
+  @override
+  String get novelDetailActionFailed => '操作未完成，请重试';
+
+  @override
+  String get novelDetailCopied => '链接已复制';
+
+  @override
+  String get novelDetailMore => '更多';
+
+  @override
+  String get novelDetailModuleFailed => '部分内容暂时无法获取';
+
+  @override
+  String get novelDetailNoOthers => '暂无其他小说';
+
+  @override
+  String get novelDetailNoTags => '未选择标签';
+
+  @override
+  String get novelBookmarkPreferenceFailed => '收藏已确认，默认范围未保存。可重试保存偏好。';
+
+  @override
+  String get novelBookmarkVerify => '重新读取收藏状态';
+
+  @override
+  String get novelBookmarkRemove => '取消收藏';
+
+  @override
+  String favoritesUnknownResult(String count) {
+    return '$count 项取消结果待核对，核对前不会再次发送取消请求。';
+  }
+
+  @override
+  String get favoritesReconcile => '核对取消结果';
+
+  @override
+  String favoritesTagsScope(String visibility, String count) {
+    return '$visibility收藏 · 已加载 $count 个标签';
+  }
+
+  @override
+  String get favoritesSearchLoadedTags => '搜索已加载标签';
+
+  @override
+  String get favoritesNoLoadedTagMatch => '已加载标签中没有匹配项，请尝试其他关键词。';
+
+  @override
+  String get favoritesTagsSource => '标签来自 Pixiv 收藏数据，与本地合集无关。';
+
+  @override
+  String get downloadManageStorage => '存储空间';
+
+  @override
+  String get downloadManageToday => '今天';
+
+  @override
+  String get downloadManageEarlier => '更早';
+
+  @override
+  String get downloadManagePaused => '已暂停';
+
+  @override
+  String get downloadManagePauseAll => '全部暂停';
+
+  @override
+  String get downloadManageRetryAll => '全部重试';
+
+  @override
+  String get downloadManageRetryHint => '重试只补失败页，已完成的图片不会重复下载。';
+
+  @override
+  String downloadManageFileMeta(String count, String bytes) {
+    return '$count 张 · $bytes';
+  }
+
+  @override
+  String get downloadManageKnownBytes => '已知可释放体积';
+
+  @override
+  String downloadManageKnownOnly(String bytes) {
+    return '已知 $bytes';
+  }
+
+  @override
+  String get downloadManageCleanupNote =>
+      '未完成文件的实际体积可能更大。只清理所选本机内容，相册或系统“文件”副本不受影响。';
+
+  @override
+  String get downloadManageQueueHint => '超出的任务会排队';
+
+  @override
+  String get downloadManageQualityHint => '原图更清晰，占用更多空间';
+
+  @override
+  String get downloadManageLocalOnly => '下载内容仅保存在本机，不会同步到 Pixiv 账号。';
+
+  @override
   String get detailCustomBookmark => '自定义收藏';
 
   @override
@@ -6309,5 +7138,1593 @@ class AppLocalizationsZh extends AppLocalizations {
   String get blockingCursorStopped => '分页游标异常，已停止继续加载。';
 
   @override
+  String get contentLocalBadge => '本地';
+
+  @override
+  String get contentMutedBadge => '已屏蔽';
+
+  @override
+  String get contentLocalTitle => '已本地屏蔽内容';
+
+  @override
+  String get contentMutedTitle => '已屏蔽作品';
+
+  @override
+  String get contentLocalNote => '仅存于本机 · 可随时显示';
+
+  @override
+  String get contentMutedNote => '官方屏蔽 · 列表不显示';
+
+  @override
+  String get contentMuteBannerTitle => '已屏蔽此用户';
+
+  @override
+  String get contentMuteBannerNote => '作品会从搜索、排行等列表隐藏';
+
+  @override
+  String get contentMuteSaving => '正在核对解除结果';
+
+  @override
+  String get contentMuteRemove => '解除';
+
+  @override
   String get blockingSearchHintFooter => '找不到？试试完整昵称或账号；数量仅指已加载结果。';
+
+  @override
+  String get downloadEmptyTitle => '还没有下载任务';
+
+  @override
+  String get downloadEmptyBody => '在作品详情页选择下载，就能离线查看插画、漫画与动图。';
+
+  @override
+  String get downloadEmptyDiscover => '去发现作品';
+
+  @override
+  String get downloadExportTitle => '允许保存到相册？';
+
+  @override
+  String downloadExportBody(String count) {
+    return '将已下载的 $count 项任务复制到系统相册，不会重新下载。Pixivo 内的离线文件仍保留，也不会读取、修改或删除你的其他照片。';
+  }
+
+  @override
+  String get downloadExportPermissionNote =>
+      '继续后系统可能请求“添加照片”权限。下载到 Pixivo 私有目录不需要相册授权。';
+
+  @override
+  String downloadSelectionSummary(String count, String size) {
+    return '$count 项任务 · 已知 $size';
+  }
+
+  @override
+  String get downloadDeleteNote =>
+      '只移除 Pixivo 私有下载文件与任务记录，不取消 Pixiv 收藏。删除后需重新下载才能离线查看。';
+
+  @override
+  String get downloadMissingTitle => '无法打开下载';
+
+  @override
+  String downloadMissingBody(String title) {
+    return '《$title》的部分或全部离线文件已不在 Pixivo 下载目录，可能被清理或移动。Pixivo 不会寻找外部位置，也不会删除相册副本。';
+  }
+
+  @override
+  String get downloadMissingNote => '移除记录只清理下载列表，不会删除任何外部文件。';
+
+  @override
+  String downloadMissingPartial(String count) {
+    return '仍有 $count 页可打开。重新下载只补缺失／失败页，已有文件保留；部分文件仍在时不提供仅移除记录。';
+  }
+
+  @override
+  String get downloadMissingRemove => '移除记录';
+
+  @override
+  String get downloadMissingRetry => '重新下载';
+
+  @override
+  String get downloadMissingOpen => '打开已有页';
+
+  @override
+  String get downloadOptionsTitle => '下载作品';
+
+  @override
+  String downloadOptionsPageCount(String count) {
+    return '$count 页';
+  }
+
+  @override
+  String get historyCountUnavailable => '记录数量暂不可用';
+
+  @override
+  String get tagsSync => '标签与 Pixiv 账号同步';
+
+  @override
+  String get tagsSave => '保存';
+
+  @override
+  String get tagsSeparate => '公开与私密收藏的标签分别统计';
+
+  @override
+  String get tagsServerOrder => '按接口顺序';
+
+  @override
+  String get tagsAddTooltip => '添加收藏标签';
+
+  @override
+  String get tagsCountUnknown => '标签数量暂不可用';
+
+  @override
+  String tagsRowCount(int count, String scope) {
+    return '$count 件 · $scope';
+  }
+
+  @override
+  String get tagsMenuHint => '长按查看标签操作';
+
+  @override
+  String get tagsGlobalUnavailable => '全局重命名和删除尚未接入。可打开单件作品的收藏设置调整标签；现有收藏会保留。';
+
+  @override
+  String get tagsRename => '重命名标签';
+
+  @override
+  String get tagsDelete => '删除标签';
+
+  @override
+  String get tagsPick => '选择作品';
+
+  @override
+  String tagsDuplicateBody(String name, String scope, int count) {
+    return '「$name」已在$scope收藏中。继续会把所选 $count 个作品加入该标签，不会创建重复标签。';
+  }
+
+  @override
+  String get tagsJoinExisting => '加入已有标签';
+
+  @override
+  String get tagsLimitTitle => '作品标签已满';
+
+  @override
+  String tagsLimitBody(int count) {
+    return '所选作品中有 $count 个已有 10 个收藏标签。请先移除一个标签，或取消勾选这些作品。';
+  }
+
+  @override
+  String get tagsUnselectFull => '取消勾选已满作品';
+
+  @override
+  String tagsAfterUnselect(int count) {
+    return '取消勾选后，仍可为其余 $count 个作品添加。';
+  }
+
+  @override
+  String get tagsPreflightFailed => '部分作品详情暂不可读取或收藏范围已变化。已保留选择，请重试检查。';
+
+  @override
+  String get tagsUnknown => '写入结果尚未确认，请先核对，避免重复添加。';
+
+  @override
+  String get tagsReconcile => '核对未确认结果';
+
+  @override
+  String get tagsScopeChanged => '账号或收藏来源已变化，请返回重新打开。';
+
+  @override
+  String tagsDetailLoaded(int count, String scope) {
+    return '已加载 $count 件 · $scope';
+  }
+
+  @override
+  String get tagsNameHint => '输入标签名称';
+
+  @override
+  String get tagsAdding => '正在检查或保存标签';
+
+  @override
+  String get tagsHiddenWork => '已隐藏的作品';
+
+  @override
+  String get historyResume => '继续上次浏览';
+
+  @override
+  String get historyContinue => '继续';
+
+  @override
+  String historyCount(int count) {
+    return '共 $count 个作品';
+  }
+
+  @override
+  String get historyRangeTitle => '浏览时间范围';
+
+  @override
+  String get historyRangeToday => '今天';
+
+  @override
+  String get historyRangeWeek => '最近7天';
+
+  @override
+  String get historyRangeMonth => '最近30天';
+
+  @override
+  String get historyRangeAll => '全部时间';
+
+  @override
+  String get historyYesterday => '昨天';
+
+  @override
+  String get historyEarlier => '更早';
+
+  @override
+  String get historyLocalNotice => '历史记录仅保存在本机，可在设置中关闭';
+
+  @override
+  String get historyRangeEmpty => '此时间范围内没有浏览记录';
+
+  @override
+  String get historyRangeEmptyHint => '可以切换到其他时间范围查看。';
+
+  @override
+  String get historyHidden => '内容已隐藏';
+
+  @override
+  String get historyClearAll => '清空全部浏览历史';
+
+  @override
+  String historyRemoveFailed(int count) {
+    return '$count 条记录删除失败，已保留选择，可重试。';
+  }
+
+  @override
+  String get historySelectHint => '选择记录';
+
+  @override
+  String historyTimeLabel(String time) {
+    return '浏览于 $time';
+  }
+
+  @override
+  String get downloadOptionsUnknownSize => '大小下载后确定';
+
+  @override
+  String downloadOptionsCountAction(String count) {
+    return '下载 $count 页';
+  }
+
+  @override
+  String downloadOptionsRangeHint(String count) {
+    return '页码范围 · 1–$count';
+  }
+
+  @override
+  String get readerDirectory => '目录';
+
+  @override
+  String get readerDocument => '本文目录';
+
+  @override
+  String get readerSeries => '系列篇章';
+
+  @override
+  String readerSourceItems(int count) {
+    return '$count 个本文目录项';
+  }
+
+  @override
+  String get readerCurrentItem => '定位到当前目录项';
+
+  @override
+  String get readerForward => '正序';
+
+  @override
+  String get readerReverse => '倒序';
+
+  @override
+  String get readerProgress => '阅读进度';
+
+  @override
+  String readerDocumentProgress(int percent) {
+    return '本文进度 · $percent%';
+  }
+
+  @override
+  String get readerProgressHint => '按原文位置跳转；关闭面板不会提交未确认的输入。';
+
+  @override
+  String get readerJumpLabel => '跳转到本文目录项';
+
+  @override
+  String readerJumpHint(int count) {
+    return '可输入 1–$count';
+  }
+
+  @override
+  String readerJumpError(int count) {
+    return '请输入 1–$count 范围内的目录序号';
+  }
+
+  @override
+  String get readerJump => '跳转';
+
+  @override
+  String get readerReturn => '返回阅读';
+
+  @override
+  String get readerInstant => '设置即时生效';
+
+  @override
+  String get readerBackground => '背景';
+
+  @override
+  String get readerGray => '浅灰';
+
+  @override
+  String get readerDark => '深色';
+
+  @override
+  String get readerLineHeight => '行距';
+
+  @override
+  String get readerCompact => '紧凑';
+
+  @override
+  String get readerStandard => '标准';
+
+  @override
+  String get readerLoose => '宽松';
+
+  @override
+  String get readerReset => '恢复默认';
+
+  @override
+  String readerFontMore(int size) {
+    return '更多字号 · $size';
+  }
+
+  @override
+  String get readerPreferencesUnsaved => '阅读设置尚未保存';
+
+  @override
+  String get readerPreferencesRetry => '重试保存设置';
+
+  @override
+  String get readerProgressUnsaved => '阅读位置尚未保存';
+
+  @override
+  String get readerProgressRetry => '重试保存位置';
+
+  @override
+  String get readerSaved => '阅读进度已保存在本机。';
+
+  @override
+  String get readerSaving => '正在保存阅读进度…';
+
+  @override
+  String get readerEnd => '已到本文末尾';
+
+  @override
+  String get readerComplete => '标记本文已读完';
+
+  @override
+  String get readerCompleted => '本文已标记读完';
+
+  @override
+  String get readerNext => '阅读下一篇';
+
+  @override
+  String get readerNoNext => '暂无可访问的下一篇';
+
+  @override
+  String get readerLatest => '已读到最新一篇';
+
+  @override
+  String readerLatestHint(String title) {
+    return '$title\n后续更新可从追更书架继续阅读。';
+  }
+
+  @override
+  String get readerLatestCheck => '核对系列最新篇章';
+
+  @override
+  String get readerWatchSeparate => '收藏当前小说与追更整个系列分别管理。';
+
+  @override
+  String get readerWatched => '已加入追更';
+
+  @override
+  String get readerBackSeries => '返回系列';
+
+  @override
+  String get readerBodyFailed => '正文暂时无法加载';
+
+  @override
+  String readerBodyFailureHint(String title) {
+    return '$title\n已有阅读位置仍然保留。';
+  }
+
+  @override
+  String get readerReload => '重新加载本文';
+
+  @override
+  String get readerBackDetail => '返回小说详情';
+
+  @override
+  String readerSourceLabel(int index) {
+    return '目录项 $index';
+  }
+
+  @override
+  String get readerPreviousPart => '上一段';
+
+  @override
+  String get readerNextPart => '下一段';
+
+  @override
+  String get readerSettings => '字号';
+
+  @override
+  String get readerScopeChanged => '阅读来源已变化，请重新打开。';
+
+  @override
+  String readerLoadedSeries(int count) {
+    return '已加载 $count 篇；排序仅作用于已加载列表。';
+  }
+
+  @override
+  String get readerCurrent => '当前阅读';
+
+  @override
+  String get readerContinue => '继续阅读';
+
+  @override
+  String get readerPreview => '阅读预览';
+
+  @override
+  String get readerClose => '关闭面板';
+
+  @override
+  String get readerShowControls => '显示阅读工具栏';
+
+  @override
+  String get readerHideControls => '收起阅读工具栏';
+
+  @override
+  String readerProgressPosition(int index, int count, int percent) {
+    return '目录项 $index / $count · $percent%';
+  }
+
+  @override
+  String get readerUnknownLatest => '未确认最新篇章，可前往系列查看。';
+
+  @override
+  String get ugoiraSpeedTitle => '播放速度';
+
+  @override
+  String get ugoiraSpeedHint => '仅影响预览，不改变导出文件';
+
+  @override
+  String get ugoiraCurrentSpeed => '当前速度';
+
+  @override
+  String get ugoiraPreviousFrame => '上一帧';
+
+  @override
+  String get ugoiraNextFrame => '下一帧';
+
+  @override
+  String get ugoiraLoop => '循环播放';
+
+  @override
+  String get ugoiraOnce => '单次播放';
+
+  @override
+  String get ugoiraPausedHint => '已暂停 · 点击画面或播放按钮继续。';
+
+  @override
+  String get ugoiraExportTitle => '导出动图';
+
+  @override
+  String get ugoiraExportDestination => 'GIF · 保存到本机下载';
+
+  @override
+  String get ugoiraFormatTitle => '文件格式';
+
+  @override
+  String get ugoiraDimensionTitle => '画面尺寸';
+
+  @override
+  String get ugoiraDimensionHint => '最长边 1024 px · 保持原比例，不放大';
+
+  @override
+  String get ugoiraDurationTitle => '动画时长';
+
+  @override
+  String get ugoiraTimingHint => '256 色 · 原帧时序，按 10 ms 精度编码';
+
+  @override
+  String get ugoiraForegroundHint => '保持前台；离开或切至后台会取消本次导出。';
+
+  @override
+  String get ugoiraStartExport => '开始导出 GIF';
+
+  @override
+  String get ugoiraExportingTitle => '正在导出';
+
+  @override
+  String get ugoiraKeepOpen => '导出期间请保持应用开启';
+
+  @override
+  String get ugoiraAfterExportHint => '完成后进入本机下载，可再保存到相册。';
+
+  @override
+  String get ugoiraExportComplete => '导出完成';
+
+  @override
+  String get ugoiraExportFailed => '导出未完成';
+
+  @override
+  String get ugoiraCacheRetained => 'GIF · 已保留动图缓存';
+
+  @override
+  String get ugoiraFileRetained => '已保存到本机下载，离线也可打开。';
+
+  @override
+  String get ugoiraAlbumCompatibility => '相册是否支持动画播放，取决于系统和目标应用。';
+
+  @override
+  String get ugoiraShareFile => '分享文件';
+
+  @override
+  String get ugoiraRetryExport => '重新导出';
+
+  @override
+  String get ugoiraBackPlayer => '返回播放器';
+
+  @override
+  String get ugoiraCancelTitle => '取消本次导出？';
+
+  @override
+  String get ugoiraCancelMessage => '正在生成的文件会被丢弃，已缓存的动图仍可继续播放。';
+
+  @override
+  String get ugoiraCancelExport => '取消导出';
+
+  @override
+  String get ugoiraContinueExport => '继续导出';
+
+  @override
+  String get ugoiraAlbumDenied => '无法添加到相册';
+
+  @override
+  String get ugoiraAlbumDeniedHint => '系统已拒绝所需权限，可前往设置允许添加照片。已导出的文件仍保存在本机下载。';
+
+  @override
+  String get ugoiraOpenSettings => '打开系统设置';
+
+  @override
+  String get ugoiraPermissionHint => '文件仍保存在本机，也可以通过系统分享。';
+
+  @override
+  String get ugoiraSettingsFailed => '未能打开系统设置，请在设备设置中查找 Pixivo。';
+
+  @override
+  String get ugoiraShareFailed => '未能分享文件，请重试或前往下载管理查看文件。';
+
+  @override
+  String get ugoiraShareDone => '文件已交给系统分享';
+
+  @override
+  String get ugoiraLoadFailed => '动图暂时无法播放';
+
+  @override
+  String get ugoiraLoadingHint => '正在准备动图，完成后即可播放。';
+
+  @override
+  String get ugoiraControlsHint => '预览设置仅保留在本次播放中';
+
+  @override
+  String get ugoiraOutputUnknown => '文件大小待确认';
+
+  @override
+  String get mangaSettings => '阅读设置';
+
+  @override
+  String get mangaSettingsImmediate => '设置即时生效';
+
+  @override
+  String get mangaReadingMode => '阅读方式';
+
+  @override
+  String get mangaRightToLeft => '右向左';
+
+  @override
+  String get mangaLeftToRight => '左向右';
+
+  @override
+  String get mangaContinuous => '连续滚动';
+
+  @override
+  String get mangaImageFit => '图片适配';
+
+  @override
+  String get mangaFitScreen => '适合屏幕';
+
+  @override
+  String get mangaFitWidth => '适合宽度';
+
+  @override
+  String get mangaShowPage => '沉浸时显示页码';
+
+  @override
+  String get mangaShowPageHint => '显示在屏幕底部，避免遮挡正文';
+
+  @override
+  String get mangaRemember => '记住阅读位置';
+
+  @override
+  String get mangaRememberHint => '下次打开时继续阅读';
+
+  @override
+  String get mangaDoublePage => '双页阅读';
+
+  @override
+  String get mangaDoubleHint => '宽屏并排显示，保持完整比例';
+
+  @override
+  String get mangaFitHint => '横屏或较宽屏幕可使用双页阅读。\n适合屏幕会完整显示图片，长页可切换适合宽度。';
+
+  @override
+  String get mangaSettingsFailed => '设置未保存，请重试刚才的选择';
+
+  @override
+  String mangaCurrentPage(String counter) {
+    return '当前 $counter 页';
+  }
+
+  @override
+  String get mangaTargetPage => '目标页码';
+
+  @override
+  String get mangaClearPage => '清除页码';
+
+  @override
+  String mangaPageRange(String count) {
+    return '可跳转至 1–$count 页';
+  }
+
+  @override
+  String mangaInvalidPage(String count) {
+    return '请输入 1–$count 范围内的页码';
+  }
+
+  @override
+  String get mangaPageOverview => '页览';
+
+  @override
+  String mangaOverviewHint(String counter) {
+    return '当前 $counter 页 · 点选后继续阅读';
+  }
+
+  @override
+  String mangaCurrentThumbnail(String page) {
+    return '$page · 当前页';
+  }
+
+  @override
+  String mangaPageLoading(String page) {
+    return '第 $page 页加载中';
+  }
+
+  @override
+  String mangaPageFailed(String page) {
+    return '第 $page 页图片未加载';
+  }
+
+  @override
+  String get mangaKeepReading => '可继续翻页阅读其他页面';
+
+  @override
+  String get mangaRetryPage => '重试本页';
+
+  @override
+  String get mangaToggleControls => '显示或隐藏阅读控制栏';
+
+  @override
+  String get mangaProgressFailed => '阅读位置未保存 · 点击重试';
+
+  @override
+  String get mangaContinuousSingle => '连续滚动时保持单页';
+
+  @override
+  String get mangaSpreadFitHint => '双页使用适合屏幕；关闭双页后可选适合宽度。';
+
+  @override
+  String get mangaUnknownTotal => '未知';
+
+  @override
+  String mangaChapterSummary(String title, String count) {
+    return '$title · 共 $count 话';
+  }
+
+  @override
+  String get mangaChapterOldest => '正序 · 最早在前';
+
+  @override
+  String get mangaChapterNewest => '倒序 · 最新在前';
+
+  @override
+  String get mangaLocateCurrent => '定位当前话';
+
+  @override
+  String get mangaChapterOpenFailed => '章节暂不可用或阅读位置未保存，请重试；当前位置已保留。';
+
+  @override
+  String mangaChaptersLoaded(String count, String total) {
+    return '已显示 $count / $total 话';
+  }
+
+  @override
+  String mangaChapterPages(String count) {
+    return '$count 页';
+  }
+
+  @override
+  String mangaChapterProgress(String page, String total) {
+    return '阅读至 $page / $total 页';
+  }
+
+  @override
+  String get mangaChapterRead => '已读完';
+
+  @override
+  String get mangaChapterUnread => '未读';
+
+  @override
+  String get mangaChapterUnavailable => '章节暂不可用，当前阅读位置已保留';
+
+  @override
+  String get mangaChapterComplete => '本话已读完';
+
+  @override
+  String mangaChapterCompleteInfo(String count, String status) {
+    return '$count / $count 页 · $status';
+  }
+
+  @override
+  String get mangaChapterLatest => '已读到最新一话';
+
+  @override
+  String get mangaNextChapterLabel => '下一话';
+
+  @override
+  String get mangaStandalone => '独立作品，没有章节目录';
+
+  @override
+  String get mangaChapterLatestHint => '可以回到章节目录，或重新阅读本话。';
+
+  @override
+  String get mangaChapterUnconfirmed => '尚未确认后续章节，可查看目录或继续加载。';
+
+  @override
+  String get mangaContinueNext => '继续阅读下一话';
+
+  @override
+  String get mangaReread => '重新阅读本话';
+
+  @override
+  String get mangaReturnChapters => '返回章节目录';
+
+  @override
+  String get mangaNextSpread => '下一组';
+
+  @override
+  String get mangaPreviousSpread => '上一组';
+
+  @override
+  String mangaSpreadSubtitle(String title, String direction) {
+    return '$title · 双页 · $direction';
+  }
+
+  @override
+  String get mangaChapterDirectory => '章节目录';
+
+  @override
+  String get mangaKeepScrolling => '可继续滑动阅读其他页面';
+
+  @override
+  String get mangaAiConnect => '先连接翻译服务';
+
+  @override
+  String get mangaAiConnectNote => '翻译前，需要先在设置中连接你的 AI 翻译服务。';
+
+  @override
+  String mangaAiReturn(String position) {
+    return '配置完成后回到$position。';
+  }
+
+  @override
+  String get mangaAiGoSettings => '前往设置';
+
+  @override
+  String get mangaAiReadOriginal => '继续阅读原图';
+
+  @override
+  String get mangaAiServiceReady => '翻译服务已配置';
+
+  @override
+  String get mangaAiServicePending => '翻译服务尚未启用';
+
+  @override
+  String get mangaAiConfigFailed => '翻译配置读取失败，请重试。';
+
+  @override
+  String get mangaAiReload => '重新读取配置';
+
+  @override
+  String get mangaAiSource => '原文语言';
+
+  @override
+  String get mangaAiTarget => '译为';
+
+  @override
+  String get mangaAiAutomatic => '自动识别';
+
+  @override
+  String get mangaAiSimplified => '简体中文';
+
+  @override
+  String get mangaAiTraditional => '繁體中文';
+
+  @override
+  String get mangaAiKorean => '韩语';
+
+  @override
+  String get mangaAiLanguageSubtitle => '选择本次翻译使用的语言';
+
+  @override
+  String mangaAiSourceValue(String language) {
+    return '原文语言：$language';
+  }
+
+  @override
+  String get mangaAiRange => '翻译范围';
+
+  @override
+  String mangaAiCurrent(String page) {
+    return '当前页 · $page';
+  }
+
+  @override
+  String mangaAiSpread(String first, String last) {
+    return '当前双页 · $first–$last';
+  }
+
+  @override
+  String mangaAiChapter(String count) {
+    return '本话 · $count 页';
+  }
+
+  @override
+  String get mangaAiRangeNote => '仅处理所选页面；翻页后不会自动开始新的翻译。';
+
+  @override
+  String get mangaAiStartPage => '开始翻译本页';
+
+  @override
+  String get mangaAiStartSpread => '开始翻译当前双页';
+
+  @override
+  String get mangaAiStartChapter => '开始翻译本话';
+
+  @override
+  String get mangaAiMissingPages => '页数或图片元数据尚不完整，暂不能翻译整话。';
+
+  @override
+  String get mangaAiDisclosure => '识别文字将发送给当前翻译服务；原始漫画保持不变。';
+
+  @override
+  String get mangaAiRenderingPending => '译图展示尚未接入，当前继续阅读原图。';
+
+  @override
+  String mangaAiPosition(String chapter, String page) {
+    return '$chapter · 第 $page 页';
+  }
+
+  @override
+  String mangaAiPagePosition(String page) {
+    return '第 $page 页';
+  }
+
+  @override
+  String mangaAiRunning(String done, String count) {
+    return '翻译中 · $done / $count 页';
+  }
+
+  @override
+  String mangaAiProcessing(String page) {
+    return '正在处理第 $page 页，可继续阅读';
+  }
+
+  @override
+  String get mangaAiCancel => '取消';
+
+  @override
+  String get mangaAiResult => '查看翻译结果';
+
+  @override
+  String get mangaAiFinished => '翻译任务已结束';
+
+  @override
+  String get mangaAiFailedTitle => '本页翻译未完成';
+
+  @override
+  String get mangaAiPartialTitle => '本话翻译部分完成';
+
+  @override
+  String get mangaAiCompleteTitle => '翻译处理已完成';
+
+  @override
+  String get mangaAiCancelledTitle => '剩余翻译已取消';
+
+  @override
+  String get mangaAiFailureNote => '翻译请求未完成，请稍后重试。\n原图仍可正常阅读。';
+
+  @override
+  String get mangaAiTimeoutNote => '本页处理超时，请稍后重试。\n原图仍可正常阅读。';
+
+  @override
+  String get mangaAiInvalidResultNote => '翻译结果与页面不匹配，原图已保留。';
+
+  @override
+  String mangaAiRetryNote(String page) {
+    return '只重试第 $page 页，已完成的译文会保留。';
+  }
+
+  @override
+  String get mangaAiRetryPage => '重试本页翻译';
+
+  @override
+  String mangaAiRetryFailed(String count) {
+    return '重试失败的 $count 页';
+  }
+
+  @override
+  String mangaAiTranslatedCount(String count) {
+    return '$count 页已翻译';
+  }
+
+  @override
+  String mangaAiOtherCount(String empty, String failed) {
+    return '$empty 页未识别到文字 · $failed 页翻译失败';
+  }
+
+  @override
+  String mangaAiCancelledCount(String count) {
+    return '$count 页尚未完成';
+  }
+
+  @override
+  String get mangaAiViewOriginal => '查看原图';
+
+  @override
+  String get mangaAiPreserve => '已完成的译文会保留；未识别到文字的页面继续显示原图。';
+
+  @override
+  String get mangaAiNoTextTitle => '未识别到可翻译文字';
+
+  @override
+  String mangaAiNoTextPosition(String page) {
+    return '第 $page 页 · 原图已保留';
+  }
+
+  @override
+  String get mangaAiNoTextNote => '可能是无对白画面，也可能文字不够清晰。\n可检查原图后重新识别。';
+
+  @override
+  String get mangaAiRecognize => '重新识别本页';
+
+  @override
+  String mangaAiResume(String count) {
+    return '继续未完成的 $count 页';
+  }
+
+  @override
+  String get mangaAiNew => '新建翻译';
+
+  @override
+  String mangaAiTotal(String count) {
+    return '共 $count 页';
+  }
+
+  @override
+  String get mangaTextCompare => '文字对照';
+
+  @override
+  String get mangaTextOriginalCompare => '原文对照';
+
+  @override
+  String get mangaTextLayout => '文字排版';
+
+  @override
+  String get mangaTextOriginal => '原图';
+
+  @override
+  String get mangaTextTranslated => '译图';
+
+  @override
+  String get mangaTextReturn => '返回译图';
+
+  @override
+  String get mangaTextRetry => '重译此处';
+
+  @override
+  String get mangaTextAdjust => '调整排版';
+
+  @override
+  String get mangaTextKeep => '保留原文';
+
+  @override
+  String get mangaTextOriginalLabel => '原文';
+
+  @override
+  String get mangaTextTranslatedLabel => 'AI 译文';
+
+  @override
+  String get mangaTextDetected => '识别原文';
+
+  @override
+  String get mangaTextListHint => '点选下方文字查看完整原文与译文，也可以直接点按漫画中的编号。';
+
+  @override
+  String get mangaTextRetained => '已保留漫画中的原文';
+
+  @override
+  String get mangaTextUnsafe => '此处文字无法安全覆盖背景，已保留原图。译文在对照中完整阅读。';
+
+  @override
+  String get mangaTextTooSmall => '译文无法以可读字号放入原区域，请在对照中查看全文。';
+
+  @override
+  String get mangaTextUnsupported => '当前语言或字形尚未验证竖排，保留原文或上次可读排版。';
+
+  @override
+  String get mangaTextRetryUnavailable => '当前翻译服务尚不支持单处重译。';
+
+  @override
+  String get mangaTextRetryFailed => '此处重译未完成，原译文已保留，可重试。';
+
+  @override
+  String get mangaTextRetrying => '正在重译此处，原译文仍可阅读。';
+
+  @override
+  String get mangaTextAutomatic => '自动';
+
+  @override
+  String get mangaTextHorizontal => '横排';
+
+  @override
+  String get mangaTextVertical => '竖排';
+
+  @override
+  String get mangaTextRtlColumns => '列从右到左';
+
+  @override
+  String get mangaTextLtrColumns => '列从左到右';
+
+  @override
+  String get mangaTextHorizontalHint => '字从左到右 · 行从上到下';
+
+  @override
+  String get mangaTextDirectionHint => '只调整文字区域，不改变翻页方向。';
+
+  @override
+  String get mangaTextPreviewHint => '字号在可读范围内自适应，放不下时查看完整译文。';
+
+  @override
+  String get mangaTextScope => '应用范围';
+
+  @override
+  String get mangaTextRegionScope => '此处文字';
+
+  @override
+  String get mangaTextPageScope => '当前页';
+
+  @override
+  String get mangaTextChapterScope => '本话已译';
+
+  @override
+  String get mangaTextApplyRegion => '应用到此处';
+
+  @override
+  String get mangaTextApplyPage => '应用到当前页';
+
+  @override
+  String get mangaTextApplyChapter => '应用到本话已译页面';
+
+  @override
+  String get mangaTextReset => '恢复自动';
+
+  @override
+  String get mangaTextUndo => '撤销';
+
+  @override
+  String get mangaTextNoPage => '本页暂无译文，继续显示原图。';
+
+  @override
+  String get mangaTextPrevious => '上一处';
+
+  @override
+  String get mangaTextNext => '下一处';
+
+  @override
+  String get mangaTextDialogue => '对白';
+
+  @override
+  String get mangaTextNarration => '旁白';
+
+  @override
+  String get mangaTextOffscreen => '画外音';
+
+  @override
+  String get mangaTextSign => '标识';
+
+  @override
+  String get mangaTextSoundEffect => '拟声词';
+
+  @override
+  String get mangaTextUnknown => '文字';
+
+  @override
+  String get mangaTextInBubble => '气泡内';
+
+  @override
+  String get mangaTextOutside => '气泡外';
+
+  @override
+  String mangaTextPosition(String page, String region, String kind) {
+    return '第 $page 页 · 第 $region 处文字 · $kind';
+  }
+
+  @override
+  String mangaTextListPosition(String page, String count) {
+    return '第 $page 页 · $count 处文字';
+  }
+
+  @override
+  String mangaTextPreviewPosition(String region) {
+    return '第 $region 处文字预览';
+  }
+
+  @override
+  String mangaTextApplied(String applied, String skipped) {
+    return '已更新 $applied 处排版，$skipped 处保留原样';
+  }
+
+  @override
+  String get spotDetailWorks => '本期作品';
+
+  @override
+  String get spotDetailWorksAction => '作品';
+
+  @override
+  String get spotDetailTitle => '特辑内容';
+
+  @override
+  String get spotDetailCategory => '特辑';
+
+  @override
+  String get spotDetailBrowser => '浏览器阅读';
+
+  @override
+  String get spotDetailOpening => '正在打开';
+
+  @override
+  String get spotDetailOpened => '已在浏览器打开，返回后继续浏览';
+
+  @override
+  String get spotDetailOpenFailed => '暂时无法打开原文';
+
+  @override
+  String get spotDetailOnlineBody => '正文与更多作品将在 Pixivision 网页中打开。';
+
+  @override
+  String get spotDetailWorksUnknown => '本期作品清单暂不可用，请在原文中查看。';
+
+  @override
+  String spotDetailKnownWorks(String count) {
+    return '已提供 $count 件作品';
+  }
+
+  @override
+  String get spotDetailKnownOnly => '仅显示已提供的作品，正文与更多作品请在 Pixivision 查看。';
+
+  @override
+  String get spotDetailAllWorks => '查看全部';
+
+  @override
+  String get spotDetailFailed => '特辑暂时无法加载';
+
+  @override
+  String get spotDetailFailedBody => '请稍后重试，或返回发现页浏览其他内容。';
+
+  @override
+  String get spotDetailDiscover => '返回发现';
+
+  @override
+  String get spotDetailWorkRetry => '作品加载失败，点击重试';
+
+  @override
+  String get spotDetailWorkHidden => '此作品暂不可显示';
+
+  @override
+  String get spotDetailShareTitle => '分享特辑';
+
+  @override
+  String get spotDetailShareMeta => 'Pixivision · 原文链接';
+
+  @override
+  String get spotDetailShareBrowserBody => '在 Pixivision 查看本期特辑';
+
+  @override
+  String get spotDetailActionFailed => '操作未完成，请重试';
+
+  @override
+  String mangaSeriesWatchFailed(String reason) {
+    return '追更操作未完成：$reason';
+  }
+
+  @override
+  String mangaTextPending(String count) {
+    return '$count 处译文在对照中阅读';
+  }
+
+  @override
+  String get nfTitle => '小说收藏';
+
+  @override
+  String get nfSelect => '选择';
+
+  @override
+  String nfSelected(String count) {
+    return '已选 $count 项';
+  }
+
+  @override
+  String get nfAllLoaded => '全选已加载';
+
+  @override
+  String get nfOnlyLoaded => '仅选择已加载内容';
+
+  @override
+  String get nfSourceOrder => '按收藏顺序';
+
+  @override
+  String get nfMissingTime => '收藏时间未提供';
+
+  @override
+  String nfRemove(String count) {
+    return '取消收藏 $count 项';
+  }
+
+  @override
+  String nfConfirmTitle(String count) {
+    return '取消收藏 $count 篇小说？';
+  }
+
+  @override
+  String get nfConfirmBody => '此操作会同步到 Pixiv。只处理当前已选作品，不影响系列追更与本机阅读记录。';
+
+  @override
+  String nfResult(String done, String failed) {
+    return '已取消 $done 篇，另 $failed 篇未完成。';
+  }
+
+  @override
+  String get nfPending => '结果待确认；先核对状态，不重复提交取消操作。';
+
+  @override
+  String get nfVerify => '核对未确认项';
+
+  @override
+  String get nfEmptyPublic => '还没有公开收藏';
+
+  @override
+  String get nfEmptyPrivate => '还没有私密收藏';
+
+  @override
+  String get nfEmptyHint => '喜欢的小说可以收藏在这里。';
+
+  @override
+  String get nfPrivateHint => '私密收藏仅你自己可见。';
+
+  @override
+  String get nfTagEmpty => '该标签下暂无小说';
+
+  @override
+  String get nfTagEmptyHint => '可以更换标签，查看其他已收藏小说。';
+
+  @override
+  String get nfOtherTag => '选择其他标签';
+
+  @override
+  String get nfFailure => '收藏暂时加载失败';
+
+  @override
+  String get nfFailureHint => '当前收藏范围与标签已保留，请稍后重试。';
+
+  @override
+  String get nfTagTitle => '收藏标签';
+
+  @override
+  String nfTagScope(String scope) {
+    return '$scope收藏 · 已加载标签';
+  }
+
+  @override
+  String get nfTagSearch => '搜索已加载标签';
+
+  @override
+  String get nfTagNone => '已加载标签中没有匹配项';
+
+  @override
+  String get nfTagNote => '标签来自 Pixiv 收藏数据，与本地合集无关。';
+
+  @override
+  String get nfTagManagePending => '标签管理待接入；可在单篇收藏中编辑标签。';
+
+  @override
+  String get nfGuest => '登录后查看小说收藏';
+
+  @override
+  String get nfGuestHint => '公开和私密收藏分别读取，登录后继续查看。';
+
+  @override
+  String get nfRead => '发现小说';
+
+  @override
+  String nfLoaded(String count) {
+    return '已加载 $count 篇';
+  }
+
+  @override
+  String get nfEdit => '编辑收藏';
+
+  @override
+  String get nfNoAuthor => '作者未提供';
+
+  @override
+  String nfLength(String count) {
+    return '$count 字';
+  }
+
+  @override
+  String nfTagCurrent(String tag) {
+    return '当前标签：$tag';
+  }
+
+  @override
+  String get nfLoadMore => '加载更多';
+
+  @override
+  String get nfRetryEdit => '收藏详情读取失败，可重试';
+
+  @override
+  String get nfHidden => '此内容暂不可显示';
+
+  @override
+  String get ntTitle => '小说收藏标签';
+
+  @override
+  String get ntCreateTitle => '新增收藏标签';
+
+  @override
+  String get ntName => '标签名称';
+
+  @override
+  String get ntNameHint => '请输入标签名称';
+
+  @override
+  String get ntNameNote => '标签会加到所选小说；每篇最多 10 个收藏标签';
+
+  @override
+  String get ntNameRequired => '标签名称不能为空，请输入后保存。';
+
+  @override
+  String get ntNameSpace => '单个标签不能包含空白字符。';
+
+  @override
+  String get ntSelectRequired => '请至少选择 1 篇已收藏小说。';
+
+  @override
+  String get ntPickTitle => '选择已收藏小说';
+
+  @override
+  String ntLoadedTags(String count) {
+    return '已加载 $count 个标签';
+  }
+
+  @override
+  String get ntCountUnknown => '标签数量未确认';
+
+  @override
+  String get ntOrder => '按接口顺序';
+
+  @override
+  String get ntEmpty => '还没有收藏标签';
+
+  @override
+  String get ntEmptyHint => '为已收藏小说添加标签后，会显示在这里。';
+
+  @override
+  String get ntNoMatch => '没有匹配的标签';
+
+  @override
+  String get ntClearSearch => '清空搜索';
+
+  @override
+  String get ntSync => '标签与 Pixiv 账号同步';
+
+  @override
+  String get ntSeparate => '公开与私密收藏的标签分别统计';
+
+  @override
+  String get ntMenuHint => '长按标签查看管理选项';
+
+  @override
+  String get ntUnavailable => '当前连接不支持全局重命名或删除；可进入单篇小说编辑收藏标签。';
+
+  @override
+  String get ntManage => '管理收藏标签';
+
+  @override
+  String get ntAdd => '添加标签';
+
+  @override
+  String get ntPreflightFail => '部分小说暂时无法核对，请重试；尚未提交修改。';
+
+  @override
+  String get ntFullTitle => '小说标签已满';
+
+  @override
+  String ntFullBody(String count) {
+    return '$count 篇小说已有 10 个标签，可取消勾选后继续处理其余作品。';
+  }
+
+  @override
+  String get ntExcludeFull => '取消勾选已满作品';
+
+  @override
+  String get ntConfirmNew => '添加收藏标签？';
+
+  @override
+  String get ntConfirmExisting => '已存在同名标签';
+
+  @override
+  String ntConfirmBody(String count, String tag) {
+    return '把所选 $count 篇小说加入“$tag”；保留已有标签，不创建重复标签。';
+  }
+
+  @override
+  String get ntConfirmAdd => '加入标签';
+
+  @override
+  String ntProgress(String tag, String done, String total) {
+    return '添加“$tag” · 已处理 $done / $total 篇';
+  }
+
+  @override
+  String ntResult(String added, String remaining) {
+    return '$added 篇已完成，$remaining 篇未完成。';
+  }
+
+  @override
+  String get ntUncertain => '同步结果尚未确认，请先核对未确认项。';
+
+  @override
+  String get ntPending => '查看未完成操作';
+
+  @override
+  String get ntStop => '停止后续处理';
+
+  @override
+  String get ntStopping => '处理当前作品后停止';
+
+  @override
+  String ntSuccess(String count) {
+    return '已为 $count 篇小说确认标签。';
+  }
+
+  @override
+  String get ntJobEmpty => '没有待处理的标签操作';
+
+  @override
+  String get ntNoCandidates => '当前范围没有已收藏小说';
+
+  @override
+  String get ntTagSearch => '搜索已加载标签';
+
+  @override
+  String get ntRetryRemaining => '继续未完成项';
+
+  @override
+  String get ntFullItem => '标签已满';
+
+  @override
+  String get ntNotStarted => '未处理';
+
+  @override
+  String get ntDismissKnown => '结束本次操作，保留已完成修改';
+
+  @override
+  String get ncEmptyTitle => '还没有评论';
+
+  @override
+  String get ncEmptyBody => '来分享你的阅读感受。';
+
+  @override
+  String get ncErrorTitle => '评论暂时加载失败';
+
+  @override
+  String get ncErrorBody => '当前小说信息已保留，请稍后重试。';
+
+  @override
+  String get ncReload => '重新加载';
+
+  @override
+  String get ncBack => '返回上一页';
+
+  @override
+  String get ncAppendRetry => '加载更多失败 · 点击重试';
+
+  @override
+  String get ncSent => '评论已发送';
+
+  @override
+  String get ncSending => '发送中…';
+
+  @override
+  String get ncFailed => '发送失败，草稿已保留，可编辑后重试。';
+
+  @override
+  String get ncRetrySend => '重新发送';
+
+  @override
+  String get ncExpressions => '表情';
+
+  @override
+  String get ncEmoji => '绘文字';
+
+  @override
+  String get ncStamps => '表情贴图';
+
+  @override
+  String get ncEmojiUnavailable => '绘文字目录暂不可用，可继续输入文字。';
+
+  @override
+  String get ncSavedText => '文字草稿已保留';
+
+  @override
+  String get ncSendStamp => '发送贴图';
+
+  @override
+  String get ncReturnInput => '返回输入';
+
+  @override
+  String get ncDiscardTitle => '放弃未发送的评论？';
+
+  @override
+  String get ncDiscardBody => '离开后将丢弃本次输入。选择取消可继续编辑。';
+
+  @override
+  String get ncDiscard => '放弃输入';
+
+  @override
+  String get ncReplyGroup => '回复';
+
+  @override
+  String get ncSelectExpression => '选择表情';
+
+  @override
+  String get ncExpressionHint => '绘文字随正文发送，贴图独立发送';
 }

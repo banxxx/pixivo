@@ -3,42 +3,40 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/page_header.dart';
-import '../../../shared/widgets/app_image.dart';
 import '../../../core/images/image_cache_service_provider.dart';
-import '../../artworks/application/artwork_account_scope.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/page_header.dart';
+import '../application/download_action_scope.dart';
 import '../application/download_controller.dart';
 import '../domain/download_models.dart';
+import 'download_cleanup_sheet.dart';
+import 'download_confirmation_dialog.dart';
+import 'download_empty_state.dart';
+import 'download_missing_dialog.dart';
+import 'download_job_row.dart';
 import 'download_labels.dart';
+import 'download_management_components.dart';
+import 'download_scope_guard.dart';
 import 'download_settings_page.dart';
-
-enum _DownloadTab { active, completed, failed }
-
-_DownloadTab _tabFor(DownloadJob job) {
-  if (job.isCompleted) return _DownloadTab.completed;
-  if (job.hasActivePages || job.isPaused) return _DownloadTab.active;
-  return _DownloadTab.failed;
-}
-
-String _tabLabel(_DownloadTab tab) => switch (tab) {
-  _DownloadTab.active => defaultAppStrings.downloadLabelsDownloadStatusLabel3,
-  _DownloadTab.completed => defaultAppStrings.completed,
-  _DownloadTab.failed => defaultAppStrings.downloadsPageTabLabel,
-};
 
 class DownloadsPage extends ConsumerStatefulWidget {
   const DownloadsPage({super.key});
-
   @override
   ConsumerState<DownloadsPage> createState() => _DownloadsPageState();
 }
 
 class _DownloadsPageState extends ConsumerState<DownloadsPage> {
-  _DownloadTab? _tab;
+  DownloadTab? _tab;
   final _selected = <String>{};
-  bool _editing = false;
-  bool _acting = false;
-  bool _cacheCleanupFailed = false;
+  Set<String> _deleteFailures = {};
+  bool _editing = false, _acting = false, _cacheCleanupFailed = false;
+  int _operation = 0;
+
+  bool _current(Object scope, int operation) =>
+      mounted &&
+      operation == _operation &&
+      scope == ref.read(downloadActionScopeProvider);
 
   void _finishEditing() {
     _editing = false;
@@ -55,186 +53,419 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     }
   }
 
+  bool get _enabled {
+    final state = ref.read(downloadControllerProvider);
+    return state.isReady && !state.isLoading && !state.isBusy && !_acting;
+  }
+
+  Future<bool> _confirm({
+    required Object scope,
+    required String title,
+    required String message,
+    required String confirm,
+    bool destructive = false,
+    bool guardCache = false,
+    Object? cache,
+    bool export = false,
+    String? summary,
+  }) async =>
+      await showAppDialog<bool>(
+        context: context,
+        builder: (context) => DownloadScopeGuard(
+          scope: scope,
+          guardCache: guardCache,
+          cacheIdentity: cache,
+          child: DownloadConfirmationDialog(
+            key: ValueKey(
+              export ? 'download-export-dialog' : 'download-delete-dialog',
+            ),
+            icon: export ? AppGlyph.imagePlus : AppGlyph.trash,
+            danger: destructive,
+            minHeight: export ? 356 : 290,
+            summary: summary,
+            note: export
+                ? context.l10n.downloadExportPermissionNote
+                : context.l10n.downloadDeleteNote,
+            title: title,
+            message: message,
+            actions: [
+              DownloadDialogAction(
+                onPressed: () => Navigator.pop(context, false),
+                label: context.l10n.cancel,
+              ),
+              DownloadDialogAction(
+                key: const ValueKey('download-dialog-confirm'),
+                onPressed: () => Navigator.pop(context, true),
+                primary: true,
+                danger: destructive,
+                label: confirm,
+              ),
+            ],
+          ),
+        ),
+      ) ??
+      false;
+
   Future<void> _delete(Set<String> ids, {bool clearImages = false}) async {
-    final scope = ref.read(artworkAccountScopeProvider);
+    if (!_enabled) return;
+    final scope = ref.read(downloadActionScopeProvider);
+    final operation = ++_operation;
+    final cache = ref.read(imageCacheServiceProvider);
+    final clearCache = ref.read(clearImageCacheProvider);
+    setState(() => _acting = true);
+    try {
+      await _performDelete(
+        ids,
+        scope: scope,
+        operation: operation,
+        clearImages: clearImages,
+        cache: cache,
+        clearCache: clearCache,
+      );
+    } finally {
+      if (_current(scope, operation)) setState(() => _acting = false);
+    }
+  }
+
+  Future<void> _performDelete(
+    Set<String> ids, {
+    required Object scope,
+    required int operation,
+    required bool clearImages,
+    required Object? cache,
+    required Future<void> Function() clearCache,
+    DownloadCleanupSelection? cleanup,
+  }) async {
     final jobs = ref
         .read(downloadControllerProvider)
         .jobs
-        .where((job) => ids.contains(job.id))
+        .where((job) => ids.contains(job.id) && (cleanup?.accepts(job) ?? true))
         .toList();
     if (jobs.isEmpty && !clearImages) return;
-    final bytes = jobs.fold(0, (sum, job) => sum + job.byteCount);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          clearImages
-              ? context.l10n.downloadsPageTitle
-              : context.l10n.downloadsPageTitle2,
-        ),
-        content: Text(
-          context.l10n.downloadsPageContent3(
-            (jobs.isEmpty
-                    ? ''
-                    : context.l10n.downloadsPageContent(
-                        (jobs.length).toString(),
-                        (downloadBytes(bytes)).toString(),
-                      ))
-                .toString(),
-            (clearImages ? context.l10n.downloadsPageContent2 : '').toString(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              clearImages
-                  ? context.l10n.downloadsPageChild
-                  : context.l10n.downloadsPageChild2,
-            ),
-          ),
-        ],
+    final s = context.l10n;
+    final confirmed = await _confirm(
+      scope: scope,
+      title: clearImages ? s.downloadsPageTitle : s.downloadsPageTitle2,
+      message: s.downloadsPageContent3(
+        jobs.isEmpty
+            ? ''
+            : s.downloadsPageContent(
+                '${jobs.length}',
+                downloadBytes(jobs.fold(0, (sum, j) => sum + j.byteCount)),
+              ),
+        clearImages ? s.downloadsPageContent2 : '',
       ),
+      confirm: clearImages ? s.downloadsPageChild : s.downloadsPageChild2,
+      destructive: true,
+      guardCache: clearImages,
+      cache: cache,
     );
-    if (!mounted ||
-        confirmed != true ||
-        scope != ref.read(artworkAccountScopeProvider)) {
+    if (!_current(scope, operation) ||
+        !confirmed ||
+        (clearImages &&
+            !identical(cache, ref.read(imageCacheServiceProvider)))) {
       return;
     }
-    setState(() {
-      _acting = true;
-      _cacheCleanupFailed = false;
-    });
+    final acceptedIds = ref
+        .read(downloadControllerProvider)
+        .jobs
+        .where(
+          (job) =>
+              jobs.any((j) => j.id == job.id) &&
+              (cleanup?.accepts(job) ?? true),
+        )
+        .map((j) => j.id)
+        .toSet();
     final result = await ref
         .read(downloadControllerProvider.notifier)
-        .deleteJobs(ids);
-    if (!mounted) return;
-    if (clearImages && scope == ref.read(artworkAccountScopeProvider)) {
-      try {
-        await ref.read(clearImageCacheProvider)();
-      } catch (_) {
-        if (mounted && scope == ref.read(artworkAccountScopeProvider)) {
-          setState(() => _cacheCleanupFailed = true);
+        .deleteJobs(acceptedIds);
+    if (!_current(scope, operation)) return;
+    var cacheFailed = false;
+    if (clearImages) {
+      if (!identical(cache, ref.read(imageCacheServiceProvider))) {
+        cacheFailed = true;
+      } else {
+        try {
+          await clearCache();
+        } catch (_) {
+          cacheFailed = true;
         }
       }
     }
-    if (!mounted) return;
+    if (!_current(scope, operation)) return;
+    final remaining = ref.read(downloadControllerProvider).jobs;
+    final failed = acceptedIds.difference(result.succeeded)
+      ..retainAll(remaining.map((j) => j.id));
     setState(() {
-      _acting = false;
-      if (scope == ref.read(artworkAccountScopeProvider)) {
-        _selected.removeAll(result.succeeded);
-        if (result.failures.isNotEmpty) {
-          _tab = _DownloadTab.failed;
-          _editing = true;
-          _selected.addAll(result.failures.keys);
-        } else if (_selected.isEmpty) {
-          _finishEditing();
-        }
+      if (clearImages) _cacheCleanupFailed = cacheFailed;
+      _deleteFailures = _deleteFailures.difference(ids)..addAll(failed);
+      _selected.removeAll(result.succeeded);
+      if (failed.isNotEmpty) {
+        _tab = downloadTabFor(
+          remaining.firstWhere((j) => failed.contains(j.id)),
+        );
+        _editing = true;
+        _selected.addAll(
+          failed.where(
+            (id) =>
+                remaining.any((j) => j.id == id && downloadTabFor(j) == _tab),
+          ),
+        );
+      } else if (_selected.isEmpty) {
+        _finishEditing();
       }
     });
   }
 
   Future<void> _export() async {
-    final scope = ref.read(artworkAccountScopeProvider);
+    if (!_enabled || _selected.isEmpty) return;
+    final scope = ref.read(downloadActionScopeProvider);
+    final operation = ++_operation;
     final ids = Set<String>.of(_selected);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.downloadsPageTitle3),
-        content: Text(
-          context.l10n.downloadsPageContent4((ids.length).toString()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.downloadsPageChild3),
-          ),
-        ],
-      ),
-    );
-    if (!mounted ||
-        confirmed != true ||
-        scope != ref.read(artworkAccountScopeProvider)) {
-      return;
-    }
+    final s = context.l10n;
     setState(() => _acting = true);
-    final result = await ref
-        .read(downloadControllerProvider.notifier)
-        .exportJobs(ids);
-    if (!mounted) return;
-    setState(() => _acting = false);
-    if (scope != ref.read(artworkAccountScopeProvider)) return;
-    setState(() {
-      _selected.removeAll(result.succeeded);
-      if (_selected.isEmpty) _finishEditing();
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result.failures.isEmpty
-              ? context.l10n.downloadsPageContent5
-              : context.l10n.downloadsPageContent6,
+    try {
+      final confirmed = await _confirm(
+        scope: scope,
+        title: s.downloadExportTitle,
+        message: s.downloadExportBody('${ids.length}'),
+        confirm: s.downloadsPageChild3,
+        export: true,
+        summary: s.downloadSelectionSummary(
+          '${ids.length}',
+          downloadBytes(
+            ref
+                .read(downloadControllerProvider)
+                .jobs
+                .where((j) => ids.contains(j.id))
+                .fold(0, (sum, j) => sum + j.byteCount),
+          ),
         ),
-      ),
-    );
+      );
+      if (!_current(scope, operation) || !confirmed) return;
+      final result = await ref
+          .read(downloadControllerProvider.notifier)
+          .exportJobs(ids);
+      if (!_current(scope, operation)) return;
+      setState(() {
+        _selected.removeAll(result.succeeded);
+        if (_selected.isEmpty) _finishEditing();
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              result.succeeded.containsAll(ids)
+                  ? s.downloadsPageContent5
+                  : s.downloadsPageContent6,
+            ),
+          ),
+        );
+    } finally {
+      if (_current(scope, operation)) setState(() => _acting = false);
+    }
   }
 
   Future<void> _cleanup() async {
-    final scope = ref.read(artworkAccountScopeProvider);
+    if (!_enabled) return;
+    final scope = ref.read(downloadActionScopeProvider);
+    final operation = ++_operation;
+    final cache = ref.read(imageCacheServiceProvider);
+    final clearCache = ref.read(clearImageCacheProvider);
     final jobs = ref.read(downloadControllerProvider).jobs;
-    final selection = await showModalBottomSheet<_CleanupSelection>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (_) => _CleanupSheet(jobs: jobs),
-    );
-    if (!mounted ||
-        selection == null ||
-        scope != ref.read(artworkAccountScopeProvider)) {
-      return;
+    setState(() => _acting = true);
+    try {
+      final selection = await showAppBottomSheet<DownloadCleanupSelection>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        showDragHandle: false,
+        builder: (_) => DownloadScopeGuard(
+          scope: scope,
+          guardCache: true,
+          cacheIdentity: cache,
+          child: DownloadCleanupSheet(jobs: jobs),
+        ),
+      );
+      if (!_current(scope, operation) ||
+          selection == null ||
+          !identical(cache, ref.read(imageCacheServiceProvider))) {
+        return;
+      }
+      await _performDelete(
+        selection.ids,
+        scope: scope,
+        operation: operation,
+        clearImages: selection.clearImages,
+        cache: cache,
+        clearCache: clearCache,
+        cleanup: selection,
+      );
+    } finally {
+      if (_current(scope, operation)) setState(() => _acting = false);
     }
-    await _delete(selection.ids, clearImages: selection.clearImages);
+  }
+
+  Future<void> _all({required bool retry}) async {
+    if (!_enabled) return;
+    final scope = ref.read(downloadActionScopeProvider);
+    final operation = ++_operation;
+    final controller = ref.read(downloadControllerProvider.notifier);
+    final jobs = ref
+        .read(downloadControllerProvider)
+        .jobs
+        .where(
+          (j) =>
+              j.kind == DownloadKind.images &&
+              (retry
+                  ? downloadTabFor(j) == DownloadTab.failed && j.hasFailures
+                  : j.hasActivePages),
+        )
+        .toList();
+    setState(() => _acting = true);
+    try {
+      for (final job in jobs) {
+        if (!_current(scope, operation)) return;
+        if (retry) {
+          await controller.retry(job.id);
+        } else {
+          await controller.pause(job.id);
+        }
+      }
+    } finally {
+      if (_current(scope, operation)) setState(() => _acting = false);
+    }
+  }
+
+  Future<void> _open(DownloadJob snapshot) async {
+    if (!_enabled) return;
+    final scope = ref.read(downloadActionScopeProvider);
+    final operation = ++_operation;
+    final controller = ref.read(downloadControllerProvider.notifier);
+    final manager = ref.read(downloadManagerProvider);
+    setState(() => _acting = true);
+    try {
+      final pages = await controller.openJob(snapshot.id);
+      if (!mounted || !_current(scope, operation)) return;
+      // The manager result is current even before its async stream repaints UI.
+      final job = manager?.state.jobs
+          .where((j) => j.id == snapshot.id)
+          .firstOrNull;
+      if (job == null) return;
+      if (job.pages.any((p) => p.status == DownloadPageStatus.missing)) {
+        final action = await showAppDialog<MissingDownloadAction>(
+          context: context,
+          builder: (_) => DownloadScopeGuard(
+            scope: scope,
+            child: DownloadMissingDialog(
+              job: job,
+              availablePages: pages.length,
+            ),
+          ),
+        );
+        if (!mounted || !_current(scope, operation)) return;
+        switch (action) {
+          case MissingDownloadAction.remove:
+            final removed = await controller.removeMissingRecord(job.id);
+            if (!removed && _current(scope, operation)) {
+              setState(() => _tab = DownloadTab.failed);
+            }
+          case MissingDownloadAction.retry:
+            if (job.kind == DownloadKind.animationGif) {
+              context.push(
+                '/artworks/${Uri.encodeComponent(job.artworkId)}/ugoira',
+              );
+            } else {
+              await controller.retry(job.id);
+              if (_current(scope, operation)) {
+                setState(() => _tab = DownloadTab.active);
+              }
+            }
+          case MissingDownloadAction.openAvailable:
+            context.push('/downloads/${Uri.encodeComponent(job.id)}/view');
+          case null:
+            break;
+        }
+      } else if (pages.isNotEmpty) {
+        context.push('/downloads/${Uri.encodeComponent(job.id)}/view');
+      }
+    } finally {
+      if (_current(scope, operation)) setState(() => _acting = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(artworkAccountScopeProvider, (_, _) {
-      if (mounted) {
-        setState(() {
-          _finishEditing();
-          _acting = false;
-          _cacheCleanupFailed = false;
-          _tab = null;
-        });
-      }
+    ref.listen(downloadActionScopeProvider, (_, _) {
+      _operation++;
+      setState(() {
+        _finishEditing();
+        _acting = false;
+        _cacheCleanupFailed = false;
+        _deleteFailures = {};
+        _tab = null;
+      });
     });
+    final s = context.l10n;
     final state = ref.watch(downloadControllerProvider);
     final controller = ref.read(downloadControllerProvider.notifier);
-    final scope = ref.watch(artworkAccountScopeProvider);
+    final scope = ref.watch(downloadActionScopeProvider);
     final tab =
         _tab ??
-        (state.jobs.any((job) => _tabFor(job) == _DownloadTab.active)
-            ? _DownloadTab.active
-            : _DownloadTab.completed);
+        (state.jobs.any((j) => downloadTabFor(j) == DownloadTab.active)
+            ? DownloadTab.active
+            : DownloadTab.completed);
     if (!state.isLoading) _tab = tab;
-    final visible = state.jobs.where((job) => _tabFor(job) == tab).toList();
-    final busy = state.isLoading || state.isBusy || _acting;
-    final visibleIds = visible.map((job) => job.id).toSet();
-    _selected.retainAll(visibleIds);
-    final selectedJobs = state.jobs
-        .where((job) => _selected.contains(job.id))
-        .toList();
+    final visible = state.jobs.where((j) => downloadTabFor(j) == tab).toList();
+    final busy = !_enabled;
+    final visibleIds = visible.map((j) => j.id).toSet();
+    if (!state.isBusy && !_acting) _selected.retainAll(visibleIds);
     final canExport =
-        selectedJobs.isNotEmpty && selectedJobs.every((job) => job.isCompleted);
+        _selected.isNotEmpty &&
+        state.jobs
+            .where((j) => _selected.contains(j.id))
+            .every((j) => j.isCompleted);
+    final now = ref.read(downloadDisplayClockProvider)().toLocal();
+    String group(DownloadJob job) {
+      if (tab == DownloadTab.active) {
+        return job.hasActivePages
+            ? s.downloadLabelsDownloadStatusLabel3
+            : s.downloadManagePaused;
+      }
+      if (tab == DownloadTab.failed) return s.downloadsPageTabLabel;
+      final date = job.createdAt.toLocal();
+      return date.year == now.year &&
+              date.month == now.month &&
+              date.day == now.day
+          ? s.downloadManageToday
+          : s.downloadManageEarlier;
+    }
+
+    final grouped = <String, List<DownloadJob>>{};
+    for (final job in visible) {
+      grouped.putIfAbsent(group(job), () => []).add(job);
+    }
+    final rows = <Widget>[];
+    for (final entry in grouped.entries) {
+      rows.add(DownloadGroupLabel(entry.key));
+      for (final job in entry.value) {
+        rows.add(
+          DownloadJobRow(
+            key: ValueKey('download-row-${job.id}'),
+            job: job,
+            editing: _editing,
+            selected: _selected.contains(job.id),
+            onOpen: () => _open(job),
+            enabled: !busy,
+            onSelect: () => setState(() {
+              if (!_selected.remove(job.id)) _selected.add(job.id);
+            }),
+            onDelete: () => _delete({job.id}),
+          ),
+        );
+      }
+    }
     return PopScope(
       canPop: !_editing,
       onPopInvokedWithResult: (didPop, _) {
@@ -242,203 +473,242 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       },
       child: Scaffold(
         appBar: AppBar(
+          key: const ValueKey('downloads-header'),
+          toolbarHeight: 52,
+          titleSpacing: 0,
+          leadingWidth: _editing ? 64 : 48,
           leading: _editing
-              ? TextButton(
+              ? DownloadTextAction(
+                  label: s.cancel,
                   onPressed: busy ? null : () => setState(_finishEditing),
-                  child: Text(context.l10n.cancel),
                 )
-              : BackButton(onPressed: _back),
+              : IconButton(
+                  tooltip: s.back,
+                  onPressed: _back,
+                  icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+                ),
+          centerTitle: _editing,
           title: Text(
             _editing
-                ? context.l10n.bookmarksPageTitle2(
-                    (_selected.length).toString(),
-                  )
-                : context.l10n.downloads,
+                ? s.bookmarksPageTitle2('${_selected.length}')
+                : s.downloads,
+            style: downloadText(
+              context,
+              _editing ? 15 : 17,
+              weight: FontWeight.w600,
+            ),
           ),
           actions: [
             if (_editing)
-              TextButton(
+              DownloadTextAction(
+                label: s.bookmarksPageChild2,
                 onPressed: busy
                     ? null
                     : () => setState(() => _selected.addAll(visibleIds)),
-                child: Text(context.l10n.bookmarksPageChild2),
               )
             else
               IconButton(
-                tooltip: context.l10n.downloadSettingsPageTitle,
-                onPressed: () => showDownloadSettings(context),
-                icon: const Icon(Icons.tune_rounded),
+                tooltip: s.downloadSettingsPageTitle,
+                onPressed: busy ? null : () => showDownloadSettings(context),
+                icon: const AppGlyphIcon(AppGlyph.sliders, size: 20),
               ),
           ],
         ),
         body: SafeArea(
           top: false,
           child: RefreshIndicator(
-            onRefresh: controller.refresh,
+            onRefresh: () async {
+              if (!_acting) await controller.refresh();
+            },
             child: CustomScrollView(
               key: PageStorageKey(('downloads', scope, tab)),
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    child: Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    context.l10n.downloadsPageChildren(
-                                      (downloadBytes(state.usage.usedBytes))
-                                          .toString(),
-                                    ),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    state.usage.availableBytes == null
-                                        ? context.l10n.downloadsPageChildren2
-                                        : context.l10n.downloadsPageChildren3(
-                                            (downloadBytes(
-                                              state.usage.availableBytes!,
-                                            )).toString(),
-                                          ),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: busy ? null : _cleanup,
-                              child: Text(context.l10n.downloadsPageChild4),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  child: DownloadStorageCard(
+                    state: state,
+                    onCleanup: busy ? null : _cleanup,
                   ),
                 ),
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final value in _DownloadTab.values)
-                          ChoiceChip(
-                            key: ValueKey('downloads-tab-${value.name}'),
-                            label: Text(_tabLabel(value)),
-                            selected: tab == value,
-                            onSelected: (_) => setState(() {
-                              _tab = value;
-                              _finishEditing();
-                            }),
-                          ),
-                      ],
-                    ),
+                  child: DownloadTabs(
+                    selected: tab,
+                    jobs: state.jobs,
+                    onChanged: _acting
+                        ? null
+                        : (value) => setState(() {
+                            _tab = value;
+                            _finishEditing();
+                          }),
                   ),
                 ),
-                if (busy)
+                if (state.isLoading || state.isBusy)
                   const SliverToBoxAdapter(child: LinearProgressIndicator()),
                 if (state.error case final error?)
                   SliverToBoxAdapter(
                     child: ListTile(
-                      title: Text(downloadFailureLabel(error)),
+                      title: Text(
+                        downloadFailureLabel(error),
+                        style: downloadText(context, 11),
+                      ),
                       trailing: IconButton(
-                        tooltip: context.l10n.downloadsPageTooltip,
+                        tooltip: s.downloadsPageTooltip,
                         onPressed: controller.dismissError,
                         icon: const Icon(Icons.close),
                       ),
                     ),
                   ),
-                if (state.exportTotal > 0 && busy)
+                if (state.exportTotal > 0)
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        context.l10n.downloadsPageChild5(
-                          (state.exportCompleted).toString(),
-                          (state.exportTotal).toString(),
-                        ),
+                    child: DownloadGroupLabel(
+                      s.downloadsPageChild5(
+                        '${state.exportCompleted}',
+                        '${state.exportTotal}',
                       ),
                     ),
                   ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            context.l10n.downloadsPageChild6(
-                              (visible.length).toString(),
-                              (downloadBytes(
-                                visible.fold(
-                                  0,
-                                  (sum, job) => sum + job.byteCount,
-                                ),
-                              )).toString(),
-                            ),
-                          ),
-                        ),
-                        if (!_editing)
-                          TextButton(
-                            key: const ValueKey('downloads-edit'),
-                            onPressed: busy || visible.isEmpty
-                                ? null
-                                : () => setState(() {
-                                    _editing = true;
-                                    _tab = tab;
-                                  }),
-                            child: Text(context.l10n.downloadsPageChild7),
-                          ),
-                      ],
+                if (_deleteFailures.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: ListTile(
+                      title: Text(
+                        s.storageCleanFailed,
+                        style: downloadText(context, 11),
+                      ),
+                      trailing: DownloadTextAction(
+                        key: const ValueKey('downloads-retry-delete'),
+                        label: s.retry,
+                        onPressed: busy
+                            ? null
+                            : () => _delete(Set.of(_deleteFailures)),
+                      ),
                     ),
                   ),
-                ),
                 if (_cacheCleanupFailed)
                   SliverToBoxAdapter(
+                    child: ListTile(
+                      title: Text(
+                        s.downloadsPageChild8,
+                        style: downloadText(context, 11),
+                      ),
+                      trailing: DownloadTextAction(
+                        key: const ValueKey('downloads-retry-cache'),
+                        label: s.retry,
+                        onPressed: busy
+                            ? null
+                            : () => _delete({}, clearImages: true),
+                      ),
+                    ),
+                  ),
+                // The retained summary keeps row positions stable while editing.
+                if (state.jobs.isNotEmpty)
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text(context.l10n.downloadsPageChild8),
+                      key: const ValueKey('downloads-summary'),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              s.downloadsPageChild6(
+                                '${visible.length}',
+                                downloadBytes(
+                                  visible.fold(
+                                    0,
+                                    (sum, j) => sum + j.byteCount,
+                                  ),
+                                ),
+                              ),
+                              style: downloadText(context, 10, secondary: true),
+                            ),
+                          ),
+                          if (!_editing) ...[
+                            if (tab != DownloadTab.completed)
+                              DownloadTextAction(
+                                key: const ValueKey('downloads-all'),
+                                label: tab == DownloadTab.active
+                                    ? s.downloadManagePauseAll
+                                    : s.downloadManageRetryAll,
+                                onPressed:
+                                    busy ||
+                                        !visible.any(
+                                          (j) =>
+                                              j.kind == DownloadKind.images &&
+                                              (tab == DownloadTab.active
+                                                  ? j.hasActivePages
+                                                  : j.hasFailures),
+                                        )
+                                    ? null
+                                    : () => _all(
+                                        retry: tab == DownloadTab.failed,
+                                      ),
+                              ),
+                            DownloadTextAction(
+                              key: const ValueKey('downloads-edit'),
+                              label: s.downloadsPageChild7,
+                              onPressed: busy || visible.isEmpty
+                                  ? null
+                                  : () => setState(() => _editing = true),
+                            ),
+                          ] else
+                            const SizedBox(height: 48),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (tab == DownloadTab.failed && visible.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: DownloadInsetPanel(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            s.downloadManageRetryHint,
+                            style: downloadText(context, 10),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 if (visible.isEmpty && !state.isLoading)
                   SliverFillRemaining(
                     hasScrollBody: false,
-                    child: PageMessage(
-                      title: switch (tab) {
-                        _DownloadTab.active => context.l10n.downloadsPageTitle4,
-                        _DownloadTab.completed =>
-                          context.l10n.downloadsPageTitle5,
-                        _DownloadTab.failed => context.l10n.downloadsPageTitle6,
-                      },
-                      icon: Icons.download_outlined,
-                    ),
+                    child: state.jobs.isEmpty && state.isReady
+                        ? const DownloadEmptyState()
+                        : PageMessage(
+                            title: switch (tab) {
+                              DownloadTab.active => s.downloadsPageTitle4,
+                              DownloadTab.completed => s.downloadsPageTitle5,
+                              DownloadTab.failed => s.downloadsPageTitle6,
+                            },
+                            icon: Icons.download_outlined,
+                          ),
                   )
                 else
-                  SliverList.builder(
-                    itemCount: visible.length,
-                    itemBuilder: (context, index) => _DownloadJobTile(
-                      job: visible[index],
-                      editing: _editing,
-                      selected: _selected.contains(visible[index].id),
-                      enabled: !busy,
-                      onSelect: () => setState(() {
-                        if (!_selected.remove(visible[index].id)) {
-                          _selected.add(visible[index].id);
-                        }
-                      }),
-                      onDelete: () => _delete({visible[index].id}),
+                  SliverList.list(children: rows),
+                if (tab == DownloadTab.active && state.preferences.wifiOnly)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: DownloadInsetPanel(
+                        child: ListTile(
+                          leading: const AppGlyphIcon(AppGlyph.wifi),
+                          title: Text(
+                            s.downloadSettingsPageTitle2,
+                            style: downloadText(context, 11),
+                          ),
+                          subtitle: Text(
+                            s.downloadSettingsPageSubtitle,
+                            style: downloadText(context, 9),
+                          ),
+                          trailing: DownloadTextAction(
+                            label: s.downloadSettingsPageTitle,
+                            onPressed: busy
+                                ? null
+                                : () => showDownloadSettings(context),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -451,359 +721,17 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             : SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      FilledButton.tonalIcon(
-                        key: const ValueKey('downloads-export-selected'),
-                        onPressed: busy || !canExport ? null : _export,
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: Text(context.l10n.downloadsPageTitle3),
-                      ),
-                      FilledButton.icon(
-                        key: const ValueKey('downloads-delete-selected'),
-                        onPressed: busy || _selected.isEmpty
-                            ? null
-                            : () => _delete(Set.of(_selected)),
-                        icon: const Icon(Icons.delete_outline),
-                        label: Text(
-                          context.l10n.downloadsPageLabel(
-                            (_selected.length).toString(),
-                          ),
-                        ),
-                      ),
-                    ],
+                  key: const ValueKey('downloads-edit-actions'),
+                  padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
+                  child: DownloadEditActions(
+                    selectedCount: _selected.length,
+                    onExport: busy || !canExport ? null : _export,
+                    onDelete: busy || _selected.isEmpty
+                        ? null
+                        : () => _delete(Set.of(_selected)),
                   ),
                 ),
               ),
-      ),
-    );
-  }
-}
-
-class _DownloadJobTile extends ConsumerWidget {
-  const _DownloadJobTile({
-    required this.job,
-    required this.editing,
-    required this.selected,
-    required this.enabled,
-    required this.onSelect,
-    required this.onDelete,
-  });
-  final DownloadJob job;
-  final bool editing;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onSelect;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(downloadControllerProvider.notifier);
-    final active = job.pages.where((page) => page.isActive).firstOrNull;
-    final failures = job.pages.where((page) => page.isRetryable).toList();
-    final status =
-        active?.status ??
-        (job.isCompleted
-            ? DownloadPageStatus.completed
-            : job.isPaused
-            ? DownloadPageStatus.paused
-            : failures.firstOrNull?.status ?? DownloadPageStatus.queued);
-    final total = job.totalBytes;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (editing)
-            Checkbox(
-              key: ValueKey('download-select-${job.id}'),
-              value: selected,
-              onChanged: enabled ? (_) => onSelect() : null,
-            ),
-          if (job.thumbnail != null) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox(
-                width: 56,
-                height: 76,
-                child: AppImage(uri: job.thumbnail),
-              ),
-            ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  job.title.isEmpty ? context.l10n.untitledArtwork : job.title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  job.kind == DownloadKind.animationGif
-                      ? context.l10n.downloadsPageChildren4(
-                          (job.artistName).toString(),
-                        )
-                      : '${job.artistName} · ${downloadQualityLabel(job.quality)} · ${downloadFormatLabel(job.format)}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  job.kind == DownloadKind.animationGif
-                      ? context.l10n.downloadsPageChildren5(
-                          (downloadStatusLabel(status)).toString(),
-                        )
-                      : context.l10n.downloadsPageChildren7(
-                          (downloadStatusLabel(status)).toString(),
-                          (job.completedPages).toString(),
-                          (job.pages.length).toString(),
-                          (active == null
-                                  ? ''
-                                  : context.l10n.downloadsPageChildren6(
-                                      (active.index + 1).toString(),
-                                    ))
-                              .toString(),
-                        ),
-                ),
-                if (!job.isCompleted) ...[
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(value: job.progress),
-                  const SizedBox(height: 6),
-                  Text(
-                    job.kind == DownloadKind.animationGif
-                        ? context.l10n.downloadsPageChildren8(
-                            (job.receivedBytes).toString(),
-                            (total ?? '—').toString(),
-                          )
-                        : '${downloadBytes(job.receivedBytes)}${total == null ? '' : ' / ${downloadBytes(total)}'}${active?.speedBytesPerSecond == null ? '' : ' · ${downloadBytes(active!.speedBytesPerSecond!.round())}/s'}${active?.remainingSeconds == null ? '' : context.l10n.downloadsPageChildren9((active!.remainingSeconds).toString())}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-                if (failures.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      for (final page in failures.take(5))
-                        Chip(
-                          label: Text('${page.index + 1}'),
-                          visualDensity: VisualDensity.compact,
-                          backgroundColor: Theme.of(context)
-                              .colorScheme
-                              .errorContainer,
-                        ),
-                      if (failures.length > 5)
-                        Text(
-                          context.l10n.downloadsPageChildren10(
-                            (failures.length - 5).toString(),
-                          ),
-                        ),
-                    ],
-                  ),
-                  TextButton(
-                    onPressed: () => _showFailures(context, failures),
-                    child: Text(context.l10n.downloadsPageChild9),
-                  ),
-                ],
-                if (!editing)
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      if (job.isCompleted)
-                        TextButton(
-                          onPressed: enabled
-                              ? () => context.push(
-                                  '/downloads/${Uri.encodeComponent(job.id)}/view',
-                                )
-                              : null,
-                          child: Text(context.l10n.downloadsPageChild10),
-                        ),
-                      if (job.hasActivePages && job.kind == DownloadKind.images)
-                        TextButton(
-                          onPressed: enabled
-                              ? () => controller.pause(job.id)
-                              : null,
-                          child: Text(context.l10n.downloadsPageChild11),
-                        ),
-                      if (job.isPaused && job.kind == DownloadKind.images)
-                        TextButton(
-                          onPressed: enabled
-                              ? () => controller.resume(job.id)
-                              : null,
-                          child: Text(context.l10n.downloadsPageChild12),
-                        ),
-                      if (job.hasActivePages || job.isPaused)
-                        TextButton(
-                          onPressed: enabled
-                              ? () => controller.cancel(job.id)
-                              : null,
-                          child: Text(context.l10n.downloadsPageChild13),
-                        ),
-                      if (job.hasFailures)
-                        TextButton(
-                          onPressed: enabled
-                              ? job.kind == DownloadKind.animationGif
-                                    ? () => context.push(
-                                        '/artworks/${Uri.encodeComponent(job.artworkId)}/ugoira',
-                                      )
-                                    : () => controller.retry(job.id)
-                              : null,
-                          child: Text(
-                            job.kind == DownloadKind.animationGif
-                                ? context.l10n.downloadsPageChild14
-                                : context.l10n.downloadsPageChild15,
-                          ),
-                        ),
-                      if (job.isPaused && job.kind == DownloadKind.animationGif)
-                        TextButton(
-                          onPressed: enabled
-                              ? () => context.push(
-                                  '/artworks/${Uri.encodeComponent(job.artworkId)}/ugoira',
-                                )
-                              : null,
-                          child: Text(context.l10n.downloadsPageChild14),
-                        ),
-                      if (job.hasFailures)
-                        TextButton(
-                          onPressed: enabled ? onDelete : null,
-                          child: Text(context.l10n.delete),
-                        ),
-                    ],
-                  ),
-                const Divider(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showFailures(BuildContext context, List<DownloadPage> pages) {
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => ListView(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              context.l10n.downloadsPageChild16,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          for (final page in pages)
-            ListTile(
-              title: Text(
-                context.l10n.downloadsPageTitle7((page.index + 1).toString()),
-              ),
-              subtitle: Text(
-                page.failure == null
-                    ? downloadStatusLabel(page.status)
-                    : downloadFailureLabel(page.failure!),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CleanupSheet extends StatefulWidget {
-  const _CleanupSheet({required this.jobs});
-  final List<DownloadJob> jobs;
-  @override
-  State<_CleanupSheet> createState() => _CleanupSheetState();
-}
-
-final class _CleanupSelection {
-  const _CleanupSelection({required this.ids, required this.clearImages});
-  final Set<String> ids;
-  final bool clearImages;
-}
-
-class _CleanupSheetState extends State<_CleanupSheet> {
-  bool _completed = false;
-  bool _failed = true;
-  bool _images = false;
-  @override
-  Widget build(BuildContext context) {
-    final jobs = widget.jobs
-        .where(
-          (job) =>
-              (job.isCompleted && _completed) ||
-              (!job.hasActivePages && !job.isCompleted && _failed),
-        )
-        .toList();
-    final bytes = jobs.fold(0, (sum, job) => sum + job.byteCount);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.downloadsPageChildren11,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            context.l10n.downloadsPageChildren12(
-              (downloadBytes(bytes)).toString(),
-            ),
-          ),
-          CheckboxListTile(
-            title: Text(context.l10n.downloadsPageTitle8),
-            value: _completed,
-            onChanged: (value) => setState(() => _completed = value!),
-          ),
-          CheckboxListTile(
-            title: Text(context.l10n.downloadsPageTitle9),
-            value: _failed,
-            onChanged: (value) => setState(() => _failed = value!),
-          ),
-          CheckboxListTile(
-            key: const ValueKey('cleanup-images'),
-            title: Text(context.l10n.downloadsPageTitle10),
-            subtitle: Text(context.l10n.downloadsPageSubtitle),
-            value: _images,
-            onChanged: (value) => setState(() => _images = value!),
-          ),
-          Text(context.l10n.downloadsPageChildren13),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              key: const ValueKey('cleanup-confirm'),
-              onPressed: jobs.isEmpty && !_images
-                  ? null
-                  : () => Navigator.pop(
-                      context,
-                      _CleanupSelection(
-                        ids: jobs.map((job) => job.id).toSet(),
-                        clearImages: _images,
-                      ),
-                    ),
-              child: Text(
-                jobs.isEmpty
-                    ? context.l10n.downloadsPageChild17
-                    : context.l10n.downloadsPageChild18(
-                        (jobs.length).toString(),
-                      ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

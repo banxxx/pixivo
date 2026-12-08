@@ -14,6 +14,7 @@ import '../../artworks/presentation/widgets/artwork_feed_view.dart'
 import '../../artworks/domain/feed_query.dart';
 import '../../novels/domain/novel.dart';
 import '../../novels/application/novel_providers.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../history/application/history_controller.dart';
 import '../../history/domain/history_entry.dart';
 import '../application/search_filters.dart';
@@ -22,18 +23,21 @@ import 'search_landing.dart';
 import 'search_results.dart';
 import 'search_artist_results.dart';
 import 'search_novel_results.dart';
+import 'search_novel_filters_sheet.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({
     this.initialWord = '',
     this.initialTarget = SearchTarget.partialMatchForTags,
     this.initialArtists = false,
+    this.initialNovels = false,
     super.key,
   });
 
   final String initialWord;
   final SearchTarget initialTarget;
   final bool initialArtists;
+  final bool initialNovels;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
@@ -58,7 +62,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void initState() {
     super.initState();
     _word = widget.initialWord.trim();
-    _kind = widget.initialArtists
+    _kind = widget.initialNovels
+        ? SearchHistoryKind.novels
+        : widget.initialArtists
         ? SearchHistoryKind.artists
         : SearchHistoryKind.artworks;
     _lastText = widget.initialWord;
@@ -73,12 +79,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     super.didUpdateWidget(oldWidget);
     if (widget.initialWord == oldWidget.initialWord &&
         widget.initialTarget == oldWidget.initialTarget &&
-        widget.initialArtists == oldWidget.initialArtists) {
+        widget.initialArtists == oldWidget.initialArtists &&
+        widget.initialNovels == oldWidget.initialNovels) {
       return;
     }
     _debounce?.cancel();
     _word = widget.initialWord.trim();
-    _kind = widget.initialArtists
+    _kind = widget.initialNovels
+        ? SearchHistoryKind.novels
+        : widget.initialArtists
         ? SearchHistoryKind.artists
         : SearchHistoryKind.artworks;
     _lastText = widget.initialWord;
@@ -97,9 +106,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final word = widget.initialWord.trim();
     if (word.isEmpty) return;
     final scope = ref.read(artworkAccountScopeProvider);
-    final kind = widget.initialArtists
-        ? SearchHistoryKind.artists
-        : SearchHistoryKind.artworks;
+    final kind = _kind;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted &&
           scope == ref.read(artworkAccountScopeProvider) &&
@@ -217,6 +224,27 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       });
     });
 
+    void resetNovelScope({bool clearWord = true}) {
+      if (_kind != SearchHistoryKind.novels) return;
+      _debounce?.cancel();
+      setState(() {
+        if (clearWord) {
+          _word = '';
+          _lastText = '';
+          _input.clear();
+        }
+        _wasComposing = false;
+        _novelTarget = NovelSearchTarget.partialMatchForTags;
+        _novelOldest = false;
+      });
+    }
+
+    ref.listen(currentUserIdProvider, (_, _) => resetNovelScope());
+    ref.listen(
+      novelRepositoryProvider,
+      (_, _) => resetNovelScope(clearWord: false),
+    );
+
     final scope = ref.watch(artworkAccountScopeProvider);
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     final router = GoRouter.maybeOf(context);
@@ -230,20 +258,36 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
     Future<void> editNovelTarget() async {
       FocusScope.of(context).unfocus();
-      final repo = ref.read(novelRepositoryProvider);
-      final result = await showAppBottomSheet<NovelSearchTarget>(
+      _debounce?.cancel();
+      final owner = (
+        scope,
+        ref.read(currentUserIdProvider),
+        ref.read(novelRepositoryProvider),
+      );
+      final result = await showAppBottomSheet<NovelSearchChoice>(
         context: context,
         backgroundColor: Colors.transparent,
         showDragHandle: false,
-        builder: (_) => SearchNovelTargetSheet(target: _novelTarget),
+        builder: (_) => SearchNovelFiltersSheet(
+          choice: (target: _novelTarget, oldest: _novelOldest),
+          scope: owner,
+        ),
       );
       if (!mounted ||
           result == null ||
-          scope != ref.read(artworkAccountScopeProvider) ||
-          !identical(repo, ref.read(novelRepositoryProvider))) {
+          owner !=
+              (
+                ref.read(artworkAccountScopeProvider),
+                ref.read(currentUserIdProvider),
+                ref.read(novelRepositoryProvider),
+              )) {
         return;
       }
-      setState(() => _novelTarget = result);
+      setState(() {
+        _novelTarget = result.target;
+        _novelOldest = result.oldest;
+        if (!_wasComposing) _word = _input.text.trim();
+      });
     }
 
     void leave() {
@@ -381,7 +425,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         size: 22,
                         color:
                             _novelTarget !=
-                                NovelSearchTarget.partialMatchForTags
+                                    NovelSearchTarget.partialMatchForTags ||
+                                _novelOldest
                             ? colors.primary
                             : colors.onSurfaceVariant,
                       ),
@@ -456,7 +501,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             ),
             Expanded(
               child: _word.isEmpty
-                  ? SearchLanding(onHistory: _selectHistory, onTag: tagSearch)
+                  ? SearchLanding(
+                      onHistory: _selectHistory,
+                      onTag: tagSearch,
+                      novels: _kind == SearchHistoryKind.novels,
+                    )
                   : _searchArtists
                   ? SearchArtistResults(word: _word, onEditWord: editWord)
                   : _kind == SearchHistoryKind.novels
@@ -475,6 +524,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         _novelOldest = false;
                       }),
                       onEditWord: editWord,
+                      onFilter: editNovelTarget,
+                      onClearWord: _input.clear,
                     )
                   : SearchResults(
                       query: _filters.queryFor(_word),

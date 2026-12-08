@@ -10,6 +10,8 @@ import 'package:pixivo/features/artworks/application/artwork_account_scope.dart'
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/data/demo_artworks.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
 import 'package:pixivo/features/downloads/application/download_controller.dart';
 import 'package:pixivo/features/downloads/application/download_manager.dart';
 import 'package:pixivo/features/downloads/data/memory_download_store.dart';
@@ -60,6 +62,7 @@ Future<ProviderContainer> mountUgoiraApp(
         DemoArtworkRepository(details: [demoUgoiraDetail]),
       ),
       currentUserIdProvider.overrideWithValue('synthetic-animation-viewer'),
+      artistRepositoryProvider.overrideWithValue(DemoArtistRepository()),
       ugoiraRepositoryProvider.overrideWithValue(
         repository ?? FakeUgoiraRepository(),
       ),
@@ -100,12 +103,22 @@ void registerUgoiraFlowTests() {
           .update(const AppPreferences(autoplay: AnimationAutoplay.always));
       container.read(appRouterProvider).push('/artworks/demo-ugoira/ugoira');
       await pumpUgoira(tester);
-      expect(find.text('暂停'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const ValueKey('ugoira-play')))
+            .tooltip,
+        '暂停',
+      );
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await pumpUgoira(tester);
-      expect(find.text('播放'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const ValueKey('ugoira-play')))
+            .tooltip,
+        '播放',
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -124,7 +137,12 @@ void registerUgoiraFlowTests() {
         );
     container.read(appRouterProvider).push('/artworks/demo-ugoira/ugoira');
     await pumpUgoira(tester);
-    expect(find.text('播放'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const ValueKey('ugoira-play')))
+          .tooltip,
+      '播放',
+    );
     expect(tester.takeException(), isNull);
   });
   testWidgets(
@@ -138,7 +156,12 @@ void registerUgoiraFlowTests() {
       await tester.pumpAndSettle();
       await tester.tap(entry);
       await pumpUgoira(tester);
-      expect(find.text('播放'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const ValueKey('ugoira-play')))
+            .tooltip,
+        '播放',
+      );
       expect(find.text('1 / 3 帧'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('ugoira-play')));
       await tester.pump();
@@ -147,7 +170,12 @@ void registerUgoiraFlowTests() {
       await tester.tap(find.byKey(const ValueKey('ugoira-play')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('2 / 3 帧'), findsOneWidget);
-      expect(find.text('播放'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const ValueKey('ugoira-play')))
+            .tooltip,
+        '播放',
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -171,7 +199,12 @@ void registerUgoiraFlowTests() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await pumpUgoira(tester);
-    expect(find.text('播放'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const ValueKey('ugoira-play')))
+          .tooltip,
+      '播放',
+    );
     expect(tester.takeException(), isNull);
   });
   testWidgets(
@@ -242,7 +275,7 @@ void registerUgoiraFlowTests() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('ugoira-export')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('开始导出'));
+        await tester.tap(find.byKey(const ValueKey('ugoira-start-export')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
       }
@@ -252,6 +285,10 @@ void registerUgoiraFlowTests() {
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('ugoira-cancel')));
       await tester.pump();
+      expect(processor.exportCancellation!.isCancelled, isFalse);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const ValueKey('ugoira-confirm-cancel')));
+      await tester.pumpAndSettle();
       expect(processor.exportCancellation!.isCancelled, isTrue);
       processor.exportGate!.complete();
       await tester.pump();
@@ -271,6 +308,8 @@ void registerUgoiraFlowTests() {
       await tester.pump();
       await tester.pump();
       container.read(appRouterProvider).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ugoira-sheet-close')));
       await tester.pumpAndSettle();
       processor.exportGate = null;
       await export();

@@ -1,54 +1,1313 @@
 {
-  "@detailCustomBookmark": {"description":"S21 artwork detail and action UI"},
-  "@detailBookmarkPublic": {"description":"S21 artwork detail and action UI"},
-  "@detailBookmarkPrivate": {"description":"S21 artwork detail and action UI"},
-  "@detailTagLimit": {"description":"S21 artwork detail and action UI"},
-  "@detailTagInput": {"description":"S21 artwork detail and action UI"},
-  "@detailEmptyTags": {"description":"S21 artwork detail and action UI"},
-  "@detailEmptyTagsHint": {"description":"S21 artwork detail and action UI"},
-  "@detailSuggestedTags": {"description":"S21 artwork detail and action UI"},
-  "@detailPublicHint": {"description":"S21 artwork detail and action UI"},
-  "@detailPrivateHint": {"description":"S21 artwork detail and action UI"},
-  "@detailBookmarkUncertain": {"description":"S21 artwork detail and action UI"},
-  "@detailShareTitle": {"description":"S21 artwork detail and action UI"},
-  "@detailSystemShare": {"description":"S21 artwork detail and action UI"},
-  "@detailCopyLink": {"description":"S21 artwork detail and action UI"},
-  "@detailPoster": {"description":"S21 artwork detail and action UI"},
-  "@detailQr": {"description":"S21 artwork detail and action UI"},
-  "@detailPosterUnavailable": {"description":"S21 artwork detail and action UI"},
-  "@detailQrUnavailable": {"description":"S21 artwork detail and action UI"},
-  "@detailShareExtrasUnavailable": {"description":"S21 artwork detail and action UI"},
-  "@detailOpenBrowser": {"description":"S21 artwork detail and action UI"},
-  "@detailOpenBrowserHint": {"description":"S21 artwork detail and action UI"},
-  "@detailReportHint": {"description":"S21 artwork detail and action UI"},
-  "@detailActionFailed": {"description":"S21 artwork detail and action UI"},
-  "@detailLinkCopied": {"description":"S21 artwork detail and action UI"},
-  "@detailIllustration": {"description":"S21 artwork detail and action UI"},
-  "@detailManga": {"description":"S21 artwork detail and action UI"},
-  "@detailAnimation": {"description":"S21 artwork detail and action UI"},
-  "@detailUnknownKind": {"description":"S21 artwork detail and action UI"},
-  "@detailAi": {"description":"S21 artwork detail and action UI"},
-  "@detailPublished": {"description":"S21 artwork detail and action UI"},
-  "@detailTranslationUnavailable": {"description":"S21 artwork detail and action UI"},
-  "@detailLikeUnavailable": {"description":"S21 artwork detail and action UI"},
-  "@detailViews": {"description":"S21 artwork detail and action UI"},
-  "@detailPublicSaved": {"description":"S21 artwork detail and action UI"},
-  "@detailPrivateSaved": {"description":"S21 artwork detail and action UI"},
-  "@detailBookmarkBehavior": {"description":"S21 artwork detail and action UI"},
-  "@detailBookmarkBehaviorHint": {"description":"S21 artwork detail and action UI"},
-  "@detailDefaultVisibility": {"description":"S21 artwork detail and action UI"},
-  "@detailLastVisibilityHint": {"description":"S21 artwork detail and action UI"},
-  "@detailClickAndNotice": {"description":"S21 artwork detail and action UI"},
-  "@detailLongPress": {"description":"S21 artwork detail and action UI"},
-  "@detailLongPressHint": {"description":"S21 artwork detail and action UI"},
-  "@detailEnabled": {"description":"S21 artwork detail and action UI"},
-  "@detailNoticeHint": {"description":"S21 artwork detail and action UI"},
-  "@detailBookmarkBehaviorNote": {"description":"S21 artwork detail and action UI"},
+  "shelfTitle": "阅读书架",
+  "@shelfTitle": {
+    "description": "S21 V2 阅读书架：阅读书架"
+  },
+  "shelfLocal": "本机",
+  "@shelfLocal": {
+    "description": "S21 V2 阅读书架：本机"
+  },
+  "shelfManga": "漫画追更",
+  "@shelfManga": {
+    "description": "S21 V2 阅读书架：漫画追更"
+  },
+  "shelfNovels": "小说追更",
+  "@shelfNovels": {
+    "description": "S21 V2 阅读书架：小说追更"
+  },
+  "shelfManage": "管理",
+  "@shelfManage": {
+    "description": "S21 V2 阅读书架：管理"
+  },
+  "shelfDone": "完成",
+  "@shelfDone": {
+    "description": "S21 V2 阅读书架：完成"
+  },
+  "shelfSelectAll": "全选已加载",
+  "@shelfSelectAll": {
+    "description": "S21 V2 阅读书架：全选已加载"
+  },
+  "shelfSelected": "已选 {count} 项",
+  "@shelfSelected": {
+    "description": "S21 V2 阅读书架：已选 {count} 项",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfSource": "接口顺序",
+  "@shelfSource": {
+    "description": "S21 V2 阅读书架：接口顺序"
+  },
+  "shelfUpdated": "最近更新",
+  "@shelfUpdated": {
+    "description": "S21 V2 阅读书架：最近更新"
+  },
+  "shelfRead": "最近阅读",
+  "@shelfRead": {
+    "description": "S21 V2 阅读书架：最近阅读"
+  },
+  "shelfFilter": "书架显示",
+  "@shelfFilter": {
+    "description": "S21 V2 阅读书架：书架显示"
+  },
+  "shelfFilterHint": "筛选仅作用于已加载的书架内容",
+  "@shelfFilterHint": {
+    "description": "S21 V2 阅读书架：筛选仅作用于已加载的书架内容"
+  },
+  "shelfRange": "显示范围",
+  "@shelfRange": {
+    "description": "S21 V2 阅读书架：显示范围"
+  },
+  "shelfAll": "全部",
+  "@shelfAll": {
+    "description": "S21 V2 阅读书架：全部"
+  },
+  "shelfUnread": "有未读更新",
+  "@shelfUnread": {
+    "description": "S21 V2 阅读书架：有未读更新"
+  },
+  "shelfOrder": "本机排序",
+  "@shelfOrder": {
+    "description": "S21 V2 阅读书架：本机排序"
+  },
+  "shelfOrderHint": "本机排序不会改变 Pixiv 上的系列顺序。",
+  "@shelfOrderHint": {
+    "description": "S21 V2 阅读书架：本机排序不会改变 Pixiv 上的系列顺序。"
+  },
+  "shelfDateUnavailable": "小说系列更新时间未提供，保留接口顺序。",
+  "@shelfDateUnavailable": {
+    "description": "S21 V2 阅读书架：小说系列更新时间未提供，保留接口顺序。"
+  },
+  "shelfLocalHint": "进度仅保存在本机；移除记录不会取消追更。",
+  "@shelfLocalHint": {
+    "description": "S21 V2 阅读书架：进度仅保存在本机；移除记录不会取消追更。"
+  },
+  "shelfLocalFooter": "仅显示此设备的阅读记录",
+  "@shelfLocalFooter": {
+    "description": "S21 V2 阅读书架：仅显示此设备的阅读记录"
+  },
+  "shelfLoaded": "已加载 {count} 项",
+  "@shelfLoaded": {
+    "description": "S21 V2 阅读书架：已加载 {count} 项",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfEmptyLocal": "还没有本机阅读记录",
+  "@shelfEmptyLocal": {
+    "description": "S21 V2 阅读书架：还没有本机阅读记录"
+  },
+  "shelfEmptyLocalHint": "打开漫画或小说后，会在这里保留阅读进度。",
+  "@shelfEmptyLocalHint": {
+    "description": "S21 V2 阅读书架：打开漫画或小说后，会在这里保留阅读进度。"
+  },
+  "shelfEmptyNovels": "还没有追更的小说",
+  "@shelfEmptyNovels": {
+    "description": "S21 V2 阅读书架：还没有追更的小说"
+  },
+  "shelfEmptyManga": "还没有追更的漫画",
+  "@shelfEmptyManga": {
+    "description": "S21 V2 阅读书架：还没有追更的漫画"
+  },
+  "shelfEmptyWatchHint": "在系列详情中追更后，会显示在这里。",
+  "@shelfEmptyWatchHint": {
+    "description": "S21 V2 阅读书架：在系列详情中追更后，会显示在这里。"
+  },
+  "shelfEmptyFiltered": "已加载内容中没有未读更新",
+  "@shelfEmptyFiltered": {
+    "description": "S21 V2 阅读书架：已加载内容中没有未读更新"
+  },
+  "shelfEmptyFilteredHint": "缺少本机记录的系列状态未知；可重置筛选或继续加载。",
+  "@shelfEmptyFilteredHint": {
+    "description": "S21 V2 阅读书架：缺少本机记录的系列状态未知；可重置筛选或继续加载。"
+  },
+  "shelfReset": "重置筛选",
+  "@shelfReset": {
+    "description": "S21 V2 阅读书架：重置筛选"
+  },
+  "shelfLoginTitle": "登录后同步追更书架",
+  "@shelfLoginTitle": {
+    "description": "S21 V2 阅读书架：登录后同步追更书架"
+  },
+  "shelfLoginHint": "追更需要登录；本机阅读记录仍可直接查看。",
+  "@shelfLoginHint": {
+    "description": "S21 V2 阅读书架：追更需要登录；本机阅读记录仍可直接查看。"
+  },
+  "shelfShowLocal": "查看本机记录",
+  "@shelfShowLocal": {
+    "description": "S21 V2 阅读书架：查看本机记录"
+  },
+  "shelfLoadFailed": "书架暂时加载失败",
+  "@shelfLoadFailed": {
+    "description": "S21 V2 阅读书架：书架暂时加载失败"
+  },
+  "shelfLocalFailed": "本机阅读记录读取失败",
+  "@shelfLocalFailed": {
+    "description": "S21 V2 阅读书架：本机阅读记录读取失败"
+  },
+  "shelfDiscoverNovels": "发现小说",
+  "@shelfDiscoverNovels": {
+    "description": "S21 V2 阅读书架：发现小说"
+  },
+  "shelfDiscoverArtwork": "去发现作品",
+  "@shelfDiscoverArtwork": {
+    "description": "S21 V2 阅读书架：去发现作品"
+  },
+  "shelfBack": "返回上一页",
+  "@shelfBack": {
+    "description": "S21 V2 阅读书架：返回上一页"
+  },
+  "shelfContinue": "继续",
+  "@shelfContinue": {
+    "description": "S21 V2 阅读书架：继续"
+  },
+  "shelfDirectory": "目录",
+  "@shelfDirectory": {
+    "description": "S21 V2 阅读书架：目录"
+  },
+  "shelfUnknownUpdate": "未读状态未知",
+  "@shelfUnknownUpdate": {
+    "description": "S21 V2 阅读书架：未读状态未知"
+  },
+  "shelfNoUnread": "暂无已知未读更新",
+  "@shelfNoUnread": {
+    "description": "S21 V2 阅读书架：暂无已知未读更新"
+  },
+  "shelfDateMissing": "更新时间未提供",
+  "@shelfDateMissing": {
+    "description": "S21 V2 阅读书架：更新时间未提供"
+  },
+  "shelfHidden": "此内容暂不可显示",
+  "@shelfHidden": {
+    "description": "S21 V2 阅读书架：此内容暂不可显示"
+  },
+  "shelfCoverMissing": "暂无封面",
+  "@shelfCoverMissing": {
+    "description": "S21 V2 阅读书架：暂无封面"
+  },
+  "shelfLocalPage": "第 {page} 页{total}",
+  "@shelfLocalPage": {
+    "description": "S21 V2 阅读书架：第 {page} 页{total}",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfLocalNovel": "小说 · {state}",
+  "@shelfLocalNovel": {
+    "description": "S21 V2 阅读书架：小说 · {state}",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfReading": "阅读中",
+  "@shelfReading": {
+    "description": "S21 V2 阅读书架：阅读中"
+  },
+  "shelfCompleted": "已读完",
+  "@shelfCompleted": {
+    "description": "S21 V2 阅读书架：已读完"
+  },
+  "shelfUnsaved": "尚未保存",
+  "@shelfUnsaved": {
+    "description": "S21 V2 阅读书架：尚未保存"
+  },
+  "shelfRemoveLocal": "移除 {count} 条本机记录",
+  "@shelfRemoveLocal": {
+    "description": "S21 V2 阅读书架：移除 {count} 条本机记录",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfRemoveWatch": "取消追更 {count} 部",
+  "@shelfRemoveWatch": {
+    "description": "S21 V2 阅读书架：取消追更 {count} 部",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfRemoveLocalTitle": "移除本机阅读记录？",
+  "@shelfRemoveLocalTitle": {
+    "description": "S21 V2 阅读书架：移除本机阅读记录？"
+  },
+  "shelfRemoveLocalBody": "只清除这 {count} 条本机进度。\nPixiv 追更、作品收藏和已下载文件均保留。",
+  "@shelfRemoveLocalBody": {
+    "description": "S21 V2 阅读书架：只清除这 {count} 条本机进度。\\nPixiv 追更、作品收藏和已下载文件均保留。",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfRemoveWatchTitle": "取消追更 {count} 部系列？",
+  "@shelfRemoveWatchTitle": {
+    "description": "S21 V2 阅读书架：取消追更 {count} 部系列？",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfRemoveWatchBody": "将从书架移除所选系列，作品收藏和本机阅读位置会保留。",
+  "@shelfRemoveWatchBody": {
+    "description": "S21 V2 阅读书架：将从书架移除所选系列，作品收藏和本机阅读位置会保留。"
+  },
+  "shelfConfirmLocal": "移除记录",
+  "@shelfConfirmLocal": {
+    "description": "S21 V2 阅读书架：移除记录"
+  },
+  "shelfConfirmWatch": "取消追更",
+  "@shelfConfirmWatch": {
+    "description": "S21 V2 阅读书架：取消追更"
+  },
+  "shelfRetryFailed": "重试失败项",
+  "@shelfRetryFailed": {
+    "description": "S21 V2 阅读书架：重试失败项"
+  },
+  "shelfVerify": "核对未确认项",
+  "@shelfVerify": {
+    "description": "S21 V2 阅读书架：核对未确认项"
+  },
+  "shelfResult": "已完成 {done} 项，{failed} 项未完成。",
+  "@shelfResult": {
+    "description": "S21 V2 阅读书架：已完成 {done} 项，{failed} 项未完成。",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "failed": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfPendingHint": "结果仍待确认；远端仅核对状态，本机写入完成前不重复操作。",
+  "@shelfPendingHint": {
+    "description": "S21 V2 阅读书架：结果仍待确认；远端仅核对状态，本机写入完成前不重复操作。"
+  },
+  "shelfBusy": "正在处理…",
+  "@shelfBusy": {
+    "description": "S21 V2 阅读书架：正在处理…"
+  },
+  "shelfReloadLocal": "重新读取本机记录",
+  "@shelfReloadLocal": {
+    "description": "S21 V2 阅读书架：重新读取本机记录"
+  },
+  "shelfSavedRetry": "重试未保存进度",
+  "@shelfSavedRetry": {
+    "description": "S21 V2 阅读书架：重试未保存进度"
+  },
+  "novelSeriesHeading": "小说系列",
+  "@novelSeriesHeading": {
+    "description": "S21 V1 小说系列：小说系列"
+  },
+  "novelSeriesWatch": "追更",
+  "@novelSeriesWatch": {
+    "description": "S21 V1 小说系列：追更"
+  },
+  "novelSeriesWatching": "已追更",
+  "@novelSeriesWatching": {
+    "description": "S21 V1 小说系列：已追更"
+  },
+  "novelSeriesVerify": "核对追更状态",
+  "@novelSeriesVerify": {
+    "description": "S21 V1 小说系列：核对追更状态"
+  },
+  "novelSeriesWatchingBusy": "正在核对…",
+  "@novelSeriesWatchingBusy": {
+    "description": "S21 V1 小说系列：正在核对…"
+  },
+  "novelSeriesWatchAdded": "已加入追更书架。",
+  "@novelSeriesWatchAdded": {
+    "description": "S21 V1 小说系列：已加入追更书架。"
+  },
+  "novelSeriesWatchRemoved": "已取消追更，本机阅读位置和收藏已保留。",
+  "@novelSeriesWatchRemoved": {
+    "description": "S21 V1 小说系列：已取消追更，本机阅读位置和收藏已保留。"
+  },
+  "novelSeriesWatchFailed": "追更未完成，请重试。",
+  "@novelSeriesWatchFailed": {
+    "description": "S21 V1 小说系列：追更未完成，请重试。"
+  },
+  "novelSeriesWatchUnknown": "追更结果待核对，请勿重复提交。",
+  "@novelSeriesWatchUnknown": {
+    "description": "S21 V1 小说系列：追更结果待核对，请勿重复提交。"
+  },
+  "novelSeriesLoginTitle": "登录后追更系列",
+  "@novelSeriesLoginTitle": {
+    "description": "S21 V1 小说系列：登录后追更系列"
+  },
+  "novelSeriesLoginBody": "登录 Pixiv 后可将此系列加入追更书架，统一查看更新。",
+  "@novelSeriesLoginBody": {
+    "description": "S21 V1 小说系列：登录 Pixiv 后可将此系列加入追更书架，统一查看更新。"
+  },
+  "novelSeriesUnfollowTitle": "取消追更？",
+  "@novelSeriesUnfollowTitle": {
+    "description": "S21 V1 小说系列：取消追更？"
+  },
+  "novelSeriesUnfollowBody": "取消后不再在追更书架显示。本机阅读位置和作品收藏会保留。",
+  "@novelSeriesUnfollowBody": {
+    "description": "S21 V1 小说系列：取消后不再在追更书架显示。本机阅读位置和作品收藏会保留。"
+  },
+  "novelSeriesUnfollow": "取消追更",
+  "@novelSeriesUnfollow": {
+    "description": "S21 V1 小说系列：取消追更"
+  },
+  "novelSeriesChapters": "章节",
+  "@novelSeriesChapters": {
+    "description": "S21 V1 小说系列：章节"
+  },
+  "novelSeriesTotalText": "总字数",
+  "@novelSeriesTotalText": {
+    "description": "S21 V1 小说系列：总字数"
+  },
+  "novelSeriesLastUpdate": "最近更新",
+  "@novelSeriesLastUpdate": {
+    "description": "S21 V1 小说系列：最近更新"
+  },
+  "novelSeriesMetadataUnavailable": "系列作者、连载状态与更新统计暂不可用",
+  "@novelSeriesMetadataUnavailable": {
+    "description": "S21 V1 小说系列：系列作者、连载状态与更新统计暂不可用"
+  },
+  "novelSeriesSourceCover": "封面取自已加载章节",
+  "@novelSeriesSourceCover": {
+    "description": "S21 V1 小说系列：封面取自已加载章节"
+  },
+  "novelSeriesCaptionEmpty": "暂无系列简介",
+  "@novelSeriesCaptionEmpty": {
+    "description": "S21 V1 小说系列：暂无系列简介"
+  },
+  "novelSeriesLoadedDirectory": "目录 · 已加载 {count} 篇",
+  "@novelSeriesLoadedDirectory": {
+    "description": "S21 V1 小说系列：目录 · 已加载 {count} 篇",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "novelSeriesCount": "共 {count} 篇",
+  "@novelSeriesCount": {
+    "description": "S21 V1 小说系列：共 {count} 篇",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "novelSeriesOrderHint": "排序与序号仅对应已加载列表",
+  "@novelSeriesOrderHint": {
+    "description": "S21 V1 小说系列：排序与序号仅对应已加载列表"
+  },
+  "novelSeriesAscending": "正序",
+  "@novelSeriesAscending": {
+    "description": "S21 V1 小说系列：正序"
+  },
+  "novelSeriesDescending": "倒序",
+  "@novelSeriesDescending": {
+    "description": "S21 V1 小说系列：倒序"
+  },
+  "novelSeriesFirst": "从首篇开始阅读",
+  "@novelSeriesFirst": {
+    "description": "S21 V1 小说系列：从首篇开始阅读"
+  },
+  "novelSeriesContinue": "继续阅读",
+  "@novelSeriesContinue": {
+    "description": "S21 V1 小说系列：继续阅读"
+  },
+  "novelSeriesReading": "在读",
+  "@novelSeriesReading": {
+    "description": "S21 V1 小说系列：在读"
+  },
+  "novelSeriesRead": "已读",
+  "@novelSeriesRead": {
+    "description": "S21 V1 小说系列：已读"
+  },
+  "novelSeriesStartUnknown": "首篇信息暂不可用",
+  "@novelSeriesStartUnknown": {
+    "description": "S21 V1 小说系列：首篇信息暂不可用"
+  },
+  "novelSeriesReturnRecommendations": "返回小说推荐",
+  "@novelSeriesReturnRecommendations": {
+    "description": "S21 V1 小说系列：返回小说推荐"
+  },
+  "novelSeriesEmpty": "还没有可读章节",
+  "@novelSeriesEmpty": {
+    "description": "S21 V1 小说系列：还没有可读章节"
+  },
+  "novelSeriesEmptyHint": "重新加载可检查是否有可用内容。",
+  "@novelSeriesEmptyHint": {
+    "description": "S21 V1 小说系列：重新加载可检查是否有可用内容。"
+  },
+  "novelSeriesLoadFailed": "小说系列加载失败",
+  "@novelSeriesLoadFailed": {
+    "description": "S21 V1 小说系列：小说系列加载失败"
+  },
+  "novelSeriesLoadFailedHint": "已经保存的本机阅读位置不会改变。",
+  "@novelSeriesLoadFailedHint": {
+    "description": "S21 V1 小说系列：已经保存的本机阅读位置不会改变。"
+  },
+  "novelSeriesBlocked": "此系列内容暂不可显示",
+  "@novelSeriesBlocked": {
+    "description": "S21 V1 小说系列：此系列内容暂不可显示"
+  },
+  "novelSeriesChapterHidden": "此章节暂不可显示",
+  "@novelSeriesChapterHidden": {
+    "description": "S21 V1 小说系列：此章节暂不可显示"
+  },
+  "novelSeriesChapterFailed": "章节暂时无法打开",
+  "@novelSeriesChapterFailed": {
+    "description": "S21 V1 小说系列：章节暂时无法打开"
+  },
+  "novelSeriesOpening": "正在打开…",
+  "@novelSeriesOpening": {
+    "description": "S21 V1 小说系列：正在打开…"
+  },
+  "novelSeriesShareUnavailable": "系列分享链接暂不可用",
+  "@novelSeriesShareUnavailable": {
+    "description": "S21 V1 小说系列：系列分享链接暂不可用"
+  },
+  "novelSeriesLibraryFailed": "本机阅读位置读取失败，重试",
+  "@novelSeriesLibraryFailed": {
+    "description": "S21 V1 小说系列：本机阅读位置读取失败，重试"
+  },
+  "novelSeriesFirstMenu": "从首篇重新开始",
+  "@novelSeriesFirstMenu": {
+    "description": "S21 V1 小说系列：从首篇重新开始"
+  },
+  "novelSeriesLoadedEmpty": "本页没有章节，可继续加载",
+  "@novelSeriesLoadedEmpty": {
+    "description": "S21 V1 小说系列：本页没有章节，可继续加载"
+  },
+  "novelSeriesNotOfficial": "序号不代表系列总篇序号",
+  "@novelSeriesNotOfficial": {
+    "description": "S21 V1 小说系列：序号不代表系列总篇序号"
+  },
+  "novelDiscoveryEmptyHint": "尝试减少关键词，或调整匹配方式与排序。",
+  "@novelDiscoveryEmptyHint": {
+    "description": "S21 U2 小说空结果提示，不包含未支持的时间范围"
+  },
+  "novelDiscoverySearchHint": "输入关键词搜索小说，可在结果页调整匹配方式与时间排序。",
+  "@novelDiscoverySearchHint": {
+    "description": "S21 U2 小说搜索输入提示"
+  },
+  "novelDiscoveryFilterTitle": "筛选",
+  "@novelDiscoveryFilterTitle": {
+    "description": "S21 U2 小说筛选面板标题"
+  },
+  "@novelDiscoveryTitle": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryRanking": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryShelf": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryForYou": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryMore": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryRefresh": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryWeekly": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryWeekAction": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryFailed": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryRetry": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryWeekFailed": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryEmpty": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryHidden": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryUpdating": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryReset": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryMatch": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoverySort": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryNewest": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryOldest": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryFilterHint": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryApply": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryClearWord": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "@novelDiscoveryTagWorks": {
+    "description": "S21 U2 小说推荐与搜索界面文案"
+  },
+  "novelDiscoveryTitle": "小说推荐",
+  "novelDiscoveryRanking": "小说排行",
+  "novelDiscoveryShelf": "阅读书架",
+  "novelDiscoveryForYou": "为你推荐",
+  "novelDiscoveryMore": "更多推荐",
+  "novelDiscoveryRefresh": "刷新推荐",
+  "novelDiscoveryWeekly": "本周热门",
+  "novelDiscoveryWeekAction": "查看周榜",
+  "novelDiscoveryFailed": "推荐暂时加载失败",
+  "novelDiscoveryRetry": "重试推荐",
+  "novelDiscoveryWeekFailed": "周榜暂时加载失败",
+  "novelDiscoveryEmpty": "暂无小说",
+  "novelDiscoveryHidden": "已加载内容暂不可显示",
+  "novelDiscoveryUpdating": "推荐更新中",
+  "novelDiscoveryReset": "重置",
+  "novelDiscoveryMatch": "匹配方式",
+  "novelDiscoverySort": "排序",
+  "novelDiscoveryNewest": "最新",
+  "novelDiscoveryOldest": "最早",
+  "novelDiscoveryFilterHint": "按关键词、匹配方式与时间排序重新搜索。暂不支持综合排序。",
+  "novelDiscoveryApply": "应用筛选",
+  "novelDiscoveryClearWord": "清除关键词",
+  "novelDiscoveryTagWorks": "小说作品",
+  "novelRankTitle": "小说排行榜",
+  "@novelRankTitle": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankRecommended": "推荐",
+  "@novelRankRecommended": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankRookie": "新人",
+  "@novelRankRookie": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankLatest": "最新榜单",
+  "@novelRankLatest": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankChooseDate": "选择日期",
+  "@novelRankChooseDate": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankPreviousMonth": "上个月",
+  "@novelRankPreviousMonth": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankNextMonth": "下个月",
+  "@novelRankNextMonth": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankWeekdays": "一 二 三 四 五 六 日",
+  "@novelRankWeekdays": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankDateHint": "按所选日期查询，未发布的榜单可能为空。",
+  "@novelRankDateHint": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankView": "查看榜单",
+  "@novelRankView": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankSourceOrder": "序号仅表示当前列表顺序",
+  "@novelRankSourceOrder": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankOrder": "序号 {order}",
+  "@novelRankOrder": {
+    "description": "Novel ranking page and calendar interaction.",
+    "placeholders": {
+      "order": {
+        "type": "String"
+      }
+    }
+  },
+  "novelRankBookmarks": "收藏数 {count}",
+  "@novelRankBookmarks": {
+    "description": "Novel ranking page and calendar interaction.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "novelRankUnknownCount": "收藏数未知",
+  "@novelRankUnknownCount": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankLength": "{count} 字",
+  "@novelRankLength": {
+    "description": "Novel ranking page and calendar interaction.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "novelRankMore": "加载更多",
+  "@novelRankMore": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankMoreFailed": "追加失败 · 点击重试",
+  "@novelRankMoreFailed": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankRestart": "分页已停止 · 重新加载",
+  "@novelRankRestart": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankFailed": "榜单加载失败",
+  "@novelRankFailed": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankHidden": "已加载内容暂不可显示",
+  "@novelRankHidden": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankHiddenBody": "内容设置已隐藏这些小说，可查询其他日期或继续加载。",
+  "@novelRankHiddenBody": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankEmpty": "所选榜单暂无内容",
+  "@novelRankEmpty": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankEmptyBody": "可以选择其他日期，或返回最新榜单。",
+  "@novelRankEmptyBody": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankRetained": "当前榜单分类和日期已保留。",
+  "@novelRankRetained": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "novelRankChooseOther": "选择其他日期",
+  "@novelRankChooseOther": {
+    "description": "Novel ranking page and calendar interaction."
+  },
+  "mangaSeriesChapterTab": "章节",
+  "@mangaSeriesChapterTab": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesSynopsisTab": "简介",
+  "@mangaSeriesSynopsisTab": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesUpdatesTab": "更新记录",
+  "@mangaSeriesUpdatesTab": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesSynopsisHeading": "作品简介",
+  "@mangaSeriesSynopsisHeading": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesNoSynopsis": "暂无系列简介",
+  "@mangaSeriesNoSynopsis": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesUnknown": "—",
+  "@mangaSeriesUnknown": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesReadCount": "已读话数",
+  "@mangaSeriesReadCount": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesStatus": "状态",
+  "@mangaSeriesStatus": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesUpdated": "更新",
+  "@mangaSeriesUpdated": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesLatestKnown": "已加载章节的发布时间",
+  "@mangaSeriesLatestKnown": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesNoUpdates": "已加载章节暂无发布时间",
+  "@mangaSeriesNoUpdates": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesDirectory": "目录",
+  "@mangaSeriesDirectory": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesAllChapters": "查看全部章节",
+  "@mangaSeriesAllChapters": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesOnlyLoaded": "排序仅作用于已加载章节",
+  "@mangaSeriesOnlyLoaded": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesLoaded": "已显示 {count} 话",
+  "@mangaSeriesLoaded": {
+    "description": "Manga series detail interaction copy.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaSeriesMore": "加载更多章节",
+  "@mangaSeriesMore": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesCount": "共 {count} 话",
+  "@mangaSeriesCount": {
+    "description": "Manga series detail interaction copy.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaSeriesFollowingAdded": "已加入追更书架，可从“我的”继续阅读。",
+  "@mangaSeriesFollowingAdded": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesFollowingRemoved": "已取消追更，收藏与阅读位置已保留。",
+  "@mangaSeriesFollowingRemoved": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesUnfollowTitle": "取消追更此系列？",
+  "@mangaSeriesUnfollowTitle": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesUnfollowBody": "《{title}》将从追更书架移除，已收藏的作品和本机阅读位置会保留。",
+  "@mangaSeriesUnfollowBody": {
+    "description": "Manga series detail interaction copy.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaSeriesLoginTitle": "登录后追更漫画",
+  "@mangaSeriesLoginTitle": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesLoginBody": "登录 Pixiv 账号后可追更系列，当前公开章节仍可继续阅读。",
+  "@mangaSeriesLoginBody": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesUnavailableTitle": "这一话暂时无法打开",
+  "@mangaSeriesUnavailableTitle": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesUnavailableBody": "你可以返回目录阅读其他可访问的章节。",
+  "@mangaSeriesUnavailableBody": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesReturnDirectory": "返回漫画目录",
+  "@mangaSeriesReturnDirectory": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesShareUnavailable": "暂时无法分享此系列",
+  "@mangaSeriesShareUnavailable": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesHidden": "此系列暂不可见",
+  "@mangaSeriesHidden": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesReading": "在读",
+  "@mangaSeriesReading": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesCompleted": "已读",
+  "@mangaSeriesCompleted": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesStart": "开始阅读",
+  "@mangaSeriesStart": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesContinue": "继续阅读",
+  "@mangaSeriesContinue": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesFirst": "从第一话阅读",
+  "@mangaSeriesFirst": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesSeriesBadge": "系列",
+  "@mangaSeriesSeriesBadge": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesNoCover": "暂无可用封面",
+  "@mangaSeriesNoCover": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesNoChapters": "暂无可用章节",
+  "@mangaSeriesNoChapters": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesLoadFailed": "系列暂时无法加载",
+  "@mangaSeriesLoadFailed": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesLibraryFailed": "阅读记录暂时无法读取",
+  "@mangaSeriesLibraryFailed": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesOpenPending": "正在检查章节",
+  "@mangaSeriesOpenPending": {
+    "description": "Manga series detail interaction copy."
+  },
+  "mangaSeriesPermissionRecovery": "浏览漫画推荐",
+  "@mangaSeriesPermissionRecovery": {
+    "description": "Manga series detail interaction copy."
+  },
+  "@novelDetailHeading": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelCaptionExpand": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelCaptionCollapse": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelAuthorOthers": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailCatalog": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailAll": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailSeries": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailNoSeries": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailReading": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailLoadFailed": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailLoadMessage": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailUnavailable": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailUnavailableMessage": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkLoginTitle": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkLoginBody": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelGoLogin": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelReload": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkEdit": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkFailed": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkUncertain": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkSelected": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkInput": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkLimit": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkPublicNote": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkPrivateNote": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkSavePublic": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkSavePrivate": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkSavedPublic": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkSavedPrivate": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkSuggestions": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailShare": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailCopy": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailOfficial": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailActionFailed": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailCopied": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailMore": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailModuleFailed": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailNoOthers": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelDetailNoTags": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkPreferenceFailed": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkVerify": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "@novelBookmarkRemove": {
+    "description": "Novel detail and bookmark interaction copy."
+  },
+  "novelDetailHeading": "小说",
+  "novelCaptionExpand": "展开简介",
+  "novelCaptionCollapse": "收起简介",
+  "novelAuthorOthers": "作者其他小说",
+  "novelDetailCatalog": "目录",
+  "novelDetailAll": "查看全部",
+  "novelDetailSeries": "所属系列",
+  "novelDetailNoSeries": "独立篇章",
+  "novelDetailReading": "在读",
+  "novelDetailLoadFailed": "小说详情加载失败",
+  "novelDetailLoadMessage": "作品内容暂时无法获取，请稍后重试。",
+  "novelDetailUnavailable": "这篇小说暂时无法查看",
+  "novelDetailUnavailableMessage": "作品可能已删除、设为非公开，或当前账号没有访问权限。",
+  "novelBookmarkLoginTitle": "登录后收藏小说",
+  "novelBookmarkLoginBody": "登录 Pixiv 账号后可收藏小说。当前小说的公开内容仍可继续阅读。",
+  "novelGoLogin": "去登录",
+  "novelReload": "重新加载",
+  "novelBookmarkEdit": "自定义收藏",
+  "novelBookmarkFailed": "保存失败，范围和标签已保留",
+  "novelBookmarkUncertain": "保存结果待确认，请重新读取；不会重复提交。",
+  "novelBookmarkSelected": "已选收藏标签",
+  "novelBookmarkInput": "添加标签，回车确认",
+  "novelBookmarkLimit": "最多 10 个",
+  "novelBookmarkPublicNote": "公开收藏会显示在个人主页，可随时更改",
+  "novelBookmarkPrivateNote": "私密收藏仅自己可见，可随时更改",
+  "novelBookmarkSavePublic": "收藏到公开",
+  "novelBookmarkSavePrivate": "收藏到私密",
+  "novelBookmarkSavedPublic": "已公开收藏",
+  "novelBookmarkSavedPrivate": "已私密收藏",
+  "novelBookmarkSuggestions": "作品标签",
+  "novelDetailShare": "分享",
+  "novelDetailCopy": "复制链接",
+  "novelDetailOfficial": "在浏览器打开",
+  "novelDetailActionFailed": "操作未完成，请重试",
+  "novelDetailCopied": "链接已复制",
+  "novelDetailMore": "更多",
+  "novelDetailModuleFailed": "部分内容暂时无法获取",
+  "novelDetailNoOthers": "暂无其他小说",
+  "novelDetailNoTags": "未选择标签",
+  "novelBookmarkPreferenceFailed": "收藏已确认，默认范围未保存。可重试保存偏好。",
+  "novelBookmarkVerify": "重新读取收藏状态",
+  "novelBookmarkRemove": "取消收藏",
+  "@favoritesReconcile": {
+    "description": "Read-only reconciliation for uncertain batch removal."
+  },
+  "@favoritesSearchLoadedTags": {
+    "description": "Search only bookmark tags already loaded."
+  },
+  "@favoritesNoLoadedTagMatch": {
+    "description": "No matches among loaded tags; suggest another search without promising more pages."
+  },
+  "@favoritesTagsSource": {
+    "description": "Bookmark tag source note."
+  },
+  "favoritesUnknownResult": "{count} 项取消结果待核对，核对前不会再次发送取消请求。",
+  "@favoritesUnknownResult": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "favoritesReconcile": "核对取消结果",
+  "favoritesTagsScope": "{visibility}收藏 · 已加载 {count} 个标签",
+  "@favoritesTagsScope": {
+    "placeholders": {
+      "visibility": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "favoritesSearchLoadedTags": "搜索已加载标签",
+  "favoritesNoLoadedTagMatch": "已加载标签中没有匹配项，请尝试其他关键词。",
+  "favoritesTagsSource": "标签来自 Pixiv 收藏数据，与本地合集无关。",
+  "downloadManageStorage": "存储空间",
+  "@downloadManageStorage": {
+    "description": "M downloads actual local usage card title"
+  },
+  "downloadManageToday": "今天",
+  "@downloadManageToday": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManageEarlier": "更早",
+  "@downloadManageEarlier": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManagePaused": "已暂停",
+  "@downloadManagePaused": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManagePauseAll": "全部暂停",
+  "@downloadManagePauseAll": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManageRetryAll": "全部重试",
+  "@downloadManageRetryAll": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManageRetryHint": "重试只补失败页，已完成的图片不会重复下载。",
+  "@downloadManageRetryHint": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManageFileMeta": "{count} 张 · {bytes}",
+  "@downloadManageFileMeta": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadManageKnownBytes": "已知可释放体积",
+  "@downloadManageKnownBytes": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManageKnownOnly": "已知 {bytes}",
+  "@downloadManageKnownOnly": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions",
+    "placeholders": {
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadManageCleanupNote": "未完成文件的实际体积可能更大。只清理所选本机内容，相册或系统“文件”副本不受影响。",
+  "@downloadManageCleanupNote": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManageQueueHint": "超出的任务会排队",
+  "@downloadManageQueueHint": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManageQualityHint": "原图更清晰，占用更多空间",
+  "@downloadManageQualityHint": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "downloadManageLocalOnly": "下载内容仅保存在本机，不会同步到 Pixiv 账号。",
+  "@downloadManageLocalOnly": {
+    "description": "S21 M1/M5–M9 download management design and scoped actions"
+  },
+  "@detailCustomBookmark": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailBookmarkPublic": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailBookmarkPrivate": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailTagLimit": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailTagInput": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailEmptyTags": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailEmptyTagsHint": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailSuggestedTags": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailPublicHint": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailPrivateHint": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailBookmarkUncertain": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailShareTitle": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailSystemShare": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailCopyLink": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailPoster": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailQr": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailPosterUnavailable": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailQrUnavailable": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailShareExtrasUnavailable": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailOpenBrowser": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailOpenBrowserHint": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailReportHint": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailActionFailed": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailLinkCopied": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailIllustration": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailManga": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailAnimation": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailUnknownKind": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailAi": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailPublished": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailTranslationUnavailable": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailLikeUnavailable": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailViews": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailPublicSaved": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailPrivateSaved": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailBookmarkBehavior": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailBookmarkBehaviorHint": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailDefaultVisibility": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailLastVisibilityHint": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailClickAndNotice": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailLongPress": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailLongPressHint": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailEnabled": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailNoticeHint": {
+    "description": "S21 artwork detail and action UI"
+  },
+  "@detailBookmarkBehaviorNote": {
+    "description": "S21 artwork detail and action UI"
+  },
   "detailCustomBookmark": "自定义收藏",
   "detailBookmarkPublic": "收藏到公开",
   "detailBookmarkPrivate": "收藏到私密",
   "detailBookmarkCount": "{count} 收藏",
-  "@detailBookmarkCount": {"placeholders":{"count":{"type":"int"}}},
+  "@detailBookmarkCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "detailTagLimit": "最多 10 个",
   "detailTagInput": "添加标签，回车确认",
   "detailEmptyTags": "还没有收藏标签",
@@ -7967,188 +9226,390 @@
     "description": "S21 G1-G3 tag detail and local actions"
   },
   "viewerDownload": "下载",
-  "@viewerDownload": {"description": "S21 H1–H3 image viewer controls"},
+  "@viewerDownload": {
+    "description": "S21 H1–H3 image viewer controls"
+  },
   "viewerBookmark": "收藏",
-  "@viewerBookmark": {"description": "S21 H1–H3 image viewer controls"},
+  "@viewerBookmark": {
+    "description": "S21 H1–H3 image viewer controls"
+  },
   "viewerMore": "查看器选项",
-  "@viewerMore": {"description": "S21 H1–H3 image viewer controls"},
+  "@viewerMore": {
+    "description": "S21 H1–H3 image viewer controls"
+  },
   "viewerFullScreen": "全屏显示图片",
-  "@viewerFullScreen": {"description": "S21 H1–H3 image viewer controls"},
+  "@viewerFullScreen": {
+    "description": "S21 H1–H3 image viewer controls"
+  },
   "viewerThumbnails": "显示缩略图",
-  "@viewerThumbnails": {"description": "S21 H1–H3 image viewer controls"},
+  "@viewerThumbnails": {
+    "description": "S21 H1–H3 image viewer controls"
+  },
   "viewerReader": "漫画阅读",
-  "@viewerReader": {"description": "S21 H1–H3 image viewer controls"},
+  "@viewerReader": {
+    "description": "S21 H1–H3 image viewer controls"
+  },
   "viewerNoOriginal": "无原图",
-  "@viewerNoOriginal": {"description": "S21 H1–H3 image viewer controls"},
+  "@viewerNoOriginal": {
+    "description": "S21 H1–H3 image viewer controls"
+  },
   "viewerOriginalSelected": "已选择原图",
-  "@viewerOriginalSelected": {"description": "S21 H1–H3 image viewer controls"},
+  "@viewerOriginalSelected": {
+    "description": "S21 H1–H3 image viewer controls"
+  },
   "commentDisplayTitle": "评论显示",
-  "@commentDisplayTitle": {"description": "S21 H4–H9 comment presentation"},
+  "@commentDisplayTitle": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentDisplayReset": "重置",
-  "@commentDisplayReset": {"description": "S21 H4–H9 comment presentation"},
+  "@commentDisplayReset": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentDisplayApply": "应用",
-  "@commentDisplayApply": {"description": "S21 H4–H9 comment presentation"},
+  "@commentDisplayApply": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentOnlyReplies": "只看有回复",
-  "@commentOnlyReplies": {"description": "S21 H4–H9 comment presentation"},
+  "@commentOnlyReplies": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentOnlyRepliesHint": "筛选已加载的评论",
-  "@commentOnlyRepliesHint": {"description": "S21 H4–H9 comment presentation"},
+  "@commentOnlyRepliesHint": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentExpandReplies": "自动展开回复",
-  "@commentExpandReplies": {"description": "S21 H4–H9 comment presentation"},
+  "@commentExpandReplies": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentExpandRepliesHint": "预览可见评论的首条回复",
-  "@commentExpandRepliesHint": {"description": "S21 H4–H9 comment presentation"},
+  "@commentExpandRepliesHint": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentTranslate": "自动翻译外语评论",
-  "@commentTranslate": {"description": "S21 H4–H9 comment presentation"},
+  "@commentTranslate": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentTranslateUnavailable": "翻译暂未接入",
-  "@commentTranslateUnavailable": {"description": "S21 H4–H9 comment presentation"},
+  "@commentTranslateUnavailable": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentAll": "全部",
-  "@commentAll": {"description": "S21 H4–H9 comment presentation"},
+  "@commentAll": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentAuthorFilter": "作者评论",
-  "@commentAuthorFilter": {"description": "S21 H4–H9 comment presentation"},
+  "@commentAuthorFilter": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentStampFilter": "带表情",
-  "@commentStampFilter": {"description": "S21 H4–H9 comment presentation"},
+  "@commentStampFilter": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentLocalFilterHint": "筛选仅作用于已加载的评论",
-  "@commentLocalFilterHint": {"description": "S21 H4–H9 comment presentation"},
+  "@commentLocalFilterHint": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentFilterEmpty": "已加载的评论中没有符合条件的内容",
-  "@commentFilterEmpty": {"description": "S21 H4–H9 comment presentation"},
+  "@commentFilterEmpty": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentViewWork": "查看",
-  "@commentViewWork": {"description": "S21 H4–H9 comment presentation"},
+  "@commentViewWork": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentWorkUnavailable": "作品信息暂不可用",
-  "@commentWorkUnavailable": {"description": "S21 H4–H9 comment presentation"},
+  "@commentWorkUnavailable": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentAuthorBadge": "作者",
-  "@commentAuthorBadge": {"description": "S21 H4–H9 comment presentation"},
+  "@commentAuthorBadge": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentMore": "评论操作",
-  "@commentMore": {"description": "S21 H4–H9 comment presentation"},
+  "@commentMore": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentCopy": "复制评论",
-  "@commentCopy": {"description": "S21 H4–H9 comment presentation"},
+  "@commentCopy": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentCopyDone": "评论已复制",
-  "@commentCopyDone": {"description": "S21 H4–H9 comment presentation"},
+  "@commentCopyDone": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentCopyFailed": "复制失败，请重试",
-  "@commentCopyFailed": {"description": "S21 H4–H9 comment presentation"},
+  "@commentCopyFailed": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentReport": "举报评论",
-  "@commentReport": {"description": "S21 H4–H9 comment presentation"},
+  "@commentReport": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentReportUnavailable": "评论举报暂未接入",
-  "@commentReportUnavailable": {"description": "S21 H4–H9 comment presentation"},
+  "@commentReportUnavailable": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentLocalHide": "本机屏蔽此作者",
-  "@commentLocalHide": {"description": "S21 H4–H9 comment presentation"},
+  "@commentLocalHide": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentLocalUnhide": "解除本机屏蔽",
-  "@commentLocalUnhide": {"description": "S21 H4–H9 comment presentation"},
+  "@commentLocalUnhide": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentHideHint": "影响本机作者作品及评论显示",
-  "@commentHideHint": {"description": "S21 H4–H9 comment presentation"},
+  "@commentHideHint": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentHidden": "此作者已在本机屏蔽",
-  "@commentHidden": {"description": "S21 H4–H9 comment presentation"},
+  "@commentHidden": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentReveal": "显示本条评论",
-  "@commentReveal": {"description": "S21 H4–H9 comment presentation"},
+  "@commentReveal": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentHiddenSaved": "本机屏蔽已更新",
-  "@commentHiddenSaved": {"description": "S21 H4–H9 comment presentation"},
+  "@commentHiddenSaved": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentRuleFailed": "本机规则保存失败，请重试",
-  "@commentRuleFailed": {"description": "S21 H4–H9 comment presentation"},
+  "@commentRuleFailed": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentRulesRetry": "本机规则读取失败，重新读取",
-  "@commentRulesRetry": {"description": "S21 H4–H9 comment presentation"},
+  "@commentRulesRetry": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentNewTitle": "发表评论",
-  "@commentNewTitle": {"description": "S21 H4–H9 comment presentation"},
+  "@commentNewTitle": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentReplyTitle": "回复评论",
-  "@commentReplyTitle": {"description": "S21 H4–H9 comment presentation"},
+  "@commentReplyTitle": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentPublicHint": "评论将公开显示在你的 Pixiv 账号下",
-  "@commentPublicHint": {"description": "S21 H4–H9 comment presentation"},
+  "@commentPublicHint": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentInputHint": "支持换行；文字与表情二选一",
-  "@commentInputHint": {"description": "S21 H4–H9 comment presentation"},
+  "@commentInputHint": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentStampNote": "可用表情回应；不提供评论点赞",
-  "@commentStampNote": {"description": "S21 H4–H9 comment presentation"},
+  "@commentStampNote": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentRemoveReply": "改为发表评论",
-  "@commentRemoveReply": {"description": "S21 H4–H9 comment presentation"},
+  "@commentRemoveReply": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentDraftSaved": "继续编辑草稿",
-  "@commentDraftSaved": {"description": "S21 H4–H9 comment presentation"},
+  "@commentDraftSaved": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentReply": "回复",
-  "@commentReply": {"description": "S21 H4–H9 comment presentation"},
+  "@commentReply": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentReadReplies": "查看回复",
-  "@commentReadReplies": {"description": "S21 H4–H9 comment presentation"},
+  "@commentReadReplies": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentPreviewEmpty": "暂无可显示的回复",
-  "@commentPreviewEmpty": {"description": "S21 H4–H9 comment presentation"},
+  "@commentPreviewEmpty": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentPreviewRetry": "回复加载失败，重试",
-  "@commentPreviewRetry": {"description": "S21 H4–H9 comment presentation"},
+  "@commentPreviewRetry": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentPreviewCollapse": "收起回复",
-  "@commentPreviewCollapse": {"description": "S21 H4–H9 comment presentation"},
+  "@commentPreviewCollapse": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentShowStamps": "更多表情",
-  "@commentShowStamps": {"description": "S21 H4–H9 comment presentation"},
+  "@commentShowStamps": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentHideStamps": "收起表情",
-  "@commentHideStamps": {"description": "S21 H4–H9 comment presentation"},
+  "@commentHideStamps": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentUndo": "撤销",
-  "@commentUndo": {"description": "S21 H4–H9 comment presentation"},
+  "@commentUndo": {
+    "description": "S21 H4–H9 comment presentation"
+  },
   "commentCharacterCount": "{count} 个字符",
-  "@commentCharacterCount": {"description": "Draft grapheme count without an unverified remote limit", "placeholders": {"count": {"type": "int"}}},
+  "@commentCharacterCount": {
+    "description": "Draft grapheme count without an unverified remote limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "commentReplyTarget": "回复 @{name}",
-  "@commentReplyTarget": {"description": "Comment reply target", "placeholders": {"name": {"type": "String"}}},
+  "@commentReplyTarget": {
+    "description": "Comment reply target",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "contentSensitiveTitle": "此作品包含敏感内容",
-  "@contentSensitiveTitle": {"description": "S21 J1–J3 content actions"},
+  "@contentSensitiveTitle": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentSensitiveBody": "作品可能包含 R-18 或限制级内容。是否继续查看？",
-  "@contentSensitiveBody": {"description": "S21 J1–J3 content actions"},
+  "@contentSensitiveBody": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentSensitiveHint": "可在「设置 > 内容偏好」中开启限制模式",
-  "@contentSensitiveHint": {"description": "S21 J1–J3 content actions"},
+  "@contentSensitiveHint": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentSensitiveSession": "本次会话不再提示",
-  "@contentSensitiveSession": {"description": "S21 J1–J3 content actions"},
+  "@contentSensitiveSession": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentSensitiveContinue": "继续查看",
-  "@contentSensitiveContinue": {"description": "S21 J1–J3 content actions"},
+  "@contentSensitiveContinue": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentUnavailableTitle": "作品不可见",
-  "@contentUnavailableTitle": {"description": "Unavailable artwork with classified403/404 failure"},
+  "@contentUnavailableTitle": {
+    "description": "Unavailable artwork with classified403/404 failure"
+  },
   "contentUnavailableLearn": "了解原因",
-  "@contentUnavailableLearn": {"description": "S21 J1–J3 content actions"},
+  "@contentUnavailableLearn": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentUnavailableExplanation": "作品可能已删除、设为私密，或因地区或账号限制而无法查看。应用无法确定具体原因。可在官方页面检查访问权限；如果是你的作品，请检查公开范围。",
-  "@contentUnavailableExplanation": {"description": "S21 J1–J3 content actions"},
+  "@contentUnavailableExplanation": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentUnavailableBody": "该作品可能已删除、设为私密，或因地区或账号限制无法查看。",
-  "@contentUnavailableBody": {"description": "S21 J1–J3 content actions"},
+  "@contentUnavailableBody": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentUnavailableForbidden": "403 · 无访问权限",
-  "@contentUnavailableForbidden": {"description": "S21 J1–J3 content actions"},
+  "@contentUnavailableForbidden": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentUnavailableMissing": "404 · 未找到作品",
-  "@contentUnavailableMissing": {"description": "S21 J1–J3 content actions"},
+  "@contentUnavailableMissing": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentUnavailableMeta": "作品已删除或不可见",
-  "@contentUnavailableMeta": {"description": "S21 J1–J3 content actions"},
+  "@contentUnavailableMeta": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentBackPrevious": "返回上一页",
-  "@contentBackPrevious": {"description": "S21 J1–J3 content actions"},
+  "@contentBackPrevious": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentBrowseRecommended": "浏览推荐",
-  "@contentBrowseRecommended": {"description": "S21 J1–J3 content actions"},
+  "@contentBrowseRecommended": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentOfficialOpening": "正在打开",
-  "@contentOfficialOpening": {"description": "S21 J1–J3 content actions"},
+  "@contentOfficialOpening": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentOfficialOpened": "已打开官方作品页",
-  "@contentOfficialOpened": {"description": "S21 J1–J3 content actions"},
+  "@contentOfficialOpened": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentOpenBrowser": "在浏览器打开",
-  "@contentOpenBrowser": {"description": "S21 J1–J3 content actions"},
+  "@contentOpenBrowser": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentUnavailableOwnHint": "如果是你的作品，请检查 Pixiv 的公开范围设置",
-  "@contentUnavailableOwnHint": {"description": "S21 J1–J3 content actions"},
+  "@contentUnavailableOwnHint": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportTitle": "举报或屏蔽",
-  "@contentReportTitle": {"description": "S21 J1–J3 content actions"},
+  "@contentReportTitle": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportReasonRights": "侵权或冒充他人",
-  "@contentReportReasonRights": {"description": "S21 J1–J3 content actions"},
+  "@contentReportReasonRights": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportReasonSensitive": "色情、暴力或敏感内容",
-  "@contentReportReasonSensitive": {"description": "S21 J1–J3 content actions"},
+  "@contentReportReasonSensitive": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportReasonSpam": "垃圾信息或广告",
-  "@contentReportReasonSpam": {"description": "S21 J1–J3 content actions"},
+  "@contentReportReasonSpam": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportReasonOther": "其他问题",
-  "@contentReportReasonOther": {"description": "S21 J1–J3 content actions"},
+  "@contentReportReasonOther": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportReasonLabel": "举报原因",
-  "@contentReportReasonLabel": {"description": "S21 J1–J3 content actions"},
+  "@contentReportReasonLabel": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportContinue": "继续举报",
-  "@contentReportContinue": {"description": "S21 J1–J3 content actions"},
+  "@contentReportContinue": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportLocalBlock": "在本机屏蔽此用户",
-  "@contentReportLocalBlock": {"description": "S21 J1–J3 content actions"},
+  "@contentReportLocalBlock": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportLocalOnly": "不会同步到 Pixiv 账号",
-  "@contentReportLocalOnly": {"description": "S21 J1–J3 content actions"},
+  "@contentReportLocalOnly": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportLocalHint": "屏蔽后，该作者的作品和评论在本机显示占位，可临时显示或解除。",
-  "@contentReportLocalHint": {"description": "S21 J1–J3 content actions"},
+  "@contentReportLocalHint": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportSaveLocal": "仅保存本机屏蔽",
-  "@contentReportSaveLocal": {"description": "S21 J1–J3 content actions"},
+  "@contentReportSaveLocal": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportUnhideArtwork": "解除本机作品屏蔽",
-  "@contentReportUnhideArtwork": {"description": "S21 J1–J3 content actions"},
+  "@contentReportUnhideArtwork": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportUnhideTag": "解除屏蔽",
-  "@contentReportUnhideTag": {"description": "S21 J1–J3 content actions"},
+  "@contentReportUnhideTag": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportOfficialHint": "举报将打开 Pixiv 网页；请在那里重新选择原因并提交。",
-  "@contentReportOfficialHint": {"description": "S21 J1–J3 content actions"},
+  "@contentReportOfficialHint": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportOpened": "已打开官方页面，请在页面中选择原因并完成举报",
-  "@contentReportOpened": {"description": "S21 J1–J3 content actions"},
+  "@contentReportOpened": {
+    "description": "S21 J1–J3 content actions"
+  },
   "contentReportArtistSubtitle": "对 {name} 的操作",
-  "@contentReportArtistSubtitle": {"description": "S21 report target", "placeholders": {"name": {"type": "String"}}},
+  "@contentReportArtistSubtitle": {
+    "description": "S21 report target",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "contentReportArtworkSubtitle": "作品：{name}",
-  "@contentReportArtworkSubtitle": {"description": "S21 report target", "placeholders": {"name": {"type": "String"}}},
-"artistMessagesUnavailable": "私信接口尚未接入",
+  "@contentReportArtworkSubtitle": {
+    "description": "S21 report target",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "artistMessagesUnavailable": "私信接口尚未接入",
   "artistHandleUnavailable": "未提供账号名称",
   "artistBioUnavailable": "作者尚未提供简介",
   "artistOpenExternal": "打开作者外部链接",
@@ -8303,7 +9764,7 @@
   "@followingMoreArtists": {
     "description": "S21 K artist and following interface"
   },
-"blockingClearSearch": "清除搜索",
+  "blockingClearSearch": "清除搜索",
   "@blockingClearSearch": {
     "description": "S21 L1-L7 blocking management"
   },
@@ -8491,8 +9952,2367 @@
   "@blockingCursorStopped": {
     "description": "S21 L1-L7 blocking management"
   },
+  "contentLocalBadge": "本地",
+  "@contentLocalBadge": {
+    "description": "Local rule placeholder badge"
+  },
+  "contentMutedBadge": "已屏蔽",
+  "@contentMutedBadge": {
+    "description": "Official mute placeholder badge"
+  },
+  "contentLocalTitle": "已本地屏蔽内容",
+  "@contentLocalTitle": {
+    "description": "Redacted local rule card title"
+  },
+  "contentMutedTitle": "已屏蔽作品",
+  "@contentMutedTitle": {
+    "description": "Redacted official mute card title"
+  },
+  "contentLocalNote": "仅存于本机 · 可随时显示",
+  "@contentLocalNote": {
+    "description": "Local rule card explanation"
+  },
+  "contentMutedNote": "官方屏蔽 · 列表不显示",
+  "@contentMutedNote": {
+    "description": "Official mute card explanation"
+  },
+  "contentMuteBannerTitle": "已屏蔽此用户",
+  "@contentMuteBannerTitle": {
+    "description": "Author mute status banner"
+  },
+  "contentMuteBannerNote": "作品会从搜索、排行等列表隐藏",
+  "@contentMuteBannerNote": {
+    "description": "Author mute effect"
+  },
+  "contentMuteSaving": "正在核对解除结果",
+  "@contentMuteSaving": {
+    "description": "Author mute progress semantics"
+  },
+  "contentMuteRemove": "解除",
+  "@contentMuteRemove": {
+    "description": "Compact author mute removal action"
+  },
   "blockingSearchHintFooter": "找不到？试试完整昵称或账号；数量仅指已加载结果。",
   "@blockingSearchHintFooter": {
     "description": "S21 L1-L7 blocking management"
+  },
+  "downloadEmptyTitle": "还没有下载任务",
+  "@downloadEmptyTitle": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadEmptyBody": "在作品详情页选择下载，就能离线查看插画、漫画与动图。",
+  "@downloadEmptyBody": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadEmptyDiscover": "去发现作品",
+  "@downloadEmptyDiscover": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadExportTitle": "允许保存到相册？",
+  "@downloadExportTitle": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadExportBody": "将已下载的 {count} 项任务复制到系统相册，不会重新下载。Pixivo 内的离线文件仍保留，也不会读取、修改或删除你的其他照片。",
+  "@downloadExportBody": {
+    "description": "S21 download options and recovery UI",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExportPermissionNote": "继续后系统可能请求“添加照片”权限。下载到 Pixivo 私有目录不需要相册授权。",
+  "@downloadExportPermissionNote": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadSelectionSummary": "{count} 项任务 · 已知 {size}",
+  "@downloadSelectionSummary": {
+    "description": "S21 download options and recovery UI",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadDeleteNote": "只移除 Pixivo 私有下载文件与任务记录，不取消 Pixiv 收藏。删除后需重新下载才能离线查看。",
+  "@downloadDeleteNote": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadMissingTitle": "无法打开下载",
+  "@downloadMissingTitle": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadMissingBody": "《{title}》的部分或全部离线文件已不在 Pixivo 下载目录，可能被清理或移动。Pixivo 不会寻找外部位置，也不会删除相册副本。",
+  "@downloadMissingBody": {
+    "description": "S21 download options and recovery UI",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadMissingNote": "移除记录只清理下载列表，不会删除任何外部文件。",
+  "@downloadMissingNote": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadMissingPartial": "仍有 {count} 页可打开。重新下载只补缺失／失败页，已有文件保留；部分文件仍在时不提供仅移除记录。",
+  "@downloadMissingPartial": {
+    "description": "S21 download options and recovery UI",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadMissingRemove": "移除记录",
+  "@downloadMissingRemove": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadMissingRetry": "重新下载",
+  "@downloadMissingRetry": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadMissingOpen": "打开已有页",
+  "@downloadMissingOpen": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadOptionsTitle": "下载作品",
+  "@downloadOptionsTitle": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadOptionsPageCount": "{count} 页",
+  "@downloadOptionsPageCount": {
+    "description": "S21 download options and recovery UI",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "historyCountUnavailable": "记录数量暂不可用",
+  "@historyCountUnavailable": {
+    "description": "History count unknown while loading or after initial read failure"
+  },
+  "tagsSync": "标签与 Pixiv 账号同步",
+  "tagsSave": "保存",
+  "@tagsSave": {
+    "description": "Save bookmark tag action"
+  },
+  "@tagsSync": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsSeparate": "公开与私密收藏的标签分别统计",
+  "@tagsSeparate": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsServerOrder": "按接口顺序",
+  "@tagsServerOrder": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsAddTooltip": "添加收藏标签",
+  "@tagsAddTooltip": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsCountUnknown": "标签数量暂不可用",
+  "@tagsCountUnknown": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsRowCount": "{count} 件 · {scope}",
+  "@tagsRowCount": {
+    "description": "S21 bookmark tag management",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "tagsMenuHint": "长按查看标签操作",
+  "@tagsMenuHint": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsGlobalUnavailable": "全局重命名和删除尚未接入。可打开单件作品的收藏设置调整标签；现有收藏会保留。",
+  "@tagsGlobalUnavailable": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsRename": "重命名标签",
+  "@tagsRename": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsDelete": "删除标签",
+  "@tagsDelete": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsPick": "选择作品",
+  "@tagsPick": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsDuplicateBody": "「{name}」已在{scope}收藏中。继续会把所选 {count} 个作品加入该标签，不会创建重复标签。",
+  "@tagsDuplicateBody": {
+    "description": "S21 bookmark tag management",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "scope": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagsJoinExisting": "加入已有标签",
+  "@tagsJoinExisting": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsLimitTitle": "作品标签已满",
+  "@tagsLimitTitle": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsLimitBody": "所选作品中有 {count} 个已有 10 个收藏标签。请先移除一个标签，或取消勾选这些作品。",
+  "@tagsLimitBody": {
+    "description": "S21 bookmark tag management",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagsUnselectFull": "取消勾选已满作品",
+  "@tagsUnselectFull": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsAfterUnselect": "取消勾选后，仍可为其余 {count} 个作品添加。",
+  "@tagsAfterUnselect": {
+    "description": "S21 bookmark tag management",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagsPreflightFailed": "部分作品详情暂不可读取或收藏范围已变化。已保留选择，请重试检查。",
+  "@tagsPreflightFailed": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsUnknown": "写入结果尚未确认，请先核对，避免重复添加。",
+  "@tagsUnknown": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsReconcile": "核对未确认结果",
+  "@tagsReconcile": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsScopeChanged": "账号或收藏来源已变化，请返回重新打开。",
+  "@tagsScopeChanged": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsDetailLoaded": "已加载 {count} 件 · {scope}",
+  "@tagsDetailLoaded": {
+    "description": "S21 bookmark tag management",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "tagsNameHint": "输入标签名称",
+  "@tagsNameHint": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsAdding": "正在检查或保存标签",
+  "@tagsAdding": {
+    "description": "S21 bookmark tag management"
+  },
+  "tagsHiddenWork": "已隐藏的作品",
+  "@tagsHiddenWork": {
+    "description": "S21 bookmark tag management"
+  },
+  "historyResume": "继续上次浏览",
+  "@historyResume": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyContinue": "继续",
+  "@historyContinue": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyCount": "共 {count} 个作品",
+  "@historyCount": {
+    "description": "S21 M3 browsing history",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyRangeTitle": "浏览时间范围",
+  "@historyRangeTitle": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyRangeToday": "今天",
+  "@historyRangeToday": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyRangeWeek": "最近7天",
+  "@historyRangeWeek": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyRangeMonth": "最近30天",
+  "@historyRangeMonth": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyRangeAll": "全部时间",
+  "@historyRangeAll": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyYesterday": "昨天",
+  "@historyYesterday": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyEarlier": "更早",
+  "@historyEarlier": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyLocalNotice": "历史记录仅保存在本机，可在设置中关闭",
+  "@historyLocalNotice": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyRangeEmpty": "此时间范围内没有浏览记录",
+  "@historyRangeEmpty": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyRangeEmptyHint": "可以切换到其他时间范围查看。",
+  "@historyRangeEmptyHint": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyHidden": "内容已隐藏",
+  "@historyHidden": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyClearAll": "清空全部浏览历史",
+  "@historyClearAll": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyRemoveFailed": "{count} 条记录删除失败，已保留选择，可重试。",
+  "@historyRemoveFailed": {
+    "description": "S21 M3 browsing history",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historySelectHint": "选择记录",
+  "@historySelectHint": {
+    "description": "S21 M3 browsing history"
+  },
+  "historyTimeLabel": "浏览于 {time}",
+  "@historyTimeLabel": {
+    "description": "S21 M3 browsing history",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadOptionsUnknownSize": "大小下载后确定",
+  "@downloadOptionsUnknownSize": {
+    "description": "S21 download options and recovery UI"
+  },
+  "downloadOptionsCountAction": "下载 {count} 页",
+  "@downloadOptionsCountAction": {
+    "description": "S21 download options and recovery UI",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadOptionsRangeHint": "页码范围 · 1–{count}",
+  "@downloadOptionsRangeHint": {
+    "description": "S21 download options and recovery UI",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "readerDirectory": "目录",
+  "@readerDirectory": {
+    "description": "S21 novel reader"
+  },
+  "readerDocument": "本文目录",
+  "@readerDocument": {
+    "description": "S21 novel reader"
+  },
+  "readerSeries": "系列篇章",
+  "@readerSeries": {
+    "description": "S21 novel reader"
+  },
+  "readerSourceItems": "{count} 个本文目录项",
+  "@readerSourceItems": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerCurrentItem": "定位到当前目录项",
+  "@readerCurrentItem": {
+    "description": "S21 novel reader"
+  },
+  "readerForward": "正序",
+  "@readerForward": {
+    "description": "S21 novel reader"
+  },
+  "readerReverse": "倒序",
+  "@readerReverse": {
+    "description": "S21 novel reader"
+  },
+  "readerProgress": "阅读进度",
+  "@readerProgress": {
+    "description": "S21 novel reader"
+  },
+  "readerDocumentProgress": "本文进度 · {percent}%",
+  "@readerDocumentProgress": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "readerProgressHint": "按原文位置跳转；关闭面板不会提交未确认的输入。",
+  "@readerProgressHint": {
+    "description": "S21 novel reader"
+  },
+  "readerJumpLabel": "跳转到本文目录项",
+  "@readerJumpLabel": {
+    "description": "S21 novel reader"
+  },
+  "readerJumpHint": "可输入 1–{count}",
+  "@readerJumpHint": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerJumpError": "请输入 1–{count} 范围内的目录序号",
+  "@readerJumpError": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerJump": "跳转",
+  "@readerJump": {
+    "description": "S21 novel reader"
+  },
+  "readerReturn": "返回阅读",
+  "@readerReturn": {
+    "description": "S21 novel reader"
+  },
+  "readerInstant": "设置即时生效",
+  "@readerInstant": {
+    "description": "S21 novel reader"
+  },
+  "readerBackground": "背景",
+  "@readerBackground": {
+    "description": "S21 novel reader"
+  },
+  "readerGray": "浅灰",
+  "@readerGray": {
+    "description": "S21 novel reader"
+  },
+  "readerDark": "深色",
+  "@readerDark": {
+    "description": "S21 novel reader"
+  },
+  "readerLineHeight": "行距",
+  "@readerLineHeight": {
+    "description": "S21 novel reader"
+  },
+  "readerCompact": "紧凑",
+  "@readerCompact": {
+    "description": "S21 novel reader"
+  },
+  "readerStandard": "标准",
+  "@readerStandard": {
+    "description": "S21 novel reader"
+  },
+  "readerLoose": "宽松",
+  "@readerLoose": {
+    "description": "S21 novel reader"
+  },
+  "readerReset": "恢复默认",
+  "@readerReset": {
+    "description": "S21 novel reader"
+  },
+  "readerFontMore": "更多字号 · {size}",
+  "@readerFontMore": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "readerPreferencesUnsaved": "阅读设置尚未保存",
+  "@readerPreferencesUnsaved": {
+    "description": "S21 novel reader"
+  },
+  "readerPreferencesRetry": "重试保存设置",
+  "@readerPreferencesRetry": {
+    "description": "S21 novel reader"
+  },
+  "readerProgressUnsaved": "阅读位置尚未保存",
+  "@readerProgressUnsaved": {
+    "description": "S21 novel reader"
+  },
+  "readerProgressRetry": "重试保存位置",
+  "@readerProgressRetry": {
+    "description": "S21 novel reader"
+  },
+  "readerSaved": "阅读进度已保存在本机。",
+  "@readerSaved": {
+    "description": "S21 novel reader"
+  },
+  "readerSaving": "正在保存阅读进度…",
+  "@readerSaving": {
+    "description": "S21 novel reader"
+  },
+  "readerEnd": "已到本文末尾",
+  "@readerEnd": {
+    "description": "S21 novel reader"
+  },
+  "readerComplete": "标记本文已读完",
+  "@readerComplete": {
+    "description": "S21 novel reader"
+  },
+  "readerCompleted": "本文已标记读完",
+  "@readerCompleted": {
+    "description": "S21 novel reader"
+  },
+  "readerNext": "阅读下一篇",
+  "@readerNext": {
+    "description": "S21 novel reader"
+  },
+  "readerNoNext": "暂无可访问的下一篇",
+  "@readerNoNext": {
+    "description": "S21 novel reader"
+  },
+  "readerLatest": "已读到最新一篇",
+  "@readerLatest": {
+    "description": "S21 novel reader"
+  },
+  "readerLatestHint": "{title}\n后续更新可从追更书架继续阅读。",
+  "@readerLatestHint": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "readerLatestCheck": "核对系列最新篇章",
+  "@readerLatestCheck": {
+    "description": "S21 novel reader"
+  },
+  "readerWatchSeparate": "收藏当前小说与追更整个系列分别管理。",
+  "@readerWatchSeparate": {
+    "description": "S21 novel reader"
+  },
+  "readerWatched": "已加入追更",
+  "@readerWatched": {
+    "description": "S21 novel reader"
+  },
+  "readerBackSeries": "返回系列",
+  "@readerBackSeries": {
+    "description": "S21 novel reader"
+  },
+  "readerBodyFailed": "正文暂时无法加载",
+  "@readerBodyFailed": {
+    "description": "S21 novel reader"
+  },
+  "readerBodyFailureHint": "{title}\n已有阅读位置仍然保留。",
+  "@readerBodyFailureHint": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "readerReload": "重新加载本文",
+  "@readerReload": {
+    "description": "S21 novel reader"
+  },
+  "readerBackDetail": "返回小说详情",
+  "@readerBackDetail": {
+    "description": "S21 novel reader"
+  },
+  "readerSourceLabel": "目录项 {index}",
+  "@readerSourceLabel": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "readerPreviousPart": "上一段",
+  "@readerPreviousPart": {
+    "description": "S21 novel reader"
+  },
+  "readerNextPart": "下一段",
+  "@readerNextPart": {
+    "description": "S21 novel reader"
+  },
+  "readerSettings": "字号",
+  "@readerSettings": {
+    "description": "S21 novel reader"
+  },
+  "readerScopeChanged": "阅读来源已变化，请重新打开。",
+  "@readerScopeChanged": {
+    "description": "S21 novel reader"
+  },
+  "readerLoadedSeries": "已加载 {count} 篇；排序仅作用于已加载列表。",
+  "@readerLoadedSeries": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerCurrent": "当前阅读",
+  "@readerCurrent": {
+    "description": "S21 novel reader"
+  },
+  "readerContinue": "继续阅读",
+  "@readerContinue": {
+    "description": "S21 novel reader"
+  },
+  "readerPreview": "阅读预览",
+  "@readerPreview": {
+    "description": "S21 novel reader"
+  },
+  "readerClose": "关闭面板",
+  "@readerClose": {
+    "description": "S21 novel reader"
+  },
+  "readerShowControls": "显示阅读工具栏",
+  "@readerShowControls": {
+    "description": "S21 novel reader"
+  },
+  "readerHideControls": "收起阅读工具栏",
+  "@readerHideControls": {
+    "description": "S21 novel reader"
+  },
+  "readerProgressPosition": "目录项 {index} / {count} · {percent}%",
+  "@readerProgressPosition": {
+    "description": "S21 novel reader",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "readerUnknownLatest": "未确认最新篇章，可前往系列查看。",
+  "@readerUnknownLatest": {
+    "description": "S21 novel reader"
+  },
+  "ugoiraSpeedTitle": "播放速度",
+  "@ugoiraSpeedTitle": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraSpeedHint": "仅影响预览，不改变导出文件",
+  "@ugoiraSpeedHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraCurrentSpeed": "当前速度",
+  "@ugoiraCurrentSpeed": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraPreviousFrame": "上一帧",
+  "@ugoiraPreviousFrame": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraNextFrame": "下一帧",
+  "@ugoiraNextFrame": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraLoop": "循环播放",
+  "@ugoiraLoop": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraOnce": "单次播放",
+  "@ugoiraOnce": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraPausedHint": "已暂停 · 点击画面或播放按钮继续。",
+  "@ugoiraPausedHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraExportTitle": "导出动图",
+  "@ugoiraExportTitle": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraExportDestination": "GIF · 保存到本机下载",
+  "@ugoiraExportDestination": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraFormatTitle": "文件格式",
+  "@ugoiraFormatTitle": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraDimensionTitle": "画面尺寸",
+  "@ugoiraDimensionTitle": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraDimensionHint": "最长边 1024 px · 保持原比例，不放大",
+  "@ugoiraDimensionHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraDurationTitle": "动画时长",
+  "@ugoiraDurationTitle": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraTimingHint": "256 色 · 原帧时序，按 10 ms 精度编码",
+  "@ugoiraTimingHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraForegroundHint": "保持前台；离开或切至后台会取消本次导出。",
+  "@ugoiraForegroundHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraStartExport": "开始导出 GIF",
+  "@ugoiraStartExport": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraExportingTitle": "正在导出",
+  "@ugoiraExportingTitle": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraKeepOpen": "导出期间请保持应用开启",
+  "@ugoiraKeepOpen": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraAfterExportHint": "完成后进入本机下载，可再保存到相册。",
+  "@ugoiraAfterExportHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraExportComplete": "导出完成",
+  "@ugoiraExportComplete": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraExportFailed": "导出未完成",
+  "@ugoiraExportFailed": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraCacheRetained": "GIF · 已保留动图缓存",
+  "@ugoiraCacheRetained": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraFileRetained": "已保存到本机下载，离线也可打开。",
+  "@ugoiraFileRetained": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraAlbumCompatibility": "相册是否支持动画播放，取决于系统和目标应用。",
+  "@ugoiraAlbumCompatibility": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraShareFile": "分享文件",
+  "@ugoiraShareFile": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraRetryExport": "重新导出",
+  "@ugoiraRetryExport": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraBackPlayer": "返回播放器",
+  "@ugoiraBackPlayer": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraCancelTitle": "取消本次导出？",
+  "@ugoiraCancelTitle": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraCancelMessage": "正在生成的文件会被丢弃，已缓存的动图仍可继续播放。",
+  "@ugoiraCancelMessage": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraCancelExport": "取消导出",
+  "@ugoiraCancelExport": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraContinueExport": "继续导出",
+  "@ugoiraContinueExport": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraAlbumDenied": "无法添加到相册",
+  "@ugoiraAlbumDenied": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraAlbumDeniedHint": "系统已拒绝所需权限，可前往设置允许添加照片。已导出的文件仍保存在本机下载。",
+  "@ugoiraAlbumDeniedHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraOpenSettings": "打开系统设置",
+  "@ugoiraOpenSettings": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraPermissionHint": "文件仍保存在本机，也可以通过系统分享。",
+  "@ugoiraPermissionHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraSettingsFailed": "未能打开系统设置，请在设备设置中查找 Pixivo。",
+  "@ugoiraSettingsFailed": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraShareFailed": "未能分享文件，请重试或前往下载管理查看文件。",
+  "@ugoiraShareFailed": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraShareDone": "文件已交给系统分享",
+  "@ugoiraShareDone": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraLoadFailed": "动图暂时无法播放",
+  "@ugoiraLoadFailed": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraLoadingHint": "正在准备动图，完成后即可播放。",
+  "@ugoiraLoadingHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraControlsHint": "预览设置仅保留在本次播放中",
+  "@ugoiraControlsHint": {
+    "description": "S21 animated player and export"
+  },
+  "ugoiraOutputUnknown": "文件大小待确认",
+  "@ugoiraOutputUnknown": {
+    "description": "S21 animated player and export"
+  },
+  "mangaSettings": "阅读设置",
+  "@mangaSettings": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaSettingsImmediate": "设置即时生效",
+  "@mangaSettingsImmediate": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaReadingMode": "阅读方式",
+  "@mangaReadingMode": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaRightToLeft": "右向左",
+  "@mangaRightToLeft": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaLeftToRight": "左向右",
+  "@mangaLeftToRight": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaContinuous": "连续滚动",
+  "@mangaContinuous": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaImageFit": "图片适配",
+  "@mangaImageFit": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaFitScreen": "适合屏幕",
+  "@mangaFitScreen": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaFitWidth": "适合宽度",
+  "@mangaFitWidth": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaShowPage": "沉浸时显示页码",
+  "@mangaShowPage": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaShowPageHint": "显示在屏幕底部，避免遮挡正文",
+  "@mangaShowPageHint": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaRemember": "记住阅读位置",
+  "@mangaRemember": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaRememberHint": "下次打开时继续阅读",
+  "@mangaRememberHint": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaDoublePage": "双页阅读",
+  "@mangaDoublePage": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaDoubleHint": "宽屏并排显示，保持完整比例",
+  "@mangaDoubleHint": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaFitHint": "横屏或较宽屏幕可使用双页阅读。\n适合屏幕会完整显示图片，长页可切换适合宽度。",
+  "@mangaFitHint": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaSettingsFailed": "设置未保存，请重试刚才的选择",
+  "@mangaSettingsFailed": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaCurrentPage": "当前 {counter} 页",
+  "@mangaCurrentPage": {
+    "description": "S21 basic manga reader",
+    "placeholders": {
+      "counter": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaTargetPage": "目标页码",
+  "@mangaTargetPage": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaClearPage": "清除页码",
+  "@mangaClearPage": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaPageRange": "可跳转至 1–{count} 页",
+  "@mangaPageRange": {
+    "description": "S21 basic manga reader",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaInvalidPage": "请输入 1–{count} 范围内的页码",
+  "@mangaInvalidPage": {
+    "description": "S21 basic manga reader",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaPageOverview": "页览",
+  "@mangaPageOverview": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaOverviewHint": "当前 {counter} 页 · 点选后继续阅读",
+  "@mangaOverviewHint": {
+    "description": "S21 basic manga reader",
+    "placeholders": {
+      "counter": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaCurrentThumbnail": "{page} · 当前页",
+  "@mangaCurrentThumbnail": {
+    "description": "S21 basic manga reader",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaPageLoading": "第 {page} 页加载中",
+  "@mangaPageLoading": {
+    "description": "S21 basic manga reader",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaPageFailed": "第 {page} 页图片未加载",
+  "@mangaPageFailed": {
+    "description": "S21 basic manga reader",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaKeepReading": "可继续翻页阅读其他页面",
+  "@mangaKeepReading": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaRetryPage": "重试本页",
+  "@mangaRetryPage": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaToggleControls": "显示或隐藏阅读控制栏",
+  "@mangaToggleControls": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaProgressFailed": "阅读位置未保存 · 点击重试",
+  "@mangaProgressFailed": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaContinuousSingle": "连续滚动时保持单页",
+  "@mangaContinuousSingle": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaSpreadFitHint": "双页使用适合屏幕；关闭双页后可选适合宽度。",
+  "@mangaSpreadFitHint": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaUnknownTotal": "未知",
+  "@mangaUnknownTotal": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChapterSummary": "{title} · 共 {count} 话",
+  "@mangaChapterSummary": {
+    "description": "S21 manga continuous/spread/chapter states",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaChapterOldest": "正序 · 最早在前",
+  "@mangaChapterOldest": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChapterNewest": "倒序 · 最新在前",
+  "@mangaChapterNewest": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaLocateCurrent": "定位当前话",
+  "@mangaLocateCurrent": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChapterOpenFailed": "章节暂不可用或阅读位置未保存，请重试；当前位置已保留。",
+  "@mangaChapterOpenFailed": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChaptersLoaded": "已显示 {count} / {total} 话",
+  "@mangaChaptersLoaded": {
+    "description": "S21 manga continuous/spread/chapter states",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaChapterPages": "{count} 页",
+  "@mangaChapterPages": {
+    "description": "S21 manga continuous/spread/chapter states",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaChapterProgress": "阅读至 {page} / {total} 页",
+  "@mangaChapterProgress": {
+    "description": "S21 manga continuous/spread/chapter states",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaChapterRead": "已读完",
+  "@mangaChapterRead": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChapterUnread": "未读",
+  "@mangaChapterUnread": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChapterUnavailable": "章节暂不可用，当前阅读位置已保留",
+  "@mangaChapterUnavailable": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChapterComplete": "本话已读完",
+  "@mangaChapterComplete": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChapterCompleteInfo": "{count} / {count} 页 · {status}",
+  "@mangaChapterCompleteInfo": {
+    "description": "S21 manga continuous/spread/chapter states",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaChapterLatest": "已读到最新一话",
+  "@mangaChapterLatest": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaNextChapterLabel": "下一话",
+  "@mangaNextChapterLabel": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaStandalone": "独立作品，没有章节目录",
+  "@mangaStandalone": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChapterLatestHint": "可以回到章节目录，或重新阅读本话。",
+  "@mangaChapterLatestHint": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaChapterUnconfirmed": "尚未确认后续章节，可查看目录或继续加载。",
+  "@mangaChapterUnconfirmed": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaContinueNext": "继续阅读下一话",
+  "@mangaContinueNext": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaReread": "重新阅读本话",
+  "@mangaReread": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaReturnChapters": "返回章节目录",
+  "@mangaReturnChapters": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaNextSpread": "下一组",
+  "@mangaNextSpread": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaPreviousSpread": "上一组",
+  "@mangaPreviousSpread": {
+    "description": "S21 manga continuous/spread/chapter states"
+  },
+  "mangaSpreadSubtitle": "{title} · 双页 · {direction}",
+  "@mangaSpreadSubtitle": {
+    "description": "S21 manga continuous/spread/chapter states",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaChapterDirectory": "章节目录",
+  "mangaKeepScrolling": "可继续滑动阅读其他页面",
+  "@mangaKeepScrolling": {
+    "description": "S21 continuous reader local image status"
+  },
+  "@mangaChapterDirectory": {
+    "description": "S21 basic manga reader"
+  },
+  "mangaAiConnect": "先连接翻译服务",
+  "@mangaAiConnect": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiConnectNote": "翻译前，需要先在设置中连接你的 AI 翻译服务。",
+  "@mangaAiConnectNote": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiReturn": "配置完成后回到{position}。",
+  "@mangaAiReturn": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiGoSettings": "前往设置",
+  "@mangaAiGoSettings": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiReadOriginal": "继续阅读原图",
+  "@mangaAiReadOriginal": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiServiceReady": "翻译服务已配置",
+  "@mangaAiServiceReady": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiServicePending": "翻译服务尚未启用",
+  "@mangaAiServicePending": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiConfigFailed": "翻译配置读取失败，请重试。",
+  "@mangaAiConfigFailed": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiReload": "重新读取配置",
+  "@mangaAiReload": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiSource": "原文语言",
+  "@mangaAiSource": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiTarget": "译为",
+  "@mangaAiTarget": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiAutomatic": "自动识别",
+  "@mangaAiAutomatic": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiSimplified": "简体中文",
+  "@mangaAiSimplified": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiTraditional": "繁體中文",
+  "mangaAiKorean": "韩语",
+  "@mangaAiKorean": {
+    "description": "Localized language label stays readable with bundled CJK fonts"
+  },
+  "@mangaAiTraditional": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiLanguageSubtitle": "选择本次翻译使用的语言",
+  "@mangaAiLanguageSubtitle": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiSourceValue": "原文语言：{language}",
+  "@mangaAiSourceValue": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiRange": "翻译范围",
+  "@mangaAiRange": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiCurrent": "当前页 · {page}",
+  "@mangaAiCurrent": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiSpread": "当前双页 · {first}–{last}",
+  "@mangaAiSpread": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiChapter": "本话 · {count} 页",
+  "@mangaAiChapter": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiRangeNote": "仅处理所选页面；翻页后不会自动开始新的翻译。",
+  "@mangaAiRangeNote": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiStartPage": "开始翻译本页",
+  "@mangaAiStartPage": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiStartSpread": "开始翻译当前双页",
+  "@mangaAiStartSpread": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiStartChapter": "开始翻译本话",
+  "@mangaAiStartChapter": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiMissingPages": "页数或图片元数据尚不完整，暂不能翻译整话。",
+  "@mangaAiMissingPages": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiDisclosure": "识别文字将发送给当前翻译服务；原始漫画保持不变。",
+  "@mangaAiDisclosure": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiRenderingPending": "译图展示尚未接入，当前继续阅读原图。",
+  "@mangaAiRenderingPending": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiPosition": "{chapter} · 第 {page} 页",
+  "@mangaAiPosition": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "chapter": {
+        "type": "String"
+      },
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiPagePosition": "第 {page} 页",
+  "@mangaAiPagePosition": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiRunning": "翻译中 · {done} / {count} 页",
+  "@mangaAiRunning": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiProcessing": "正在处理第 {page} 页，可继续阅读",
+  "@mangaAiProcessing": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiCancel": "取消",
+  "@mangaAiCancel": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiResult": "查看翻译结果",
+  "@mangaAiResult": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiFinished": "翻译任务已结束",
+  "@mangaAiFinished": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiFailedTitle": "本页翻译未完成",
+  "@mangaAiFailedTitle": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiPartialTitle": "本话翻译部分完成",
+  "@mangaAiPartialTitle": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiCompleteTitle": "翻译处理已完成",
+  "@mangaAiCompleteTitle": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiCancelledTitle": "剩余翻译已取消",
+  "@mangaAiCancelledTitle": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiFailureNote": "翻译请求未完成，请稍后重试。\n原图仍可正常阅读。",
+  "@mangaAiFailureNote": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiTimeoutNote": "本页处理超时，请稍后重试。\n原图仍可正常阅读。",
+  "@mangaAiTimeoutNote": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiInvalidResultNote": "翻译结果与页面不匹配，原图已保留。",
+  "@mangaAiInvalidResultNote": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiRetryNote": "只重试第 {page} 页，已完成的译文会保留。",
+  "@mangaAiRetryNote": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiRetryPage": "重试本页翻译",
+  "@mangaAiRetryPage": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiRetryFailed": "重试失败的 {count} 页",
+  "@mangaAiRetryFailed": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiTranslatedCount": "{count} 页已翻译",
+  "@mangaAiTranslatedCount": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiOtherCount": "{empty} 页未识别到文字 · {failed} 页翻译失败",
+  "@mangaAiOtherCount": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "empty": {
+        "type": "String"
+      },
+      "failed": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiCancelledCount": "{count} 页尚未完成",
+  "@mangaAiCancelledCount": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiViewOriginal": "查看原图",
+  "@mangaAiViewOriginal": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiPreserve": "已完成的译文会保留；未识别到文字的页面继续显示原图。",
+  "@mangaAiPreserve": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiNoTextTitle": "未识别到可翻译文字",
+  "@mangaAiNoTextTitle": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiNoTextPosition": "第 {page} 页 · 原图已保留",
+  "@mangaAiNoTextPosition": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiNoTextNote": "可能是无对白画面，也可能文字不够清晰。\n可检查原图后重新识别。",
+  "@mangaAiNoTextNote": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiRecognize": "重新识别本页",
+  "@mangaAiRecognize": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiResume": "继续未完成的 {count} 页",
+  "@mangaAiResume": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaAiNew": "新建翻译",
+  "@mangaAiNew": {
+    "description": "S21 manga translation reader states"
+  },
+  "mangaAiTotal": "共 {count} 页",
+  "@mangaAiTotal": {
+    "description": "S21 manga translation reader states",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaTextCompare": "文字对照",
+  "@mangaTextCompare": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextOriginalCompare": "原文对照",
+  "@mangaTextOriginalCompare": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextLayout": "文字排版",
+  "@mangaTextLayout": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextOriginal": "原图",
+  "@mangaTextOriginal": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextTranslated": "译图",
+  "@mangaTextTranslated": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextReturn": "返回译图",
+  "@mangaTextReturn": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextRetry": "重译此处",
+  "@mangaTextRetry": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextAdjust": "调整排版",
+  "@mangaTextAdjust": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextKeep": "保留原文",
+  "@mangaTextKeep": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextOriginalLabel": "原文",
+  "@mangaTextOriginalLabel": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextTranslatedLabel": "AI 译文",
+  "@mangaTextTranslatedLabel": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextDetected": "识别原文",
+  "@mangaTextDetected": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextListHint": "点选下方文字查看完整原文与译文，也可以直接点按漫画中的编号。",
+  "@mangaTextListHint": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextRetained": "已保留漫画中的原文",
+  "@mangaTextRetained": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextUnsafe": "此处文字无法安全覆盖背景，已保留原图。译文在对照中完整阅读。",
+  "@mangaTextUnsafe": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextTooSmall": "译文无法以可读字号放入原区域，请在对照中查看全文。",
+  "@mangaTextTooSmall": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextUnsupported": "当前语言或字形尚未验证竖排，保留原文或上次可读排版。",
+  "@mangaTextUnsupported": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextRetryUnavailable": "当前翻译服务尚不支持单处重译。",
+  "@mangaTextRetryUnavailable": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextRetryFailed": "此处重译未完成，原译文已保留，可重试。",
+  "@mangaTextRetryFailed": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextRetrying": "正在重译此处，原译文仍可阅读。",
+  "@mangaTextRetrying": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextAutomatic": "自动",
+  "@mangaTextAutomatic": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextHorizontal": "横排",
+  "@mangaTextHorizontal": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextVertical": "竖排",
+  "@mangaTextVertical": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextRtlColumns": "列从右到左",
+  "@mangaTextRtlColumns": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextLtrColumns": "列从左到右",
+  "@mangaTextLtrColumns": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextHorizontalHint": "字从左到右 · 行从上到下",
+  "@mangaTextHorizontalHint": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextDirectionHint": "只调整文字区域，不改变翻页方向。",
+  "@mangaTextDirectionHint": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextPreviewHint": "字号在可读范围内自适应，放不下时查看完整译文。",
+  "@mangaTextPreviewHint": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextScope": "应用范围",
+  "@mangaTextScope": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextRegionScope": "此处文字",
+  "@mangaTextRegionScope": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextPageScope": "当前页",
+  "@mangaTextPageScope": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextChapterScope": "本话已译",
+  "@mangaTextChapterScope": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextApplyRegion": "应用到此处",
+  "@mangaTextApplyRegion": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextApplyPage": "应用到当前页",
+  "@mangaTextApplyPage": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextApplyChapter": "应用到本话已译页面",
+  "@mangaTextApplyChapter": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextReset": "恢复自动",
+  "@mangaTextReset": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextUndo": "撤销",
+  "@mangaTextUndo": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextNoPage": "本页暂无译文，继续显示原图。",
+  "@mangaTextNoPage": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextPrevious": "上一处",
+  "@mangaTextPrevious": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextNext": "下一处",
+  "@mangaTextNext": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextDialogue": "对白",
+  "@mangaTextDialogue": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextNarration": "旁白",
+  "@mangaTextNarration": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextOffscreen": "画外音",
+  "@mangaTextOffscreen": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextSign": "标识",
+  "@mangaTextSign": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextSoundEffect": "拟声词",
+  "@mangaTextSoundEffect": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextUnknown": "文字",
+  "@mangaTextUnknown": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextInBubble": "气泡内",
+  "@mangaTextInBubble": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextOutside": "气泡外",
+  "@mangaTextOutside": {
+    "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextPosition": "第 {page} 页 · 第 {region} 处文字 · {kind}",
+  "@mangaTextPosition": {
+    "description": "S21 manga translated reading and typesetting",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "region": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaTextListPosition": "第 {page} 页 · {count} 处文字",
+  "@mangaTextListPosition": {
+    "description": "S21 manga translated reading and typesetting",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaTextPreviewPosition": "第 {region} 处文字预览",
+  "@mangaTextPreviewPosition": {
+    "description": "S21 manga translated reading and typesetting",
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaTextApplied": "已更新 {applied} 处排版，{skipped} 处保留原样",
+  "@mangaTextApplied": {
+    "description": "S21 manga translated reading and typesetting",
+    "placeholders": {
+      "applied": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      }
+    }
+  },
+  "spotDetailWorks": "本期作品",
+  "@spotDetailWorks": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailWorksAction": "作品",
+  "@spotDetailWorksAction": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailTitle": "特辑内容",
+  "@spotDetailTitle": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailCategory": "特辑",
+  "@spotDetailCategory": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailBrowser": "浏览器阅读",
+  "@spotDetailBrowser": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailOpening": "正在打开",
+  "@spotDetailOpening": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailOpened": "已在浏览器打开，返回后继续浏览",
+  "@spotDetailOpened": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailOpenFailed": "暂时无法打开原文",
+  "@spotDetailOpenFailed": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailOnlineBody": "正文与更多作品将在 Pixivision 网页中打开。",
+  "@spotDetailOnlineBody": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailWorksUnknown": "本期作品清单暂不可用，请在原文中查看。",
+  "@spotDetailWorksUnknown": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailKnownWorks": "已提供 {count} 件作品",
+  "@spotDetailKnownWorks": {
+    "description": "S21 spotlight detail",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "spotDetailKnownOnly": "仅显示已提供的作品，正文与更多作品请在 Pixivision 查看。",
+  "@spotDetailKnownOnly": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailAllWorks": "查看全部",
+  "@spotDetailAllWorks": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailFailed": "特辑暂时无法加载",
+  "@spotDetailFailed": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailFailedBody": "请稍后重试，或返回发现页浏览其他内容。",
+  "@spotDetailFailedBody": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailDiscover": "返回发现",
+  "@spotDetailDiscover": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailWorkRetry": "作品加载失败，点击重试",
+  "@spotDetailWorkRetry": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailWorkHidden": "此作品暂不可显示",
+  "@spotDetailWorkHidden": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailShareTitle": "分享特辑",
+  "@spotDetailShareTitle": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailShareMeta": "Pixivision · 原文链接",
+  "@spotDetailShareMeta": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailShareBrowserBody": "在 Pixivision 查看本期特辑",
+  "@spotDetailShareBrowserBody": {
+    "description": "S21 spotlight detail"
+  },
+  "spotDetailActionFailed": "操作未完成，请重试",
+  "@spotDetailActionFailed": {
+    "description": "S21 spotlight detail"
+  },
+  "mangaSeriesWatchFailed": "追更操作未完成：{reason}",
+  "@mangaSeriesWatchFailed": {
+    "description": "Series watch failure distinct from chapter access",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaTextPending": "{count} 处译文在对照中阅读",
+  "@mangaTextPending": {
+    "description": "S21 manga translated reading and typesetting",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nfTitle": "小说收藏",
+  "nfSelect": "选择",
+  "nfSelected": "已选 {count} 项",
+  "@nfSelected": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nfAllLoaded": "全选已加载",
+  "nfOnlyLoaded": "仅选择已加载内容",
+  "nfSourceOrder": "按收藏顺序",
+  "nfMissingTime": "收藏时间未提供",
+  "nfRemove": "取消收藏 {count} 项",
+  "@nfRemove": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nfConfirmTitle": "取消收藏 {count} 篇小说？",
+  "@nfConfirmTitle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nfConfirmBody": "此操作会同步到 Pixiv。只处理当前已选作品，不影响系列追更与本机阅读记录。",
+  "nfResult": "已取消 {done} 篇，另 {failed} 篇未完成。",
+  "@nfResult": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "failed": {
+        "type": "String"
+      }
+    }
+  },
+  "nfPending": "结果待确认；先核对状态，不重复提交取消操作。",
+  "nfVerify": "核对未确认项",
+  "nfEmptyPublic": "还没有公开收藏",
+  "nfEmptyPrivate": "还没有私密收藏",
+  "nfEmptyHint": "喜欢的小说可以收藏在这里。",
+  "nfPrivateHint": "私密收藏仅你自己可见。",
+  "nfTagEmpty": "该标签下暂无小说",
+  "nfTagEmptyHint": "可以更换标签，查看其他已收藏小说。",
+  "nfOtherTag": "选择其他标签",
+  "nfFailure": "收藏暂时加载失败",
+  "nfFailureHint": "当前收藏范围与标签已保留，请稍后重试。",
+  "nfTagTitle": "收藏标签",
+  "nfTagScope": "{scope}收藏 · 已加载标签",
+  "@nfTagScope": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "nfTagSearch": "搜索已加载标签",
+  "nfTagNone": "已加载标签中没有匹配项",
+  "nfTagNote": "标签来自 Pixiv 收藏数据，与本地合集无关。",
+  "nfTagManagePending": "标签管理待接入；可在单篇收藏中编辑标签。",
+  "nfGuest": "登录后查看小说收藏",
+  "nfGuestHint": "公开和私密收藏分别读取，登录后继续查看。",
+  "nfRead": "发现小说",
+  "nfLoaded": "已加载 {count} 篇",
+  "@nfLoaded": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nfEdit": "编辑收藏",
+  "nfNoAuthor": "作者未提供",
+  "nfLength": "{count} 字",
+  "@nfLength": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nfTagCurrent": "当前标签：{tag}",
+  "@nfTagCurrent": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "nfLoadMore": "加载更多",
+  "nfRetryEdit": "收藏详情读取失败，可重试",
+  "nfHidden": "此内容暂不可显示",
+  "@nfTitle": {
+    "description": "小说收藏界面"
+  },
+  "@nfSelect": {
+    "description": "小说收藏界面"
+  },
+  "@nfAllLoaded": {
+    "description": "小说收藏界面"
+  },
+  "@nfOnlyLoaded": {
+    "description": "小说收藏界面"
+  },
+  "@nfSourceOrder": {
+    "description": "小说收藏界面"
+  },
+  "@nfMissingTime": {
+    "description": "小说收藏界面"
+  },
+  "@nfConfirmBody": {
+    "description": "小说收藏界面"
+  },
+  "@nfPending": {
+    "description": "小说收藏界面"
+  },
+  "@nfVerify": {
+    "description": "小说收藏界面"
+  },
+  "@nfEmptyPublic": {
+    "description": "小说收藏界面"
+  },
+  "@nfEmptyPrivate": {
+    "description": "小说收藏界面"
+  },
+  "@nfEmptyHint": {
+    "description": "小说收藏界面"
+  },
+  "@nfPrivateHint": {
+    "description": "小说收藏界面"
+  },
+  "@nfTagEmpty": {
+    "description": "小说收藏界面"
+  },
+  "@nfTagEmptyHint": {
+    "description": "小说收藏界面"
+  },
+  "@nfOtherTag": {
+    "description": "小说收藏界面"
+  },
+  "@nfFailure": {
+    "description": "小说收藏界面"
+  },
+  "@nfFailureHint": {
+    "description": "小说收藏界面"
+  },
+  "@nfTagTitle": {
+    "description": "小说收藏界面"
+  },
+  "@nfTagSearch": {
+    "description": "小说收藏界面"
+  },
+  "@nfTagNone": {
+    "description": "小说收藏界面"
+  },
+  "@nfTagNote": {
+    "description": "小说收藏界面"
+  },
+  "@nfTagManagePending": {
+    "description": "小说收藏界面"
+  },
+  "@nfGuest": {
+    "description": "小说收藏界面"
+  },
+  "@nfGuestHint": {
+    "description": "小说收藏界面"
+  },
+  "@nfRead": {
+    "description": "小说收藏界面"
+  },
+  "@nfEdit": {
+    "description": "小说收藏界面"
+  },
+  "@nfNoAuthor": {
+    "description": "小说收藏界面"
+  },
+  "@nfLoadMore": {
+    "description": "小说收藏界面"
+  },
+  "@nfRetryEdit": {
+    "description": "小说收藏界面"
+  },
+  "@nfHidden": {
+    "description": "小说收藏界面"
+  },
+  "ntTitle": "小说收藏标签",
+  "@ntTitle": {
+    "description": "W2 novel bookmark tags ntTitle"
+  },
+  "ntCreateTitle": "新增收藏标签",
+  "@ntCreateTitle": {
+    "description": "W2 novel bookmark tags ntCreateTitle"
+  },
+  "ntName": "标签名称",
+  "@ntName": {
+    "description": "W2 novel bookmark tags ntName"
+  },
+  "ntNameHint": "请输入标签名称",
+  "@ntNameHint": {
+    "description": "W2 novel bookmark tags ntNameHint"
+  },
+  "ntNameNote": "标签会加到所选小说；每篇最多 10 个收藏标签",
+  "@ntNameNote": {
+    "description": "W2 novel bookmark tags ntNameNote"
+  },
+  "ntNameRequired": "标签名称不能为空，请输入后保存。",
+  "@ntNameRequired": {
+    "description": "W2 novel bookmark tags ntNameRequired"
+  },
+  "ntNameSpace": "单个标签不能包含空白字符。",
+  "@ntNameSpace": {
+    "description": "W2 novel bookmark tags ntNameSpace"
+  },
+  "ntSelectRequired": "请至少选择 1 篇已收藏小说。",
+  "@ntSelectRequired": {
+    "description": "W2 novel bookmark tags ntSelectRequired"
+  },
+  "ntPickTitle": "选择已收藏小说",
+  "@ntPickTitle": {
+    "description": "W2 novel bookmark tags ntPickTitle"
+  },
+  "ntLoadedTags": "已加载 {count} 个标签",
+  "@ntLoadedTags": {
+    "description": "W2 novel bookmark tags ntLoadedTags",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "ntCountUnknown": "标签数量未确认",
+  "@ntCountUnknown": {
+    "description": "W2 novel bookmark tags ntCountUnknown"
+  },
+  "ntOrder": "按接口顺序",
+  "@ntOrder": {
+    "description": "W2 novel bookmark tags ntOrder"
+  },
+  "ntEmpty": "还没有收藏标签",
+  "@ntEmpty": {
+    "description": "W2 novel bookmark tags ntEmpty"
+  },
+  "ntEmptyHint": "为已收藏小说添加标签后，会显示在这里。",
+  "@ntEmptyHint": {
+    "description": "W2 novel bookmark tags ntEmptyHint"
+  },
+  "ntNoMatch": "没有匹配的标签",
+  "@ntNoMatch": {
+    "description": "W2 novel bookmark tags ntNoMatch"
+  },
+  "ntClearSearch": "清空搜索",
+  "@ntClearSearch": {
+    "description": "W2 novel bookmark tags ntClearSearch"
+  },
+  "ntSync": "标签与 Pixiv 账号同步",
+  "@ntSync": {
+    "description": "W2 novel bookmark tags ntSync"
+  },
+  "ntSeparate": "公开与私密收藏的标签分别统计",
+  "@ntSeparate": {
+    "description": "W2 novel bookmark tags ntSeparate"
+  },
+  "ntMenuHint": "长按标签查看管理选项",
+  "@ntMenuHint": {
+    "description": "W2 novel bookmark tags ntMenuHint"
+  },
+  "ntUnavailable": "当前连接不支持全局重命名或删除；可进入单篇小说编辑收藏标签。",
+  "@ntUnavailable": {
+    "description": "W2 novel bookmark tags ntUnavailable"
+  },
+  "ntManage": "管理收藏标签",
+  "@ntManage": {
+    "description": "W2 novel bookmark tags ntManage"
+  },
+  "ntAdd": "添加标签",
+  "@ntAdd": {
+    "description": "W2 novel bookmark tags ntAdd"
+  },
+  "ntPreflightFail": "部分小说暂时无法核对，请重试；尚未提交修改。",
+  "@ntPreflightFail": {
+    "description": "W2 novel bookmark tags ntPreflightFail"
+  },
+  "ntFullTitle": "小说标签已满",
+  "@ntFullTitle": {
+    "description": "W2 novel bookmark tags ntFullTitle"
+  },
+  "ntFullBody": "{count} 篇小说已有 10 个标签，可取消勾选后继续处理其余作品。",
+  "@ntFullBody": {
+    "description": "W2 novel bookmark tags ntFullBody",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "ntExcludeFull": "取消勾选已满作品",
+  "@ntExcludeFull": {
+    "description": "W2 novel bookmark tags ntExcludeFull"
+  },
+  "ntConfirmNew": "添加收藏标签？",
+  "@ntConfirmNew": {
+    "description": "W2 novel bookmark tags ntConfirmNew"
+  },
+  "ntConfirmExisting": "已存在同名标签",
+  "@ntConfirmExisting": {
+    "description": "W2 novel bookmark tags ntConfirmExisting"
+  },
+  "ntConfirmBody": "把所选 {count} 篇小说加入“{tag}”；保留已有标签，不创建重复标签。",
+  "@ntConfirmBody": {
+    "description": "W2 novel bookmark tags ntConfirmBody",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "ntConfirmAdd": "加入标签",
+  "@ntConfirmAdd": {
+    "description": "W2 novel bookmark tags ntConfirmAdd"
+  },
+  "ntProgress": "添加“{tag}” · 已处理 {done} / {total} 篇",
+  "@ntProgress": {
+    "description": "W2 novel bookmark tags ntProgress",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ntResult": "{added} 篇已完成，{remaining} 篇未完成。",
+  "@ntResult": {
+    "description": "W2 novel bookmark tags ntResult",
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "ntUncertain": "同步结果尚未确认，请先核对未确认项。",
+  "@ntUncertain": {
+    "description": "W2 novel bookmark tags ntUncertain"
+  },
+  "ntPending": "查看未完成操作",
+  "@ntPending": {
+    "description": "W2 novel bookmark tags ntPending"
+  },
+  "ntStop": "停止后续处理",
+  "@ntStop": {
+    "description": "W2 novel bookmark tags ntStop"
+  },
+  "ntStopping": "处理当前作品后停止",
+  "@ntStopping": {
+    "description": "W2 novel bookmark tags ntStopping"
+  },
+  "ntSuccess": "已为 {count} 篇小说确认标签。",
+  "@ntSuccess": {
+    "description": "W2 novel bookmark tags ntSuccess",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "ntJobEmpty": "没有待处理的标签操作",
+  "@ntJobEmpty": {
+    "description": "W2 novel bookmark tags ntJobEmpty"
+  },
+  "ntNoCandidates": "当前范围没有已收藏小说",
+  "@ntNoCandidates": {
+    "description": "W2 novel bookmark tags ntNoCandidates"
+  },
+  "ntTagSearch": "搜索已加载标签",
+  "@ntTagSearch": {
+    "description": "W2 novel bookmark tags ntTagSearch"
+  },
+  "ntRetryRemaining": "继续未完成项",
+  "@ntRetryRemaining": {
+    "description": "W2 novel bookmark tags ntRetryRemaining"
+  },
+  "ntFullItem": "标签已满",
+  "@ntFullItem": {
+    "description": "W2 novel bookmark tags ntFullItem"
+  },
+  "ntNotStarted": "未处理",
+  "@ntNotStarted": {
+    "description": "W2 novel bookmark tags ntNotStarted"
+  },
+  "ntDismissKnown": "结束本次操作，保留已完成修改",
+  "@ntDismissKnown": {
+    "description": "End a known failed novel tag job without undoing confirmed remote changes"
+  },
+  "ncEmptyTitle": "还没有评论",
+  "@ncEmptyTitle": {
+    "description": "X1 novel comments ncEmptyTitle"
+  },
+  "ncEmptyBody": "来分享你的阅读感受。",
+  "@ncEmptyBody": {
+    "description": "X1 novel comments ncEmptyBody"
+  },
+  "ncErrorTitle": "评论暂时加载失败",
+  "@ncErrorTitle": {
+    "description": "X1 novel comments ncErrorTitle"
+  },
+  "ncErrorBody": "当前小说信息已保留，请稍后重试。",
+  "@ncErrorBody": {
+    "description": "X1 novel comments ncErrorBody"
+  },
+  "ncReload": "重新加载",
+  "@ncReload": {
+    "description": "X1 novel comments ncReload"
+  },
+  "ncBack": "返回上一页",
+  "@ncBack": {
+    "description": "X1 novel comments ncBack"
+  },
+  "ncAppendRetry": "加载更多失败 · 点击重试",
+  "@ncAppendRetry": {
+    "description": "X1 novel comments ncAppendRetry"
+  },
+  "ncSent": "评论已发送",
+  "@ncSent": {
+    "description": "X1 novel comments ncSent"
+  },
+  "ncSending": "发送中…",
+  "@ncSending": {
+    "description": "X1 novel comments ncSending"
+  },
+  "ncFailed": "发送失败，草稿已保留，可编辑后重试。",
+  "@ncFailed": {
+    "description": "X1 novel comments ncFailed"
+  },
+  "ncRetrySend": "重新发送",
+  "@ncRetrySend": {
+    "description": "X1 novel comments ncRetrySend"
+  },
+  "ncExpressions": "表情",
+  "@ncExpressions": {
+    "description": "X1 novel comments ncExpressions"
+  },
+  "ncEmoji": "绘文字",
+  "@ncEmoji": {
+    "description": "X1 novel comments ncEmoji"
+  },
+  "ncStamps": "表情贴图",
+  "@ncStamps": {
+    "description": "X1 novel comments ncStamps"
+  },
+  "ncEmojiUnavailable": "绘文字目录暂不可用，可继续输入文字。",
+  "@ncEmojiUnavailable": {
+    "description": "X1 novel comments ncEmojiUnavailable"
+  },
+  "ncSavedText": "文字草稿已保留",
+  "@ncSavedText": {
+    "description": "X1 novel comments ncSavedText"
+  },
+  "ncSendStamp": "发送贴图",
+  "@ncSendStamp": {
+    "description": "X1 novel comments ncSendStamp"
+  },
+  "ncReturnInput": "返回输入",
+  "@ncReturnInput": {
+    "description": "X1 novel comments ncReturnInput"
+  },
+  "ncDiscardTitle": "放弃未发送的评论？",
+  "@ncDiscardTitle": {
+    "description": "X1 novel comments ncDiscardTitle"
+  },
+  "ncDiscardBody": "离开后将丢弃本次输入。选择取消可继续编辑。",
+  "@ncDiscardBody": {
+    "description": "X1 novel comments ncDiscardBody"
+  },
+  "ncDiscard": "放弃输入",
+  "@ncDiscard": {
+    "description": "X1 novel comments ncDiscard"
+  },
+  "ncReplyGroup": "回复",
+  "@ncReplyGroup": {
+    "description": "X1 novel comments ncReplyGroup"
+  },
+  "ncSelectExpression": "选择表情",
+  "@ncSelectExpression": {
+    "description": "X1 novel comments ncSelectExpression"
+  },
+  "ncExpressionHint": "绘文字随正文发送，贴图独立发送",
+  "@ncExpressionHint": {
+    "description": "X1 novel comments ncExpressionHint"
   }
 }

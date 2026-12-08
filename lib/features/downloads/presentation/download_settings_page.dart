@@ -3,24 +3,35 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/app_segmented_control.dart';
+import '../../../shared/widgets/app_switch.dart';
+import '../application/download_action_scope.dart';
 import '../application/download_controller.dart';
 import '../domain/download_models.dart';
 import 'download_labels.dart';
+import 'download_management_components.dart';
+import 'download_scope_guard.dart';
 
-Future<void> showDownloadSettings(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) =>
-          const SingleChildScrollView(child: DownloadSettingsContent()),
-    );
+Future<void> showDownloadSettings(BuildContext context) {
+  final scope = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(downloadActionScopeProvider);
+  return showAppBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    showDragHandle: false,
+    builder: (_) => DownloadScopeGuard(
+      scope: scope,
+      child: const DownloadSettingsContent(),
+    ),
+  );
+}
 
 class DownloadSettingsPage extends StatelessWidget {
   const DownloadSettingsPage({super.key});
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -44,100 +55,226 @@ class DownloadSettingsPage extends StatelessWidget {
   );
 }
 
-class DownloadSettingsContent extends ConsumerWidget {
+class DownloadSettingsContent extends ConsumerStatefulWidget {
   const DownloadSettingsContent({this.showTitle = true, super.key});
-
   final bool showTitle;
+  @override
+  ConsumerState<DownloadSettingsContent> createState() => _SettingsState();
+}
+
+class _SettingsState extends ConsumerState<DownloadSettingsContent> {
+  DownloadPreferences Function(DownloadPreferences)? _retry;
+  bool _saving = false;
+  int _generation = 0;
+  Future<void> _save(
+    DownloadPreferences Function(DownloadPreferences) change,
+  ) async {
+    final state = ref.read(downloadControllerProvider);
+    if (_saving || !state.isReady || state.isBusy || state.isLoading) return;
+    final scope = ref.read(downloadActionScopeProvider);
+    final generation = ++_generation;
+    setState(() {
+      _saving = true;
+      _retry = null;
+    });
+    final saved = await ref
+        .read(downloadControllerProvider.notifier)
+        .setPreferences(change(state.preferences));
+    if (!mounted ||
+        generation != _generation ||
+        scope != ref.read(downloadActionScopeProvider)) {
+      return;
+    }
+    setState(() {
+      _saving = false;
+      if (!saved) _retry = change;
+    });
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    ref.listen(downloadActionScopeProvider, (_, _) {
+      _generation++;
+      setState(() {
+        _retry = null;
+        _saving = false;
+      });
+    });
     final state = ref.watch(downloadControllerProvider);
-    final controller = ref.read(downloadControllerProvider.notifier);
-    final preferences = state.preferences;
-    final enabled = state.isReady && !state.isLoading && !state.isBusy;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (showTitle) ...[
-            Text(
-              context.l10n.downloadSettingsPageTitle,
-              style: Theme.of(context).textTheme.titleLarge,
+    final p = state.preferences;
+    final s = context.l10n;
+    final enabled =
+        state.isReady && !state.isLoading && !state.isBusy && !_saving;
+    final large =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(12) > 15;
+    final children = <Widget>[
+      if (state.isLoading || _saving) const LinearProgressIndicator(),
+      if (state.error case final error?)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            downloadFailureLabel(error),
+            style: downloadText(
+              context,
+              11,
+              color: Theme.of(context).colorScheme.error,
             ),
-            const SizedBox(height: 12),
-          ],
-          if (state.isLoading || state.isBusy) const LinearProgressIndicator(),
-          if (state.error case final error?)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                downloadFailureLabel(error),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+      if (_retry != null)
+        Align(
+          alignment: Alignment.centerRight,
+          child: DownloadTextAction(
+            key: const ValueKey('downloads-settings-retry'),
+            label: s.retry,
+            onPressed: enabled ? () => _save(_retry!) : null,
+          ),
+        ),
+      DownloadInsetPanel(
+        key: const ValueKey('downloads-settings-panel'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          child: Column(
+            children: [
+              _row(
+                context,
+                AppGlyph.wifi,
+                s.downloadSettingsPageTitle2,
+                s.downloadSettingsPageSubtitle,
+                AppSwitch(
+                  key: const ValueKey('downloads-wifi-only'),
+                  semanticLabel: s.downloadSettingsPageTitle2,
+                  value: p.wifiOnly,
+                  onChanged: enabled
+                      ? (v) => _save((current) => current.copyWith(wifiOnly: v))
+                      : null,
+                ),
               ),
-            ),
-          SwitchListTile(
-            key: const ValueKey('downloads-wifi-only'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.l10n.downloadSettingsPageTitle2),
-            subtitle: Text(context.l10n.downloadSettingsPageSubtitle),
-            value: preferences.wifiOnly,
-            onChanged: enabled
-                ? (value) => controller.setPreferences(
-                    preferences.copyWith(wifiOnly: value),
-                  )
-                : null,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.downloadSettingsPageChildren,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (var count = 1; count <= 4; count++)
-                ChoiceChip(
-                  label: Text('$count'),
-                  selected: preferences.maxConcurrent == count,
-                  onSelected: enabled
-                      ? (_) => controller.setPreferences(
-                          preferences.copyWith(maxConcurrent: count),
-                        )
-                      : null,
+              const Divider(height: 1),
+              _row(
+                context,
+                AppGlyph.layers,
+                s.downloadSettingsPageChildren,
+                s.downloadManageQueueHint,
+                SizedBox(
+                  width: large ? double.infinity : 142,
+                  child: AppSegmentedControl<int>(
+                    key: const ValueKey('downloads-concurrent'),
+                    compact: true,
+                    compactMinimumOptionWidth: 32,
+                    compactTrackHeight: 28,
+                    options: const {1: '1', 2: '2', 3: '3', 4: '4'},
+                    value: p.maxConcurrent,
+                    onChanged: enabled
+                        ? (v) => _save(
+                            (current) => current.copyWith(maxConcurrent: v),
+                          )
+                        : null,
+                  ),
                 ),
+                stacked: large,
+              ),
+              const Divider(height: 1),
+              _row(
+                context,
+                AppGlyph.image,
+                s.downloadSettingsPageChildren2,
+                s.downloadManageQualityHint,
+                SizedBox(
+                  width: large ? double.infinity : 160,
+                  child: AppSegmentedControl<DownloadQuality>(
+                    key: const ValueKey('downloads-quality'),
+                    compact: true,
+                    compactTrackHeight: 28,
+                    compactMinimumOptionWidth: 48,
+                    options: {
+                      for (final quality in DownloadQuality.values)
+                        quality: downloadQualityLabel(quality),
+                    },
+                    value: p.quality,
+                    onChanged: enabled
+                        ? (v) =>
+                              _save((current) => current.copyWith(quality: v))
+                        : null,
+                  ),
+                ),
+                stacked: large,
+              ),
             ],
           ),
-          const SizedBox(height: 20),
-          Text(
-            context.l10n.downloadSettingsPageChildren2,
-            style: Theme.of(context).textTheme.titleSmall,
+        ),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        s.downloadManageLocalOnly,
+        style: downloadText(context, 9, secondary: true),
+      ),
+      if (!widget.showTitle)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(
+            s.downloadSettingsPageSubtitle2,
+            style: downloadText(context, 11),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
+        ),
+    ];
+    if (widget.showTitle) {
+      return DownloadSheetFrame(
+        key: const ValueKey('downloads-settings-sheet'),
+        title: s.downloadSettingsPageTitle,
+        children: children,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    AppGlyph icon,
+    String title,
+    String subtitle,
+    Widget control, {
+    bool stacked = false,
+  }) {
+    final body = Row(
+      children: [
+        AppGlyphIcon(icon, size: 18),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final quality in DownloadQuality.values)
-                ChoiceChip(
-                  label: Text(downloadQualityLabel(quality)),
-                  selected: preferences.quality == quality,
-                  onSelected: enabled
-                      ? (_) => controller.setPreferences(
-                          preferences.copyWith(quality: quality),
-                        )
-                      : null,
-                ),
+              Text(
+                title,
+                style: downloadText(context, 11, weight: FontWeight.w500),
+              ),
+              const SizedBox(height: 2),
+              Text(subtitle, style: downloadText(context, 9, secondary: true)),
             ],
           ),
-          const SizedBox(height: 20),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.folder_outlined),
-            title: Text(context.l10n.downloadSettingsPageTitle3),
-            subtitle: Text(context.l10n.downloadSettingsPageSubtitle2),
-          ),
-        ],
+        ),
+        if (!stacked) ...[const SizedBox(width: 10), control],
+      ],
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 68),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            body,
+            if (stacked) ...[const SizedBox(height: 6), control],
+          ],
+        ),
       ),
     );
   }

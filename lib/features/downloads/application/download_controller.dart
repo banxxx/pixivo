@@ -61,6 +61,8 @@ final class DownloadController extends Notifier<DownloadState> {
   Future<void> retry(String id) => _manager?.retry(id) ?? Future.value();
   Future<void> cancel(String id) => _manager?.cancel(id) ?? Future.value();
   Future<void> refresh() => _manager?.refresh() ?? Future.value();
+  Future<bool> removeMissingRecord(String id) =>
+      _manager?.removeMissingRecord(id) ?? Future.value(false);
   Future<bool> setPreferences(DownloadPreferences preferences) =>
       _manager?.setPreferences(preferences) ?? Future.value(false);
   Future<DownloadBatchResult> deleteJobs(Set<String> ids) =>

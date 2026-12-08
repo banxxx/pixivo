@@ -33,9 +33,24 @@ final class StoredMangaReadingRepository implements MangaReadingRepository {
           if (mode == null || raw['doublePage'] is! bool) {
             throw const FormatException();
           }
+          final fit = raw['imageFit'] == null
+              ? MangaImageFit.screen
+              : MangaImageFit.values
+                    .where((fit) => fit.name == raw['imageFit'])
+                    .firstOrNull;
+          if (fit == null ||
+              (raw.containsKey('showPageNumber') &&
+                  raw['showPageNumber'] is! bool) ||
+              (raw.containsKey('rememberPosition') &&
+                  raw['rememberPosition'] is! bool)) {
+            throw const FormatException();
+          }
           preferences = MangaReadingPreferences(
             mode: mode,
             doublePage: raw['doublePage'] as bool,
+            imageFit: fit,
+            showPageNumber: raw['showPageNumber'] as bool? ?? false,
+            rememberPosition: raw['rememberPosition'] as bool? ?? true,
           );
         } else {
           final artwork = codec.decodeArtwork(raw['artwork'] as String);
@@ -70,6 +85,9 @@ final class StoredMangaReadingRepository implements MangaReadingRepository {
             'version': 1,
             'mode': value.mode.name,
             'doublePage': value.doublePage,
+            'imageFit': value.imageFit.name,
+            'showPageNumber': value.showPageNumber,
+            'rememberPosition': value.rememberPosition,
           }),
           updatedAt: DateTime.now().toUtc(),
         ),

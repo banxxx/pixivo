@@ -111,8 +111,7 @@ void main() {
     await tester.pumpAndSettle();
     container.read(_scopeProvider.notifier).nextAccount();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认删除'));
-    await tester.pumpAndSettle();
+    expect(find.text('确认删除'), findsNothing);
     expect(repository.browsing, hasLength(1));
     expect(find.textContaining('已选'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -443,6 +442,9 @@ Future<ProviderContainer> _mount(
   addTearDown(tester.view.resetDevicePixelRatio);
   final container = ProviderContainer(
     overrides: [
+      historyClockProvider.overrideWithValue(
+        () => DateTime(2026, 12, 7, 18, 30),
+      ),
       if (preferences != null)
         appPreferencesRepositoryProvider.overrideWithValue(preferences),
       artworkAccountScopeProvider.overrideWith(

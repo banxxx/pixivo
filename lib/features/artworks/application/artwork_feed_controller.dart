@@ -15,16 +15,27 @@ import 'artwork_account_scope.dart';
 import 'artwork_feed_state.dart';
 import 'artwork_providers.dart';
 import 'bookmark_controller.dart';
+import 'favorites_scope.dart';
 
 final artworkFeedProvider = NotifierProvider.autoDispose
     .family<ArtworkFeedController, ArtworkFeedState, FeedQuery>(
       ArtworkFeedController.new,
     );
 
+/// A tag name belongs to the captured account and repository. Provider rebuilds
+/// must not issue its old query while a scope-invalidated page is unmounting.
+final bookmarkTagFeedProvider = NotifierProvider.autoDispose
+    .family<
+      ArtworkFeedController,
+      ArtworkFeedState,
+      (FavoritesScope, FeedQuery)
+    >((key) => ArtworkFeedController(key.$2, expectedFavoritesScope: key.$1));
+
 final class ArtworkFeedController extends PageListController<Artwork> {
-  ArtworkFeedController(this.query);
+  ArtworkFeedController(this.query, {this.expectedFavoritesScope});
 
   final FeedQuery query;
+  final FavoritesScope? expectedFavoritesScope;
 
   @override
   ArtworkFeedState build() {
@@ -75,6 +86,10 @@ final class ArtworkFeedController extends PageListController<Artwork> {
         ref.read(officialMuteProvider.select((state) => state.value)),
       ),
       loadPage: ({cursor, cancellation}) async {
+        if (expectedFavoritesScope != null &&
+            expectedFavoritesScope != ref.read(favoritesScopeProvider)) {
+          throw const RequestCancelled();
+        }
         if (query
             case BookmarksFeedQuery(
               :final userId,
@@ -91,7 +106,10 @@ final class ArtworkFeedController extends PageListController<Artwork> {
           cancellation: cancellation,
         );
         cancellation?.throwIfCancelled();
-        if (!ref.mounted || scope != ref.read(artworkAccountScopeProvider)) {
+        if (!ref.mounted ||
+            scope != ref.read(artworkAccountScopeProvider) ||
+            (expectedFavoritesScope != null &&
+                expectedFavoritesScope != ref.read(favoritesScopeProvider))) {
           throw const RequestCancelled();
         }
         if (page.snapshotSavedAt == null) {

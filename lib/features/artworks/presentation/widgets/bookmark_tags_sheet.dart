@@ -1,50 +1,322 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../shared/widgets/page_header.dart';
+import '../../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../../shared/widgets/app_glyph.dart';
+import '../../domain/bookmark_visibility.dart';
+import 'favorites_components.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../application/bookmark_tags_controller.dart';
 import '../../domain/bookmark_tags_query.dart';
 import 'bookmark_edit_sheet.dart';
 
 final class BookmarkTagFilter {
-  const BookmarkTagFilter(this.tag);
+  const BookmarkTagFilter(this.tag) : manage = false;
+  const BookmarkTagFilter.manage() : tag = null, manage = true;
 
   final String? tag;
+  final bool manage;
 }
 
-class BookmarkTagsSheet extends StatelessWidget {
-  const BookmarkTagsSheet({required this.query, this.selectedTag, super.key});
-
+class BookmarkTagsSheet extends ConsumerStatefulWidget {
+  const BookmarkTagsSheet({
+    required this.query,
+    this.selectedTag,
+    this.allowManage = false,
+    super.key,
+  });
   final BookmarkTagsQuery query;
   final String? selectedTag;
+  final bool allowManage;
+  @override
+  ConsumerState<BookmarkTagsSheet> createState() => _BookmarkTagsSheetState();
+}
 
+class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
+  String _search = '';
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * .65,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              context.l10n.bookmarkTagsPageTitle,
-              style: Theme.of(context).textTheme.titleLarge,
+    final s = context.l10n, c = Theme.of(context).colorScheme;
+    if (ref.watch(currentUserIdProvider) != widget.query.userId) {
+      return PageMessage(title: s.bookmarkTagsSheetTitle);
+    }
+    final state = ref.watch(bookmarkTagsProvider(widget.query));
+    final controller = ref.read(bookmarkTagsProvider(widget.query).notifier);
+    final search = _search.trim().toLowerCase();
+    final tags = state.items
+        .where((t) => t.name.toLowerCase().contains(search))
+        .toList();
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final available =
+        (MediaQuery.sizeOf(context).height -
+                keyboard -
+                MediaQuery.paddingOf(context).top)
+            .clamp(120.0, double.infinity);
+    Widget row(String? tag, int? count) {
+      final selected = widget.selectedTag == tag;
+      return Semantics(
+        selected: selected,
+        child: InkWell(
+          key: ValueKey(
+            tag == null ? 'favorites-all-tags' : 'bookmark-filter-tag-$tag',
+          ),
+          onTap: () => Navigator.pop(context, BookmarkTagFilter(tag)),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    tag ?? s.bookmarkTagsSheetTitle2,
+                    style: favoritesText(context, 11),
+                  ),
+                ),
+                if (count != null) ...[
+                  const SizedBox(width: 12),
+                  Text(
+                    '$count',
+                    style: favoritesText(context, 9, secondary: true),
+                  ),
+                ],
+                if (selected) ...[
+                  const SizedBox(width: 8),
+                  AppGlyphIcon(AppGlyph.check, size: 14, color: c.primary),
+                ],
+              ],
             ),
           ),
-          Expanded(
-            child: BookmarkTagsList(
-              query: query,
-              selectedTag: selectedTag,
-              includeAll: true,
-              onSelected: (tag) =>
-                  Navigator.pop(context, BookmarkTagFilter(tag)),
-            ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: SizedBox(
+        height: available < 568 ? available : 568,
+        child: AppFrostedModalSurface(
+          key: const ValueKey('favorites-tags-sheet'),
+          sheet: true,
+          child: Column(
+            children: [
+              SizedBox(
+                height: 22,
+                child: Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (search.isEmpty &&
+                        n.depth == 0 &&
+                        n is ScrollUpdateNotification &&
+                        (n.scrollDelta ?? 0) > 0 &&
+                        n.metrics.extentAfter < 120 &&
+                        state.canAutoLoadMore) {
+                      unawaited(controller.loadMore(automatic: true));
+                    }
+                    return false;
+                  },
+                  child: RefreshIndicator(
+                    onRefresh: controller.refresh,
+                    child: SingleChildScrollView(
+                      key: const ValueKey('favorites-tags-scroll'),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        0,
+                        20,
+                        keyboard > 0
+                            ? 16
+                            : math.max(
+                                16,
+                                MediaQuery.viewPaddingOf(context).bottom,
+                              ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  s.bookmarkTagsPageTitle,
+                                  style: favoritesText(
+                                    context,
+                                    24,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                key: const ValueKey('favorites-tags-close'),
+                                tooltip: s.close,
+                                onPressed: () => Navigator.pop(context),
+                                icon: const AppGlyphIcon(
+                                  AppGlyph.close,
+                                  size: 18,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            s.favoritesTagsScope(
+                              widget.query.visibility ==
+                                      BookmarkVisibility.public
+                                  ? s.publicVisibility
+                                  : s.privateVisibility,
+                              state.items.length.toString(),
+                            ),
+                            style: favoritesText(context, 9, secondary: true),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            key: const ValueKey('favorites-tags-search'),
+                            style: favoritesText(context, 12),
+                            onChanged: (value) =>
+                                setState(() => _search = value),
+                            decoration: InputDecoration(
+                              hintText: s.favoritesSearchLoadedTags,
+                              isDense: true,
+                              filled: true,
+                              fillColor: c.surfaceContainerLow,
+                              prefixIcon: const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: AppGlyphIcon(AppGlyph.search, size: 16),
+                              ),
+                              border: OutlineInputBorder(
+                                borderSide: BorderSide.none,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderSide: BorderSide.none,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            key: const ValueKey('favorites-tags-list'),
+                            decoration: BoxDecoration(
+                              color: c.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              children: [
+                                row(null, null),
+                                if (state.isInitialLoading)
+                                  const Padding(
+                                    padding: EdgeInsets.all(20),
+                                    child: CircularProgressIndicator(),
+                                  )
+                                else if (state.initialError != null)
+                                  PageMessage(
+                                    title: s.bookmarkTagsSheetTitle3,
+                                    message: bookmarkFailureText(
+                                      state.initialError,
+                                    ),
+                                    action: TextButton(
+                                      key: const ValueKey(
+                                        'favorites-tags-refresh',
+                                      ),
+                                      onPressed: controller.refresh,
+                                      child: Text(s.retry),
+                                    ),
+                                  )
+                                else ...[
+                                  if (state.isRefreshing)
+                                    const LinearProgressIndicator(),
+                                  if (state.refreshError != null)
+                                    TextButton(
+                                      key: const ValueKey(
+                                        'favorites-tags-refresh',
+                                      ),
+                                      onPressed: controller.refresh,
+                                      child: Text(s.retryRefresh),
+                                    ),
+                                  if (tags.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.all(16),
+                                      child: Text(
+                                        search.isEmpty
+                                            ? s.bookmarkTagsSheetTitle5
+                                            : s.favoritesNoLoadedTagMatch,
+                                        style: favoritesText(
+                                          context,
+                                          12,
+                                          secondary: true,
+                                        ),
+                                      ),
+                                    ),
+                                  for (final tag in tags)
+                                    row(tag.name, tag.count),
+                                  if (state.isLoadingMore)
+                                    const Padding(
+                                      padding: EdgeInsets.all(16),
+                                      child: CircularProgressIndicator(),
+                                    )
+                                  else if (state.cursorLoopDetected)
+                                    TextButton(
+                                      onPressed: controller.refresh,
+                                      child: Text(s.bookmarkTagsSheetChild2),
+                                    )
+                                  else if (state.canLoadMore ||
+                                      state.loadMoreError != null)
+                                    TextButton(
+                                      key: const ValueKey(
+                                        'favorites-tags-load-more',
+                                      ),
+                                      onPressed: () => controller.loadMore(),
+                                      child: Text(
+                                        state.loadMoreError != null
+                                            ? s.bookmarkTagsSheetChild3
+                                            : s.bookmarkTagsSheetChild5,
+                                        style: const TextStyle(fontSize: 10),
+                                      ),
+                                    ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (widget.allowManage)
+                            TextButton(
+                              key: const ValueKey('favorites-manage-tags'),
+                              onPressed: () => Navigator.pop(
+                                context,
+                                const BookmarkTagFilter.manage(),
+                              ),
+                              child: Text(
+                                s.bookmarksPageChild6,
+                                style: const TextStyle(fontSize: 10),
+                              ),
+                            ),
+                          Text(
+                            s.favoritesTagsSource,
+                            style: favoritesText(context, 9, secondary: true),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

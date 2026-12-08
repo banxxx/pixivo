@@ -213,5 +213,11 @@ ButtonStyle commentButtonStyle(
       : null,
   foregroundColor: secondary
       ? Theme.of(context).colorScheme.onSurfaceVariant
-      : null,
+      : Theme.of(context).colorScheme.onPrimary,
+  disabledBackgroundColor: secondary
+      ? null
+      : Theme.of(context).colorScheme.primary.withValues(alpha: .55),
+  disabledForegroundColor: secondary
+      ? null
+      : Theme.of(context).colorScheme.onPrimary.withValues(alpha: .65),
 );

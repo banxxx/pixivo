@@ -247,6 +247,20 @@ void main() {
     expect(f.repository.writes, 0);
   });
 
+  testWidgets('stamp picker restores the prior artwork text draft', (t) async {
+    await f.mount(t);
+    await open(t);
+    await t.enterText(k('comment-input'), '保留插画草稿');
+    await tap(t, find.text('表情 101'));
+    expect(f.repository.writes, 0);
+    await tap(t, find.text('改为文字'));
+    expect(t.widget<TextField>(k('comment-input')).controller!.text, '保留插画草稿');
+    expect(
+      f.container.read(commentSubmissionProvider(commentsQuery)).draft.text,
+      '保留插画草稿',
+    );
+  });
+
   testWidgets(
     'more menu copies content and leaves unsupported reporting disabled',
     (t) async {

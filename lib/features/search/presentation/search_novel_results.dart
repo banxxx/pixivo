@@ -3,10 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
-import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../../novels/application/novel_providers.dart';
 import '../../novels/domain/novel.dart';
@@ -21,35 +19,53 @@ class SearchNovelResults extends StatelessWidget {
     required this.onSort,
     required this.onEditWord,
     required this.onReset,
+    this.onFilter,
+    this.onClearWord,
     super.key,
   });
   final NovelQuery query;
   final ValueChanged<SearchSort> onSort;
   final VoidCallback onEditWord, onReset;
+  final VoidCallback? onFilter, onClearWord;
   @override
-  Widget build(BuildContext context) => NovelFeedList(
-    query: query,
-    header: SearchResultMeta(
-      label: context.l10n.searchNovelResultsFor(query.word),
-      action: SearchSortButton(
-        value: query.oldestFirst
-            ? SearchSort.dateAscending
-            : SearchSort.dateDescending,
-        onChanged: onSort,
-        novel: true,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => NovelFeedList(
+      query: query,
+      header: SearchResultMeta(
+        label: context.l10n.searchNovelResultsFor(query.word),
+        action: SearchSortButton(
+          value: query.oldestFirst
+              ? SearchSort.dateAscending
+              : SearchSort.dateDescending,
+          onChanged: onSort,
+          novel: true,
+        ),
       ),
+      emptyBuilder: (hasMore) => ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: (constraints.maxHeight - 48 - (hasMore ? 48 : 0)).clamp(
+            0.0,
+            double.infinity,
+          ),
+        ),
+        child: Center(
+          child: SearchEmptyState(
+            title: context.l10n.searchNoNovels,
+            body: context.l10n.novelDiscoveryEmptyHint,
+            onEditWord: onEditWord,
+            onFilter: onFilter,
+            onClearWord: onClearWord,
+            onReset:
+                query.oldestFirst ||
+                    query.target != NovelSearchTarget.partialMatchForTags
+                ? onReset
+                : null,
+            partial: hasMore,
+          ),
+        ),
+      ),
+      itemBuilder: (_, novel) => SearchNovelRow(novel: novel),
     ),
-    emptyBuilder: (hasMore) => SearchEmptyState(
-      title: context.l10n.searchNoNovels,
-      onEditWord: onEditWord,
-      onReset:
-          query.oldestFirst ||
-              query.target != NovelSearchTarget.partialMatchForTags
-          ? onReset
-          : null,
-      partial: hasMore,
-    ),
-    itemBuilder: (_, novel) => SearchNovelRow(novel: novel),
   );
 }
 
@@ -269,65 +285,6 @@ class SearchNovelRow extends ConsumerWidget {
           ),
           const Divider(height: 1, thickness: 1),
         ],
-      ),
-    );
-  }
-}
-
-class SearchNovelTargetSheet extends ConsumerWidget {
-  const SearchNovelTargetSheet({required this.target, super.key});
-  final NovelSearchTarget target;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    void close() => WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
-        Navigator.pop(context);
-      }
-    });
-    ref.listen(artworkAccountScopeProvider, (_, _) => close());
-    ref.listen(novelRepositoryProvider, (_, _) => close());
-    final l = context.l10n;
-    return AppFrostedModalSurface(
-      sheet: true,
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          key: const ValueKey('search-novel-target-sheet'),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l.novelBrowsePageLabelText,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              for (final entry in NovelSearchTarget.values)
-                ListTile(
-                  key: ValueKey('search-novel-target-${entry.name}'),
-                  selected: entry == target,
-                  title: Text(switch (entry) {
-                    NovelSearchTarget.partialMatchForTags =>
-                      l.novelBrowsePageChild,
-                    NovelSearchTarget.exactMatchForTags =>
-                      l.novelBrowsePageChild2,
-                    NovelSearchTarget.text => l.novelBrowsePageChild3,
-                    NovelSearchTarget.keyword => l.novelBrowsePageChild4,
-                  }),
-                  trailing: entry == target
-                      ? const AppGlyphIcon(AppGlyph.check)
-                      : null,
-                  onTap: () => Navigator.pop(context, entry),
-                ),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.cancel),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

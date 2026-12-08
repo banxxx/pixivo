@@ -12,8 +12,9 @@ import 'artist_follow_button.dart';
 import 'artist_browse_chrome.dart';
 
 class ArtistProfileHero extends ConsumerWidget {
-  const ArtistProfileHero({required this.detail, super.key});
+  const ArtistProfileHero({required this.detail, this.statusBanner, super.key});
   final ArtistDetail detail;
+  final Widget? statusBanner;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final large = MediaQuery.textScalerOf(context).scale(13) > 19;
@@ -87,89 +88,106 @@ class ArtistProfileHero extends ConsumerWidget {
             ),
           ),
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(20, top + 44, 20, 53),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                top + 44,
+                20,
+                statusBanner == null ? 53 : 0,
+              ),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    key: const ValueKey('artist-avatar-ring'),
-                    padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: ArtistAvatar(artist: artist, size: 80),
-                  ),
-                  const SizedBox(width: 12),
-                  if (!large)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: actions,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        key: const ValueKey('artist-avatar-ring'),
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: ArtistAvatar(artist: artist, size: 80),
                       ),
+                      const SizedBox(width: 12),
+                      if (!large)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: actions,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (large)
+                    Align(alignment: Alignment.centerRight, child: actions),
+                  const SizedBox(height: 8),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: large ? double.infinity : 250,
                     ),
+                    child: Column(
+                      key: const ValueKey('artist-profile-info'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          artist.name.trim().isEmpty
+                              ? context.l10n.unknownArtist
+                              : artist.name,
+                          maxLines: large ? 3 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 26,
+                            height: 1.2,
+                            fontWeight: FontWeight.w700,
+                            color: foreground,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          detail.accountName == null
+                              ? context.l10n.artistHandleUnavailable
+                              : '@${detail.accountName}',
+                          maxLines: large ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            height: 1.25,
+                            color: foreground.withValues(alpha: .78),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          detail.description.trim().isEmpty
+                              ? context.l10n.artistBioUnavailable
+                              : detail.description.replaceAll(
+                                  RegExp(r'\s+'),
+                                  ' ',
+                                ),
+                          maxLines: large ? 3 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.4,
+                            color: foreground.withValues(alpha: .85),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-              if (large)
-                Align(alignment: Alignment.centerRight, child: actions),
-              const SizedBox(height: 8),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: large ? double.infinity : 250,
-                ),
-                child: Column(
-                  key: const ValueKey('artist-profile-info'),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      artist.name.trim().isEmpty
-                          ? context.l10n.unknownArtist
-                          : artist.name,
-                      maxLines: large ? 3 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 26,
-                        height: 1.2,
-                        fontWeight: FontWeight.w700,
-                        color: foreground,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      detail.accountName == null
-                          ? context.l10n.artistHandleUnavailable
-                          : '@${detail.accountName}',
-                      maxLines: large ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        height: 1.25,
-                        color: foreground.withValues(alpha: .78),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      detail.description.trim().isEmpty
-                          ? context.l10n.artistBioUnavailable
-                          : detail.description.replaceAll(RegExp(r'\s+'), ' '),
-                      maxLines: large ? 3 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.4,
-                        color: foreground.withValues(alpha: .85),
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            if (statusBanner != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 3, 16, 2),
+                child: statusBanner,
               ),
-            ],
-          ),
+          ],
         ),
         Positioned(
           top: top + 2,

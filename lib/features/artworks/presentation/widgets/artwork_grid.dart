@@ -10,6 +10,8 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../../shared/theme/app_layout.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../../artists/presentation/artist_avatar.dart';
+import '../../../content_control/application/content_control_providers.dart';
+import '../../../content_control/presentation/artwork_gate_card.dart';
 import '../../../settings/application/app_preferences_provider.dart';
 import '../../../settings/domain/artwork_display_preferences.dart';
 import '../../domain/artwork.dart';
@@ -278,6 +280,18 @@ class ArtworkCard extends ConsumerWidget {
 
   Widget _buildCard(BuildContext context, WidgetRef ref, double cardWidth) {
     final p = ref.watch(artworkDisplayPreferencesProvider);
+    final gate = ref.watch(artworkContentGateProvider(artwork));
+    if (gate == ArtworkContentGate.localRule ||
+        gate == ArtworkContentGate.muted) {
+      return ArtworkGateCard(
+        artwork: artwork,
+        gate: gate!,
+        preferences: p,
+        preserveAspectRatio: preserveAspectRatio,
+        selected: selected,
+        onSelectionChanged: onSelectionChanged,
+      );
+    }
     final title = artwork.title.isEmpty
         ? context.l10n.untitledArtwork
         : artwork.title;

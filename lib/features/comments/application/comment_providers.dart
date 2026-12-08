@@ -9,6 +9,7 @@ import '../../../core/pagination/page_list_controller.dart';
 import '../../../core/pagination/page_list_state.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../novels/application/novel_providers.dart';
 import '../data/demo_comment_repository.dart';
 import '../domain/comment.dart';
 import '../domain/comment_repository.dart';
@@ -16,6 +17,16 @@ import '../domain/comment_repository.dart';
 final commentRepositoryProvider = Provider<CommentRepository>(
   (ref) => DemoCommentRepository(),
 );
+
+final commentWriteAccessProvider = Provider.autoDispose
+    .family<bool, CommentQuery>((ref, query) {
+      if (query.resource != CommentResource.novel) return true;
+      final novel = ref
+          .watch(novelDetailProvider(query.artworkId))
+          .asData
+          ?.value;
+      return novel != null && ref.watch(novelGateProvider(novel)) == null;
+    });
 
 final commentsProvider = NotifierProvider.autoDispose
     .family<CommentsController, PageListState<Comment>, CommentQuery>(
@@ -29,17 +40,23 @@ final class CommentsController extends PageListController<Comment> {
   PageListState<Comment> build() {
     final repository = ref.watch(commentRepositoryProvider);
     final scope = ref.watch(artworkAccountScopeProvider);
+    final user = ref.watch(currentUserIdProvider);
     return initialize(
-      identity: (repository, scope),
+      identity: (repository, scope, user),
       readIdentity: () => (
         ref.read(commentRepositoryProvider),
         ref.read(artworkAccountScopeProvider),
+        ref.read(currentUserIdProvider),
       ),
-      loadPage: ({cursor, cancellation}) => repository.fetchComments(
-        query,
-        cursor: cursor,
-        cancellation: cancellation,
-      ),
+      loadPage: ({cursor, cancellation}) => repository
+          .fetchComments(query, cursor: cursor, cancellation: cancellation)
+          .timeout(
+            const Duration(seconds: 20),
+            onTimeout: () {
+              cancellation?.cancel();
+              throw const AppFailure(AppFailureKind.timeout);
+            },
+          ),
       itemId: (comment) => comment.id,
     );
   }
@@ -53,7 +70,14 @@ final commentStampsProvider = FutureProvider.autoDispose<List<CommentStamp>>((
   ref.onDispose(cancellation.cancel);
   return ref
       .watch(commentRepositoryProvider)
-      .fetchStamps(cancellation: cancellation);
+      .fetchStamps(cancellation: cancellation)
+      .timeout(
+        const Duration(seconds: 20),
+        onTimeout: () {
+          cancellation.cancel();
+          throw const AppFailure(AppFailureKind.timeout);
+        },
+      );
 }, retry: (_, _) => null);
 
 enum CommentSubmissionPhase {
@@ -104,17 +128,27 @@ final class CommentSubmissionController
   DateTime? _startedAt;
   String? _authorId;
   int _generation = 0;
+  String _retainedText = '';
+  String get textDraft =>
+      state.draft.stampId == null ? state.draft.text : _retainedText;
 
   @override
   CommentSubmissionState build() {
     _repository = ref.watch(commentRepositoryProvider);
     _scope = ref.watch(artworkAccountScopeProvider);
     ref.watch(currentUserIdProvider);
+    if (query.resource == CommentResource.novel) {
+      ref.watch(novelRepositoryProvider);
+      ref.listen(commentWriteAccessProvider(query), (_, allowed) {
+        if (!allowed) suspend();
+      });
+    }
     _generation++;
     _active?.cancel();
     _baseline = {};
     _startedAt = null;
     _authorId = null;
+    _retainedText = '';
     ref.onDispose(() {
       _generation++;
       _active?.cancel();
@@ -124,11 +158,48 @@ final class CommentSubmissionController
 
   void setDraft(CommentDraft draft) {
     if (!state.canEdit) return;
+    if (draft.stampId == null) _retainedText = draft.text;
     state = CommentSubmissionState(draft: draft);
+  }
+
+  void selectStamp(String id) {
+    if (!state.canEdit || id.isEmpty) return;
+    if (state.draft.stampId == null) _retainedText = state.draft.text;
+    setDraft(CommentDraft(stampId: id));
+  }
+
+  void useTextDraft() {
+    if (state.canEdit) setDraft(CommentDraft(text: _retainedText));
+  }
+
+  void discardDraft() {
+    if (!state.canEdit) return;
+    _retainedText = '';
+    state = const CommentSubmissionState();
+  }
+
+  /// A content gate can close while a write is in flight. Do not replay it
+  /// after the user reveals the work; a late response no longer owns state.
+  void suspend() {
+    if (!state.isBusy) return;
+    final mayHaveWritten = state.phase != CommentSubmissionPhase.preparing;
+    ++_generation;
+    _active?.cancel();
+    state = CommentSubmissionState(
+      phase: mayHaveWritten
+          ? CommentSubmissionPhase.uncertain
+          : CommentSubmissionPhase.failed,
+      draft: state.draft,
+      failure: const AppFailure(AppFailureKind.permissionDenied),
+    );
   }
 
   Future<void> submit() async {
     if (!state.canEdit || !state.draft.isValid) return;
+    if (!ref.read(commentWriteAccessProvider(query))) {
+      _failed(state.draft, const AppFailure(AppFailureKind.permissionDenied));
+      return;
+    }
     _authorId = ref.read(currentUserIdProvider);
     if (_authorId == null) {
       state = CommentSubmissionState(
@@ -147,10 +218,15 @@ final class CommentSubmissionController
       draft: draft,
     );
     try {
-      final before = await _repository.fetchComments(
-        query,
-        cancellation: cancellation,
-      );
+      final before = await _repository
+          .fetchComments(query, cancellation: cancellation)
+          .timeout(
+            const Duration(seconds: 20),
+            onTimeout: () {
+              cancellation.cancel();
+              throw const AppFailure(AppFailureKind.timeout);
+            },
+          );
       if (!_current(generation)) return;
       _baseline = {for (final comment in before.items) comment.id};
     } catch (error) {
@@ -163,11 +239,15 @@ final class CommentSubmissionController
       draft: draft,
     );
     try {
-      final posted = await _repository.addComment(
-        query,
-        draft,
-        cancellation: cancellation,
-      );
+      final posted = await _repository
+          .addComment(query, draft, cancellation: cancellation)
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () {
+              cancellation.cancel();
+              throw const AppFailure(AppFailureKind.timeout);
+            },
+          );
       if (!_current(generation)) return;
       if (!draft.matches(posted) ||
           posted.author.id != _authorId ||
@@ -197,10 +277,16 @@ final class CommentSubmissionController
   }
 
   Future<void> checkOutcome() async {
-    if (!state.isUncertain || _startedAt == null) return;
+    if (!state.isUncertain ||
+        _startedAt == null ||
+        !ref.read(commentWriteAccessProvider(query))) {
+      return;
+    }
     final generation = _generation;
     final draft = state.draft;
-    final cancellation = _active ??= CancellationSignal();
+    final cancellation = CancellationSignal();
+    _active = cancellation;
+    final deadline = Stopwatch()..start();
     state = CommentSubmissionState(
       phase: CommentSubmissionPhase.checking,
       draft: draft,
@@ -211,17 +297,24 @@ final class CommentSubmissionController
       final candidates = <String, Comment>{};
       // Bounded read-only reconciliation. A miss never permits automatic POST.
       for (var page = 0; page < 5; page++) {
-        final result = await _repository.fetchComments(
-          query,
-          cursor: cursor,
-          cancellation: cancellation,
-        );
+        final result = await _repository
+            .fetchComments(query, cursor: cursor, cancellation: cancellation)
+            .timeout(
+              const Duration(seconds: 20) - deadline.elapsed,
+              onTimeout: () {
+                cancellation.cancel();
+                throw const AppFailure(AppFailureKind.timeout);
+              },
+            );
         if (!_current(generation)) return;
         for (final item in result.items) {
           if (!_baseline.contains(item.id) &&
               item.author.id == _authorId &&
               draft.matches(item) &&
               item.createdAt != null &&
+              !item.createdAt!.isAfter(
+                _startedAt!.add(const Duration(minutes: 5)),
+              ) &&
               !item.createdAt!.isBefore(
                 _startedAt!.subtract(const Duration(seconds: 30)),
               )) {
@@ -259,8 +352,11 @@ final class CommentSubmissionController
   }
 
   void _confirmed(Comment posted) {
+    final remaining = state.draft.stampId == null ? '' : _retainedText;
+    _retainedText = remaining;
     state = CommentSubmissionState(
       phase: CommentSubmissionPhase.sent,
+      draft: CommentDraft(text: remaining),
       posted: posted,
     );
     ref.invalidate(commentsProvider(query));
@@ -279,7 +375,9 @@ final class CommentSubmissionController
       ref.mounted &&
       generation == _generation &&
       _scope == ref.read(artworkAccountScopeProvider) &&
-      _active?.isCancelled != true;
+      identical(_repository, ref.read(commentRepositoryProvider)) &&
+      _authorId == ref.read(currentUserIdProvider) &&
+      ref.read(commentWriteAccessProvider(query));
 }
 
 AppFailure _failure(Object error) =>

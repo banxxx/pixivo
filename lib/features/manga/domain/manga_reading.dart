@@ -6,13 +6,34 @@ import '../../artworks/domain/artwork_page.dart';
 
 enum MangaReadingMode { leftToRight, rightToLeft, continuous }
 
+enum MangaImageFit { screen, width }
+
 final class MangaReadingPreferences {
   const MangaReadingPreferences({
     this.mode = MangaReadingMode.rightToLeft,
     this.doublePage = false,
+    this.imageFit = MangaImageFit.screen,
+    this.showPageNumber = false,
+    this.rememberPosition = true,
   });
   final MangaReadingMode mode;
   final bool doublePage;
+  final MangaImageFit imageFit;
+  final bool showPageNumber, rememberPosition;
+
+  MangaReadingPreferences copyWith({
+    MangaReadingMode? mode,
+    bool? doublePage,
+    MangaImageFit? imageFit,
+    bool? showPageNumber,
+    bool? rememberPosition,
+  }) => MangaReadingPreferences(
+    mode: mode ?? this.mode,
+    doublePage: doublePage ?? this.doublePage,
+    imageFit: imageFit ?? this.imageFit,
+    showPageNumber: showPageNumber ?? this.showPageNumber,
+    rememberPosition: rememberPosition ?? this.rememberPosition,
+  );
 }
 
 /// Logical indexes always follow meta_pages, independently of screen direction.

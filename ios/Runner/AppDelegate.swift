@@ -43,6 +43,12 @@ import UIKit
         ))
       }
     }
+    let albumSettingsChannel = FlutterMethodChannel(name: "com.poso.pixivo/album_settings", binaryMessenger: registrar.messenger())
+    albumSettingsChannel.setMethodCallHandler { call, result in
+      guard call.method == "open" else { result(FlutterMethodNotImplemented); return }
+      guard let url = URL(string: UIApplication.openSettingsURLString) else { result(false); return }
+      UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
+    }
     let infoChannel = FlutterMethodChannel(name: "com.poso.pixivo/app_info", binaryMessenger: registrar.messenger())
     let privacyChannel = FlutterMethodChannel(name: "com.poso.pixivo/privacy", binaryMessenger: registrar.messenger())
     privacyChannel.setMethodCallHandler { call, result in

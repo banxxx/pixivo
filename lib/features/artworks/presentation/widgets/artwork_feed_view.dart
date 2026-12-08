@@ -21,6 +21,7 @@ class ArtworkFeedView extends StatelessWidget {
     required this.scrollIdentity,
     required this.slivers,
     this.automaticLoadingEnabled = true,
+    this.scrollController,
     super.key,
   });
 
@@ -31,6 +32,7 @@ class ArtworkFeedView extends StatelessWidget {
   final Object scrollIdentity;
   final List<Widget> slivers;
   final bool automaticLoadingEnabled;
+  final ScrollController? scrollController;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +57,7 @@ class ArtworkFeedView extends StatelessWidget {
         child: RefreshIndicator(
           onRefresh: onRefresh,
           child: CustomScrollView(
+            controller: scrollController,
             key: PageStorageKey(scrollIdentity),
             scrollCacheExtent: const ScrollCacheExtent.pixels(300),
             physics: const AlwaysScrollableScrollPhysics(),

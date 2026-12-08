@@ -21,6 +21,7 @@ class ArtworkImage extends StatelessWidget {
     this.usage = ArtworkImageUsage.thumbnail,
     this.foreground,
     this.compactPlaceholder = false,
+    this.stateBuilder,
     super.key,
   });
 
@@ -30,6 +31,7 @@ class ArtworkImage extends StatelessWidget {
   final ArtworkImageUsage usage;
   final Widget? foreground;
   final bool compactPlaceholder;
+  final AppImageStateBuilder? stateBuilder;
 
   @override
   Widget build(BuildContext context) => ArtworkContentGuard(
@@ -99,6 +101,7 @@ class _ArtworkImageState extends ConsumerState<_ResolvedArtworkImage> {
       sourceWidth: size?.width,
       fit: input.fit,
       foreground: input.foreground,
+      stateBuilder: input.stateBuilder,
     );
   }
 }
