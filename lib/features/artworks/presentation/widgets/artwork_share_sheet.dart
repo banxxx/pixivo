@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../shared/widgets/app_glyph.dart';
+import '../../../../shared/widgets/app_action_feedback.dart';
 import '../../../../shared/widgets/app_modal.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../content_control/application/official_content_actions_provider.dart';
@@ -13,28 +14,36 @@ import '../../application/artwork_actions_provider.dart';
 import '../../application/artwork_providers.dart';
 import '../../domain/artwork_detail.dart';
 import 'artwork_action_sheet.dart';
+import 'artwork_share_image_preview.dart';
 
 Future<void> showArtworkShareSheet(
   BuildContext context,
-  ArtworkDetail detail,
-) => showAppBottomSheet<void>(
+  ArtworkDetail detail, {
+  ScaffoldMessengerState? feedbackMessenger,
+}) => showAppBottomSheet<void>(
   context: context,
   showDragHandle: false,
   backgroundColor: Colors.transparent,
-  builder: (_) => ArtworkShareSheet(detail: detail),
+  builder: (_) =>
+      ArtworkShareSheet(detail: detail, feedbackMessenger: feedbackMessenger),
 );
 
-enum _ShareAction { system, copy, browser, report }
+enum _ShareAction { system, copy, poster, qr, browser, report }
 
 class ArtworkShareSheet extends ConsumerStatefulWidget {
-  const ArtworkShareSheet({required this.detail, super.key});
+  const ArtworkShareSheet({
+    required this.detail,
+    this.feedbackMessenger,
+    super.key,
+  });
   final ArtworkDetail detail;
+  final ScaffoldMessengerState? feedbackMessenger;
   @override
   ConsumerState<ArtworkShareSheet> createState() => _ArtworkShareSheetState();
 }
 
 class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
-  bool _busy = false, _confirmReport = false;
+  bool _busy = false, _confirmReport = false, _previewOpen = false;
   String? _message;
   final _shareAnchor = GlobalKey();
   Object get _identity => (
@@ -42,18 +51,42 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
     ref.read(currentUserIdProvider),
     ref.read(artworkRepositoryProvider),
     ref.read(artworkLinkActionsProvider),
+    ref.read(artworkShareImageActionsProvider),
     ref.read(downloadManagerProvider),
     ref.read(officialContentActionsProvider),
   );
 
   Future<void> _act(_ShareAction action) async {
-    if (_busy) return;
+    if (_busy || _previewOpen) return;
     final owner = _identity, l = context.l10n, id = widget.detail.artwork.id;
+    if (action == _ShareAction.poster || action == _ShareAction.qr) {
+      setState(() => _previewOpen = true);
+      try {
+        await showArtworkShareImagePreview(
+          context,
+          widget.detail,
+          kind: action == _ShareAction.poster
+              ? ArtworkShareImageKind.poster
+              : ArtworkShareImageKind.qr,
+          feedbackMessenger: widget.feedbackMessenger,
+        );
+      } catch (_) {
+        if (mounted && owner == _identity) {
+          setState(() => _message = l.detailActionFailed);
+        }
+      } finally {
+        if (mounted && owner == _identity) {
+          setState(() => _previewOpen = false);
+        }
+      }
+      return;
+    }
     setState(() {
       _busy = true;
       _message = null;
     });
     String? result;
+    var copied = false;
     try {
       final links = ref.read(artworkLinkActionsProvider);
       switch (action) {
@@ -79,7 +112,10 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
         case _ShareAction.copy:
           if (links == null) return;
           await links.copyLink(id);
-          result = l.detailLinkCopied;
+          copied = true;
+        case _ShareAction.poster:
+        case _ShareAction.qr:
+          return;
         case _ShareAction.browser:
           if (links == null) return;
           if (!await links.open(id)) result = l.detailActionFailed;
@@ -93,11 +129,21 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       result = l.detailActionFailed;
     } finally {
       if (mounted && owner == _identity) {
-        setState(() {
-          _busy = false;
-          _message = result;
-          _confirmReport = false;
-        });
+        if (copied) {
+          final messenger =
+              widget.feedbackMessenger ?? ScaffoldMessenger.maybeOf(context);
+          Navigator.pop(context);
+          presentAppActionFeedback(
+            messenger,
+            appActionFeedback(message: l.detailLinkCopied),
+          );
+        } else {
+          setState(() {
+            _busy = false;
+            _message = result;
+            _confirmReport = false;
+          });
+        }
       }
     }
   }
@@ -121,7 +167,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
         message: hint ?? label,
         child: TextButton(
           key: ValueKey(key),
-          onPressed: _busy ? null : onTap,
+          onPressed: _busy || _previewOpen ? null : onTap,
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 4),
             foregroundColor: colors.onSurface,
@@ -242,24 +288,15 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                   'artwork-share-poster',
                   l.detailPoster,
                   const AppGlyphIcon(AppGlyph.image, size: 19),
-                  null,
-                  hint: l.detailPosterUnavailable,
+                  valid ? () => _act(_ShareAction.poster) : null,
                 ),
                 target(
                   'artwork-share-qr',
                   l.detailQr,
                   const Icon(Icons.qr_code, size: 19),
-                  null,
-                  hint: l.detailQrUnavailable,
+                  valid ? () => _act(_ShareAction.qr) : null,
                 ),
               ],
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                l.detailShareExtrasUnavailable,
-                style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant),
-              ),
             ),
             const Divider(height: 17),
             linkRow(

@@ -1,5 +1,9 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/router.dart';
@@ -8,6 +12,7 @@ import 'package:pixivo/features/artworks/application/artwork_actions_provider.da
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
 import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
 import 'package:pixivo/features/artworks/domain/bookmark_visibility.dart';
+import 'package:pixivo/features/artworks/domain/artwork_share_image_actions.dart';
 import 'package:pixivo/features/artworks/presentation/widgets/bookmark_edit_sheet.dart';
 import 'package:pixivo/features/artworks/presentation/widgets/artwork_snapshot_notice.dart';
 import 'package:pixivo/features/artists/application/artist_follow_controller.dart';
@@ -30,6 +35,7 @@ void main() {
     bool immersive = false,
     bool unknownCounts = false,
     bool snapshot = false,
+    GlobalKey? captureKey,
   }) async {
     f = DetailFixture(
       detail: detailWork(counts: !unknownCounts, snapshot: snapshot),
@@ -43,7 +49,12 @@ void main() {
       await t.pumpWidget(const SizedBox.shrink());
       await f.close(t);
     });
-    await f.mount(t, route: route, immersive: immersive);
+    await f.mount(
+      t,
+      route: route,
+      immersive: immersive,
+      captureKey: captureKey,
+    );
   }
 
   Future<void> editor(WidgetTester t) async {
@@ -144,7 +155,7 @@ void main() {
         f.container.read(bookmarkProvider('100000001')).bookmarkCount,
         6604,
       );
-      expect(t.widget<SnackBar>(find.byType(SnackBar)).showCloseIcon, isTrue);
+      expect(t.widget<SnackBar>(find.byType(SnackBar)).showCloseIcon, isFalse);
       expect(
         f.container.read(bookmarkFeedbackProvider.notifier).lastVisibility,
         BookmarkVisibility.public,
@@ -220,16 +231,89 @@ void main() {
     await detailTap(t, 'artwork-share-copy');
     expect(f.links.copied, ['100000001']);
     expect(find.text('已复制作品链接'), findsOneWidget);
+    expect(detailKey('artwork-share-sheet'), findsNothing);
+    await share(t);
     await detailTap(t, 'artwork-share-browser');
     expect(f.links.opened, ['100000001']);
     expect(
       t.widget<TextButton>(detailKey('artwork-share-poster')).onPressed,
-      isNull,
+      isNotNull,
     );
     expect(
       t.widget<TextButton>(detailKey('artwork-share-qr')).onPressed,
+      isNotNull,
+    );
+  });
+  testWidgets('poster and QR previews generate shareable artwork images', (
+    t,
+  ) async {
+    final screen = GlobalKey();
+    await mount(t, captureKey: screen);
+    await share(t);
+
+    await detailTap(t, 'artwork-share-poster');
+    expect(detailKey('artwork-share-image-poster'), findsOneWidget);
+    expect(find.text(f.work.artwork.title), findsWidgets);
+    await detailTap(t, 'artwork-share-image-send');
+    await _waitForImageShares(t, f, 1);
+    expect(f.imageShares.requests.single.id, f.work.artwork.id);
+    expect(f.imageShares.requests.single.bytes.length, greaterThan(100));
+    expect(
+      f.imageShares.requests.single.origin!.width,
+      greaterThanOrEqualTo(48),
+    );
+    await _writeArtifact(
+      t,
+      '../artifacts/ui-implementation/artwork-share-generation-poster-20261210.png',
+      f.imageShares.requests.single.bytes,
+    );
+
+    await t.tap(find.byTooltip('关闭').hitTestable().last);
+    await settleViewer(t);
+    await detailTap(t, 'artwork-share-qr');
+    expect(detailKey('artwork-share-image-qr'), findsOneWidget);
+    expect(
+      find.text('https://www.pixiv.net/artworks/100000001'),
+      findsOneWidget,
+    );
+    await _writeArtifact(
+      t,
+      '../artifacts/ui-implementation/artwork-share-generation-ui-20261210.png',
+      await _captureScreen(t, screen),
+    );
+
+    await detailTap(t, 'artwork-share-image-send');
+    await _waitForImageShares(t, f, 2);
+    expect(f.imageShares.requests.last.id, f.work.artwork.id);
+    expect(f.imageShares.requests.last.bytes.length, greaterThan(100));
+    await _writeArtifact(
+      t,
+      '../artifacts/ui-implementation/artwork-share-generation-qr-20261210.png',
+      f.imageShares.requests.last.bytes,
+    );
+  });
+  testWidgets('late image share results are ignored after an account change', (
+    t,
+  ) async {
+    await mount(t);
+    await share(t);
+    await detailTap(t, 'artwork-share-qr');
+    f.imageShares.pending = Completer<ArtworkImageShareResult>();
+    await t.tap(detailKey('artwork-share-image-send'));
+    await t.pump();
+    await _waitForImageShares(t, f, 1, settle: false);
+    expect(
+      t.widget<FilledButton>(detailKey('artwork-share-image-send')).onPressed,
       isNull,
     );
+
+    f.container.read(viewerScopeProvider.notifier).change();
+    await settleViewer(t);
+    f.imageShares.pending!.complete(ArtworkImageShareResult.unavailable);
+    await settleViewer(t);
+    expect(detailKey('artwork-share-sheet'), findsNothing);
+    expect(detailKey('artwork-share-image-qr'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
   });
   testWidgets(
     'system share has a valid anchor and prevents duplicate pending actions',
@@ -259,6 +343,7 @@ void main() {
       f.links.fails = false;
       await detailTap(t, 'artwork-share-copy');
       expect(find.text('已复制作品链接'), findsOneWidget);
+      await share(t);
       await detailTap(t, 'artwork-share-report');
       expect(f.reports.opened, isEmpty);
       expect(find.byType(AlertDialog), findsNothing);
@@ -408,4 +493,57 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     expect(f.repository.writes, 1);
   });
+}
+
+Future<void> _waitForImageShares(
+  WidgetTester t,
+  DetailFixture fixture,
+  int count, {
+  bool settle = true,
+}) async {
+  final reached = await t.runAsync(() async {
+    for (var i = 0; i < 50; i++) {
+      if (fixture.imageShares.requests.length >= count) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    return false;
+  });
+  expect(reached, isTrue);
+  if (settle) await settleViewer(t);
+}
+
+Future<Uint8List> _captureScreen(WidgetTester t, GlobalKey key) async {
+  final boundary =
+      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final bytes = await t.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 1);
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data?.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  });
+  return bytes!;
+}
+
+Future<void> _writeArtifact(
+  WidgetTester t,
+  String path,
+  Uint8List bytes,
+) async {
+  final written = await t.runAsync(() async {
+    var target = File(path);
+    final extension = path.lastIndexOf('.');
+    final stem = path.substring(0, extension);
+    final suffix = path.substring(extension);
+    var index = 2;
+    while (await target.exists()) {
+      target = File('$stem-$index$suffix');
+      index++;
+    }
+    await target.writeAsBytes(bytes, flush: true);
+    return target.path;
+  });
+  expect(written, isNotNull);
 }

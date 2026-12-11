@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:pixivo/features/manga/presentation/manga_reader_page.dart';
 import 'package:pixivo/core/images/image_cache_service_provider.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
@@ -281,8 +282,9 @@ void main() {
         closeTo(t.getRect(k('viewer-controls')).top - 16, 1),
       );
       await t.longPress(k('save-original-synthetic-viewer'));
-      await t.pumpAndSettle();
-      expect(find.text('下载选项'), findsOneWidget);
+      await settleViewer(t);
+      expect(k('download-options-sheet'), findsOneWidget);
+      expect(find.text('下载作品'), findsOneWidget);
     },
   );
 
@@ -303,6 +305,22 @@ void main() {
     expect(f.media.shares.single.$2!.height, greaterThanOrEqualTo(48));
     f.media.pending!.complete(DownloadShareOutcome.dismissed);
     await settleViewer(t);
+  });
+
+  testWidgets('viewer share opens the same artwork QR preview', (t) async {
+    await mount(
+      t,
+      fixture: ViewerFixture(detail: viewerDetail(id: '123456')),
+    );
+    await t.tap(k('share-artwork-123456'));
+    await settleViewer(t);
+    expect(k('artwork-share-poster'), findsOneWidget);
+    expect(k('artwork-share-qr'), findsOneWidget);
+    await t.tap(k('artwork-share-qr'));
+    await settleViewer(t);
+    expect(k('artwork-share-image-qr'), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text('https://www.pixiv.net/artworks/123456'), findsOneWidget);
   });
 
   testWidgets(

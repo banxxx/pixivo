@@ -46,6 +46,20 @@ enum NovelSearchTarget { partialMatchForTags, exactMatchForTags, text, keyword }
 
 enum NovelRanking { day, week, month, weekRookie }
 
+String novelRankingRouteValue(NovelRanking ranking) => switch (ranking) {
+  NovelRanking.day => 'day',
+  NovelRanking.week => 'week',
+  NovelRanking.month => 'month',
+  NovelRanking.weekRookie => 'week_rookie',
+};
+
+NovelRanking novelRankingFromRouteValue(String? value) => switch (value) {
+  'week' => NovelRanking.week,
+  'month' => NovelRanking.month,
+  'week_rookie' => NovelRanking.weekRookie,
+  _ => NovelRanking.day,
+};
+
 final class NovelQuery {
   const NovelQuery({
     this.kind = NovelFeedKind.recommended,

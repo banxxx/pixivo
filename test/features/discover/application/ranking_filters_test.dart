@@ -5,6 +5,7 @@ import 'package:pixivo/features/artworks/application/artwork_feed_state.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/discover/application/ranking_feed_projection.dart';
 import 'package:pixivo/features/discover/domain/ranking_filters.dart';
+import 'package:pixivo/features/novels/domain/novel.dart';
 
 import '../../../support/rankings_fakes.dart';
 
@@ -33,6 +34,65 @@ void main() {
       isNull,
     );
     expect(const RankingFilters(period: RankingMode.weekRookie).mode, isNull);
+  });
+  test('novel filters map only to registered novel rankings', () {
+    expect(
+      const RankingFilters(type: RankingType.novels).novelRanking,
+      NovelRanking.day,
+    );
+    expect(
+      const RankingFilters(
+        type: RankingType.novels,
+        period: RankingMode.week,
+      ).novelRanking,
+      NovelRanking.week,
+    );
+    expect(
+      const RankingFilters(
+        type: RankingType.novels,
+        period: RankingMode.month,
+      ).novelRanking,
+      NovelRanking.month,
+    );
+    expect(
+      const RankingFilters(
+        type: RankingType.novels,
+        period: RankingMode.week,
+        category: RankingCategory.newcomer,
+      ).novelRanking,
+      NovelRanking.weekRookie,
+    );
+    for (final filters in [
+      const RankingFilters(
+        type: RankingType.novels,
+        category: RankingCategory.male,
+      ),
+      const RankingFilters(
+        type: RankingType.novels,
+        category: RankingCategory.female,
+      ),
+      const RankingFilters(
+        type: RankingType.novels,
+        category: RankingCategory.original,
+      ),
+      const RankingFilters(
+        type: RankingType.novels,
+        period: RankingMode.month,
+        category: RankingCategory.newcomer,
+      ),
+    ]) {
+      expect(filters.novelRanking, isNull);
+      expect(filters.isSupported, isFalse);
+    }
+  });
+  test('novel ranking routes preserve every supported mode', () {
+    for (final ranking in NovelRanking.values) {
+      expect(
+        novelRankingFromRouteValue(novelRankingRouteValue(ranking)),
+        ranking,
+      );
+    }
+    expect(novelRankingFromRouteValue('unsupported'), NovelRanking.day);
   });
   test('local AI exclusion retains original cursor, failures and manual continuation', () {
     const cursor = Cursor();

@@ -11,12 +11,14 @@ import '../../auth/application/auth_providers.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../application/comment_providers.dart';
 import '../application/comment_view_providers.dart';
+import '../domain/comment.dart';
 
 /// Sheets and their pending actions belong to the account and repositories
 /// that opened them, even if the underlying page gets replaced.
 class CommentScopeGuard extends ConsumerWidget {
-  const CommentScopeGuard({required this.child, super.key});
+  const CommentScopeGuard({required this.child, this.query, super.key});
   final Widget child;
+  final CommentQuery? query;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void close() {
@@ -31,6 +33,13 @@ class CommentScopeGuard extends ConsumerWidget {
     ref.listen(commentRepositoryProvider, (_, _) => close());
     ref.listen(commentActionsProvider, (_, _) => close());
     ref.listen(contentControlsRepositoryProvider, (_, _) => close());
+    if (query != null) {
+      ref.listen(commentActionScopeProvider(query!.root), (_, _) => close());
+      if (!ref.watch(commentWriteAccessProvider(query!))) {
+        close();
+        return const SizedBox.shrink();
+      }
+    }
     return child;
   }
 }
@@ -40,11 +49,13 @@ class CommentSheet extends StatelessWidget {
     required this.child,
     required this.sheetKey,
     this.footer,
+    this.query,
     super.key,
   });
   final Widget child;
   final Widget? footer;
   final String sheetKey;
+  final CommentQuery? query;
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
@@ -52,6 +63,7 @@ class CommentSheet extends StatelessWidget {
         ? 14.0
         : math.max(14.0, MediaQuery.viewPaddingOf(context).bottom);
     return CommentScopeGuard(
+      query: query,
       child: Padding(
         padding: EdgeInsets.only(bottom: keyboard),
         child: AppFrostedModalSurface(
@@ -155,22 +167,27 @@ class CommentSheetFooter extends StatelessWidget {
     required this.onCancel,
     this.sendIcon = false,
     this.submitKey,
+    this.cancelKey,
+    this.cancelLabel,
     super.key,
   });
   final String label;
   final VoidCallback? onSubmit;
-  final VoidCallback onCancel;
+  final VoidCallback? onCancel;
   final bool sendIcon;
   final Key? submitKey;
+  final Key? cancelKey;
+  final String? cancelLabel;
   @override
   Widget build(BuildContext context) => Row(
     children: [
       SizedBox(
         width: 92,
         child: TextButton(
+          key: cancelKey,
           onPressed: onCancel,
           style: commentButtonStyle(context, secondary: true),
-          child: Text(context.l10n.cancel),
+          child: Text(cancelLabel ?? context.l10n.cancel),
         ),
       ),
       const SizedBox(width: 10),

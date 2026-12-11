@@ -13,6 +13,7 @@ import '../features/settings/application/app_preferences_provider.dart';
 import '../features/settings/domain/app_preferences.dart';
 import '../features/settings/presentation/background_privacy_cover.dart';
 import '../features/settings/presentation/interaction_feedback_host.dart';
+import '../features/auth/presentation/login_recovery_feedback_host.dart';
 
 class PixivoApp extends ConsumerWidget {
   const PixivoApp({super.key});
@@ -70,8 +71,16 @@ class PixivoApp extends ConsumerWidget {
                   MediaQuery.disableAnimationsOf(context)),
         ),
         child: InteractionFeedbackHost(
-          child: BackgroundPrivacyCover(
-            child: SafeArea(top: false, bottom: false, child: child!),
+          child: LoginRecoveryFeedbackHost(
+            location: () => ref
+                .read(appRouterProvider)
+                .routerDelegate
+                .currentConfiguration
+                .uri
+                .path,
+            child: BackgroundPrivacyCover(
+              child: SafeArea(top: false, bottom: false, child: child!),
+            ),
           ),
         ),
       ),

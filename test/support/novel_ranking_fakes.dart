@@ -8,6 +8,7 @@ import 'package:pixivo/app/theme/app_theme.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/core/images/image_cache_service_provider.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
+import 'package:pixivo/core/network/rate_limit_clock.dart';
 import 'package:pixivo/core/pagination/page_cursor.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
 import 'package:pixivo/features/artworks/application/artwork_account_scope.dart';
@@ -92,6 +93,7 @@ class RankingFixture {
     addTearDown(t.view.reset);
     container = ProviderContainer(
       overrides: [
+        rateLimitClockProvider.overrideWithValue(() => now),
         novelRepositoryProvider.overrideWith((ref) => remote),
         currentUserIdProvider.overrideWith((ref) => user),
         artworkAccountScopeProvider.overrideWith(

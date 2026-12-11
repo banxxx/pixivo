@@ -10,6 +10,8 @@ import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/feed_query.dart';
+import '../../novels/application/novel_ranking_providers.dart';
+import '../../novels/domain/novel.dart';
 import '../../artworks/presentation/widgets/artwork_feed_view.dart';
 import '../application/ranking_date.dart';
 import '../application/ranking_feed_projection.dart';
@@ -56,6 +58,7 @@ class _RankingPageState extends ConsumerState<RankingPage> {
   Future<void> _chooseFilters() async {
     final scope = ref.read(artworkAccountScopeProvider);
     final repository = ref.read(artworkRepositoryProvider);
+    final novelScope = ref.read(novelRankingScopeProvider);
     final clock =
         widget.now ?? ref.read<DateTime Function()>(rankingClockProvider);
     final selected = await showAppBottomSheet<RankingFilters>(
@@ -69,9 +72,22 @@ class _RankingPageState extends ConsumerState<RankingPage> {
     );
     if (mounted &&
         selected != null &&
-        selected.mode != null &&
+        selected.isSupported &&
         scope == ref.read(artworkAccountScopeProvider) &&
-        repository == ref.read(artworkRepositoryProvider)) {
+        repository == ref.read(artworkRepositoryProvider) &&
+        novelScope == ref.read(novelRankingScopeProvider)) {
+      if (selected.type == RankingType.novels) {
+        await context.push<void>(
+          Uri(
+            path: '/novels/rankings',
+            queryParameters: {
+              'mode': novelRankingRouteValue(selected.novelRanking!),
+              if (selected.date != null) 'date': selected.date!,
+            },
+          ).toString(),
+        );
+        return;
+      }
       setState(() {
         _filters = selected;
         _ai = false;
@@ -262,7 +278,7 @@ class _RankingPageState extends ConsumerState<RankingPage> {
                   SliverToBoxAdapter(
                     child: Padding(
                       key: const ValueKey('ranking-date-row'),
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                       child: Wrap(
                         spacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,

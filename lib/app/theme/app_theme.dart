@@ -82,6 +82,21 @@ abstract final class AppTheme {
       canvasColor: colors.surface,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        backgroundColor: const Color(0xFF1F2430),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        contentTextStyle: const TextStyle(
+          fontFamily: 'Noto Sans SC',
+          fontFamilyFallback: ['Noto Sans JP', 'Inter'],
+          fontSize: 12,
+          height: 20 / 12,
+          color: Colors.white,
+        ),
+        actionTextColor: const Color(0xFF7FA6FF),
+      ),
       extensions: [
         layout,
         motion,

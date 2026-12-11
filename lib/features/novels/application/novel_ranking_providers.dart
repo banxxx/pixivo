@@ -6,6 +6,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/pagination/page_list_controller.dart';
 import '../../../core/pagination/page_list_state.dart';
 import '../../artworks/application/artwork_account_scope.dart';
+import '../../artworks/application/feed_rate_limits.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../discover/application/ranking_date.dart';
 import '../domain/novel.dart';
@@ -43,6 +44,9 @@ class NovelRankingController extends PageListController<Novel> {
     final scope = ref.watch(novelRankingScopeProvider);
     final repository = ref.watch(novelRepositoryProvider);
     return initialize(
+      rateLimit: ref
+          .watch(feedRateLimitsProvider)
+          .forEndpoint(repository, FeedRateLimitScope.novelRanking),
       identity: scope,
       readIdentity: () => ref.read(novelRankingScopeProvider),
       loadPage: ({cursor, cancellation}) async {

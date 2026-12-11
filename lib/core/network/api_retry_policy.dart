@@ -32,7 +32,8 @@ final class ApiRetryPolicy {
       AppFailureKind.network ||
       AppFailureKind.timeout ||
       AppFailureKind.serviceUnavailable => true,
-      AppFailureKind.rateLimited => failure.retryAfter != null,
+      // 429 recovery belongs to an explicit user action after the server wait.
+      AppFailureKind.rateLimited => false,
       _ => false,
     };
     if (!retryable) return null;

@@ -10,6 +10,7 @@ import 'package:pixivo/core/images/image_cache_service.dart';
 import 'package:pixivo/core/images/image_cache_service_provider.dart';
 import 'package:pixivo/core/images/pixiv_image_file_service.dart';
 import 'package:pixivo/shared/widgets/app_image.dart';
+import 'package:pixivo/shared/widgets/app_image_placeholder.dart';
 
 import '../support/memory_image_cache.dart';
 
@@ -95,7 +96,7 @@ void main() {
       await _mount(tester, container, uri);
       await _pumpUntil(tester, () => oldAdapter.requests.isNotEmpty);
       final oldImageKey = tester.widget<Image>(find.byType(Image)).key;
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppImagePlaceholder), findsOneWidget);
       expect(oldAdapter.requests, hasLength(1));
 
       container.updateOverrides([

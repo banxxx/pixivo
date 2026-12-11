@@ -34,6 +34,7 @@ class ArtworkActionScopeGuard extends ConsumerWidget {
     ref.listen(currentUserIdProvider, (_, _) => close());
     ref.listen(artworkRepositoryProvider, (_, _) => close());
     ref.listen(artworkLinkActionsProvider, (_, _) => close());
+    ref.listen(artworkShareImageActionsProvider, (_, _) => close());
     ref.listen(officialContentActionsProvider, (_, _) => close());
     ref.listen(contentControlsRepositoryProvider, (_, _) => close());
     ref.listen(downloadManagerProvider, (_, _) => close());

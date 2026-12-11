@@ -124,6 +124,11 @@ class _SearchFiltersSheetState extends ConsumerState<SearchFiltersSheet> {
     });
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final safeArea = MediaQuery.paddingOf(context);
+    final contentHeight =
+        (MediaQuery.sizeOf(context).height - safeArea.vertical - keyboard)
+            .clamp(0.0, 490.0)
+            .toDouble();
     Widget section<T>(
       String name,
       String title,
@@ -199,7 +204,7 @@ class _SearchFiltersSheetState extends ConsumerState<SearchFiltersSheet> {
       sheet: true,
       child: SizedBox(
         key: const ValueKey('search-filter-sheet'),
-        height: 600 + MediaQuery.paddingOf(context).bottom + keyboard,
+        height: contentHeight + safeArea.bottom + keyboard,
         child: Padding(
           padding: EdgeInsets.only(bottom: keyboard),
           child: Column(
@@ -460,7 +465,7 @@ class _SearchFiltersSheetState extends ConsumerState<SearchFiltersSheet> {
               SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                   child: Row(
                     children: [
                       SizedBox(

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/domain/bookmark_tag.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
@@ -39,13 +42,69 @@ class _ManagerState extends ConsumerState<_Manager> {
   late BookmarkVisibility _visibility = widget.initial;
   late final _scope = ref.read(novelActionScopeProvider);
   final _search = TextEditingController();
+  NovelTagJobState? _completion;
+  Timer? _feedbackTimer;
   @override
   void dispose() {
+    _feedbackTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
 
   String get _base => '/novels/bookmarks/tags?visibility=${_visibility.name}';
+
+  bool _currentCompletion(NovelTagJobState completed) {
+    if (!mounted ||
+        _scope != ref.read(novelActionScopeProvider) ||
+        _visibility != completed.visibility) {
+      return false;
+    }
+    final current = ref.read(novelTagJobProvider);
+    return current.complete && identical(current.identity, completed.identity);
+  }
+
+  void _queueCompletion(NovelTagJobState job) {
+    if (!job.completionPending ||
+        job.visibility != _visibility ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_currentCompletion(job) ||
+          ModalRoute.of(context)?.isCurrent == false) {
+        return;
+      }
+      final completed = ref
+          .read(novelTagJobProvider.notifier)
+          .takeCompletion(job.identity);
+      if (completed == null) return;
+      _feedbackTimer?.cancel();
+      setState(() => _completion = completed);
+      if (!MediaQuery.accessibleNavigationOf(context)) {
+        _feedbackTimer = Timer(const Duration(seconds: 4), () {
+          if (mounted) setState(() => _completion = null);
+        });
+      }
+    });
+  }
+
+  void _viewCompletion(NovelTagJobState completed) {
+    if (!_currentCompletion(completed) || !identical(_completion, completed)) {
+      return;
+    }
+    _feedbackTimer?.cancel();
+    setState(() => _completion = null);
+    context.push(
+      Uri(
+        path: '/novels/bookmarks',
+        queryParameters: {
+          'visibility': completed.visibility.name,
+          'tag': completed.tag,
+        },
+      ).toString(),
+    );
+  }
+
   void _add() {
     if (ref.read(novelTagJobProvider).unresolved) {
       context.push('/novels/bookmarks/tags/progress');
@@ -72,6 +131,8 @@ class _ManagerState extends ConsumerState<_Manager> {
         job = ref.watch(novelTagJobProvider);
     final large = MediaQuery.textScalerOf(context).scale(14) > 21;
     final controller = ref.read(p.notifier), guest = _scope.user == null;
+    _queueCompletion(job);
+    final completed = _completion;
     final tags = s.items
         .where(
           (t) =>
@@ -135,162 +196,208 @@ class _ManagerState extends ConsumerState<_Manager> {
                 ).toString(),
               ),
             )
-          : Column(
+          : Stack(
+              fit: StackFit.expand,
               children: [
-                NovelTagRange(
-                  value: _visibility,
-                  onChanged: (v) => setState(() {
-                    _visibility = v;
-                    _search.clear();
-                  }),
-                ),
-                NovelTagBanner(
-                  uncertain: job.uncertain,
-                  onPending: job.unresolved
-                      ? () => context.push('/novels/bookmarks/tags/progress')
-                      : null,
-                ),
-                SizedBox(
-                  key: const ValueKey('nt-search-wrap'),
-                  height: large ? 76 : 52,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
+                Column(
+                  children: [
+                    NovelTagRange(
+                      value: _visibility,
+                      onChanged: (v) => setState(() {
+                        _feedbackTimer?.cancel();
+                        _completion = null;
+                        _visibility = v;
+                        _search.clear();
+                      }),
                     ),
-                    child: TextField(
-                      key: const ValueKey('nt-search'),
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      style: const TextStyle(fontSize: 12),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        filled: true,
-                        fillColor: c.surfaceContainerLow,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
+                    NovelTagBanner(
+                      uncertain: job.uncertain,
+                      onPending: job.unresolved
+                          ? () =>
+                                context.push('/novels/bookmarks/tags/progress')
+                          : null,
+                    ),
+                    SizedBox(
+                      key: const ValueKey('nt-search-wrap'),
+                      height: large ? 76 : 52,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
                         ),
-                        hintText: l.ntTagSearch,
-                        prefixIcon: const Icon(Icons.search, size: 16),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
+                        child: TextField(
+                          key: const ValueKey('nt-search'),
+                          controller: _search,
+                          onChanged: (_) => setState(() {}),
+                          style: const TextStyle(fontSize: 12),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: true,
+                            fillColor: c.surfaceContainerLow,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            hintText: l.ntTagSearch,
+                            prefixIcon: const Icon(Icons.search, size: 16),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            suffixIcon: _search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    key: const ValueKey('nt-clear'),
+                                    onPressed: () => setState(_search.clear),
+                                    icon: const Icon(Icons.close, size: 16),
+                                  ),
+                          ),
                         ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                key: const ValueKey('nt-clear'),
-                                onPressed: () => setState(_search.clear),
-                                icon: const Icon(Icons.close, size: 16),
-                              ),
                       ),
                     ),
-                  ),
-                ),
-                SizedBox(
-                  key: const ValueKey('nt-summary'),
-                  height: large ? 48 : 34,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            s.hasLoaded
-                                ? l.ntLoadedTags(s.items.length.toString())
-                                : l.ntCountUnknown,
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: c.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          l.ntOrder,
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: c.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: s.isInitialLoading
-                      ? const Center(child: CircularProgressIndicator())
-                      : tags.isEmpty
-                      ? NovelFavoriteStatus(
-                          title: s.initialError != null
-                              ? l.nfFailure
-                              : _search.text.isNotEmpty
-                              ? l.ntNoMatch
-                              : l.ntEmpty,
-                          message: s.initialError != null
-                              ? l.nfFailureHint
-                              : l.ntEmptyHint,
-                          action: s.initialError != null
-                              ? l.retry
-                              : _search.text.isNotEmpty
-                              ? l.ntClearSearch
-                              : l.ntAdd,
-                          onAction: s.initialError != null
-                              ? controller.refresh
-                              : _search.text.isNotEmpty
-                              ? () => setState(_search.clear)
-                              : _add,
-                        )
-                      : RefreshIndicator(
-                          onRefresh: controller.refresh,
-                          child: ListView(
-                            key: ValueKey(('nt-list', _visibility)),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            children: [
-                              if (s.isRefreshing)
-                                const LinearProgressIndicator(),
-                              if (s.refreshError != null)
-                                NovelError(s.refreshError, controller.refresh),
-                              for (final tag in tags)
-                                NovelTagListRow(
-                                  tag: tag,
-                                  visibility: _visibility,
-                                  onMenu: () => _menu(tag),
-                                  onOpen: () => context.push(
-                                    Uri(
-                                      path: '/novels/bookmarks',
-                                      queryParameters: {
-                                        'visibility': _visibility.name,
-                                        'tag': tag.name,
-                                      },
-                                    ).toString(),
-                                  ),
+                    SizedBox(
+                      key: const ValueKey('nt-summary'),
+                      height: large ? 48 : 34,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                s.hasLoaded
+                                    ? l.ntLoadedTags(s.items.length.toString())
+                                    : l.ntCountUnknown,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: c.onSurfaceVariant,
                                 ),
-                            ],
-                          ),
+                              ),
+                            ),
+                            Text(
+                              l.ntOrder,
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: c.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                    ),
+                    Expanded(
+                      child: s.isInitialLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : tags.isEmpty
+                          ? NovelFavoriteStatus(
+                              title: s.initialError != null
+                                  ? l.nfFailure
+                                  : _search.text.isNotEmpty
+                                  ? l.ntNoMatch
+                                  : l.ntEmpty,
+                              message: s.initialError != null
+                                  ? l.nfFailureHint
+                                  : l.ntEmptyHint,
+                              action: s.initialError != null
+                                  ? l.retry
+                                  : _search.text.isNotEmpty
+                                  ? l.ntClearSearch
+                                  : l.ntAdd,
+                              onAction: s.initialError != null
+                                  ? controller.refresh
+                                  : _search.text.isNotEmpty
+                                  ? () => setState(_search.clear)
+                                  : _add,
+                            )
+                          : RefreshIndicator(
+                              onRefresh: controller.refresh,
+                              child: ListView(
+                                key: ValueKey(('nt-list', _visibility)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                children: [
+                                  if (s.isRefreshing)
+                                    const LinearProgressIndicator(),
+                                  if (s.refreshError != null)
+                                    NovelError(
+                                      s.refreshError,
+                                      controller.refresh,
+                                    ),
+                                  for (final tag in tags)
+                                    NovelTagListRow(
+                                      tag: tag,
+                                      visibility: _visibility,
+                                      onMenu: () => _menu(tag),
+                                      onOpen: () => context.push(
+                                        Uri(
+                                          path: '/novels/bookmarks',
+                                          queryParameters: {
+                                            'visibility': _visibility.name,
+                                            'tag': tag.name,
+                                          },
+                                        ).toString(),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                    ),
+                    if (s.loadMoreError != null)
+                      Text(novelFailureLabel(s.loadMoreError)),
+                    if (s.canLoadMore)
+                      TextButton(
+                        key: const ValueKey('nt-more'),
+                        onPressed: s.isLoadingMore ? null : controller.loadMore,
+                        child: Text(l.nfLoadMore),
+                      ),
+                  ],
                 ),
-                if (s.loadMoreError != null)
-                  Text(novelFailureLabel(s.loadMoreError)),
-                if (s.canLoadMore)
-                  TextButton(
-                    key: const ValueKey('nt-more'),
-                    onPressed: s.isLoadingMore ? null : controller.loadMore,
-                    child: Text(l.nfLoadMore),
-                  ),
-                if (job.started && !job.busy && job.remaining.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      l.ntSuccess(job.added.length.toString()),
-                      key: const ValueKey('nt-success'),
-                      style: TextStyle(fontSize: 11, color: c.primary),
+                if (completed != null && _currentCompletion(completed))
+                  AppPositionedFeedback(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Material(
+                        key: const ValueKey('nt-success'),
+                        color: const Color(0xff1f2430),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: AppActionFeedback(
+                                message: l.ntConfirmedTag(
+                                  completed.added.length.toString(),
+                                  completed.tag,
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(right: 1),
+                              child: TextButton(
+                                key: const ValueKey('nt-success-view'),
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  foregroundColor: const Color(0xff7fa6ff),
+                                  textStyle: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall!
+                                      .copyWith(fontSize: 11, height: 16 / 11),
+                                ),
+                                onPressed: () => _viewCompletion(completed),
+                                child: Text(l.ntViewConfirmed),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
               ],

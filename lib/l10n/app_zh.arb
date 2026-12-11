@@ -1,4 +1,30 @@
 {
+  "@homeOfflineTitle": { "description": "Y1 offline browsing homeOfflineTitle" },
+  "@homeOfflineBody": { "description": "Y1 offline browsing homeOfflineBody" },
+  "@homeOfflineReload": { "description": "Y1 offline browsing homeOfflineReload" },
+  "@homeOfflineDownloads": { "description": "Y1 offline browsing homeOfflineDownloads" },
+  "@homeConnectionRetry": { "description": "Y1 offline browsing homeConnectionRetry" },
+  "@downloadOfflineNotice": { "description": "Y1 offline browsing downloadOfflineNotice" },
+  "@downloadOfflineSummary": { "description": "Y1 offline browsing downloadOfflineSummary" },
+  "@downloadOfflineEmptyTitle": { "description": "Y1 offline browsing downloadOfflineEmptyTitle" },
+  "@downloadOfflineEmptyBody": { "description": "Y1 offline browsing downloadOfflineEmptyBody" },
+  "@downloadOfflineHome": { "description": "Y1 offline browsing downloadOfflineHome" },
+  "@downloadOfflineBack": { "description": "Y1 offline browsing downloadOfflineBack" },
+  "@downloadOfflineTransfers": { "description": "Y1 offline browsing downloadOfflineTransfers" },
+  "@downloadOfflineMissing": { "description": "Y1 offline browsing downloadOfflineMissing" },
+  "homeOfflineTitle": "暂时无法连接网络",
+  "homeOfflineBody": "检查网络连接后重新加载。\n已下载作品仍可在本机查看。",
+  "homeOfflineReload": "重新加载",
+  "homeOfflineDownloads": "查看本机下载",
+  "homeConnectionRetry": "检测到网络连接，点击刷新重试。",
+  "downloadOfflineNotice": "正在浏览本机已下载文件，无需网络。",
+  "downloadOfflineSummary": "已下载文件 · 可离线打开",
+  "downloadOfflineEmptyTitle": "还没有可离线查看的作品",
+  "downloadOfflineEmptyBody": "联网后，在作品详情保存图片，即可在这里离线查看。",
+  "downloadOfflineHome": "返回推荐页重试",
+  "downloadOfflineBack": "返回上一页",
+  "downloadOfflineTransfers": "当前仅浏览本机文件。联网后可在下载管理中继续或重试任务。",
+  "downloadOfflineMissing": "仅打开仍在本机的文件；联网后可在下载管理中重试。",
   "shelfTitle": "阅读书架",
   "@shelfTitle": {
     "description": "S21 V2 阅读书架：阅读书架"
@@ -1329,6 +1355,16 @@
   "detailReportHint": "将跳转 Pixiv 网页处理",
   "detailActionFailed": "操作未完成，请重试",
   "detailLinkCopied": "已复制作品链接",
+  "actionFeedbackBookmarkRestored": "收藏未完成，当前状态已恢复",
+  "@actionFeedbackBookmarkRestored": {"description": "Y3 explicit bookmark rejection with confirmed rollback"},
+  "actionFeedbackBookmarkUncertain": "收藏结果待确认，请先核对状态",
+  "@actionFeedbackBookmarkUncertain": {"description": "Y3 uncertain write must be reconciled without replay"},
+  "actionFeedbackDownloadQueued": "已加入下载队列",
+  "actionFeedbackDownloadExisting": "已在下载列表中",
+  "@actionFeedbackDownloadExisting": {"description": "Y3 repeated save did not enqueue the same pages again"},
+  "@actionFeedbackDownloadQueued": {"description": "Y3 download job accepted, not proof of completed file"},
+  "actionFeedbackLocalSaveFailed": "本机保存失败，可稍后重试",
+  "@actionFeedbackLocalSaveFailed": {"description": "Y3 local download persistence failed"},
   "detailIllustration": "插画",
   "detailManga": "漫画",
   "detailAnimation": "动图",
@@ -3118,6 +3154,10 @@
   "profileLocalHistoryDescription": "查看本机记录",
   "profileLocalDownloadsDescription": "查看已保存的文件",
   "profileSignInDescription": "登录后查看收藏与关注",
+  "profileExpiredTitle": "登录已过期",
+  "@profileExpiredTitle": { "description": "Z1.5 profile confirmed expired account title" },
+  "profileExpiredDescription": "重新登录后查看收藏与关注",
+  "@profileExpiredDescription": { "description": "Z1.5 profile expired account explanation" },
   "profileEnterGuest": "以游客身份体验",
   "profileGuestTitle": "游客",
   "profileGuestBadge": "游客模式",
@@ -5624,6 +5664,32 @@
   "downloadsPageChild16": "失败页面",
   "@downloadsPageChild16": {
     "description": "UI copy from lib/features/downloads/presentation/downloads_page.dart"
+  },
+  "downloadFailureMorePages": "还有 {count} 页失败 · 查看全部",
+  "@downloadFailureMorePages": {
+    "description": "Expand inline failed-page details; placeholders: hidden failed page count",
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "downloadFailureCollapseMorePages": "收起多余失败页",
+  "@downloadFailureCollapseMorePages": {
+    "description": "Collapse the expanded inline failed-page list"
+  },
+  "downloadFailurePossibleCauses": "可能的原因",
+  "@downloadFailurePossibleCauses": {
+    "description": "Heading for qualified failure-kind hints"
+  },
+  "downloadFailurePossibleCause": "可能与“{cause}”有关",
+  "@downloadFailurePossibleCause": {
+    "description": "Qualified explanation derived only from a recorded failure kind; placeholders: existing failure label",
+    "placeholders": {
+      "cause": { "type": "String" }
+    }
+  },
+  "downloadFailureDetailsCollapse": "收起失败详情",
+  "@downloadFailureDetailsCollapse": {
+    "description": "Collapse inline failed-page details"
   },
   "downloadsPageTitle7": "第 {value1} 页",
   "@downloadsPageTitle7": {
@@ -8785,7 +8851,15 @@
   "@rankingFilterApply": {
     "description": "S21 D1–D4 ranking extensions"
   },
-  "rankingFilterUnsupported": "此组合暂不支持。漫画仅支持综合日榜；男性向／女性向仅支持日榜；原创／新人仅支持周榜。",
+  "rankingNovels": "小说",
+  "@rankingNovels": {
+    "description": "S21 D4 novel ranking type"
+  },
+  "rankingFilterNovelDateMinimum": "小说榜日期不能早于 2007-01-01",
+  "@rankingFilterNovelDateMinimum": {
+    "description": "Minimum date accepted by the existing novel ranking UI."
+  },
+  "rankingFilterUnsupported": "此组合暂不支持。小说仅支持综合日／周／月榜及新人周榜；插画男性向／女性向仅支持日榜，原创／新人仅支持周榜；漫画仅支持综合日榜。",
   "@rankingFilterUnsupported": {
     "description": "S21 D1–D4 ranking extensions"
   },
@@ -8793,7 +8867,7 @@
   "@rankingFilterNote": {
     "description": "S21 D1–D4 ranking extensions"
   },
-  "rankingNovelSeparate": "小说榜使用独立入口，当前面板暂不支持。",
+  "rankingNovelSeparate": "小说榜使用独立查询与分页。",
   "@rankingNovelSeparate": {
     "description": "S21 D1–D4 ranking extensions"
   },
@@ -10683,6 +10757,15 @@
     "description": "S21 animated player and export"
   },
   "ugoiraFormatTitle": "文件格式",
+  "ugoiraExportFormat": "导出格式",
+  "@ugoiraExportFormat": { "description": "Label for supported animation export formats." },
+  "ugoiraFrameInfo": "帧 {current} / {total} · 延迟 {delay}ms",
+  "@ugoiraFrameInfo": {
+    "description": "Current source frame, total frame count and original delay.",
+    "placeholders": { "current": {"type":"String"}, "total": {"type":"String"}, "delay": {"type":"String"} }
+  },
+  "ugoiraFrameCount": "{total} 帧",
+  "@ugoiraFrameCount": { "description": "Original animation frame count.", "placeholders": { "total": {"type":"String"} } },
   "@ugoiraFormatTitle": {
     "description": "S21 animated player and export"
   },
@@ -10691,6 +10774,8 @@
     "description": "S21 animated player and export"
   },
   "ugoiraDimensionHint": "最长边 1024 px · 保持原比例，不放大",
+  "ugoiraExportDuration": "{frames} 帧 · {seconds} 秒 · 按原始帧间隔",
+  "@ugoiraExportDuration": {"description":"Source frame count and duration for GIF export; unaffected by preview speed.","placeholders":{"frames":{"type":"String"},"seconds":{"type":"String"}}},
   "@ugoiraDimensionHint": {
     "description": "S21 animated player and export"
   },
@@ -10711,6 +10796,18 @@
     "description": "S21 animated player and export"
   },
   "ugoiraExportingTitle": "正在导出",
+  "ugoiraExportSpecification": "GIF · 最长边 1024 px",
+  "@ugoiraExportSpecification": {"description":"The supported GIF size limit while exporting."},
+  "ugoiraExportPreparing": "正在准备导出",
+  "@ugoiraExportPreparing": {"description":"No source frame has completed encoding yet."},
+  "ugoiraExportFrameProgress": "正在处理第 {completed} / {total} 帧",
+  "@ugoiraExportFrameProgress": {"description":"Observed encoding frame count and known total.","placeholders":{"completed":{"type":"String"},"total":{"type":"String"}}},
+  "ugoiraExportProcessed": "已处理 {completed} 帧",
+  "@ugoiraExportProcessed": {"description":"Observed encoding frame count when the total is unknown.","placeholders":{"completed":{"type":"String"}}},
+  "ugoiraExportCompletedMetadata": "GIF · {frames} 帧 · {size}",
+  "@ugoiraExportCompletedMetadata": {"description":"Source frame count and observed saved file size.","placeholders":{"frames":{"type":"String"},"size":{"type":"String"}}},
+  "ugoiraCachedFramesPlayable": "已缓存的帧仍可播放。",
+  "@ugoiraCachedFramesPlayable": {"description":"Failed or canceled export retains the current decoded clip."},
   "@ugoiraExportingTitle": {
     "description": "S21 animated player and export"
   },
@@ -10771,10 +10868,12 @@
     "description": "S21 animated player and export"
   },
   "ugoiraAlbumDenied": "无法添加到相册",
+  "ugoiraContentStatus": "内容状态",
+  "@ugoiraContentStatus": {"description":"Top bar for the animation export permission status page."},
   "@ugoiraAlbumDenied": {
     "description": "S21 animated player and export"
   },
-  "ugoiraAlbumDeniedHint": "系统已拒绝所需权限，可前往设置允许添加照片。已导出的文件仍保存在本机下载。",
+  "ugoiraAlbumDeniedHint": "系统已拒绝所需权限时，可前往设置允许添加照片。已导出的文件仍保存在本机下载。",
   "@ugoiraAlbumDeniedHint": {
     "description": "S21 animated player and export"
   },
@@ -10803,6 +10902,14 @@
     "description": "S21 animated player and export"
   },
   "ugoiraLoadingHint": "正在准备动图，完成后即可播放。",
+  "ugoiraCaching": "正在缓存动图",
+  "@ugoiraCaching": {"description": "Animated player actual archive download phase"},
+  "ugoiraLoadingFrames": "{count} 帧 · 缓存完成后可播放",
+  "@ugoiraLoadingFrames": {"description": "Observed frame count; completion does not promise automatic playback", "placeholders": {"count": {"type": "int"}}},
+  "ugoiraLoadingNetworkFailed": "缓存未完成，请检查网络后重试。",
+  "@ugoiraLoadingNetworkFailed": {"description": "Animated player network loading failure"},
+  "ugoiraReload": "重新加载",
+  "@ugoiraReload": {"description": "Explicit animated player reload action"},
   "@ugoiraLoadingHint": {
     "description": "S21 animated player and export"
   },
@@ -10818,6 +10925,10 @@
   "@mangaSettings": {
     "description": "S21 basic manga reader"
   },
+  "mangaWideSettingsImmediate": "宽屏 · 设置即时生效",
+  "@mangaWideSettingsImmediate": { "description": "Wide manga reading settings subtitle" },
+  "mangaRereadShort": "重新阅读",
+  "@mangaRereadShort": { "description": "Compact reread action beside directory" },
   "mangaSettingsImmediate": "设置即时生效",
   "@mangaSettingsImmediate": {
     "description": "S21 basic manga reader"
@@ -10866,7 +10977,7 @@
   "@mangaRememberHint": {
     "description": "S21 basic manga reader"
   },
-  "mangaDoublePage": "双页阅读",
+  "mangaDoublePage": "双页显示",
   "@mangaDoublePage": {
     "description": "S21 basic manga reader"
   },
@@ -10899,7 +11010,17 @@
   "@mangaClearPage": {
     "description": "S21 basic manga reader"
   },
-  "mangaPageRange": "可跳转至 1–{count} 页",
+  "mangaPageRange": "可输入 1–{count}，跳转后继续阅读",
+  "mangaAvailablePageRange": "可输入 1–{count}（已知页码），总页数未知",
+  "@mangaAvailablePageRange": {
+    "description": "Available manga page indexes when the total is unknown",
+    "placeholders": {"count": {"type": "String"}}
+  },
+  "mangaJumpToPage": "跳转到第 {page} 页",
+  "@mangaJumpToPage": {
+    "description": "Confirm a valid manga page jump",
+    "placeholders": {"page": {"type": "String"}}
+  },
   "@mangaPageRange": {
     "description": "S21 basic manga reader",
     "placeholders": {
@@ -10918,6 +11039,15 @@
     }
   },
   "mangaPageOverview": "页览",
+  "mangaOverviewAllPages": "上下滑动查看全部 {count} 页",
+  "@mangaOverviewAllPages": {
+    "description": "漫画页览已知总页数的滚动说明",
+    "placeholders": {"count": {"type": "String"}}
+  },
+  "mangaOverviewAvailablePages": "上下滑动查看已加载页，完整页数未知",
+  "@mangaOverviewAvailablePages": {
+    "description": "漫画页览总数未知，不推断完整页数"
+  },
   "@mangaPageOverview": {
     "description": "S21 basic manga reader"
   },
@@ -11463,6 +11593,10 @@
   "@mangaTextCompare": {
     "description": "S21 manga translated reading and typesetting"
   },
+  "mangaTextView": "查看",
+  "@mangaTextView": {
+    "description": "S21 manga reader notice action"
+  },
   "mangaTextOriginalCompare": "原文对照",
   "@mangaTextOriginalCompare": {
     "description": "S21 manga translated reading and typesetting"
@@ -11507,7 +11641,7 @@
   "@mangaTextDetected": {
     "description": "S21 manga translated reading and typesetting"
   },
-  "mangaTextListHint": "点选下方文字查看完整原文与译文，也可以直接点按漫画中的编号。",
+  "mangaTextListHint": "点选下方文字查看原文，\n也可以直接点按漫画中的译文或编号。",
   "@mangaTextListHint": {
     "description": "S21 manga translated reading and typesetting"
   },
@@ -11522,6 +11656,14 @@
   "mangaTextTooSmall": "译文无法以可读字号放入原区域，请在对照中查看全文。",
   "@mangaTextTooSmall": {
     "description": "S21 manga translated reading and typesetting"
+  },
+  "mangaTextCompareOverflowHint": "译文超过原文字区域的容量。\n为保持可读性，请在此查看完整译文。",
+  "@mangaTextCompareOverflowHint": {
+    "description": "S21 manga long translation comparison guidance"
+  },
+  "mangaTextOutsideCompareHint": "此处文字与背景相连，已保留原图。\n译文在对照中阅读，不覆盖画面。",
+  "@mangaTextOutsideCompareHint": {
+    "description": "S21 manga outside-bubble comparison guidance"
   },
   "mangaTextUnsupported": "当前语言或字形尚未验证竖排，保留原文或上次可读排版。",
   "@mangaTextUnsupported": {
@@ -11567,7 +11709,7 @@
   "@mangaTextDirectionHint": {
     "description": "S21 manga translated reading and typesetting"
   },
-  "mangaTextPreviewHint": "字号在可读范围内自适应，放不下时查看完整译文。",
+  "mangaTextPreviewHint": "字号在可读范围内自适应\n放不下时查看完整译文",
   "@mangaTextPreviewHint": {
     "description": "S21 manga translated reading and typesetting"
   },
@@ -11804,6 +11946,15 @@
   "mangaTextPending": "{count} 处译文在对照中阅读",
   "@mangaTextPending": {
     "description": "S21 manga translated reading and typesetting",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mangaTextRetainedCount": "{count} 处译文较长，已保留原文",
+  "@mangaTextRetainedCount": {
+    "description": "S21 manga reader notice for long translations",
     "placeholders": {
       "count": {
         "type": "String"
@@ -12183,6 +12334,16 @@
     "description": "W2 novel bookmark tags ntStopping"
   },
   "ntSuccess": "已为 {count} 篇小说确认标签。",
+  "ntConfirmedTag": "已为 {count} 篇小说确认“{tag}”",
+  "@ntConfirmedTag": {
+    "description": "Confirmed novel tag result; includes previously tagged novels and does not claim new writes.",
+    "placeholders": {
+      "count": { "type": "String" },
+      "tag": { "type": "String" }
+    }
+  },
+  "ntViewConfirmed": "查看",
+  "@ntViewConfirmed": { "description": "Open novels with the confirmed tag in the original visibility range." },
   "@ntSuccess": {
     "description": "W2 novel bookmark tags ntSuccess",
     "placeholders": {
@@ -12314,5 +12475,168 @@
   "ncExpressionHint": "绘文字随正文发送，贴图独立发送",
   "@ncExpressionHint": {
     "description": "X1 novel comments ncExpressionHint"
-  }
+  },
+  "naDelete": "删除评论",
+  "@naDelete": {
+    "description": "X1 comment actions naDelete"
+  },
+  "naDeleteUnavailable": "删除评论暂未接入",
+  "@naDeleteUnavailable": {
+    "description": "X1 comment actions naDeleteUnavailable"
+  },
+  "naHideAuthor": "在本机隐藏此作者",
+  "@naHideAuthor": {
+    "description": "X1 comment actions naHideAuthor"
+  },
+  "naHideBody": "当前账号在这台设备中将隐藏该用户的内容。可在内容偏好的屏蔽管理中解除。",
+  "@naHideBody": {
+    "description": "X1 comment actions naHideBody"
+  },
+  "naHideConfirm": "本地屏蔽",
+  "@naHideConfirm": {
+    "description": "X1 comment actions naHideConfirm"
+  },
+  "naSaving": "保存中…",
+  "@naSaving": {
+    "description": "X1 comment actions naSaving"
+  },
+  "naViewAll": "查看全部评论",
+  "@naViewAll": {
+    "description": "X1 comment actions naViewAll"
+  },
+  "naStampFilterHint": "当前仅筛选已加载的贴图评论。",
+  "@naStampFilterHint": {
+    "description": "X1 comment actions naStampFilterHint"
+  },
+  "naSelectStamp": "选择一张贴图",
+  "@naSelectStamp": {
+    "description": "X1 comment actions naSelectStamp"
+  },
+  "naStampSeparate": "贴图将单独发送",
+  "@naStampSeparate": {
+    "description": "X1 comment actions naStampSeparate"
+  },
+  "naEditTextHint": "返回输入可继续编辑",
+  "@naEditTextHint": {
+    "description": "X1 comment actions naEditTextHint"
+  },
+  "naSeparate": "单独发送",
+  "@naSeparate": {
+    "description": "X1 comment actions naSeparate"
+  },
+  "naInline": "插入正文",
+  "@naInline": {
+    "description": "X1 comment actions naInline"
+  },
+  "naHideTitle": "本地屏蔽{name}？",
+  "@naHideTitle": {
+    "description": "Confirm hiding a comment author on this device",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "listRefreshing": "正在刷新…",
+  "@listRefreshing": { "description": "List refresh is pending while retaining loaded content" },
+  "listRefreshRetained": "保留当前内容，完成后更新",
+  "@listRefreshRetained": { "description": "Refresh footer explaining retained content" },
+  "listLoadingMore": "正在加载更多…",
+  "@listLoadingMore": { "description": "List append request in progress" },
+  "listReachedEnd": "已经到底了",
+  "@listReachedEnd": { "description": "Successful nonempty list without another cursor" },
+  "novelListLoading": "正在加载小说列表",
+  "@novelListLoading": { "description": "Single accessible announcement for novel list skeleton" },
+  "novelDetailLoading": "正在加载小说详情",
+  "@novelDetailLoading": { "description": "Single accessible announcement for novel detail skeleton" },
+  "novelOtherWorksLoading": "正在加载作者其他小说",
+  "@novelOtherWorksLoading": { "description": "Accessible announcement for local author works skeleton" },
+  "novelChaptersLoading": "正在加载小说目录",
+  "@novelChaptersLoading": { "description": "Accessible announcement for local chapter skeleton" },
+  "artworkListLoading": "正在加载推荐作品",
+  "@artworkListLoading": { "description": "Single accessible announcement for home artwork skeleton" },
+  "loginRecoveryTitle": "需要重新登录",
+  "@loginRecoveryTitle": { "description": "Z1 expired login prompt title" },
+  "loginRecoveryBody": "登录已过期，收藏前请重新登录。\n这篇小说仍可继续阅读。",
+  "@loginRecoveryBody": { "description": "Z1 expired login public novel explanation" },
+  "loginRecoveryLater": "暂不登录",
+  "@loginRecoveryLater": { "description": "Dismiss expired login prompt" },
+  "loginRecoveryRetry": "重新登录",
+  "@loginRecoveryRetry": { "description": "Explicitly start a new authorization" },
+  "loginRecoveryWaitingTitle": "正在等待登录完成",
+  "@loginRecoveryWaitingTitle": { "description": "Z1 waiting for platform authorization" },
+  "loginRecoveryWaitingBody": "请在授权页面完成登录。\n完成后会回到这篇小说。",
+  "@loginRecoveryWaitingBody": { "description": "Authorization keeps the public novel source" },
+  "loginRecoveryWaitingAction": "等待授权",
+  "@loginRecoveryWaitingAction": { "description": "Disabled pending authorization action" },
+  "loginRecoveryCancel": "取消登录",
+  "@loginRecoveryCancel": { "description": "Cancel the current authorization transaction" },
+  "loginRecoveryFailedTitle": "这次登录未完成",
+  "@loginRecoveryFailedTitle": { "description": "Z1 failed authorization title" },
+  "loginRecoveryFailedBody": "你可以重新尝试登录，\n或关闭提示继续阅读这篇小说。",
+  "@loginRecoveryFailedBody": { "description": "Failed authorization offers retry or dismissal" },
+  "loginRecoveryRead": "继续阅读",
+  "@loginRecoveryRead": { "description": "Dismiss failure and retain the public source" },
+  "loginRecoveryCancelled": "已取消登录，公开内容可继续查看",
+  "@loginRecoveryCancelled": { "description": "Confirmed cancellation feedback on the source" },
+  "loginRecoveryCompleted": "登录已完成，请再次点击收藏",
+  "@loginRecoveryCompleted": { "description": "Authorization never automatically replays a bookmark write" },
+  "loginRecoveryGuest": "已切换为游客，登录后可恢复收藏操作",
+  "@loginRecoveryGuest": { "description": "Persisted guest choice on the recommendation root" },
+  "loginRecoveryUnavailable": "当前未提供授权能力，请稍后重试。",
+  "@loginRecoveryUnavailable": { "description": "Authorization unavailable without a pretend login action" },
+  "rateLimitWaitingTitle": "请求暂时受限",
+  "@rateLimitWaitingTitle": { "description": "Z2 waiting title" },
+  "rateLimitWaitingBody": "请等待后再试，仍可切换其他栏目。\n等待结束后可手动重新加载。",
+  "@rateLimitWaitingBody": { "description": "Z2 retained manual retry explanation" },
+  "rateLimitUnknownTitle": "请稍后再试",
+  "@rateLimitUnknownTitle": { "description": "Z2 limit without a valid server deadline" },
+  "rateLimitUnknownBody": "暂时无法获取推荐内容。\n服务未提供具体恢复时间。",
+  "@rateLimitUnknownBody": { "description": "Z2 no invented recovery time" },
+  "rateLimitReadyTitle": "可以重新尝试了",
+  "@rateLimitReadyTitle": { "description": "Z2 wait expired without claiming server recovery" },
+  "rateLimitReadyBody": "等待时间已结束。\n重新加载后，才能确认是否恢复。",
+  "@rateLimitReadyBody": { "description": "Z2 explicit retry after the wait" },
+  "rateLimitRetry": "重新尝试",
+  "@rateLimitRetry": { "description": "Z2 manual retry" },
+  "rateLimitReload": "重新加载",
+  "@rateLimitReload": { "description": "Z2 manual reload" },
+  "rateLimitLongWait": "等待后重试",
+  "@rateLimitLongWait": { "description": "Server waits over a day avoid huge countdown strings" },
+  "rateLimitSeconds": "{seconds} 秒后可重试",
+  "@rateLimitSeconds": { "description": "Z2 server wait rounded up", "placeholders": { "seconds": { "type": "int" } } },
+  "rateLimitShortSeconds": "{seconds} 秒后重试",
+  "@rateLimitShortSeconds": { "description": "Z2 inline server wait rounded up", "placeholders": { "seconds": { "type": "int" } } },
+  "rateLimitRefreshBody": "刷新暂时受限，仍显示上次内容。",
+  "@rateLimitRefreshBody": { "description": "Z2 ranking refresh retains content" },
+  "rateLimitAppendBody": "更多内容暂时无法加载。",
+  "@rateLimitAppendBody": { "description": "Z2 append retains the next cursor" },
+  "rateLimitUnknownRankingBody": "暂时无法获取榜单内容。\n服务未提供具体恢复时间。",
+  "@rateLimitUnknownRankingBody": { "description": "Unknown wait in a different ranking query" },
+  "serviceHomeTitle": "暂时无法加载推荐",
+  "@serviceHomeTitle": { "description": "Z3 initial recommendation service failure" },
+  "serviceHomeBody": "服务暂时无法响应，请稍后重试。\n已保存的作品仍可在本机查看。",
+  "@serviceHomeBody": { "description": "Z3 manual retry and local downloads explanation" },
+  "serviceHomeUpdated": "推荐已更新",
+  "@serviceHomeUpdated": { "description": "Z3 confirmed fresh nonempty recommendation recovery" },
+  "serviceNovelRestrictedTitle": "当前账号无法查看此内容",
+  "@serviceNovelRestrictedTitle": { "description": "Z3 unavailable novel title" },
+  "serviceNovelRestrictedBody": "作品可能设为非公开，或受访问条件限制。",
+  "@serviceNovelRestrictedBody": { "description": "Z3 unavailable novel explanation without guessing its cause" },
+  "serviceNovelTimeoutTitle": "连接超时了",
+  "@serviceNovelTimeoutTitle": { "description": "Z3 bounded novel detail timeout" },
+  "serviceNovelTimeoutBody": "当前请求等待时间较长，请检查网络后重新加载。",
+  "@serviceNovelTimeoutBody": { "description": "Z3 novel timeout manual retry explanation" },
+  "serviceRankingTitle": "榜单暂时无法显示",
+  "@serviceRankingTitle": { "description": "Z3 unavailable ranking data" },
+  "serviceRankingBody": "本次内容暂时无法使用，请稍后重试。\n榜单分类和日期已保留。",
+  "@serviceRankingBody": { "description": "Z3 ranking query retained on failure" },
+  "serviceBookmarkVerify": "核对收藏状态",
+  "@serviceBookmarkVerify": { "description": "Z3 unknown bookmark result read-only verification" },
+  "serviceBookmarkLocked": "核对完成前，暂不可修改收藏设置。",
+  "@serviceBookmarkLocked": { "description": "Z3 submitted bookmark intent frozen until confirmed" },
+  "serviceBookmarkUnknown": "收藏结果尚未确认，请先核对后再操作。",
+  "@serviceBookmarkUnknown": { "description": "Z3 unknown bookmark result status" },
+  "ugoiraLoadingCanceled": "加载已取消，可重新加载。",
+  "@ugoiraLoadingCanceled": { "description": "Canceled preparation with no clip to export" },
+  "serviceBookmarkLater": "稍后核对",
+  "@serviceBookmarkLater": { "description": "Z3 close sheet while retaining unknown-write lock" }
 }

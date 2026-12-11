@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,12 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/app_action_feedback.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../auth/application/auth_state.dart';
+import '../../auth/application/login_recovery.dart';
+import '../../auth/presentation/login_recovery_dialog.dart';
+import '../../content_control/application/content_control_providers.dart';
 import '../application/novel_action_scope.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
@@ -48,6 +55,14 @@ Future<void> requestNovelLogin(
   WidgetRef ref,
   Novel novel,
 ) async {
+  if (ref.read(authStateProvider).phase == AuthPhase.requiresLogin &&
+      novel.visible &&
+      novel.xRestrict == 0 &&
+      GoRouter.of(context).routerDelegate.currentConfiguration.uri.path ==
+          '/novels/${Uri.encodeComponent(novel.id)}') {
+    await _recoverNovelLogin(context, ref, novel);
+    return;
+  }
   final scope = ref.read(novelActionScopeProvider);
   final result = await showAppDialog<bool>(
     context: context,
@@ -65,6 +80,103 @@ Future<void> requestNovelLogin(
         queryParameters: {'next': '/novels/${Uri.encodeComponent(novel.id)}'},
       ).toString(),
     );
+  }
+}
+
+Future<void> _recoverNovelLogin(
+  BuildContext context,
+  WidgetRef ref,
+  Novel novel,
+) async {
+  final router = GoRouter.of(context);
+  final location = router.routerDelegate.currentConfiguration.uri.path;
+  // Recovery can retain only an already readable public detail on its own route.
+  if (location != '/novels/${Uri.encodeComponent(novel.id)}' ||
+      !novel.visible ||
+      novel.xRestrict != 0 ||
+      ref.read(novelGateProvider(novel)) != null) {
+    return;
+  }
+  final container = ProviderScope.containerOf(context);
+  final controller = container.read(loginRecoveryProvider.notifier);
+  final id = controller.begin(location);
+  if (id == null) return;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final l = context.l10n;
+  final route = ModalRoute.of(context);
+  final repositorySubscription = container.listen(novelRepositoryProvider, (
+    old,
+    next,
+  ) {
+    if (!identical(old, next)) controller.invalidate();
+  });
+  final gateSubscription = container.listen(novelGateProvider(novel), (
+    _,
+    next,
+  ) {
+    if (next != null && next != ArtworkContentGate.restoring) {
+      scheduleMicrotask(() {
+        if (route?.isActive == true &&
+            identical(container.read(loginRecoveryProvider)?.id, id)) {
+          controller.invalidate();
+        }
+      });
+    }
+  });
+  // A route change ends this lease and cancels only its own pending transaction.
+  void checkLocation() {
+    if (router.routerDelegate.currentConfiguration.uri.path != location) {
+      controller.invalidate();
+    }
+  }
+
+  router.routerDelegate.addListener(checkLocation);
+  try {
+    final result = await showAppDialog<LoginRecoveryPhase>(
+      context: context,
+      useSafeArea: false,
+      barrierDismissible: false,
+      builder: (_) => LoginRecoveryDialog(recoveryId: id),
+    );
+    final recovery = container.read(loginRecoveryProvider);
+    final account = container.read(authStateProvider);
+    final valid =
+        identical(recovery?.id, id) &&
+        controller.retains(location, account) &&
+        route?.isCurrent == true &&
+        router.routerDelegate.currentConfiguration.uri.path == location;
+    if (valid &&
+        {
+          LoginRecoveryPhase.cancelled,
+          LoginRecoveryPhase.completed,
+        }.contains(result)) {
+      // Let the account-scoped global feedback cleanup finish before publishing.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (route?.isCurrent != true ||
+              container.read(authStateProvider).accountEpoch !=
+                  account.accountEpoch ||
+              router.routerDelegate.currentConfiguration.uri.path != location) {
+            return;
+          }
+          presentAppActionFeedback(
+            messenger,
+            appActionFeedback(
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 5),
+              message: result == LoginRecoveryPhase.cancelled
+                  ? l.loginRecoveryCancelled
+                  : l.loginRecoveryCompleted,
+            ),
+          );
+        });
+        WidgetsBinding.instance.scheduleFrame();
+      });
+    }
+  } finally {
+    repositorySubscription.close();
+    gateSubscription.close();
+    router.routerDelegate.removeListener(checkLocation);
+    controller.finish(id);
   }
 }
 
@@ -171,12 +283,14 @@ class NovelSheetShell extends StatelessWidget {
     required this.subtitle,
     required this.body,
     required this.footer,
+    this.bodyFooter,
     this.height = 504,
     this.closeEnabled = true,
     super.key,
   });
   final String title, subtitle;
   final Widget body, footer;
+  final Widget? bodyFooter;
   final double height;
   final bool closeEnabled;
   @override
@@ -259,6 +373,7 @@ class NovelSheetShell extends StatelessWidget {
                   child: body,
                 ),
               ),
+              ?bodyFooter,
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   16,

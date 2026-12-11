@@ -5,6 +5,8 @@ import 'package:pixivo/l10n/app_strings.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/config/app_data_mode.dart';
+import '../../../../core/errors/app_failure.dart';
+import '../../../../shared/widgets/app_action_feedback.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../../../shared/widgets/app_image_action.dart';
 import '../../../auth/application/auth_providers.dart';
@@ -12,6 +14,7 @@ import '../../../settings/application/bookmark_preferences.dart';
 import '../../../settings/application/app_preferences_provider.dart';
 import '../../../settings/application/interaction_preferences_provider.dart';
 import '../../application/artwork_account_scope.dart';
+import '../../application/artwork_providers.dart';
 import '../../application/bookmark_controller.dart';
 import '../../domain/artwork.dart';
 import 'bookmark_edit_sheet.dart';
@@ -24,6 +27,8 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     this.overlay = false,
     this.viewerStyle = false,
     this.detailStyle = false,
+    this.readerStyle = false,
+    this.canInteract,
     this.alignment = Alignment.center,
     this.iconPadding,
     super.key,
@@ -34,17 +39,26 @@ class ArtworkBookmarkControl extends ConsumerWidget {
   final bool cardStyle, overlay;
   final bool viewerStyle;
   final bool detailStyle;
+  final bool readerStyle;
+  final bool Function()? canInteract;
   final Alignment alignment;
   final EdgeInsetsGeometry? iconPadding;
 
+  Object _identity(WidgetRef ref) => (
+    ref.read(artworkAccountScopeProvider),
+    ref.read(currentUserIdProvider),
+    ref.read(artworkRepositoryProvider),
+  );
+
   Future<void> _toggle(BuildContext context, WidgetRef ref) async {
+    if (!(canInteract?.call() ?? true)) return;
     final online = ref.read(appDataModeProvider) == AppDataMode.online;
     if (online && !ref.read(authStateProvider).hasSession) {
       context.push('/settings/account');
       return;
     }
     final controller = ref.read(bookmarkControllerProvider.notifier);
-    final scope = ref.read(artworkAccountScopeProvider);
+    final scope = _identity(ref);
     controller.seed(artwork);
     final state = ref.read(bookmarkProvider(artwork.id));
     if (state.isSaving || state.isReconciling) return;
@@ -61,7 +75,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     if (state.isBookmarked == true) {
       await controller.setBookmarked(artwork.id, false);
       if (!context.mounted) return;
-      _reportFailure(context, ref, scope);
+      _reportFailure(context, ref, scope, writeAttempt: true);
       return;
     }
     final preferences = ref.read(bookmarkPreferencesProvider);
@@ -81,7 +95,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
       visibility: visibility,
       tags: const [],
     );
-    if (!context.mounted || scope != ref.read(artworkAccountScopeProvider)) {
+    if (!context.mounted || scope != _identity(ref)) {
       return;
     }
     final result = ref.read(bookmarkProvider(artwork.id));
@@ -93,10 +107,11 @@ class ArtworkBookmarkControl extends ConsumerWidget {
           .setVisibility(visibility);
     }
     if (!context.mounted) return;
-    _reportFailure(context, ref, scope);
+    _reportFailure(context, ref, scope, writeAttempt: true);
   }
 
   Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    if (!(canInteract?.call() ?? true)) return;
     if (ref.read(appDataModeProvider) == AppDataMode.online &&
         !ref.read(authStateProvider).hasSession) {
       context.push('/settings/account');
@@ -104,12 +119,14 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     }
     final controller = ref.read(bookmarkControllerProvider.notifier);
     controller.seed(artwork);
-    final scope = ref.read(artworkAccountScopeProvider);
+    final scope = _identity(ref);
     var state = ref.read(bookmarkProvider(artwork.id));
     if (state.isSaving || state.isReconciling) return;
     if (state.needsConfirmation || state.isBookmarked == null) {
       await controller.reconcile(artwork.id);
-      if (!context.mounted || scope != ref.read(artworkAccountScopeProvider)) {
+      if (!context.mounted ||
+          scope != _identity(ref) ||
+          !(canInteract?.call() ?? true)) {
         return;
       }
       state = ref.read(bookmarkProvider(artwork.id));
@@ -120,7 +137,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
         return;
       }
     }
-    if (!context.mounted) return;
+    if (!context.mounted || !(canInteract?.call() ?? true)) return;
     await showBookmarkEditor(
       context,
       artwork: artwork,
@@ -132,15 +149,33 @@ class ArtworkBookmarkControl extends ConsumerWidget {
   void _reportFailure(
     BuildContext context,
     WidgetRef ref,
-    ArtworkAccountScope scope,
-  ) {
-    if (!context.mounted || scope != ref.read(artworkAccountScopeProvider)) {
+    Object scope, {
+    bool writeAttempt = false,
+  }) {
+    if (!context.mounted ||
+        scope != _identity(ref) ||
+        !(canInteract?.call() ?? true)) {
       return;
     }
     final result = ref.read(bookmarkProvider(artwork.id));
     if (result.error != null) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(bookmarkFailureText(result.error))),
+      final restored =
+          writeAttempt &&
+          !result.needsConfirmation &&
+          result.confirmedBookmarked != null &&
+          result.error?.kind == AppFailureKind.permissionDenied;
+      presentAppActionFeedback(
+        ScaffoldMessenger.maybeOf(context),
+        appActionFeedback(
+          message: result.needsConfirmation
+              ? context.l10n.actionFeedbackBookmarkUncertain
+              : restored
+              ? context.l10n.actionFeedbackBookmarkRestored
+              : bookmarkFailureText(result.error),
+          tone: result.needsConfirmation
+              ? AppActionFeedbackTone.information
+              : AppActionFeedbackTone.failure,
+        ),
       );
     }
   }
@@ -176,7 +211,16 @@ class ArtworkBookmarkControl extends ConsumerWidget {
         : saved == true
         ? context.l10n.artworkBookmarkControlBuild3((title).toString())
         : context.l10n.artworkBookmarkControlBuild4((title).toString());
-    final VoidCallback? onPressed = busy ? null : () => _toggle(context, ref);
+    final VoidCallback? onPressed = busy
+        ? null
+        : () {
+            if (canInteract?.call() ?? true) _toggle(context, ref);
+          };
+    final VoidCallback? onLongPress = busy
+        ? null
+        : () {
+            if (canInteract?.call() ?? true) _edit(context, ref);
+          };
     final icon = needsConfirmation
         ? Icons.help_outline_rounded
         : Icons.favorite_border_rounded;
@@ -185,12 +229,14 @@ class ArtworkBookmarkControl extends ConsumerWidget {
             dimension: 18,
             child: CircularProgressIndicator(strokeWidth: 2),
           )
-        : cardStyle && !needsConfirmation
+        : (cardStyle || readerStyle) && !needsConfirmation
         ? AppGlyphIcon(
             saved == true ? AppGlyph.heartFilled : AppGlyph.heartOutline,
-            size: 14,
+            size: readerStyle ? 22 : 14,
             color: saved == true
                 ? const Color(0xFFFF3E3E)
+                : readerStyle
+                ? Colors.white
                 : overlay || Theme.of(context).brightness == Brightness.light
                 ? const Color(0xFFA7ADB7)
                 : Theme.of(context).colorScheme.outline,
@@ -217,11 +263,8 @@ class ArtworkBookmarkControl extends ConsumerWidget {
       liveRegion: true,
       onTap: onPressed,
       excludeSemantics: true,
-      onLongPress: busy ? null : () => _edit(context, ref),
-      child: GestureDetector(
-        onLongPress: busy ? null : () => _edit(context, ref),
-        child: child,
-      ),
+      onLongPress: onLongPress,
+      child: GestureDetector(onLongPress: onLongPress, child: child),
     );
     if (detailStyle) {
       return accessible(
@@ -298,7 +341,13 @@ class ArtworkBookmarkControl extends ConsumerWidget {
             key: ValueKey('bookmark-${artwork.id}'),
             isSelected: saved,
             icon: image,
-            style: cardStyle
+            style: readerStyle
+                ? IconButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: EdgeInsets.zero,
+                    foregroundColor: Colors.white,
+                  )
+                : cardStyle
                 ? IconButton.styleFrom(
                     alignment: alignment,
                     minimumSize: const Size(48, 48),

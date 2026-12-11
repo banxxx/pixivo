@@ -69,7 +69,7 @@ void main() {
       (t) async {
         final repo = DetailRemote()..detailError = AppFailure(kind);
         final f = await mountDetail(t, remote: repo);
-        expect(find.text('这篇小说暂时无法查看'), findsOneWidget);
+        expect(find.text('当前账号无法查看此内容'), findsOneWidget);
         expect(f.images.loaded, isEmpty);
         await detailTap(t, 'novel-detail-recovery');
         expect(
@@ -317,14 +317,12 @@ void main() {
       await editor(t);
       await input(t, '奇幻');
       await detailTap(t, 'novel-bookmark-save');
-      expect(
-        t.widget<FilledButton>(detailKey('novel-bookmark-save')).onPressed,
-        isNull,
-      );
+      expect(detailKey('novel-bookmark-save'), findsNothing);
+      expect(detailKey('novel-bookmark-verify'), findsOneWidget);
       expect(repo.writes, 1);
       repo.failConfirm = false;
       repo.confirmAfterWrite = false;
-      await detailTap(t, 'novel-bookmark-retry');
+      await detailTap(t, 'novel-bookmark-verify');
       expect(repo.writes, 1);
       expect(find.byType(NovelBookmarkSheet), findsNothing);
       expect(find.text('已公开收藏'), findsNothing);

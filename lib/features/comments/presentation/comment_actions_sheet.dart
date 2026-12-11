@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_glyph.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../../content_control/domain/content_controls.dart';
 import '../application/comment_view_providers.dart';
@@ -12,13 +13,15 @@ import 'comment_sheet.dart';
 enum CommentMenuAction { copy, visibility, reloadRules }
 
 class CommentActionsSheet extends ConsumerWidget {
-  const CommentActionsSheet({required this.comment, super.key});
+  const CommentActionsSheet({required this.comment, this.query, super.key});
   final Comment comment;
+  final CommentQuery? query;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     final controls = ref.watch(contentControlsProvider);
     final id = comment.author.id;
+    final own = id != null && id == ref.watch(currentUserIdProvider);
     final hidden =
         id != null &&
         controls.value.rules.contains(
@@ -38,7 +41,15 @@ class CommentActionsSheet extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
         child: Row(
           children: [
-            SizedBox.square(dimension: 32, child: Center(child: icon)),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Center(child: icon),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -71,10 +82,12 @@ class CommentActionsSheet extends ConsumerWidget {
       ),
     );
     return CommentSheet(
+      query: query,
       sheetKey: 'comment-more-sheet',
       footer: SizedBox(
         width: double.infinity,
         child: TextButton(
+          key: const ValueKey('comment-menu-cancel'),
           style: commentButtonStyle(context, secondary: true),
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
@@ -87,32 +100,46 @@ class CommentActionsSheet extends ConsumerWidget {
             'comment-menu-copy',
             const AppGlyphIcon(AppGlyph.copy, size: 16),
             l.commentCopy,
-            comment.text.isNotEmpty && ref.watch(commentActionsProvider) != null
+            !comment.isUnavailable &&
+                    comment.text.isNotEmpty &&
+                    ref.watch(commentActionsProvider) != null
                 ? CommentMenuAction.copy
                 : null,
           ),
-          row(
-            'comment-menu-report',
-            const Icon(Icons.outlined_flag, size: 16),
-            l.commentReport,
-            null,
-            hint: l.commentReportUnavailable,
-          ),
-          row(
-            'comment-menu-hide',
-            const Icon(Icons.person_off_outlined, size: 16),
-            controls.restoreFailed
-                ? l.commentRulesRetry
-                : hidden
-                ? l.commentLocalUnhide
-                : l.commentLocalHide,
-            controls.restoreFailed
-                ? CommentMenuAction.reloadRules
-                : id == null || controls.isRestoring || controls.isSaving
-                ? null
-                : CommentMenuAction.visibility,
-            hint: l.commentHideHint,
-          ),
+          if (own)
+            row(
+              'comment-menu-delete',
+              const Icon(Icons.delete_outline, size: 16),
+              l.naDelete,
+              null,
+              hint: l.naDeleteUnavailable,
+            )
+          else ...[
+            row(
+              'comment-menu-report',
+              const Icon(Icons.outlined_flag, size: 16),
+              l.commentReport,
+              null,
+              hint: l.commentReportUnavailable,
+            ),
+            row(
+              'comment-menu-hide',
+              const Icon(Icons.person_off_outlined, size: 16),
+              controls.restoreFailed
+                  ? l.commentRulesRetry
+                  : hidden
+                  ? l.commentLocalUnhide
+                  : query?.resource == CommentResource.novel
+                  ? l.naHideAuthor
+                  : l.commentLocalHide,
+              controls.restoreFailed
+                  ? CommentMenuAction.reloadRules
+                  : id == null || controls.isRestoring || controls.isSaving
+                  ? null
+                  : CommentMenuAction.visibility,
+              hint: l.commentHideHint,
+            ),
+          ],
         ],
       ),
     );

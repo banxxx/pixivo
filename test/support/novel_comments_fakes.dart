@@ -11,6 +11,7 @@ import 'package:pixivo/features/artworks/application/artwork_account_scope.dart'
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/comments/application/comment_providers.dart';
+import 'package:pixivo/features/comments/application/comment_view_providers.dart';
 import 'package:pixivo/features/comments/domain/comment.dart';
 import 'package:pixivo/features/content_control/application/content_control_providers.dart';
 import 'package:pixivo/features/novels/application/novel_providers.dart';
@@ -40,12 +41,16 @@ Comment ncComment(
 );
 
 class NovelCommentsRemote extends CommentsRepositoryFixture {
+  List<CommentStamp>? stamps;
   Completer<List<CommentStamp>>? stampGate;
   CancellationSignal? stampCancellation;
   @override
   Future<List<CommentStamp>> fetchStamps({CancellationSignal? cancellation}) {
     stampCancellation = cancellation;
-    return stampGate?.future ?? super.fetchStamps(cancellation: cancellation);
+    return stampGate?.future ??
+        (stamps == null
+            ? super.fetchStamps(cancellation: cancellation)
+            : Future.value(stamps));
   }
 
   int attempts = 0;
@@ -120,7 +125,8 @@ class NovelCommentsFixture {
             accountEpoch: epoch,
           ),
         ),
-        contentControlsRepositoryProvider.overrideWithValue(local),
+        contentControlsRepositoryProvider.overrideWith((ref) => local),
+        commentActionsProvider.overrideWith((ref) => actions),
         imageCacheServiceProvider.overrideWithValue(images),
       ],
     );
@@ -160,7 +166,8 @@ class NovelCommentsFixture {
   String? user;
   NovelCommentsRemote comments = NovelCommentsRemote();
   DetailRemote novels = DetailRemote();
-  final local = SyntheticContentControls();
+  SyntheticContentControls local = SyntheticContentControls();
+  CommentActionsFixture? actions = CommentActionsFixture();
   final images = DetailImages();
   late final ProviderContainer container;
   late final GoRouter router;

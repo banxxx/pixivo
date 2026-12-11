@@ -170,8 +170,10 @@ class MangaFixture {
     this.translationSettings,
     this.translationTimeout,
     this.typesetter,
+    MangaSyntheticBundle? bundle,
   }) : detail = detail ?? mangaReaderDetail(),
-       local = local ?? MangaReaderLocal();
+       local = local ?? MangaReaderLocal(),
+       bundle = bundle ?? MangaSyntheticBundle();
   final ArtworkDetail detail;
   final int? initialPage;
   MangaReaderLocal local;
@@ -181,7 +183,7 @@ class MangaFixture {
   Duration? translationTimeout;
   MangaTypesetter? typesetter;
   late DemoArtworkRepository remote = DemoArtworkRepository(details: [detail]);
-  final bundle = MangaSyntheticBundle();
+  final MangaSyntheticBundle bundle;
   late ProviderContainer container;
   late GoRouter router;
   final systemUi = <bool>[];

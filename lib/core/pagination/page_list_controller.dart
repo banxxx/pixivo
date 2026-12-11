@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../errors/app_failure.dart';
 import '../network/cancellation_signal.dart';
+import '../network/rate_limit.dart';
 import 'page_cursor.dart';
 import 'page_list_state.dart';
 import 'page_result.dart';
@@ -20,6 +21,15 @@ abstract class PageListController<T> extends Notifier<PageListState<T>> {
   late PageLoader<T> _loadPage;
   late String Function(T) _itemId;
   bool Function(T)? _includeItem;
+  RateLimitGate? _rateLimit;
+  bool get rateLimitBlocked => _rateLimit?.isWaiting ?? false;
+  bool get _retainRateLimitWait =>
+      rateLimitBlocked &&
+      [
+        state.initialError,
+        state.refreshError,
+        state.loadMoreError,
+      ].any((failure) => failure?.kind == AppFailureKind.rateLimited);
   int _generation = 0;
   _PageRequest<T>? _active;
   final Set<PageCursor> _consumedCursors = {};
@@ -30,12 +40,14 @@ abstract class PageListController<T> extends Notifier<PageListState<T>> {
     required PageLoader<T> loadPage,
     required String Function(T) itemId,
     bool Function(T)? includeItem,
+    RateLimitGate? rateLimit,
   }) {
     _identity = identity;
     _readIdentity = readIdentity;
     _loadPage = loadPage;
     _itemId = itemId;
     _includeItem = includeItem;
+    _rateLimit = rateLimit;
     final generation = ++_generation;
     _consumedCursors.clear();
     ref.onDispose(() {
@@ -44,33 +56,42 @@ abstract class PageListController<T> extends Notifier<PageListState<T>> {
     });
     scheduleMicrotask(() {
       if (ref.mounted && generation == _generation && _active == null) {
-        unawaited(refresh());
+        unawaited(_rateLimit == null ? refresh() : _refresh(automatic: true));
       }
     });
     return PageListState<T>(isInitialLoading: true);
   }
 
-  Future<void> refresh() {
+  Future<void> refresh() => _refresh();
+
+  Future<void> _refresh({bool automatic = false}) {
     if (!ref.mounted) return Future.value();
+    if (_retainRateLimitWait) return Future.value();
+    // A manual rate-limit recovery is a single attempt, including double taps.
+    if (_rateLimit?.failure != null && _active != null) {
+      return _active!.completion.future;
+    }
     _cancelActive();
-    return _start(append: false);
+    return _start(append: false, automatic: automatic);
   }
 
   Future<void> loadMore({bool automatic = false}) {
     if (!ref.mounted) return Future.value();
+    if (_retainRateLimitWait) return Future.value();
     if (_active != null) return _active!.completion.future;
     if (!state.canLoadMore || (automatic && !state.canAutoLoadMore)) {
       return Future.value();
     }
-    return _start(append: true);
+    return _start(append: true, automatic: automatic);
   }
 
-  Future<void> _start({required bool append}) {
+  Future<void> _start({required bool append, required bool automatic}) {
     final previous = state;
     final request = _PageRequest<T>(
       generation: ++_generation,
       identity: _identity,
       loadPage: _loadPage,
+      rateLimit: _rateLimit,
     );
     _active = request;
     state = PageListState<T>(
@@ -85,7 +106,7 @@ abstract class PageListController<T> extends Notifier<PageListState<T>> {
       cursorLoopDetected: previous.cursorLoopDetected,
       snapshotSavedAt: previous.snapshotSavedAt,
     );
-    unawaited(_run(request, previous, append: append));
+    unawaited(_run(request, previous, append: append, automatic: automatic));
     return request.completion.future;
   }
 
@@ -93,12 +114,20 @@ abstract class PageListController<T> extends Notifier<PageListState<T>> {
     _PageRequest<T> request,
     PageListState<T> previous, {
     required bool append,
+    required bool automatic,
   }) async {
     try {
-      final page = await request.loadPage(
+      Future<PageResult<T>> load() => request.loadPage(
         cursor: append ? previous.nextCursor : null,
         cancellation: request.cancellation,
       );
+      final page = request.rateLimit == null
+          ? await load()
+          : await request.rateLimit!.run(
+              load,
+              automatic: automatic,
+              isCurrent: () => _isCurrent(request),
+            );
       if (!_isCurrent(request)) return;
       request.cancellation.throwIfCancelled();
       _accept(page, previous, append: append);
@@ -185,11 +214,13 @@ final class _PageRequest<T> {
     required this.generation,
     required this.identity,
     required this.loadPage,
+    required this.rateLimit,
   });
 
   final int generation;
   final Object identity;
   final PageLoader<T> loadPage;
+  final RateLimitGate? rateLimit;
   final CancellationSignal cancellation = CancellationSignal();
   final Completer<void> completion = Completer<void>();
 

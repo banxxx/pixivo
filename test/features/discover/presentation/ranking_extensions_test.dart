@@ -8,6 +8,7 @@ import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/shared/widgets/app_button.dart';
 import 'package:pixivo/features/content_control/domain/content_controls.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/features/novels/domain/novel.dart';
 
 import '../../../support/image_loading.dart';
 import '../../../support/rankings_fakes.dart';
@@ -173,6 +174,42 @@ void main() {
       expect(f.artworks.calls.last.$1.mode, RankingMode.dayManga);
     },
   );
+  testWidgets(
+    'novel filter routes to the independent rookie ranking with exact date',
+    (t) async {
+      final f = await mount(t);
+      await tap(t, 'ranking-filter');
+      await tap(t, 'ranking-filter-type-RankingType.novels');
+      expect(key('ranking-filter-ai'), findsNothing);
+      await tap(t, 'ranking-filter-period-RankingMode.week');
+      await tap(t, 'ranking-filter-category-RankingCategory.newcomer');
+      await t.enterText(key('ranking-filter-date'), '2026-11-30');
+      await tap(t, 'ranking-filter-apply');
+      expect(find.text('小说排行榜'), findsOneWidget);
+      expect(f.novels.queries, hasLength(1));
+      expect(f.novels.queries.single.kind, NovelFeedKind.ranking);
+      expect(f.novels.queries.single.ranking, NovelRanking.weekRookie);
+      expect(f.novels.queries.single.date, '2026-11-30');
+      expect(f.artworks.calls, hasLength(1));
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets('novel filter rejects unsupported category and pre-2007 date', (
+    t,
+  ) async {
+    final f = await mount(t);
+    await tap(t, 'ranking-filter');
+    await tap(t, 'ranking-filter-type-RankingType.novels');
+    await tap(t, 'ranking-filter-category-RankingCategory.male');
+    expect(t.widget<AppButton>(key('ranking-filter-apply')).onPressed, isNull);
+    await tap(t, 'ranking-filter-category-RankingCategory.general');
+    await t.enterText(key('ranking-filter-date'), '2006-12-31');
+    await tap(t, 'ranking-filter-apply');
+    expect(find.text('小说榜日期不能早于 2007-01-01'), findsOneWidget);
+    expect(key('ranking-filter-sheet'), findsOneWidget);
+    expect(f.novels.queries, isEmpty);
+    expect(t.takeException(), isNull);
+  });
   testWidgets('invalid dates and future days are rejected and editable', (
     t,
   ) async {

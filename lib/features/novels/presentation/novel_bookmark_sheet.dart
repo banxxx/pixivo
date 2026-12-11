@@ -23,9 +23,12 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
   late final _scope = ref.read(novelActionScopeProvider);
   late final _preferences = ref.read(bookmarkPreferencesRepositoryProvider);
   late final _initial = ref.read(novelActionProvider(_key)).detail!;
-  late final _selected = _initial.tags.toList();
+  late final _pending = ref.read(novelActionProvider(_key)).pendingBookmark;
+  late final _selected = (_pending?.tags ?? _initial.tags).toList();
   late BookmarkVisibility? _visibility =
-      _initial.visibility ?? ref.read(effectiveBookmarkVisibilityProvider);
+      _pending?.visibility ??
+      _initial.visibility ??
+      ref.read(effectiveBookmarkVisibilityProvider);
   bool _saving = false, _confirmed = false, _submitted = false;
   String? _error;
   NovelActionKey get _key =>
@@ -117,8 +120,12 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
     final ok = await ref.read(novelActionProvider(_key).notifier).verify();
     if (!mounted || !_current) return;
     final detail = ref.read(novelActionProvider(_key)).detail;
+    if (ok && _pending?.desired == false) {
+      Navigator.pop(context);
+      return;
+    }
     if (ok &&
-        _submitted &&
+        (_submitted || _pending != null) &&
         detail?.isBookmarked == true &&
         detail?.visibility == _visibility &&
         detail!.tags.toSet().length == _selected.toSet().length &&
@@ -155,8 +162,12 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
       canPop: !_saving && !state.busy,
       child: NovelSheetShell(
         key: const ValueKey('novel-bookmark-sheet'),
-        height: failed ? 528 : 504,
-        title: l.novelBookmarkEdit,
+        height: state.uncertain
+            ? 570
+            : failed
+            ? 528
+            : 504,
+        title: state.uncertain ? l.serviceBookmarkVerify : l.novelBookmarkEdit,
         subtitle: '${widget.novel.title} · ${widget.novel.author.name}',
         closeEnabled: !_saving && !state.busy,
         body: Column(
@@ -204,6 +215,20 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
             ),
             const SizedBox(height: 12),
             SegmentedButton<BookmarkVisibility>(
+              style: state.uncertain
+                  ? ButtonStyle(
+                      backgroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.selected)
+                            ? colors.primary.withValues(alpha: .5)
+                            : null,
+                      ),
+                      foregroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.selected)
+                            ? Colors.white
+                            : null,
+                      ),
+                    )
+                  : null,
               segments: [
                 ButtonSegment(
                   value: BookmarkVisibility.public,
@@ -307,18 +332,20 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                     ),
                 ],
               ),
-            const SizedBox(height: 8),
-            Text(
-              _visibility == BookmarkVisibility.private
-                  ? l.novelBookmarkPrivateNote
-                  : l.novelBookmarkPublicNote,
-              style: TextStyle(
-                fontSize: 10,
-                height: 1.5,
-                color: colors.onSurfaceVariant,
+            if (!state.uncertain) ...[
+              const SizedBox(height: 8),
+              Text(
+                _visibility == BookmarkVisibility.private
+                    ? l.novelBookmarkPrivateNote
+                    : l.novelBookmarkPublicNote,
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.5,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
-            ),
-            if (failed || state.uncertain) ...[
+            ],
+            if (failed && !state.uncertain) ...[
               const SizedBox(height: 8),
               Semantics(
                 liveRegion: true,
@@ -328,23 +355,14 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        _error ??
-                            (state.uncertain
-                                ? l.novelBookmarkUncertain
-                                : l.novelBookmarkFailed),
+                        _error ?? l.novelBookmarkFailed,
                         style: const TextStyle(fontSize: 11),
                       ),
                     ),
                     TextButton(
                       key: const ValueKey('novel-bookmark-retry'),
-                      onPressed: _saving || state.busy
-                          ? null
-                          : state.uncertain
-                          ? _verify
-                          : _save,
-                      child: Text(
-                        state.uncertain ? l.novelBookmarkVerify : l.retry,
-                      ),
+                      onPressed: _saving || state.busy ? null : _save,
+                      child: Text(l.retry),
                     ),
                   ],
                 ),
@@ -352,33 +370,54 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
             ],
           ],
         ),
+        bodyFooter: state.uncertain ? const _UnknownBookmarkStatus() : null,
         footer: Row(
           children: [
             SizedBox(
               width: 92,
               child: TextButton(
+                key: const ValueKey('novel-bookmark-later'),
                 onPressed: _saving || state.busy
                     ? null
                     : () => Navigator.pop(context),
                 style: TextButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
+                  foregroundColor: state.uncertain ? colors.onSurface : null,
+                  textStyle: state.uncertain
+                      ? Theme.of(context).textTheme.labelLarge!
+                            .copyWith(fontSize: 12, fontWeight: FontWeight.w600)
+                      : null,
                 ),
-                child: Text(l.cancel),
+                child: Text(
+                  state.uncertain ? l.serviceBookmarkLater : l.cancel,
+                ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton(
-                key: const ValueKey('novel-bookmark-save'),
-                onPressed: _saving || state.busy || state.uncertain
+                key: ValueKey(
+                  state.uncertain
+                      ? 'novel-bookmark-verify'
+                      : 'novel-bookmark-save',
+                ),
+                onPressed: _saving || state.busy
                     ? null
+                    : state.uncertain
+                    ? _verify
                     : _save,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
+                  textStyle: state.uncertain
+                      ? Theme.of(context).textTheme.labelLarge!
+                            .copyWith(fontSize: 12, fontWeight: FontWeight.w600)
+                      : null,
                 ),
                 child: Text(
                   _saving || state.busy
                       ? l.bookmarkSaving
+                      : state.uncertain
+                      ? l.serviceBookmarkVerify
                       : _confirmed
                       ? l.retry
                       : _visibility == BookmarkVisibility.private
@@ -389,6 +428,79 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Keeps the locked intent and read-only action together while the draft scrolls.
+class _UnknownBookmarkStatus extends StatelessWidget {
+  const _UnknownBookmarkStatus();
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.public, size: 12, color: colors.onSurfaceVariant),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  l.serviceBookmarkLocked,
+                  key: const ValueKey('novel-bookmark-locked-note'),
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.4,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Semantics(
+            liveRegion: true,
+            child: Container(
+              key: const ValueKey('novel-bookmark-uncertain'),
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: colors.brightness == Brightness.light
+                    ? const Color(0xFFF6F7F9)
+                    : colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.schedule,
+                    key: const ValueKey('novel-bookmark-unknown-icon'),
+                    size: 16,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l.serviceBookmarkUnknown,
+                      key: const ValueKey('novel-bookmark-unknown-body'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 11),
+        ],
       ),
     );
   }

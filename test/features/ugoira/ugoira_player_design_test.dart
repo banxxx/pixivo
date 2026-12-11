@@ -56,7 +56,10 @@ void main() {
       );
       await playerTap(t, 'ugoira-next-frame');
       expect(t.widget<Slider>(playerKey('ugoira-position')).value, 400);
-      expect(find.text('700 ms'), findsOneWidget);
+      expect(
+        t.widget<Text>(playerKey('ugoira-frame-index')).data,
+        '帧 2 / 3 · 延迟 700ms',
+      );
       await playerTap(t, 'ugoira-next-frame');
       expect(t.widget<Slider>(playerKey('ugoira-position')).value, 1100);
       expect(

@@ -10,6 +10,7 @@ import 'api_retry_policy.dart';
 import 'api_session.dart';
 import 'cancellation_signal.dart';
 import 'pixiv_endpoint.dart';
+import 'rate_limit.dart';
 
 typedef ApiRetryWait = Future<void> Function(
   Duration duration,
@@ -67,6 +68,13 @@ final class PixivApiClient {
   final void Function(ApiDiagnostic)? _diagnostics;
   final CancellationSignal _closed = CancellationSignal();
   late final Dio _dio;
+  final _rateLimits = Expando<Map<PixivEndpoint, RateLimitGate>>();
+
+  RateLimitGate _rateLimit(ApiSession session, PixivEndpoint endpoint) =>
+      (_rateLimits[session] ??= {}).putIfAbsent(
+        endpoint,
+        () => RateLimitGate(now: _now),
+      );
 
   ApiSession requireSession() {
     _closed.throwIfCancelled();
@@ -182,6 +190,7 @@ final class PixivApiClient {
       for (var attempt = 0; ; attempt++) {
         active.throwIfCancelled();
         _ensureCurrent(session);
+        _rateLimit(session, endpoint).check();
         final credentialRevision = session.credentialRevision;
         final authorizationHeader = session.authorizationHeader;
         final stopwatch = Stopwatch()..start();
@@ -199,7 +208,9 @@ final class PixivApiClient {
           active.throwIfCancelled();
           _ensureCurrent(session);
           final failure = _httpFailure(response, endpoint);
-          if (failure != null) throw failure;
+          if (failure != null) {
+            throw _rateLimit(session, endpoint).record(failure);
+          }
           final Object? data;
           if (endpoint == PixivEndpoint.novelText) {
             final html = response.data;
@@ -329,6 +340,7 @@ final class PixivApiClient {
     for (var redirects = 0; ; redirects++) {
       _validateUri(destination, endpoint);
       _ensureCurrent(session);
+      _rateLimit(session, endpoint).check();
       final response = await _dio.requestUri<String>(
         destination,
         data: form,

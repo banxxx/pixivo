@@ -8,6 +8,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/artwork.dart';
@@ -480,10 +481,7 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                 ),
               ),
             if (_notice != null && usable && _failedId == null)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 6,
+              AppPositionedFeedback(
                 child: Semantics(
                   liveRegion: true,
                   child: Container(
@@ -494,7 +492,7 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF20242E),
+                      color: const Color(0xFF1F2430),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(

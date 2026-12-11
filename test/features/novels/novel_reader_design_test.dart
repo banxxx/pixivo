@@ -428,7 +428,7 @@ void main() {
   ) async {
     final f = await mountReader(t);
     await readerTap(t, 'reader-bookmark');
-    expect(find.text('保存收藏'), findsOneWidget);
+    expect(readerKey('novel-bookmark-save'), findsOneWidget);
     expect(f.remote.writes, 0);
     expect(f.local.library.entries.single.offset, 0);
   });
@@ -473,6 +473,145 @@ void main() {
       f.router.routeInformationProvider.value.uri.path,
       '/novels/810002/read',
     );
+  });
+  testWidgets(
+    'next navigation stays on the source after save failure and retries',
+    (t) async {
+      final remote = ReaderRemote()
+        ..documentValue = NovelTextParser().parse(
+          '810001',
+          '合成结尾',
+          next: const NovelNeighbor(id: '810002', title: '旧书铺', viewable: true),
+        );
+      final f = await mountReader(t, remote: remote);
+      f.local.progressFail = true;
+      await readerTap(t, 'reader-next-novel');
+      expect(
+        f.router.routeInformationProvider.value.uri.path,
+        '/novels/810001/read',
+      );
+      expect(readerKey('reader-end-save-notice'), findsOneWidget);
+      f.local.progressFail = false;
+      await readerTap(t, 'reader-next-novel');
+      expect(
+        f.router.routeInformationProvider.value.uri.path,
+        '/novels/810002/read',
+      );
+    },
+  );
+  testWidgets('repeated next action while source save is pending writes once', (
+    t,
+  ) async {
+    final remote = ReaderRemote()
+      ..documentValue = NovelTextParser().parse(
+        '810001',
+        '合成结尾',
+        next: const NovelNeighbor(id: '810002', title: '旧书铺', viewable: true),
+      );
+    final f = await mountReader(t, remote: remote);
+    final before = f.local.progressWrites;
+    final gate = f.local.progressGate = Completer<void>();
+    final action = t
+        .widget<FilledButton>(readerKey('reader-next-novel'))
+        .onPressed!;
+    action();
+    await t.pump();
+    action();
+    expect(f.local.progressWrites - before, 1);
+    gate.complete();
+    await settleImageWidgets(t);
+    expect(
+      f.router.routeInformationProvider.value.uri.path,
+      '/novels/810002/read',
+    );
+  });
+  testWidgets(
+    'completion waits for save and repeat callbacks cannot duplicate it',
+    (t) async {
+      final remote = ReaderRemote()
+        ..latest = true
+        ..documentValue = NovelTextParser().parse('810001', '合成最终篇');
+      final f = await mountReader(t, remote: remote);
+      final before = f.local.progressWrites;
+      final gate = f.local.progressGate = Completer<void>();
+      final action = t
+          .widget<FilledButton>(readerKey('reader-complete'))
+          .onPressed!;
+      action();
+      await t.pump();
+      action();
+      expect(f.local.progressWrites - before, 1);
+      expect(readerKey('reader-latest'), findsNothing);
+      gate.complete();
+      await settleImageWidgets(t);
+      expect(readerKey('reader-latest'), findsOneWidget);
+      expect(f.local.library.entries.single.completed, true);
+    },
+  );
+  testWidgets(
+    'failed completion retains a retryable local draft without latest claim',
+    (t) async {
+      final remote = ReaderRemote()
+        ..latest = true
+        ..documentValue = NovelTextParser().parse('810001', '合成最终篇');
+      final f = await mountReader(t, remote: remote);
+      f.local.progressFail = true;
+      await readerTap(t, 'reader-complete');
+      expect(readerKey('reader-latest'), findsNothing);
+      expect(readerKey('reader-end-save-notice'), findsOneWidget);
+      expect(f.local.library.entries.single.completed, false);
+      f.local.progressFail = false;
+      await readerTap(t, 'reader-complete');
+      expect(readerKey('reader-latest'), findsOneWidget);
+      expect(f.local.library.entries.single.completed, true);
+    },
+  );
+  testWidgets(
+    'confirmed latest back control returns to the preserved reader page',
+    (t) async {
+      final remote = ReaderRemote()
+        ..latest = true
+        ..documentValue = NovelTextParser().parse('810001', '合成最终篇');
+      final f = await mountReader(t, remote: remote);
+      await readerTap(t, 'reader-complete');
+      final route = f.router.routeInformationProvider.value.uri.path;
+      await readerTap(t, 'reader-back');
+      expect(readerKey('reader-latest'), findsNothing);
+      expect(find.text('合成最终篇'), findsOneWidget);
+      expect(f.local.library.entries.single.completed, true);
+      expect(f.router.routeInformationProvider.value.uri.path, route);
+    },
+  );
+  testWidgets('covered reader actions reject previously captured callbacks', (
+    t,
+  ) async {
+    final remote = ReaderRemote()
+      ..latest = true
+      ..documentValue = NovelTextParser().parse(
+        '810001',
+        '合成结尾',
+        next: const NovelNeighbor(id: '810002', title: '旧书铺', viewable: true),
+      );
+    final f = await mountReader(t, remote: remote);
+    final next = t
+        .widget<FilledButton>(readerKey('reader-next-novel'))
+        .onPressed!;
+    final complete = t
+        .widget<FilledButton>(readerKey('reader-complete'))
+        .onPressed!;
+    final directory = t
+        .widget<TextButton>(readerKey('reader-end-directory'))
+        .onPressed!;
+    unawaited(f.router.push('/novels/810001'));
+    await settleImageWidgets(t);
+    final writes = f.local.progressWrites;
+    next();
+    complete();
+    directory();
+    await t.pump();
+    expect(f.local.progressWrites, writes);
+    expect(find.text('合成小说详情 810001'), findsOneWidget);
+    expect(readerKey('reader-directory'), findsNothing);
   });
   testWidgets(
     'long section restores visible source block through typography and immersion',

@@ -170,10 +170,12 @@ class ProfileEntry extends StatelessWidget {
     required this.tone,
     required this.onTap,
     this.subtitle,
+    this.titleWeight = FontWeight.w400,
     super.key,
   });
   final String title;
   final String? subtitle;
+  final FontWeight titleWeight;
   final AppGlyph glyph;
   final AppIconTone tone;
   final VoidCallback onTap;
@@ -213,7 +215,7 @@ class ProfileEntry extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         height: 20 / 14,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: titleWeight,
                         color: colors.onSurface,
                       ),
                     ),

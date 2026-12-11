@@ -4,13 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_image.dart';
-import '../../../shared/widgets/app_modal.dart';
 import '../application/download_action_scope.dart';
 import '../application/download_controller.dart';
 import '../domain/download_models.dart';
 import 'download_labels.dart';
 import 'download_management_components.dart';
-import 'download_scope_guard.dart';
 
 class DownloadJobRow extends ConsumerWidget {
   const DownloadJobRow({
@@ -21,16 +19,19 @@ class DownloadJobRow extends ConsumerWidget {
     required this.onSelect,
     required this.onDelete,
     required this.onOpen,
+    this.localOnly = false,
     super.key,
   });
   final DownloadJob job;
   final bool editing, selected, enabled;
+  final bool localOnly;
   final VoidCallback onSelect, onDelete, onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.l10n;
     final controller = ref.read(downloadControllerProvider.notifier);
+    final actionScope = ref.watch(downloadActionScopeProvider);
     final colors = Theme.of(context).colorScheme;
     final active = job.pages.where((p) => p.isActive).firstOrNull;
     final failed = job.pages.where((p) => p.isRetryable).toList();
@@ -90,7 +91,7 @@ class DownloadJobRow extends ConsumerWidget {
           label: s.downloadsPageChild11,
           onPressed: enabled ? () => controller.pause(job.id) : null,
         ),
-      if (job.isPaused && !gif)
+      if (job.isPaused && !gif && !localOnly)
         DownloadTextAction(
           key: ValueKey('download-resume-${job.id}'),
           label: s.downloadsPageChild12,
@@ -102,7 +103,7 @@ class DownloadJobRow extends ConsumerWidget {
           label: s.downloadsPageChild13,
           onPressed: enabled ? () => controller.cancel(job.id) : null,
         ),
-      if (job.hasFailures || (job.isPaused && gif))
+      if (!localOnly && (job.hasFailures || (job.isPaused && gif)))
         DownloadTextAction(
           key: ValueKey('download-retry-${job.id}'),
           label: gif ? s.downloadsPageChild14 : s.downloadsPageChild15,
@@ -117,6 +118,12 @@ class DownloadJobRow extends ConsumerWidget {
           label: s.delete,
           danger: true,
           onPressed: enabled ? onDelete : null,
+        ),
+      if (localOnly && !job.isCompleted && job.completedPages > 0)
+        DownloadTextAction(
+          key: ValueKey('download-local-open-${job.id}'),
+          label: s.downloadsPageChild10,
+          onPressed: enabled ? onOpen : null,
         ),
     ];
     return InkWell(
@@ -147,7 +154,13 @@ class DownloadJobRow extends ConsumerWidget {
               child: SizedBox.square(
                 key: ValueKey('download-cover-${job.id}'),
                 dimension: size,
-                child: AppImage(uri: job.thumbnail),
+                // Offline browsing must not resolve a remote thumbnail. The
+                // full file is validated and opened only on explicit action.
+                child: AppImage(
+                  uri: localOnly && job.thumbnail?.scheme != 'asset'
+                      ? null
+                      : job.thumbnail,
+                ),
               ),
             ),
             SizedBox(width: failed.isNotEmpty && active == null ? 10 : 12),
@@ -248,12 +261,11 @@ class DownloadJobRow extends ConsumerWidget {
                         ],
                       ),
                       if (!editing)
-                        DownloadTextAction(
-                          key: ValueKey('download-failures-${job.id}'),
-                          label: s.downloadsPageChild9,
-                          onPressed: enabled
-                              ? () => _showFailures(context, ref, failed)
-                              : null,
+                        _DownloadFailureDetails(
+                          jobId: job.id,
+                          pages: failed,
+                          scope: actionScope,
+                          enabled: enabled,
                         ),
                     ],
                     if (!editing && !sideActions)
@@ -280,36 +292,181 @@ class DownloadJobRow extends ConsumerWidget {
       ),
     );
   }
+}
 
-  void _showFailures(
-    BuildContext context,
-    WidgetRef ref,
-    List<DownloadPage> pages,
-  ) {
-    final scope = ref.read(downloadActionScopeProvider);
-    showAppBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      showDragHandle: false,
-      builder: (_) => DownloadScopeGuard(
-        scope: scope,
-        child: DownloadSheetFrame(
-          title: context.l10n.downloadsPageChild16,
-          children: [
-            for (final page in pages)
-              ListTile(
-                title: Text(
-                  context.l10n.downloadsPageTitle7('${page.index + 1}'),
-                ),
-                subtitle: Text(
-                  page.failure == null
-                      ? downloadStatusLabel(page.status)
-                      : downloadFailureLabel(page.failure!),
-                ),
-              ),
-          ],
+class _DownloadFailureDetails extends StatefulWidget {
+  const _DownloadFailureDetails({
+    required this.jobId,
+    required this.pages,
+    required this.scope,
+    required this.enabled,
+  });
+
+  final String jobId;
+  final List<DownloadPage> pages;
+  final Object scope;
+  final bool enabled;
+
+  @override
+  State<_DownloadFailureDetails> createState() =>
+      _DownloadFailureDetailsState();
+}
+
+class _DownloadFailureDetailsState extends State<_DownloadFailureDetails> {
+  Object? _expandedScope;
+  bool _showAllPages = false;
+
+  @override
+  void didUpdateWidget(covariant _DownloadFailureDetails oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scope != widget.scope || oldWidget.jobId != widget.jobId) {
+      _expandedScope = null;
+      _showAllPages = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final expanded = _expandedScope == widget.scope;
+    final pages = widget.pages.toList()
+      ..sort((a, b) => a.index.compareTo(b.index));
+    final visiblePages = _showAllPages ? pages : pages.take(3).toList();
+    final possibleCauses = <String>{
+      for (final page in pages)
+        if (page.failure != null) downloadFailureLabel(page.failure!),
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DownloadTextAction(
+          key: ValueKey('download-failures-${widget.jobId}'),
+          label: expanded
+              ? strings.downloadFailureDetailsCollapse
+              : strings.downloadsPageChild9,
+          onPressed: widget.enabled
+              ? () => setState(() {
+                  if (expanded) {
+                    _expandedScope = null;
+                    _showAllPages = false;
+                  } else {
+                    _expandedScope = widget.scope;
+                  }
+                })
+              : null,
         ),
-      ),
+        if (expanded) ...[
+          const SizedBox(height: 4),
+          Container(
+            key: ValueKey('download-failure-detail-card-${widget.jobId}'),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final page in visiblePages)
+                  Padding(
+                    key: ValueKey(
+                      'download-failure-detail-${widget.jobId}-${page.index}',
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 24),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'P${page.index + 1}',
+                            textAlign: TextAlign.center,
+                            style: downloadText(
+                              context,
+                              9,
+                              color: colors.error,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                strings.downloadsPageTitle7(
+                                  '${page.index + 1}',
+                                ),
+                                style: downloadText(context, 10),
+                              ),
+                              Text(
+                                page.failure == null
+                                    ? downloadStatusLabel(page.status)
+                                    : downloadFailureLabel(page.failure!),
+                                style: downloadText(
+                                  context,
+                                  9,
+                                  color: colors.error,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (pages.length > 3)
+                  TextButton(
+                    key: ValueKey('download-failure-more-${widget.jobId}'),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: downloadText(context, 10),
+                    ),
+                    onPressed: widget.enabled
+                        ? () => setState(() => _showAllPages = !_showAllPages)
+                        : null,
+                    child: Text(
+                      _showAllPages
+                          ? strings.downloadFailureCollapseMorePages
+                          : strings.downloadFailureMorePages(
+                              '${pages.length - visiblePages.length}',
+                            ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                if (possibleCauses.isNotEmpty) ...[
+                  Divider(height: 16, color: colors.outlineVariant),
+                  Text(
+                    strings.downloadFailurePossibleCauses,
+                    style: downloadText(context, 10, weight: FontWeight.w600),
+                  ),
+                  for (final cause in possibleCauses)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Text(
+                        strings.downloadFailurePossibleCause(cause),
+                        style: downloadText(context, 9, color: colors.error),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

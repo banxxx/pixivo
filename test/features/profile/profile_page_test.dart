@@ -158,12 +158,10 @@ void main() {
     expect(find.text('关注画师'), findsNothing);
     expect(
       container.read(appRouterProvider).routeInformationProvider.value.uri.path,
-      '/home',
+      '/profile',
     );
     expect(container.read(appRouterProvider).canPop(), isFalse);
-    container.read(appRouterProvider).go('/profile');
-    await tester.pumpAndSettle();
-    expect(find.text('登录已失效'), findsOneWidget);
+    expect(find.text('登录已过期'), findsOneWidget);
     expect(find.text('重新登录'), findsOneWidget);
     for (final cancellation in artists.detailCancellations) {
       expect(cancellation?.isCancelled, isTrue);

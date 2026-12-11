@@ -378,11 +378,12 @@ void main() {
     test(
       'preserves large server waits and never schedules overflowed values',
       () async {
-        final client = createClient(
-          retryPolicy: ApiRetryPolicy(maxDelay: unboundedRetryAfter),
-          wait: (_, _) async => fail('An unbounded wait cannot be scheduled.'),
-        );
         for (final status in [429, 503]) {
+          final client = createClient(
+            retryPolicy: ApiRetryPolicy(maxDelay: unboundedRetryAfter),
+            wait: (_, _) async =>
+                fail('An unbounded wait cannot be scheduled.'),
+          );
           adapter.handler = (_, _) => _response(
             status,
             headers: {
@@ -498,19 +499,16 @@ void main() {
 
     test('honors seconds and HTTP-date Retry-After values', () async {
       final fixedNow = DateTime.utc(2026, 12, 4, 8);
-      final waits = <Duration>[];
-      final client = createClient(
-        retryPolicy: ApiRetryPolicy(),
-        now: () => fixedNow,
-        wait: (duration, cancellation) async {
-          cancellation.throwIfCancelled();
-          waits.add(duration);
-        },
-      );
-      for (final retryAfter in [
-        '5',
-        HttpDate.format(fixedNow.add(const Duration(seconds: 8))),
+      for (final (retryAfter, seconds) in [
+        ('5', 5),
+        (HttpDate.format(fixedNow.add(const Duration(seconds: 8))), 8),
       ]) {
+        var now = fixedNow;
+        final client = createClient(
+          retryPolicy: ApiRetryPolicy(),
+          now: () => now,
+          wait: (_, _) async => fail('429 must require a manual retry.'),
+        );
         var calls = 0;
         adapter.handler = (_, _) {
           calls++;
@@ -523,11 +521,136 @@ void main() {
                 )
               : _response(200);
         };
+        await expectLater(
+          client.get(PixivEndpoint.detail, session: session),
+          throwsA(
+            _failure(AppFailureKind.rateLimited).having(
+              (e) => e.retryNotBefore,
+              'deadline',
+              fixedNow.add(Duration(seconds: seconds)),
+            ),
+          ),
+        );
+        await expectLater(
+          client.get(PixivEndpoint.detail, session: session),
+          throwsA(_failure(AppFailureKind.rateLimited)),
+        );
+        expect(calls, 1);
+        now = now.add(Duration(seconds: seconds));
         await client.get(PixivEndpoint.detail, session: session);
         expect(calls, 2);
       }
-      expect(waits, [const Duration(seconds: 5), const Duration(seconds: 8)]);
     });
+
+    test('Z2 blocks same endpoint query and page bypass but permits other endpoints', () async {
+      final client = createClient(retryPolicy: ApiRetryPolicy());
+      adapter.handler = (_, _) => _response(
+        429,
+        headers: {
+          'retry-after': ['42'],
+        },
+      );
+      await expectLater(
+        client.get(PixivEndpoint.recommended, session: session),
+        throwsA(_failure(AppFailureKind.rateLimited)),
+      );
+      adapter.handler = (_, _) => _response(200);
+      await expectLater(
+        client.get(
+          PixivEndpoint.recommended,
+          session: session,
+          query: {'content_type': 'manga'},
+        ),
+        throwsA(_failure(AppFailureKind.rateLimited)),
+      );
+      await expectLater(
+        client.get(
+          PixivEndpoint.recommended,
+          session: session,
+          pageUri: Uri.parse(
+            'https://api.example.invalid/v1/illust/recommended?offset=30',
+          ),
+        ),
+        throwsA(_failure(AppFailureKind.rateLimited)),
+      );
+      expect(adapter.requests, hasLength(1));
+      await client.get(PixivEndpoint.ranking, session: session);
+      expect(adapter.requests, hasLength(2));
+    });
+
+    test('Z2 replacement session cannot inherit an old session wait', () async {
+      final client = createClient();
+      adapter.handler = (_, _) => _response(
+        429,
+        headers: {
+          'retry-after': ['42'],
+        },
+      );
+      await expectLater(
+        client.get(PixivEndpoint.recommended, session: session),
+        throwsA(_failure(AppFailureKind.rateLimited)),
+      );
+      final replacement = ApiSession(
+        accountScope: 'synthetic-other',
+        accountEpoch: 5,
+        accessToken: 'synthetic-placeholder',
+      );
+      sessions.current = replacement;
+      adapter.handler = (_, _) => _response(200);
+      await client.get(PixivEndpoint.recommended, session: replacement);
+      expect(adapter.requests, hasLength(2));
+    });
+
+    test(
+      'Z2 past and zero waits remain manual without automatic transport replay',
+      () async {
+        final now = DateTime.utc(2026, 12, 9);
+        for (final value in [
+          '0',
+          HttpDate.format(now.subtract(const Duration(seconds: 10))),
+        ]) {
+          final client = createClient(
+            retryPolicy: ApiRetryPolicy(),
+            now: () => now,
+            wait: (_, _) async => fail('No automatic 429 retry.'),
+          );
+          adapter.handler = (_, _) => _response(
+            429,
+            headers: {
+              'retry-after': [value],
+            },
+          );
+          await expectLater(
+            client.get(PixivEndpoint.detail, session: session),
+            throwsA(
+              _failure(AppFailureKind.rateLimited)
+                  .having((e) => e.retryNotBefore, 'expired deadline', now),
+            ),
+          );
+        }
+        expect(adapter.requests, hasLength(2));
+      },
+    );
+
+    test(
+      'Z2 write waits block repeat submission without scheduling any replay',
+      () async {
+        final client = createClient(retryPolicy: ApiRetryPolicy());
+        adapter.handler = (_, _) => _response(
+          429,
+          headers: {
+            'retry-after': ['42'],
+          },
+        );
+        for (var i = 0; i < 2; i++) {
+          await expectLater(
+            client.post(PixivEndpoint.addBookmark, session: session),
+            throwsA(_failure(AppFailureKind.rateLimited)),
+          );
+        }
+        expect(adapter.requests, hasLength(1));
+      },
+    );
 
     for (final value in <String?>[null, 'not-a-date', '-1', '1.5']) {
       test('does not retry 429 without a valid server wait $value', () async {

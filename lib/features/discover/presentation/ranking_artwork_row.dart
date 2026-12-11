@@ -168,7 +168,7 @@ class RankingArtworkRow extends ConsumerWidget {
                 key: ValueKey('artwork-open-${artwork.id}'),
                 onTap: open,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [

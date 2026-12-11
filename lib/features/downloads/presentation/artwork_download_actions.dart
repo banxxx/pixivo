@@ -5,12 +5,14 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_image_action.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_action_feedback.dart';
 
 import '../../artworks/domain/artwork_detail.dart';
 import '../../artworks/domain/artwork_page.dart';
 import '../../artworks/presentation/widgets/artwork_share_sheet.dart';
 import '../application/download_controller.dart';
 import '../application/download_action_scope.dart';
+import '../domain/download_models.dart';
 import 'download_labels.dart';
 import 'download_options_sheet.dart';
 
@@ -42,6 +44,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
   Future<void> _save({bool options = false}) async {
     if (_submitting || _choosing) return;
     final scope = ref.read(downloadActionScopeProvider);
+    final manager = ref.read(downloadManagerProvider);
     final operation = ++_operation;
     final detail = widget.detail;
     final currentPage = widget.currentPage;
@@ -73,6 +76,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
         _choosing = false;
         _submitting = true;
       });
+      final previousJobs = manager?.state.jobs ?? const <DownloadJob>[];
       final id = selection == null
           ? await controller.saveOriginal(detail, currentPage: currentPage)
           : await controller.enqueue(
@@ -87,21 +91,45 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
           scope != ref.read(downloadActionScopeProvider)) {
         return;
       }
-      final error = ref.read(downloadControllerProvider).error;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error == null && id != null
-                ? context.l10n.artworkDownloadActionsContent
-                : error == null
-                ? context.l10n.artworkDownloadActionsContent2
-                : downloadFailureLabel(error),
-          ),
+      // The manager publishes on an asynchronous stream. Read the captured
+      // manager after awaiting the action so its failure cannot lag one event.
+      final DownloadState outcome = manager != null
+          ? manager.state
+          : ref.read(downloadControllerProvider);
+      final error = outcome.error;
+      final succeeded = error == null && id != null;
+      final currentJob = outcome.jobs.where((job) => job.id == id).firstOrNull;
+      final alreadyListed =
+          currentJob != null &&
+          previousJobs.any(
+            (job) =>
+                job.id == id && job.pages.length == currentJob.pages.length,
+          );
+      presentAppActionFeedback(
+        ScaffoldMessenger.of(context),
+        appActionFeedback(
+          message: succeeded
+              ? alreadyListed
+                    ? context.l10n.actionFeedbackDownloadExisting
+                    : context.l10n.actionFeedbackDownloadQueued
+              : error == null
+              ? context.l10n.artworkDownloadActionsContent2
+              : error.kind == DownloadFailureKind.storage
+              ? context.l10n.actionFeedbackLocalSaveFailed
+              : downloadFailureLabel(error),
+          tone: succeeded
+              ? AppActionFeedbackTone.success
+              : AppActionFeedbackTone.failure,
           action: id == null
               ? null
               : SnackBarAction(
                   label: context.l10n.artworkDownloadActionsLabel,
-                  onPressed: () => context.push('/downloads'),
+                  onPressed: () {
+                    if (mounted &&
+                        scope == ref.read(downloadActionScopeProvider)) {
+                      context.push('/downloads');
+                    }
+                  },
                 ),
         ),
       );

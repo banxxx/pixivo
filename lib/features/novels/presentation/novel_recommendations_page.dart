@@ -6,6 +6,7 @@ import '../../../shared/widgets/app_glyph.dart';
 import '../../search/presentation/search_novel_results.dart';
 import '../domain/novel.dart';
 import 'novel_browse_page.dart';
+import 'novel_connection_recovery_notice.dart';
 
 class NovelRecommendationsPage extends StatelessWidget {
   const NovelRecommendationsPage({super.key});
@@ -28,12 +29,20 @@ class NovelRecommendationsPage extends StatelessWidget {
         style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
       ),
     ),
-    body: SafeArea(
-      top: false,
-      child: NovelFeedList(
-        query: const NovelQuery(),
-        itemBuilder: (_, novel) => SearchNovelRow(novel: novel),
-      ),
+    body: Stack(
+      children: [
+        SafeArea(
+          top: false,
+          child: NovelFeedList(
+            query: const NovelQuery(),
+            itemBuilder: (_, novel) => SearchNovelRow(novel: novel),
+          ),
+        ),
+        NovelConnectionRecoveryNotice(
+          query: const NovelQuery(),
+          buttonKey: const ValueKey('novel-recommended-connection-refresh'),
+        ),
+      ],
     ),
   );
 }

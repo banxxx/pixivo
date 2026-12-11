@@ -1,0 +1,40 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:pixivo/shared/widgets/app_glyph.dart';
+
+// Current ece6k master IDs read through Pencil. Geometry is rendered by the
+// production widget; this list only maps the 33 design references to glyphs.
+const iconSystemCatalog = <({String node, AppGlyph glyph, Color color})>[
+  (node: 'XHN4Y', glyph: AppGlyph.download, color: Color(0xFF17181A)),
+  (node: 'g9Pvu', glyph: AppGlyph.book, color: Color(0xFF17181A)),
+  (node: 'zaf33', glyph: AppGlyph.boxFilled, color: Color(0xFF17181A)),
+  (node: 'ni0O2', glyph: AppGlyph.appearance, color: Color(0xFF17181A)),
+  (node: 'gbQbg', glyph: AppGlyph.info, color: Color(0xFF17181A)),
+  (node: 'sjA8J', glyph: AppGlyph.discoverFilled, color: Color(0xFF17181A)),
+  (node: 'EAfQw', glyph: AppGlyph.databaseFilled, color: Color(0xFF17181A)),
+  (node: 'r0UUBG', glyph: AppGlyph.eyeOff, color: Color(0xFF17181A)),
+  (node: 'I0aQft', glyph: AppGlyph.folderFilled, color: Color(0xFF17181A)),
+  (node: 't48LNX', glyph: AppGlyph.settings, color: Color(0xFF17181A)),
+  (node: 'uE2WU', glyph: AppGlyph.globe, color: Color(0xFF17181A)),
+  (node: 'QirkS', glyph: AppGlyph.heartFilled, color: Color(0xFFFF3E3E)),
+  (node: 'RzmYf', glyph: AppGlyph.homeFilled, color: Color(0xFF17181A)),
+  (node: 'nWkAB', glyph: AppGlyph.imageFilled, color: Color(0xFF17181A)),
+  (node: 'idtgO', glyph: AppGlyph.images, color: Color(0xFF17181A)),
+  (node: 'rlcod', glyph: AppGlyph.key, color: Color(0xFF17181A)),
+  (node: 'y9ldCy', glyph: AppGlyph.language, color: Color(0xFF17181A)),
+  (node: 'zI5R8', glyph: AppGlyph.layersFilled, color: Color(0xFF17181A)),
+  (node: 'E6s5f', glyph: AppGlyph.lock, color: Color(0xFF17181A)),
+  (node: 'RTHqf', glyph: AppGlyph.mobileFilled, color: Color(0xFF17181A)),
+  (node: 'PZdIE', glyph: AppGlyph.pauseFilled, color: Color(0xFF17181A)),
+  (node: 'Y1GuD', glyph: AppGlyph.playFilled, color: Color(0xFF17181A)),
+  (node: 'EsIGm', glyph: AppGlyph.sliders, color: Color(0xFF17181A)),
+  (node: 'rd8HY', glyph: AppGlyph.sparklesFilled, color: Color(0xFF17181A)),
+  (node: 'WWcN7', glyph: AppGlyph.tagFilled, color: Color(0xFF17181A)),
+  (node: 'g3UX8', glyph: AppGlyph.trash, color: Color(0xFF17181A)),
+  (node: 'SWkHJ', glyph: AppGlyph.trophyFilled, color: Color(0xFF17181A)),
+  (node: 'PF9he', glyph: AppGlyph.profileFilled, color: Color(0xFF17181A)),
+  (node: 'gDnsH', glyph: AppGlyph.users, color: Color(0xFF17181A)),
+  (node: 'E29RP', glyph: AppGlyph.discover, color: Color(0xFF17181A)),
+  (node: 'XddMT', glyph: AppGlyph.heartOutline, color: Color(0xFFA7ADB7)),
+  (node: 'vF4kq', glyph: AppGlyph.home, color: Color(0xFF17181A)),
+  (node: 'YZnT8', glyph: AppGlyph.profile, color: Color(0xFF17181A)),
+];

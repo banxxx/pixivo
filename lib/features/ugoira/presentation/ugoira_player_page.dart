@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_image_action.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/artwork.dart';
@@ -16,9 +19,9 @@ import '../../content_control/presentation/artwork_content_guard.dart';
 import '../../settings/application/app_preferences_provider.dart';
 import '../application/ugoira_controller.dart';
 import '../application/ugoira_scope.dart';
-import '../domain/ugoira.dart';
+
 import 'ugoira_frame_player.dart';
-import 'ugoira_labels.dart';
+import 'ugoira_loading_panel.dart';
 import 'ugoira_sheets.dart';
 
 class UgoiraPlayerPage extends ConsumerWidget {
@@ -33,8 +36,8 @@ class UgoiraPlayerPage extends ConsumerWidget {
         scaffoldBackgroundColor: const Color(0xff0b0c0e),
       ),
       child: Builder(
-        builder: (c) => Scaffold(
-          appBar: AppBar(
+        builder: (c) {
+          final header = AppBar(
             key: const ValueKey('ugoira-header'),
             toolbarHeight: 56,
             backgroundColor: const Color(0xff0b0c0e),
@@ -56,41 +59,54 @@ class UgoiraPlayerPage extends ConsumerWidget {
               ),
             ),
             title: Text(c.l10n.ugoiraPlayerPageTitle),
-          ),
-          body: detail.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Center(
-              child: TextButton(
-                onPressed: () => ref.invalidate(artworkProvider(artworkId)),
-                child: Text(c.l10n.ugoiraPlayerPageChild),
+          );
+          Widget page(Widget body) => Scaffold(appBar: header, body: body);
+          return ScaffoldMessenger(
+            key: ValueKey((scope, artworkId)),
+            child: detail.when(
+              loading: () =>
+                  page(const Center(child: CircularProgressIndicator())),
+              error: (_, _) => page(
+                Center(
+                  child: TextButton(
+                    onPressed: () => ref.invalidate(artworkProvider(artworkId)),
+                    child: Text(c.l10n.ugoiraPlayerPageChild),
+                  ),
+                ),
               ),
-            ),
-            data: (value) {
-              if (ref.watch(artworkContentGateProvider(value.artwork)) !=
-                  null) {
-                return ArtworkContentGuard(
-                  artwork: value.artwork,
-                  child: const SizedBox.shrink(),
+              data: (value) {
+                if (ref.watch(artworkContentGateProvider(value.artwork)) !=
+                    null) {
+                  return page(
+                    ArtworkContentGuard(
+                      artwork: value.artwork,
+                      child: const SizedBox.shrink(),
+                    ),
+                  );
+                }
+                if (value.artwork.kind != ArtworkKind.ugoira) {
+                  return page(
+                    Center(child: Text(c.l10n.ugoiraPlayerPageChild2)),
+                  );
+                }
+                return _UgoiraSession(
+                  key: ValueKey((scope, value.artwork.id)),
+                  detail: value,
+                  header: header,
                 );
-              }
-              if (value.artwork.kind != ArtworkKind.ugoira) {
-                return Center(child: Text(c.l10n.ugoiraPlayerPageChild2));
-              }
-              return _UgoiraSession(
-                key: ValueKey((scope, value.artwork.id)),
-                detail: value,
-              );
-            },
-          ),
-        ),
+              },
+            ),
+          );
+        },
       ),
     );
   }
 }
 
 class _UgoiraSession extends ConsumerStatefulWidget {
-  const _UgoiraSession({required this.detail, super.key});
+  const _UgoiraSession({required this.detail, required this.header, super.key});
   final ArtworkDetail detail;
+  final PreferredSizeWidget header;
   @override
   ConsumerState<_UgoiraSession> createState() => _UgoiraSessionState();
 }
@@ -146,7 +162,11 @@ class _UgoiraSessionState extends ConsumerState<_UgoiraSession>
   Future<void> _share() async {
     if (_ownModal) return;
     setState(() => _ownModal = true);
-    await showArtworkShareSheet(context, widget.detail);
+    await showArtworkShareSheet(
+      context,
+      widget.detail,
+      feedbackMessenger: ScaffoldMessenger.maybeOf(context),
+    );
     if (mounted) setState(() => _ownModal = false);
   }
 
@@ -170,144 +190,166 @@ class _UgoiraSessionState extends ConsumerState<_UgoiraSession>
     if (value.clip case final clip?) {
       return UgoiraFramePlayer(
         clip: clip,
+        pageBuilder: (stage, controls, notice) => LayoutBuilder(
+          builder: (context, bounds) {
+            final padding = MediaQuery.paddingOf(context);
+            final usable = math.max(
+              0.0,
+              bounds.maxHeight -
+                  padding.top -
+                  widget.header.preferredSize.height,
+            );
+            // Keep feedback and the stage reachable on short/large-text screens.
+            // Controls scroll within their reserved slot instead of covering it.
+            final controlLimit = math
+                .max(0.0, usable - 160)
+                .clamp(0.0, usable * .65);
+            return Scaffold(
+              appBar: widget.header,
+              body: stage,
+              bottomNavigationBar: ConstrainedBox(
+                key: const ValueKey('ugoira-controls-slot'),
+                constraints: BoxConstraints(maxHeight: controlLimit),
+                child: SingleChildScrollView(
+                  key: const ValueKey('ugoira-controls-scroll'),
+                  primary: false,
+                  child: controls,
+                ),
+              ),
+              // Scaffold's floating slot also reserves this passive notice from
+              // action SnackBars. No button role or action is added to the hint.
+              floatingActionButton: notice == null
+                  ? null
+                  : SizedBox(
+                      width: math.max(
+                        0,
+                        bounds.maxWidth - padding.horizontal - 32,
+                      ),
+                      child: notice,
+                    ),
+              floatingActionButtonLocation: _PlayerNoticeLocation(
+                padding.left + 16,
+              ),
+              floatingActionButtonAnimator:
+                  FloatingActionButtonAnimator.noAnimation,
+            );
+          },
+        ),
         autoplay:
             ref.watch(allowAnimationAutoplayProvider) &&
             !MediaQuery.disableAnimationsOf(context),
         active: current && !_ownModal,
         chooseSpeed: (speed, change) =>
             _sheet((_) => UgoiraSpeedSheet(speed: speed, onChanged: change)),
-        footer: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Row(
+        footer: Wrap(
+          key: const ValueKey('ugoira-actions'),
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ArtworkBookmarkControl(
+                  artwork: widget.detail.artwork,
+                  viewerStyle: true,
+                ),
+                AppImageAction(
+                  key: const ValueKey('ugoira-share-artwork'),
+                  tooltip: s.detailShareTitle,
+                  label: s.share,
+                  onPressed: _share,
+                  icon: const AppGlyphIcon(
+                    AppGlyph.shareOutline,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+            FilledButton(
+              key: const ValueKey('ugoira-export'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xff2f6bff),
+                foregroundColor: Colors.white,
+                minimumSize: const Size(99, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              onPressed: value.isBusy
+                  ? null
+                  : () => _sheet(
+                      (scope) => UgoiraExportSheet(
+                        detail: widget.detail,
+                        scope: scope,
+                      ),
+                      export: true,
+                    ),
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ArtworkBookmarkControl(
-                    artwork: widget.detail.artwork,
-                    viewerStyle: true,
+                  const AppGlyphIcon(
+                    AppGlyph.downloadOutline,
+                    color: Colors.white,
+                    size: 14,
                   ),
-                  IconButton(
-                    key: const ValueKey('ugoira-share-artwork'),
-                    tooltip: s.ugoiraShareFile,
-                    onPressed: _share,
-                    icon: const AppGlyphIcon(
-                      AppGlyph.shareOutline,
-                      color: Colors.white,
+                  const SizedBox(width: 6),
+                  Text(
+                    s.ugoiraLabelsUgoiraPhaseLabel5,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 17 / 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
-              FilledButton.icon(
-                key: const ValueKey('ugoira-export'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xff2f6bff),
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: value.isBusy
-                    ? null
-                    : () => _sheet(
-                        (scope) => UgoiraExportSheet(
-                          detail: widget.detail,
-                          scope: scope,
-                        ),
-                        export: true,
-                      ),
-                icon: const AppGlyphIcon(
-                  AppGlyph.downloadOutline,
-                  color: Colors.white,
-                ),
-                label: Text(
-                  s.ugoiraLabelsUgoiraPhaseLabel5,
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
-    final progress = value.progress;
-    return LayoutBuilder(
-      builder: (context, bounds) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(28, 24, 28, 34),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: bounds.maxHeight - 58,
-            minWidth: bounds.maxWidth - 56,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: progress == null
-                ? CrossAxisAlignment.stretch
-                : CrossAxisAlignment.center,
-            children: [
-              if (progress != null) ...[
-                SizedBox.square(
-                  dimension: 32,
-                  child: CircularProgressIndicator(
-                    value: progress.fraction,
-                    color: const Color(0xff2f6bff),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  '${ugoiraPhaseLabel(progress.phase)}${progress.fraction == null ? '' : ' · ${(progress.fraction! * 100).round()}%'}',
-                  key: const ValueKey('ugoira-loading-label'),
-                  style: const TextStyle(fontSize: 15),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  s.ugoiraLoadingHint,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xffadb4bf),
-                  ),
-                ),
-                TextButton(
-                  key: const ValueKey('ugoira-cancel'),
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  onPressed: controller.cancel,
-                  child: Text(s.ugoiraPlayerPageChild4),
-                ),
-              ] else ...[
-                Text(
-                  s.ugoiraLoadFailed,
-                  style: const TextStyle(fontSize: 20, color: Colors.white),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  value.canceled
-                      ? s.ugoiraPlayerPageChild5
-                      : ugoiraFailureLabel(
-                          value.failure ??
-                              const UgoiraFailure(UgoiraFailureKind.network),
-                        ),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Color(0xffadb4bf),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                UgoiraAction(
-                  key: const ValueKey('ugoira-reload'),
-                  label: s.ugoiraPlayerPageChild7,
-                  onPressed: controller.load,
-                ),
-                if (value.failure?.kind ==
-                    UgoiraFailureKind.authenticationRequired)
-                  TextButton(
-                    onPressed: () => context.push('/settings/account'),
-                    child: Text(s.ugoiraPlayerPageChild6),
-                  ),
-              ],
-            ],
-          ),
-        ),
+    final scope = ref.read(ugoiraScopeProvider);
+    bool isCurrent() =>
+        mounted &&
+        scope == ref.read(ugoiraScopeProvider) &&
+        ModalRoute.of(context)?.isCurrent == true &&
+        ref.read(artworkContentGateProvider(widget.detail.artwork)) == null;
+    return Scaffold(
+      appBar: widget.header,
+      body: UgoiraLoadingPanel(
+        state: value,
+        onCancel: () {
+          if (isCurrent()) controller.cancel();
+        },
+        onReload: () {
+          if (isCurrent() &&
+              !ref.read(ugoiraProvider(widget.detail.artwork.id)).isBusy) {
+            controller.load();
+          }
+        },
+        onLogin: () {
+          if (isCurrent()) context.push('/settings/account');
+        },
       ),
     );
   }
+}
+
+class _PlayerNoticeLocation extends FloatingActionButtonLocation {
+  const _PlayerNoticeLocation(this.left);
+  final double left;
+  @override
+  bool operator ==(Object other) =>
+      other is _PlayerNoticeLocation && other.left == left;
+  @override
+  int get hashCode => left.hashCode;
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry geometry) => Offset(
+    left,
+    geometry.contentBottom - geometry.floatingActionButtonSize.height - 16,
+  );
 }

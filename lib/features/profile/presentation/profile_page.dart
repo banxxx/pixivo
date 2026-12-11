@@ -12,7 +12,16 @@ import '../../artists/application/artist_providers.dart';
 import '../../artists/domain/artist_detail.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/application/auth_state.dart';
+import '../../auth/presentation/account_status.dart';
 import 'profile_components.dart';
+
+bool _profileExpired(AuthState account) =>
+    account.phase == AuthPhase.requiresLogin ||
+    (!account.hasSession &&
+        !account.isGuest &&
+        account.accounts.any(
+          (item) => item.id == account.selectedAccountId && item.requiresLogin,
+        ));
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -31,6 +40,7 @@ class ProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final demo = ref.watch(appDataModeProvider) == AppDataMode.demo;
     final account = ref.watch(authStateProvider);
+    final expired = _profileExpired(account);
     final userId = ref.watch(currentUserIdProvider);
     final canReadProfile =
         userId != null && !account.isGuest && (demo || account.hasSession);
@@ -63,11 +73,14 @@ class ProfilePage extends ConsumerWidget {
                         child: Semantics(
                           header: true,
                           child: Text(
+                            key: const ValueKey('profile-heading'),
                             context.l10n.navigationProfile,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               height: 25 / 17,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: expired
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
                             ),
                           ),
                         ),
@@ -159,8 +172,13 @@ class ProfilePage extends ConsumerWidget {
                         title: context.l10n.profileLocalContent,
                         gap: 20,
                         children: [
-                          _history(context, go, local: true),
-                          _downloads(context, go, local: true),
+                          _history(context, go, local: true, expired: expired),
+                          _downloads(
+                            context,
+                            go,
+                            local: true,
+                            expired: expired,
+                          ),
                         ],
                       ),
                       if (account.isGuest)
@@ -210,10 +228,12 @@ class ProfilePage extends ConsumerWidget {
     BuildContext context,
     void Function(String) go, {
     bool local = false,
+    bool expired = false,
   }) => ProfileEntry(
     key: const ValueKey('profile-history'),
     title: context.l10n.historyPageTitle2,
     subtitle: local ? context.l10n.profileLocalHistoryDescription : null,
+    titleWeight: expired ? FontWeight.w500 : FontWeight.w400,
     glyph: AppGlyph.history,
     tone: AppIconTone.accent,
     onTap: () => go('/history'),
@@ -223,10 +243,12 @@ class ProfilePage extends ConsumerWidget {
     BuildContext context,
     void Function(String) go, {
     bool local = false,
+    bool expired = false,
   }) => ProfileEntry(
     key: const ValueKey('profile-downloads'),
     title: context.l10n.downloads,
     subtitle: local ? context.l10n.profileLocalDownloadsDescription : null,
+    titleWeight: expired ? FontWeight.w500 : FontWeight.w400,
     glyph: AppGlyph.download,
     tone: AppIconTone.green,
     onTap: () => go('/downloads'),
@@ -272,12 +294,17 @@ class _SignedOutPanel extends ConsumerWidget {
     final tint = AppIconPalette.of(context).tones[AppIconTone.sky]!;
     final neutral = AppIconPalette.of(context).tones[AppIconTone.neutral]!;
     final guest = account.isGuest;
-    final expired = account.phase == AuthPhase.requiresLogin;
-    void signIn() => context.push('/login');
+    final expired = _profileExpired(account);
+    final blocked =
+        account.isBusy ||
+        account.issue == AuthIssue.restore ||
+        account.issue == AuthIssue.clear;
+    void signIn() =>
+        context.push(expired ? '/login?next=%2Fprofile' : '/login');
     final title = guest
         ? context.l10n.profileGuestTitle
         : expired
-        ? context.l10n.artworkLoginMessageChildren
+        ? context.l10n.profileExpiredTitle
         : context.l10n.accountPageStatusTitle3;
     final badge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -311,6 +338,7 @@ class _SignedOutPanel extends ConsumerWidget {
                 Row(
                   children: [
                     Container(
+                      key: const ValueKey('profile-default-avatar'),
                       width: 58,
                       height: 58,
                       alignment: Alignment.center,
@@ -330,17 +358,23 @@ class _SignedOutPanel extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
+                            key: const ValueKey('profile-signed-out-title'),
                             title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 20,
                               height: 1.45,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: expired
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
                             ),
                           ),
                           const SizedBox(height: 5),
                           Text(
+                            key: const ValueKey('profile-signed-out-subtitle'),
                             guest
                                 ? context.l10n.profileGuestDescription
+                                : expired
+                                ? context.l10n.profileExpiredDescription
                                 : context.l10n.profileSignInDescription,
                             style: TextStyle(
                               fontSize: 12,
@@ -410,17 +444,35 @@ class _SignedOutPanel extends ConsumerWidget {
                         )
                 else ...[
                   AppButton(
-                    onPressed: account.isBusy ? null : signIn,
+                    key: const ValueKey('profile-sign-in'),
+                    onPressed: blocked ? null : signIn,
                     child: Text(
                       expired
                           ? context.l10n.artworkLoginMessageChild
                           : context.l10n.artistFailureMessageChild,
-                      style: const TextStyle(fontWeight: FontWeight.w400),
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        fontWeight: expired ? FontWeight.w500 : FontWeight.w400,
+                      ),
                     ),
                   ),
                   TextButton(
                     key: const ValueKey('profile-enter-guest'),
-                    onPressed: account.isBusy
+                    style: expired
+                        ? TextButton.styleFrom(
+                            minimumSize: const Size.fromHeight(44),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          )
+                        : null,
+                    onPressed: blocked
                         ? null
                         : () async {
                             await ref
@@ -432,7 +484,7 @@ class _SignedOutPanel extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 14,
                         height: 20 / 14,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: expired ? FontWeight.w500 : FontWeight.w400,
                         color: colors.onSurfaceVariant,
                       ),
                     ),
@@ -442,11 +494,26 @@ class _SignedOutPanel extends ConsumerWidget {
                   const SizedBox(height: 12),
                   const LinearProgressIndicator(),
                 ],
-                if (account.failure != null) ...[
+                if (account.issue != null && !account.isBusy) ...[
                   const SizedBox(height: 12),
                   Text(
-                    context.l10n.profileGuestFailed,
+                    key: const ValueKey('profile-auth-failure'),
+                    account.issue == AuthIssue.select
+                        ? context.l10n.profileGuestFailed
+                        : accountFailureMessage(account),
                     style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  TextButton(
+                    key: const ValueKey('profile-auth-retry'),
+                    onPressed:
+                        {
+                          AuthIssue.select,
+                          AuthIssue.clear,
+                          AuthIssue.restore,
+                        }.contains(account.issue)
+                        ? ref.read(authStateProvider.notifier).retry
+                        : signIn,
+                    child: Text(accountRetryLabel(account.issue!)),
                   ),
                 ],
               ],

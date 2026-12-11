@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_providers.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../../novels/application/novel_providers.dart';
 import '../domain/comment.dart';
@@ -9,6 +10,21 @@ import '../domain/comment_display.dart';
 import 'comment_providers.dart';
 
 final commentActionsProvider = Provider<CommentActions?>((ref) => null);
+
+/// Non-secret identity of a comment action and its late feedback.
+final commentActionScopeProvider = Provider.autoDispose
+    .family<Object, CommentQuery>(
+      (ref, query) => (
+        ref.watch(artworkAccountScopeProvider),
+        ref.watch(currentUserIdProvider),
+        ref.watch(commentRepositoryProvider),
+        ref.watch(commentActionsProvider),
+        ref.watch(contentControlsRepositoryProvider),
+        query.resource == CommentResource.novel
+            ? ref.watch(novelRepositoryProvider)
+            : null,
+      ),
+    );
 
 final commentDisplayProvider =
     NotifierProvider.family<

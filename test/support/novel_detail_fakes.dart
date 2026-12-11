@@ -283,6 +283,7 @@ class DetailFixture {
     double scale = 1,
     double keyboard = 0,
     GlobalKey? captureKey,
+    bool fromRecommendations = false,
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
@@ -306,7 +307,7 @@ class DetailFixture {
       ],
     );
     router = GoRouter(
-      initialLocation: '/novels/810001',
+      initialLocation: fromRecommendations ? '/novels' : '/novels/810001',
       routes: [
         GoRoute(
           path: '/novels/:id',
@@ -381,6 +382,11 @@ class DetailFixture {
         ),
       ),
     );
+    if (fromRecommendations) {
+      await t.pump();
+      unawaited(router.push('/novels/810001'));
+      await t.pump();
+    }
     if (remote.detailGate != null || remote.feedGate != null) {
       await t.pump();
       await t.pump();

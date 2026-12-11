@@ -8,14 +8,19 @@ import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../artworks/application/artwork_account_scope.dart';
+import '../application/download_action_scope.dart';
 import '../application/download_controller.dart';
 import '../domain/download_models.dart';
 import 'download_labels.dart';
 
 class DownloadViewerPage extends ConsumerStatefulWidget {
-  const DownloadViewerPage({required this.jobId, super.key});
+  const DownloadViewerPage({
+    required this.jobId,
+    this.localOnly = false,
+    super.key,
+  });
   final String jobId;
+  final bool localOnly;
 
   @override
   ConsumerState<DownloadViewerPage> createState() => _DownloadViewerPageState();
@@ -41,7 +46,7 @@ class _DownloadViewerPageState extends ConsumerState<DownloadViewerPage> {
 
   Future<void> _open() async {
     if (!mounted) return;
-    final scope = ref.read(artworkAccountScopeProvider);
+    final scope = ref.read(downloadActionScopeProvider);
     final generation = ++_generation;
     setState(() {
       _loading = true;
@@ -53,7 +58,7 @@ class _DownloadViewerPageState extends ConsumerState<DownloadViewerPage> {
         .openJob(widget.jobId);
     if (!mounted ||
         generation != _generation ||
-        scope != ref.read(artworkAccountScopeProvider)) {
+        scope != ref.read(downloadActionScopeProvider)) {
       return;
     }
     setState(() {
@@ -64,7 +69,7 @@ class _DownloadViewerPageState extends ConsumerState<DownloadViewerPage> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(artworkAccountScopeProvider, (_, _) => unawaited(_open()));
+    ref.listen(downloadActionScopeProvider, (_, _) => unawaited(_open()));
     final state = ref.watch(downloadControllerProvider);
     return Scaffold(
       backgroundColor: Colors.black,
@@ -77,7 +82,9 @@ class _DownloadViewerPageState extends ConsumerState<DownloadViewerPage> {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go('/downloads');
+              context.go(
+                widget.localOnly ? '/downloads?offline=true' : '/downloads',
+              );
             }
           },
         ),

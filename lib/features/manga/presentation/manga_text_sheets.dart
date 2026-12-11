@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
@@ -5,12 +8,13 @@ import '../application/manga_translation_controller.dart';
 import '../domain/manga_translation.dart';
 import '../domain/manga_typesetting.dart';
 import 'manga_reader_components.dart';
+import 'manga_chapter_icon.dart';
 import 'manga_text_layout.dart';
 import 'manga_translation_sheets.dart';
 
-String mangaRegionKindLabel(BuildContext c, MangaTranslationRegion r) {
+String _regionTypeLabel(BuildContext c, MangaTranslationRegion r) {
   final s = c.l10n;
-  final kind = switch (r.kind) {
+  return switch (r.kind) {
     MangaRegionKind.dialogue => s.mangaTextDialogue,
     MangaRegionKind.narration => s.mangaTextNarration,
     MangaRegionKind.offscreen => s.mangaTextOffscreen,
@@ -18,8 +22,10 @@ String mangaRegionKindLabel(BuildContext c, MangaTranslationRegion r) {
     MangaRegionKind.soundEffect => s.mangaTextSoundEffect,
     MangaRegionKind.unknown => s.mangaTextUnknown,
   };
-  return '$kind · ${r.insideBubble ? s.mangaTextInBubble : s.mangaTextOutside}';
 }
+
+String mangaRegionKindLabel(BuildContext c, MangaTranslationRegion r) =>
+    '${_regionTypeLabel(c, r)} · ${r.insideBubble ? c.l10n.mangaTextInBubble : c.l10n.mangaTextOutside}';
 
 String mangaLayoutFallbackLabel(BuildContext c, MangaLayoutFallback? reason) =>
     switch (reason) {
@@ -27,6 +33,19 @@ String mangaLayoutFallbackLabel(BuildContext c, MangaLayoutFallback? reason) =>
       MangaLayoutFallback.unsupportedVertical => c.l10n.mangaTextUnsupported,
       _ => c.l10n.mangaTextUnsafe,
     };
+
+String _mangaCompareFont(MangaLanguage language) => switch (language) {
+  MangaLanguage.japanese => 'Noto Sans JP',
+  MangaLanguage.english => 'Inter',
+  _ => 'Noto Sans SC',
+};
+
+List<String> _mangaCompareFontFallback(MangaLanguage language) =>
+    language == MangaLanguage.english
+    ? const ['Noto Sans SC', 'Noto Sans JP']
+    : language == MangaLanguage.japanese
+    ? const ['Noto Sans SC']
+    : const ['Noto Sans JP'];
 
 enum MangaTextActionKind { region, layout, applied, done }
 
@@ -38,7 +57,7 @@ final class MangaTextAction {
   final MangaLayoutScope? scope;
 }
 
-Widget _actions(BuildContext c, List<Widget> actions) {
+Widget _actions(BuildContext c, List<Widget> actions, {double gap = 8}) {
   if (MediaQuery.textScalerOf(c).scale(14) > 21 ||
       MediaQuery.sizeOf(c).width < 350) {
     return Column(
@@ -55,82 +74,214 @@ Widget _actions(BuildContext c, List<Widget> actions) {
   return Row(
     children: [
       for (var i = 0; i < actions.length; i++) ...[
-        if (i > 0) const SizedBox(width: 8),
+        if (i > 0) SizedBox(width: gap),
         Expanded(child: actions[i]),
       ],
     ],
   );
 }
 
-class MangaRegionListSheet extends StatelessWidget {
-  const MangaRegionListSheet({required this.result, super.key});
+mixin _TextPanelActions<T extends StatefulWidget> on State<T> {
+  bool _closed = false;
+  int _revision = 0;
+  bool Function()? get canInteract;
+  bool get _routeUsable =>
+      mounted && !_closed && ModalRoute.of(context)?.isCurrent == true;
+  bool get _usable => _routeUsable && (canInteract?.call() ?? true);
+  VoidCallback _guard(
+    int revision,
+    VoidCallback action, {
+    bool closing = false,
+  }) => () {
+    if (revision != _revision || !(closing ? _routeUsable : _usable)) return;
+    _revision++;
+    action();
+  };
+  void _close() {
+    if (!_routeUsable) return;
+    _closed = true;
+    _revision++;
+    Navigator.pop(context);
+  }
+
+  void _reply(MangaTextAction action) {
+    if (!_usable) return;
+    _closed = true;
+    _revision++;
+    Navigator.pop(context, action);
+  }
+}
+
+class MangaRegionListSheet extends StatefulWidget {
+  const MangaRegionListSheet({
+    required this.result,
+    this.canInteract,
+    super.key,
+  });
   final MangaTranslationResult result;
+  final bool Function()? canInteract;
+  @override
+  State<MangaRegionListSheet> createState() => _MangaRegionListSheetState();
+}
+
+class _MangaRegionListSheetState extends State<MangaRegionListSheet>
+    with _TextPanelActions<MangaRegionListSheet> {
+  @override
+  bool Function()? get canInteract => widget.canInteract;
   @override
   Widget build(BuildContext context) {
-    final s = context.l10n;
+    final s = context.l10n, result = widget.result;
+    final revision = ++_revision;
+    final scaler = MediaQuery.textScalerOf(context);
+    final finish = MangaAiButton(
+      s.mangaTextReturn,
+      key: const ValueKey('manga-text-list-return'),
+      textStyle: mangaText(
+        14,
+        weight: FontWeight.w600,
+      ).copyWith(height: 20 / 14),
+      onPressed: _guard(
+        revision,
+        () => _reply(const MangaTextAction(MangaTextActionKind.done)),
+      ),
+    );
     return MangaSheet(
       key: const ValueKey('manga-text-list'),
+      compactHeader: true,
+      onClose: _guard(revision, _close, closing: true),
       title: s.mangaTextCompare,
       subtitle: s.mangaTextListPosition(
         '${result.page.index + 1}',
         '${result.regions.length}',
       ),
       height: 524,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        children: [
-          Text(
-            s.mangaTextListHint,
-            style: mangaText(13, color: const Color(0xff656d78)),
-          ),
-          const SizedBox(height: 16),
-          for (final (i, r) in result.regions.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Material(
-                color: const Color(0xfff6f7f9),
-                borderRadius: BorderRadius.circular(16),
-                child: ListTile(
+      maxWidth: 640,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final estimated =
+              12 +
+              scaler.scale(40) +
+              12 +
+              result.regions.length * math.max(76, scaler.scale(39) + 21) +
+              math.max(0, result.regions.length - 1) * 4 +
+              12 +
+              math.max(48, scaler.scale(20) + 28) +
+              28;
+          final inline = estimated <= constraints.maxHeight;
+          final list = ListView(
+            key: const ValueKey('manga-text-region-scroll'),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, inline ? 28 : 12),
+            children: [
+              Text(
+                s.mangaTextListHint,
+                key: const ValueKey('manga-text-list-hint'),
+                style: mangaText(
+                  13,
+                  color: const Color(0xff656d78),
+                ).copyWith(height: 20 / 13),
+              ),
+              const SizedBox(height: 12),
+              for (final (i, r) in result.regions.indexed) ...[
+                if (i > 0) const SizedBox(height: 4),
+                TextButton(
                   key: ValueKey('manga-text-row-${r.id}'),
-                  minTileHeight: 76,
-                  leading: CircleAvatar(
-                    radius: 14,
-                    backgroundColor: const Color(0xffeaf0ff),
-                    child: Text(
-                      '${i + 1}',
-                      style: mangaText(12, color: const Color(0xff2f6bff)),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 76),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    backgroundColor: const Color(0xfff6f7f9),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  title: Text(
-                    mangaRegionKindLabel(context, r),
-                    style: mangaText(12, color: const Color(0xff656d78)),
+                  onPressed: _guard(
+                    revision,
+                    () => _reply(
+                      MangaTextAction(MangaTextActionKind.region, region: r.id),
+                    ),
                   ),
-                  subtitle: Text(
-                    r.translated,
-                    style: mangaText(15),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: Color(0xff9aa2ad),
-                  ),
-                  onTap: () => Navigator.pop(
-                    context,
-                    MangaTextAction(MangaTextActionKind.region, region: r.id),
+                  child: Row(
+                    children: [
+                      Container(
+                        key: ValueKey('manga-text-number-${r.id}'),
+                        width: 28,
+                        height: 28,
+                        decoration: const BoxDecoration(
+                          color: Color(0xffeaf0ff),
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${i + 1}',
+                          key: ValueKey('manga-text-number-label-${r.id}'),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            height: 15 / 12,
+                            color: Color(0xff2f6bff),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              mangaRegionKindLabel(context, r),
+                              key: ValueKey('manga-text-kind-${r.id}'),
+                              style: mangaText(
+                                12,
+                                color: const Color(0xff656d78),
+                              ).copyWith(height: 17 / 12),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              r.translated,
+                              key: ValueKey('manga-text-summary-${r.id}'),
+                              style: mangaText(15).copyWith(height: 22 / 15),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      MangaChapterIcon(
+                        MangaChapterGlyph.next,
+                        key: ValueKey('manga-text-arrow-${r.id}'),
+                        size: 18,
+                        color: const Color(0xffa7adb7),
+                      ),
+                    ],
                   ),
                 ),
+              ],
+              if (inline) ...[const SizedBox(height: 12), finish],
+            ],
+          );
+          if (inline) return list;
+          return Column(
+            children: [
+              Expanded(child: list),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  4,
+                  16,
+                  math.max(14, MediaQuery.paddingOf(context).bottom),
+                ),
+                child: finish,
               ),
-            ),
-        ],
-      ),
-      footer: MangaAiButton(
-        s.mangaTextReturn,
-        onPressed: () => Navigator.pop(
-          context,
-          const MangaTextAction(MangaTextActionKind.done),
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -142,6 +293,7 @@ class MangaRegionCompareSheet extends StatelessWidget {
     required this.page,
     required this.regionId,
     required this.fallback,
+    this.canInteract,
     super.key,
   });
   final MangaTranslationController controller;
@@ -152,10 +304,14 @@ class MangaRegionCompareSheet extends StatelessWidget {
     MangaTranslationRegion,
   )
   fallback;
+  final bool Function()? canInteract;
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: controller,
-    builder: (context, _) {
+  Widget build(BuildContext context) => _MangaCompareActionHost(
+    controller: controller,
+    page: page,
+    regionId: regionId,
+    canInteract: canInteract,
+    builder: (context, revision, guard, reply) {
       final result = controller.resultFor(page);
       final r = result?.regions.where((r) => r.id == regionId).firstOrNull;
       if (result == null || r == null) return const SizedBox.shrink();
@@ -164,21 +320,130 @@ class MangaRegionCompareSheet extends StatelessWidget {
           reason = fallback(result, r);
       final outside = !r.insideBubble && r.kind != MangaRegionKind.dialogue;
       final long = reason != null && !outside;
-      Widget content(String label, String text, double font) => Column(
+      final kind = outside
+          ? '${_regionTypeLabel(context, r)}（${s.mangaTextOutside}）'
+          : _regionTypeLabel(context, r);
+      Widget content({
+        required String blockKey,
+        required String labelKey,
+        required String textKey,
+        required String label,
+        required String text,
+        required double font,
+        required MangaLanguage language,
+      }) => Column(
+        key: ValueKey(blockKey),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: mangaText(12, color: const Color(0xff656d78))),
-          const SizedBox(height: 6),
-          SelectableText(text, style: mangaText(font)),
+          Text(
+            label,
+            key: ValueKey(labelKey),
+            style: mangaText(
+              12,
+              color: const Color(0xff656d78),
+            ).copyWith(height: 18 / 12),
+          ),
+          const SizedBox(height: 4),
+          SelectableText(
+            text,
+            key: ValueKey(textKey),
+            style: mangaText(font).copyWith(
+              fontFamily: _mangaCompareFont(language),
+              fontFamilyFallback: _mangaCompareFontFallback(language),
+              height: 1.5,
+            ),
+          ),
         ],
       );
+      final actions = _actions(context, [
+        MangaAiButton(
+          s.mangaTextRetry,
+          key: const ValueKey('manga-region-retry'),
+          primary: false,
+          onPressed: controller.canRetranslate && !controller.running
+              ? guard(
+                  revision,
+                  () => unawaited(controller.retranslate(result, r.id)),
+                  false,
+                  true,
+                )
+              : null,
+        ),
+        MangaAiButton(
+          outside ? s.mangaTextKeep : s.mangaTextAdjust,
+          key: const ValueKey('manga-region-layout'),
+          primary: false,
+          onPressed: outside || controller.running
+              ? null
+              : reply(
+                  revision,
+                  MangaTextAction(MangaTextActionKind.layout, region: r.id),
+                ),
+        ),
+        MangaAiButton(
+          s.mangaTextReturn,
+          key: const ValueKey('manga-text-return'),
+          onPressed: reply(
+            revision,
+            const MangaTextAction(MangaTextActionKind.done),
+          ),
+        ),
+      ], gap: outside ? 12 : 8);
+      final navigation = outside
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: const ValueKey('manga-region-previous'),
+                  tooltip: s.mangaTextPrevious,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 40,
+                    height: 48,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  onPressed: index == 0
+                      ? null
+                      : reply(
+                          revision,
+                          MangaTextAction(
+                            MangaTextActionKind.region,
+                            region: result.regions[index - 1].id,
+                          ),
+                        ),
+                  icon: const Icon(Icons.chevron_left, size: 20),
+                ),
+                IconButton(
+                  key: const ValueKey('manga-region-next'),
+                  tooltip: s.mangaTextNext,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 40,
+                    height: 48,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  onPressed: index + 1 == result.regions.length
+                      ? null
+                      : reply(
+                          revision,
+                          MangaTextAction(
+                            MangaTextActionKind.region,
+                            region: result.regions[index + 1].id,
+                          ),
+                        ),
+                  icon: const Icon(Icons.chevron_right, size: 20),
+                ),
+              ],
+            )
+          : null;
       return MangaSheet(
         key: const ValueKey('manga-text-compare'),
+        onClose: guard(revision, () => Navigator.pop(context), true, false),
         title: s.mangaTextOriginalCompare,
         subtitle: s.mangaTextPosition(
           '${page.index + 1}',
           '${index + 1}',
-          mangaRegionKindLabel(context, r),
+          kind,
         ),
         height: outside
             ? 380
@@ -191,23 +456,81 @@ class MangaRegionCompareSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               content(
-                r.sourceLanguage == MangaLanguage.automatic
+                blockKey: 'manga-region-source-block',
+                labelKey: 'manga-region-source-label',
+                textKey: 'manga-region-source-text',
+                label: r.sourceLanguage == MangaLanguage.automatic
                     ? s.mangaTextDetected
                     : '${mangaLanguageLabel(context, r.sourceLanguage)} · ${s.mangaTextOriginalLabel}',
-                r.original,
-                outside ? 16 : 20,
+                text: r.original,
+                font: outside ? 16 : 18,
+                language: r.sourceLanguage,
               ),
               const SizedBox(height: 12),
               content(
-                '${mangaLanguageLabel(context, result.target)} · ${s.mangaTextTranslatedLabel}',
-                r.translated,
-                outside ? 18 : 20,
+                blockKey: 'manga-region-translation-block',
+                labelKey: 'manga-region-translation-label',
+                textKey: 'manga-region-translation-text',
+                label:
+                    '${mangaLanguageLabel(context, result.target)} · ${s.mangaTextTranslatedLabel}',
+                text: r.translated,
+                font: outside ? 18 : 20,
+                language: result.target,
               ),
-              if (reason != null) ...[
+              if (reason != null && !outside) ...[
+                const SizedBox(height: 12),
+                if (reason == MangaLayoutFallback.tooSmall && !outside)
+                  Container(
+                    key: const ValueKey('manga-region-retained-note'),
+                    width: double.infinity,
+                    constraints: const BoxConstraints(minHeight: 90),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xfff6f7f9),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          s.mangaTextRetained,
+                          key: const ValueKey('manga-region-retained-title'),
+                          style: mangaText(
+                            14,
+                            weight: FontWeight.w500,
+                          ).copyWith(height: 21 / 14),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          s.mangaTextCompareOverflowHint,
+                          key: const ValueKey('manga-region-retained-copy'),
+                          style: mangaText(
+                            13,
+                            color: const Color(0xff656d78),
+                          ).copyWith(height: 19.5 / 13),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Text(
+                    mangaLayoutFallbackLabel(context, reason),
+                    key: const ValueKey('manga-region-layout-note'),
+                    style: mangaText(
+                      13,
+                      color: const Color(0xff656d78),
+                    ).copyWith(height: 19.5 / 13),
+                  ),
+              ],
+              if (outside) ...[
                 const SizedBox(height: 12),
                 Text(
-                  mangaLayoutFallbackLabel(context, reason),
-                  style: mangaText(13, color: const Color(0xff656d78)),
+                  s.mangaTextOutsideCompareHint,
+                  key: const ValueKey('manga-region-outside-note'),
+                  style: mangaText(
+                    13,
+                    color: const Color(0xff656d78),
+                  ).copyWith(height: 19.5 / 13),
                 ),
               ],
               if (!controller.canRetranslate) ...[
@@ -226,7 +549,7 @@ class MangaRegionCompareSheet extends StatelessWidget {
                   key: const ValueKey('manga-region-busy'),
                   style: mangaText(12),
                 ),
-              if (long || outside)
+              if (long)
                 Row(
                   children: [
                     Expanded(
@@ -234,8 +557,8 @@ class MangaRegionCompareSheet extends StatelessWidget {
                         key: const ValueKey('manga-region-previous'),
                         onPressed: index == 0
                             ? null
-                            : () => Navigator.pop(
-                                context,
+                            : reply(
+                                revision,
                                 MangaTextAction(
                                   MangaTextActionKind.region,
                                   region: result.regions[index - 1].id,
@@ -249,8 +572,8 @@ class MangaRegionCompareSheet extends StatelessWidget {
                         key: const ValueKey('manga-region-next'),
                         onPressed: index + 1 == result.regions.length
                             ? null
-                            : () => Navigator.pop(
-                                context,
+                            : reply(
+                                revision,
                                 MangaTextAction(
                                   MangaTextActionKind.region,
                                   region: result.regions[index + 1].id,
@@ -261,46 +584,115 @@ class MangaRegionCompareSheet extends StatelessWidget {
                     ),
                   ],
                 ),
+              if (outside) ...[const SizedBox(height: 12), actions],
             ],
           ),
         ),
-        footer: _actions(context, [
-          MangaAiButton(
-            s.mangaTextRetry,
-            key: const ValueKey('manga-region-retry'),
-            primary: false,
-            onPressed: controller.canRetranslate && !controller.running
-                ? () => controller.retranslate(result, r.id)
-                : null,
-          ),
-          MangaAiButton(
-            outside ? s.mangaTextKeep : s.mangaTextAdjust,
-            key: const ValueKey('manga-region-layout'),
-            primary: false,
-            onPressed: outside
-                ? () => Navigator.pop(
-                    context,
-                    const MangaTextAction(MangaTextActionKind.done),
-                  )
-                : controller.running
-                ? null
-                : () => Navigator.pop(
-                    context,
-                    MangaTextAction(MangaTextActionKind.layout, region: r.id),
-                  ),
-          ),
-          MangaAiButton(
-            s.mangaTextReturn,
-            key: const ValueKey('manga-text-return'),
-            onPressed: () => Navigator.pop(
-              context,
-              const MangaTextAction(MangaTextActionKind.done),
-            ),
-          ),
-        ]),
+        headerActions: navigation,
+        footer: outside ? null : actions,
       );
     },
   );
+}
+
+typedef _MangaCompareGuard = VoidCallback Function(
+  int revision,
+  VoidCallback action,
+  bool closesRoute,
+  bool requireScope,
+);
+typedef _MangaCompareReply = VoidCallback Function(
+  int revision,
+  MangaTextAction action,
+);
+typedef _MangaCompareBuilder = Widget Function(
+  BuildContext context,
+  int revision,
+  _MangaCompareGuard guard,
+  _MangaCompareReply reply,
+);
+
+class _MangaCompareActionHost extends StatefulWidget {
+  const _MangaCompareActionHost({
+    required this.controller,
+    required this.page,
+    required this.regionId,
+    required this.builder,
+    this.canInteract,
+  });
+  final MangaTranslationController controller;
+  final MangaTranslationPage page;
+  final String regionId;
+  final bool Function()? canInteract;
+  final _MangaCompareBuilder builder;
+
+  @override
+  State<_MangaCompareActionHost> createState() =>
+      _MangaCompareActionHostState();
+}
+
+class _MangaCompareActionHostState extends State<_MangaCompareActionHost> {
+  int _revision = 0;
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_controllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _MangaCompareActionHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.controller, widget.controller)) {
+      oldWidget.controller.removeListener(_controllerChanged);
+      widget.controller.addListener(_controllerChanged);
+    }
+    if (!identical(oldWidget.controller, widget.controller) ||
+        oldWidget.page != widget.page ||
+        oldWidget.regionId != widget.regionId ||
+        oldWidget.canInteract != widget.canInteract ||
+        oldWidget.builder != widget.builder) {
+      _revision++;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_controllerChanged);
+    super.dispose();
+  }
+
+  void _controllerChanged() {
+    if (mounted) setState(() => _revision++);
+  }
+
+  VoidCallback _guard(
+    int revision,
+    VoidCallback action,
+    bool closesRoute,
+    bool requireScope,
+  ) => () {
+    if (!mounted ||
+        _closed ||
+        revision != _revision ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        (requireScope && !(widget.canInteract?.call() ?? true))) {
+      return;
+    }
+    setState(() {
+      _revision++;
+      if (closesRoute) _closed = true;
+    });
+    action();
+  };
+
+  VoidCallback _reply(int revision, MangaTextAction action) =>
+      _guard(revision, () => Navigator.pop(context, action), true, true);
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(context, _revision, _guard, _reply);
 }
 
 class MangaTypesettingSheet extends StatefulWidget {
@@ -310,6 +702,7 @@ class MangaTypesettingSheet extends StatefulWidget {
     required this.typesetter,
     required this.initial,
     required this.local,
+    this.canInteract,
     super.key,
   });
   final MangaTranslationResult result;
@@ -317,11 +710,28 @@ class MangaTypesettingSheet extends StatefulWidget {
   final MangaTypesetter typesetter;
   final MangaLayoutOptions initial;
   final bool local;
+  final bool Function()? canInteract;
   @override
   State<MangaTypesettingSheet> createState() => _MangaTypesettingSheetState();
 }
 
-class _MangaTypesettingSheetState extends State<MangaTypesettingSheet> {
+class _MangaTypesettingSheetState extends State<MangaTypesettingSheet>
+    with _TextPanelActions<MangaTypesettingSheet> {
+  @override
+  bool Function()? get canInteract => widget.canInteract;
+  @override
+  void didUpdateWidget(MangaTypesettingSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.result, widget.result) ||
+        !identical(oldWidget.region, widget.region) ||
+        !identical(oldWidget.typesetter, widget.typesetter) ||
+        oldWidget.local != widget.local) {
+      _revision++;
+      _options = widget.initial;
+      _scope = widget.local ? MangaLayoutScope.region : MangaLayoutScope.page;
+    }
+  }
+
   late MangaLayoutOptions _options = widget.initial;
   late MangaLayoutScope _scope = widget.local
       ? MangaLayoutScope.region
@@ -329,62 +739,73 @@ class _MangaTypesettingSheetState extends State<MangaTypesettingSheet> {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n, r = widget.region;
+    final revision = ++_revision;
     final vertical = widget.typesetter.supportsVertical(
       r,
       widget.result.target,
     );
     Widget choices<T>(
+      String key,
       List<(T, String)> entries,
       T selected,
       ValueChanged<T> choose, {
       bool Function(T)? enabled,
     }) => Row(
+      key: ValueKey(key),
       children: [
-        for (final (value, label) in entries)
+        for (var i = 0; i < entries.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: TextButton(
+            child: TextButton(
+              key: ValueKey(
+                'manga-layout-${entries[i].$1.toString().split('.').last}',
+              ),
+              onPressed: enabled?.call(entries[i].$1) == false
+                  ? null
+                  : _guard(
+                      revision,
+                      () => setState(() => choose(entries[i].$1)),
+                    ),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.fromLTRB(12, 3, 12, 5),
+                foregroundColor: selected == entries[i].$1
+                    ? const Color(0xff2f6bff)
+                    : const Color(0xff656d78),
+                backgroundColor: selected == entries[i].$1
+                    ? const Color(0xffeaf0ff)
+                    : const Color(0xfff6f7f9),
+                shape: const StadiumBorder(),
+                textStyle: mangaText(
+                  11,
+                  weight: selected == entries[i].$1
+                      ? FontWeight.w600
+                      : FontWeight.w400,
+                ).copyWith(height: 16 / 11),
+              ),
+              child: Text(
+                entries[i].$2,
                 key: ValueKey(
-                  'manga-layout-${value.toString().split('.').last}',
+                  'manga-layout-${entries[i].$1.toString().split('.').last}-label',
                 ),
-                onPressed: enabled?.call(value) == false
-                    ? null
-                    : () => setState(() => choose(value)),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 8,
-                  ),
-                  foregroundColor: selected == value
-                      ? const Color(0xff2f6bff)
-                      : const Color(0xff656d78),
-                  backgroundColor: selected == value
-                      ? const Color(0xffeaf0ff)
-                      : const Color(0xfff6f7f9),
-                ),
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 11),
-                ),
+                textAlign: TextAlign.center,
               ),
             ),
           ),
+        ],
       ],
     );
     final preview = widget.typesetter.plan(
       r,
       widget.result.target,
-      const Size(90, 96),
+      const Size(70, 76),
       _options,
       minimumFontSize: MediaQuery.textScalerOf(context).scale(12),
     );
     final label = s.mangaTextPosition(
       '${widget.result.page.index + 1}',
       '${widget.result.regions.indexOf(r) + 1}',
-      mangaRegionKindLabel(context, r),
+      _regionTypeLabel(context, r),
     );
     final apply = switch (_scope) {
       MangaLayoutScope.region => s.mangaTextApplyRegion,
@@ -393,28 +814,43 @@ class _MangaTypesettingSheetState extends State<MangaTypesettingSheet> {
     };
     return MangaSheet(
       key: const ValueKey('manga-typesetting-sheet'),
+      compactHeader: true,
+      onClose: _guard(revision, _close, closing: true),
       title: s.mangaTextLayout,
       subtitle: widget.local
           ? label
           : '${s.mangaTextPageScope} · ${widget.result.page.index + 1} · ${mangaLanguageLabel(context, widget.result.target)}',
       height: 529,
+      maxWidth: 640,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        key: const ValueKey('manga-layout-scroll'),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              key: const ValueKey('manga-layout-preview-card'),
+              constraints: const BoxConstraints(minHeight: 116),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 color: const Color(0xfff6f7f9),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  SizedBox(
+                  Container(
                     key: const ValueKey('manga-layout-preview'),
                     width: 90,
                     height: 96,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: const Color(0xffd8dde5)),
+                      borderRadius: BorderRadius.circular(
+                        r.insideBubble ? 45 : 12,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    padding: const EdgeInsets.all(10),
                     child: preview.readable
                         ? CustomPaint(
                             painter: MangaRegionPaint(
@@ -433,18 +869,27 @@ class _MangaTypesettingSheetState extends State<MangaTypesettingSheet> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
                           s.mangaTextPreviewPosition(
                             '${widget.result.regions.indexOf(r) + 1}',
                           ),
-                          style: mangaText(13),
+                          key: const ValueKey('manga-layout-preview-title'),
+                          style: mangaText(
+                            13,
+                            weight: FontWeight.w500,
+                          ).copyWith(height: 20 / 13),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           s.mangaTextPreviewHint,
-                          style: mangaText(12, color: const Color(0xff656d78)),
+                          key: const ValueKey('manga-layout-preview-hint'),
+                          style: mangaText(
+                            12,
+                            color: const Color(0xff656d78),
+                          ).copyWith(height: 18 / 12),
                         ),
                       ],
                     ),
@@ -452,8 +897,9 @@ class _MangaTypesettingSheetState extends State<MangaTypesettingSheet> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             choices(
+              'manga-layout-mode-group',
               [
                 (MangaLayoutMode.automatic, s.mangaTextAutomatic),
                 (MangaLayoutMode.horizontal, s.mangaTextHorizontal),
@@ -466,9 +912,10 @@ class _MangaTypesettingSheetState extends State<MangaTypesettingSheet> {
               ),
               enabled: (v) => v != MangaLayoutMode.vertical || vertical,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             if (_options.mode == MangaLayoutMode.vertical)
               choices(
+                'manga-layout-column-group',
                 [
                   (MangaColumnOrder.rightToLeft, s.mangaTextRtlColumns),
                   (MangaColumnOrder.leftToRight, s.mangaTextLtrColumns),
@@ -480,23 +927,44 @@ class _MangaTypesettingSheetState extends State<MangaTypesettingSheet> {
                 ),
               )
             else
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Text(s.mangaTextHorizontalHint, style: mangaText(14)),
+              ConstrainedBox(
+                key: const ValueKey('manga-layout-direction-row'),
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    s.mangaTextHorizontalHint,
+                    key: const ValueKey('manga-layout-direction-label'),
+                    style: mangaText(14).copyWith(height: 21 / 14),
+                  ),
+                ),
               ),
+            const SizedBox(height: 10),
             Text(
               s.mangaTextDirectionHint,
-              style: mangaText(12, color: const Color(0xff656d78)),
+              key: const ValueKey('manga-layout-direction-note'),
+              style: mangaText(
+                12,
+                color: const Color(0xff656d78),
+              ).copyWith(height: 18 / 12),
             ),
             if (!vertical)
               Text(
                 s.mangaTextUnsupported,
                 style: mangaText(12, color: const Color(0xff656d78)),
               ),
-            const SizedBox(height: 12),
-            Text(s.mangaTextScope, style: mangaText(14)),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
+            Text(
+              s.mangaTextScope,
+              key: const ValueKey('manga-layout-scope-title'),
+              style: mangaText(
+                14,
+                weight: FontWeight.w500,
+              ).copyWith(height: 21 / 14),
+            ),
+            const SizedBox(height: 8),
             choices(
+              'manga-layout-scope-group',
               [
                 if (widget.local)
                   (MangaLayoutScope.region, s.mangaTextRegionScope),
@@ -514,23 +982,35 @@ class _MangaTypesettingSheetState extends State<MangaTypesettingSheet> {
           s.mangaTextReset,
           key: const ValueKey('manga-layout-reset'),
           primary: false,
-          onPressed: () =>
-              setState(() => _options = const MangaLayoutOptions()),
+          textStyle: mangaText(
+            14,
+            weight: FontWeight.w600,
+          ).copyWith(height: 20 / 14),
+          onPressed: _guard(
+            revision,
+            () => setState(() => _options = const MangaLayoutOptions()),
+          ),
         ),
         MangaAiButton(
           apply,
           key: const ValueKey('manga-layout-apply'),
-          onPressed: () => Navigator.pop(
-            context,
-            MangaTextAction(
-              MangaTextActionKind.applied,
-              options: _options,
-              scope: _scope,
-              region: r.id,
+          textStyle: mangaText(
+            14,
+            weight: FontWeight.w600,
+          ).copyWith(height: 20 / 14),
+          onPressed: _guard(
+            revision,
+            () => _reply(
+              MangaTextAction(
+                MangaTextActionKind.applied,
+                options: _options,
+                scope: _scope,
+                region: r.id,
+              ),
             ),
           ),
         ),
-      ]),
+      ], gap: 12),
     );
   }
 }

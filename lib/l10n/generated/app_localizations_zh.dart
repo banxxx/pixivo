@@ -12,6 +12,45 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get homeOfflineTitle => '暂时无法连接网络';
+
+  @override
+  String get homeOfflineBody => '检查网络连接后重新加载。\n已下载作品仍可在本机查看。';
+
+  @override
+  String get homeOfflineReload => '重新加载';
+
+  @override
+  String get homeOfflineDownloads => '查看本机下载';
+
+  @override
+  String get homeConnectionRetry => '检测到网络连接，点击刷新重试。';
+
+  @override
+  String get downloadOfflineNotice => '正在浏览本机已下载文件，无需网络。';
+
+  @override
+  String get downloadOfflineSummary => '已下载文件 · 可离线打开';
+
+  @override
+  String get downloadOfflineEmptyTitle => '还没有可离线查看的作品';
+
+  @override
+  String get downloadOfflineEmptyBody => '联网后，在作品详情保存图片，即可在这里离线查看。';
+
+  @override
+  String get downloadOfflineHome => '返回推荐页重试';
+
+  @override
+  String get downloadOfflineBack => '返回上一页';
+
+  @override
+  String get downloadOfflineTransfers => '当前仅浏览本机文件。联网后可在下载管理中继续或重试任务。';
+
+  @override
+  String get downloadOfflineMissing => '仅打开仍在本机的文件；联网后可在下载管理中重试。';
+
+  @override
   String get shelfTitle => '阅读书架';
 
   @override
@@ -916,6 +955,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get detailLinkCopied => '已复制作品链接';
+
+  @override
+  String get actionFeedbackBookmarkRestored => '收藏未完成，当前状态已恢复';
+
+  @override
+  String get actionFeedbackBookmarkUncertain => '收藏结果待确认，请先核对状态';
+
+  @override
+  String get actionFeedbackDownloadQueued => '已加入下载队列';
+
+  @override
+  String get actionFeedbackDownloadExisting => '已在下载列表中';
+
+  @override
+  String get actionFeedbackLocalSaveFailed => '本机保存失败，可稍后重试';
 
   @override
   String get detailIllustration => '插画';
@@ -2242,6 +2296,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get profileSignInDescription => '登录后查看收藏与关注';
+
+  @override
+  String get profileExpiredTitle => '登录已过期';
+
+  @override
+  String get profileExpiredDescription => '重新登录后查看收藏与关注';
 
   @override
   String get profileEnterGuest => '以游客身份体验';
@@ -4053,6 +4113,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get downloadsPageChild16 => '失败页面';
+
+  @override
+  String downloadFailureMorePages(String count) {
+    return '还有 $count 页失败 · 查看全部';
+  }
+
+  @override
+  String get downloadFailureCollapseMorePages => '收起多余失败页';
+
+  @override
+  String get downloadFailurePossibleCauses => '可能的原因';
+
+  @override
+  String downloadFailurePossibleCause(String cause) {
+    return '可能与“$cause”有关';
+  }
+
+  @override
+  String get downloadFailureDetailsCollapse => '收起失败详情';
 
   @override
   String downloadsPageTitle7(String value1) {
@@ -6304,14 +6383,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rankingFilterApply => '查看榜单';
 
   @override
+  String get rankingNovels => '小说';
+
+  @override
+  String get rankingFilterNovelDateMinimum => '小说榜日期不能早于 2007-01-01';
+
+  @override
   String get rankingFilterUnsupported =>
-      '此组合暂不支持。漫画仅支持综合日榜；男性向／女性向仅支持日榜；原创／新人仅支持周榜。';
+      '此组合暂不支持。小说仅支持综合日／周／月榜及新人周榜；插画男性向／女性向仅支持日榜，原创／新人仅支持周榜；漫画仅支持综合日榜。';
 
   @override
   String get rankingFilterNote => 'AI 开关仅筛选已加载作品，仍遵循内容偏好；榜单更新以实际返回为准。';
 
   @override
-  String get rankingNovelSeparate => '小说榜使用独立入口，当前面板暂不支持。';
+  String get rankingNovelSeparate => '小说榜使用独立查询与分页。';
 
   @override
   String get rankingAiHidden => '已在本页隐藏 AI 作品，序号为筛选前的本地顺序。';
@@ -7631,10 +7716,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ugoiraFormatTitle => '文件格式';
 
   @override
+  String get ugoiraExportFormat => '导出格式';
+
+  @override
+  String ugoiraFrameInfo(String current, String total, String delay) {
+    return '帧 $current / $total · 延迟 ${delay}ms';
+  }
+
+  @override
+  String ugoiraFrameCount(String total) {
+    return '$total 帧';
+  }
+
+  @override
   String get ugoiraDimensionTitle => '画面尺寸';
 
   @override
   String get ugoiraDimensionHint => '最长边 1024 px · 保持原比例，不放大';
+
+  @override
+  String ugoiraExportDuration(String frames, String seconds) {
+    return '$frames 帧 · $seconds 秒 · 按原始帧间隔';
+  }
 
   @override
   String get ugoiraDurationTitle => '动画时长';
@@ -7650,6 +7753,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ugoiraExportingTitle => '正在导出';
+
+  @override
+  String get ugoiraExportSpecification => 'GIF · 最长边 1024 px';
+
+  @override
+  String get ugoiraExportPreparing => '正在准备导出';
+
+  @override
+  String ugoiraExportFrameProgress(String completed, String total) {
+    return '正在处理第 $completed / $total 帧';
+  }
+
+  @override
+  String ugoiraExportProcessed(String completed) {
+    return '已处理 $completed 帧';
+  }
+
+  @override
+  String ugoiraExportCompletedMetadata(String frames, String size) {
+    return 'GIF · $frames 帧 · $size';
+  }
+
+  @override
+  String get ugoiraCachedFramesPlayable => '已缓存的帧仍可播放。';
 
   @override
   String get ugoiraKeepOpen => '导出期间请保持应用开启';
@@ -7697,7 +7824,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ugoiraAlbumDenied => '无法添加到相册';
 
   @override
-  String get ugoiraAlbumDeniedHint => '系统已拒绝所需权限，可前往设置允许添加照片。已导出的文件仍保存在本机下载。';
+  String get ugoiraContentStatus => '内容状态';
+
+  @override
+  String get ugoiraAlbumDeniedHint => '系统已拒绝所需权限时，可前往设置允许添加照片。已导出的文件仍保存在本机下载。';
 
   @override
   String get ugoiraOpenSettings => '打开系统设置';
@@ -7721,6 +7851,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ugoiraLoadingHint => '正在准备动图，完成后即可播放。';
 
   @override
+  String get ugoiraCaching => '正在缓存动图';
+
+  @override
+  String ugoiraLoadingFrames(int count) {
+    return '$count 帧 · 缓存完成后可播放';
+  }
+
+  @override
+  String get ugoiraLoadingNetworkFailed => '缓存未完成，请检查网络后重试。';
+
+  @override
+  String get ugoiraReload => '重新加载';
+
+  @override
   String get ugoiraControlsHint => '预览设置仅保留在本次播放中';
 
   @override
@@ -7728,6 +7872,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mangaSettings => '阅读设置';
+
+  @override
+  String get mangaWideSettingsImmediate => '宽屏 · 设置即时生效';
+
+  @override
+  String get mangaRereadShort => '重新阅读';
 
   @override
   String get mangaSettingsImmediate => '设置即时生效';
@@ -7766,7 +7916,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mangaRememberHint => '下次打开时继续阅读';
 
   @override
-  String get mangaDoublePage => '双页阅读';
+  String get mangaDoublePage => '双页显示';
 
   @override
   String get mangaDoubleHint => '宽屏并排显示，保持完整比例';
@@ -7790,7 +7940,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String mangaPageRange(String count) {
-    return '可跳转至 1–$count 页';
+    return '可输入 1–$count，跳转后继续阅读';
+  }
+
+  @override
+  String mangaAvailablePageRange(String count) {
+    return '可输入 1–$count（已知页码），总页数未知';
+  }
+
+  @override
+  String mangaJumpToPage(String page) {
+    return '跳转到第 $page 页';
   }
 
   @override
@@ -7800,6 +7960,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mangaPageOverview => '页览';
+
+  @override
+  String mangaOverviewAllPages(String count) {
+    return '上下滑动查看全部 $count 页';
+  }
+
+  @override
+  String get mangaOverviewAvailablePages => '上下滑动查看已加载页，完整页数未知';
 
   @override
   String mangaOverviewHint(String counter) {
@@ -8141,6 +8309,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mangaTextCompare => '文字对照';
 
   @override
+  String get mangaTextView => '查看';
+
+  @override
   String get mangaTextOriginalCompare => '原文对照';
 
   @override
@@ -8174,7 +8345,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mangaTextDetected => '识别原文';
 
   @override
-  String get mangaTextListHint => '点选下方文字查看完整原文与译文，也可以直接点按漫画中的编号。';
+  String get mangaTextListHint => '点选下方文字查看原文，\n也可以直接点按漫画中的译文或编号。';
 
   @override
   String get mangaTextRetained => '已保留漫画中的原文';
@@ -8184,6 +8355,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mangaTextTooSmall => '译文无法以可读字号放入原区域，请在对照中查看全文。';
+
+  @override
+  String get mangaTextCompareOverflowHint => '译文超过原文字区域的容量。\n为保持可读性，请在此查看完整译文。';
+
+  @override
+  String get mangaTextOutsideCompareHint => '此处文字与背景相连，已保留原图。\n译文在对照中阅读，不覆盖画面。';
 
   @override
   String get mangaTextUnsupported => '当前语言或字形尚未验证竖排，保留原文或上次可读排版。';
@@ -8219,7 +8396,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mangaTextDirectionHint => '只调整文字区域，不改变翻页方向。';
 
   @override
-  String get mangaTextPreviewHint => '字号在可读范围内自适应，放不下时查看完整译文。';
+  String get mangaTextPreviewHint => '字号在可读范围内自适应\n放不下时查看完整译文';
 
   @override
   String get mangaTextScope => '应用范围';
@@ -8377,6 +8554,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String mangaTextPending(String count) {
     return '$count 处译文在对照中阅读';
+  }
+
+  @override
+  String mangaTextRetainedCount(String count) {
+    return '$count 处译文较长，已保留原文';
   }
 
   @override
@@ -8636,6 +8818,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String ntConfirmedTag(String count, String tag) {
+    return '已为 $count 篇小说确认“$tag”';
+  }
+
+  @override
+  String get ntViewConfirmed => '查看';
+
+  @override
   String get ntJobEmpty => '没有待处理的标签操作';
 
   @override
@@ -8727,4 +8917,208 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ncExpressionHint => '绘文字随正文发送，贴图独立发送';
+
+  @override
+  String get naDelete => '删除评论';
+
+  @override
+  String get naDeleteUnavailable => '删除评论暂未接入';
+
+  @override
+  String get naHideAuthor => '在本机隐藏此作者';
+
+  @override
+  String get naHideBody => '当前账号在这台设备中将隐藏该用户的内容。可在内容偏好的屏蔽管理中解除。';
+
+  @override
+  String get naHideConfirm => '本地屏蔽';
+
+  @override
+  String get naSaving => '保存中…';
+
+  @override
+  String get naViewAll => '查看全部评论';
+
+  @override
+  String get naStampFilterHint => '当前仅筛选已加载的贴图评论。';
+
+  @override
+  String get naSelectStamp => '选择一张贴图';
+
+  @override
+  String get naStampSeparate => '贴图将单独发送';
+
+  @override
+  String get naEditTextHint => '返回输入可继续编辑';
+
+  @override
+  String get naSeparate => '单独发送';
+
+  @override
+  String get naInline => '插入正文';
+
+  @override
+  String naHideTitle(String name) {
+    return '本地屏蔽$name？';
+  }
+
+  @override
+  String get listRefreshing => '正在刷新…';
+
+  @override
+  String get listRefreshRetained => '保留当前内容，完成后更新';
+
+  @override
+  String get listLoadingMore => '正在加载更多…';
+
+  @override
+  String get listReachedEnd => '已经到底了';
+
+  @override
+  String get novelListLoading => '正在加载小说列表';
+
+  @override
+  String get novelDetailLoading => '正在加载小说详情';
+
+  @override
+  String get novelOtherWorksLoading => '正在加载作者其他小说';
+
+  @override
+  String get novelChaptersLoading => '正在加载小说目录';
+
+  @override
+  String get artworkListLoading => '正在加载推荐作品';
+
+  @override
+  String get loginRecoveryTitle => '需要重新登录';
+
+  @override
+  String get loginRecoveryBody => '登录已过期，收藏前请重新登录。\n这篇小说仍可继续阅读。';
+
+  @override
+  String get loginRecoveryLater => '暂不登录';
+
+  @override
+  String get loginRecoveryRetry => '重新登录';
+
+  @override
+  String get loginRecoveryWaitingTitle => '正在等待登录完成';
+
+  @override
+  String get loginRecoveryWaitingBody => '请在授权页面完成登录。\n完成后会回到这篇小说。';
+
+  @override
+  String get loginRecoveryWaitingAction => '等待授权';
+
+  @override
+  String get loginRecoveryCancel => '取消登录';
+
+  @override
+  String get loginRecoveryFailedTitle => '这次登录未完成';
+
+  @override
+  String get loginRecoveryFailedBody => '你可以重新尝试登录，\n或关闭提示继续阅读这篇小说。';
+
+  @override
+  String get loginRecoveryRead => '继续阅读';
+
+  @override
+  String get loginRecoveryCancelled => '已取消登录，公开内容可继续查看';
+
+  @override
+  String get loginRecoveryCompleted => '登录已完成，请再次点击收藏';
+
+  @override
+  String get loginRecoveryGuest => '已切换为游客，登录后可恢复收藏操作';
+
+  @override
+  String get loginRecoveryUnavailable => '当前未提供授权能力，请稍后重试。';
+
+  @override
+  String get rateLimitWaitingTitle => '请求暂时受限';
+
+  @override
+  String get rateLimitWaitingBody => '请等待后再试，仍可切换其他栏目。\n等待结束后可手动重新加载。';
+
+  @override
+  String get rateLimitUnknownTitle => '请稍后再试';
+
+  @override
+  String get rateLimitUnknownBody => '暂时无法获取推荐内容。\n服务未提供具体恢复时间。';
+
+  @override
+  String get rateLimitReadyTitle => '可以重新尝试了';
+
+  @override
+  String get rateLimitReadyBody => '等待时间已结束。\n重新加载后，才能确认是否恢复。';
+
+  @override
+  String get rateLimitRetry => '重新尝试';
+
+  @override
+  String get rateLimitReload => '重新加载';
+
+  @override
+  String get rateLimitLongWait => '等待后重试';
+
+  @override
+  String rateLimitSeconds(int seconds) {
+    return '$seconds 秒后可重试';
+  }
+
+  @override
+  String rateLimitShortSeconds(int seconds) {
+    return '$seconds 秒后重试';
+  }
+
+  @override
+  String get rateLimitRefreshBody => '刷新暂时受限，仍显示上次内容。';
+
+  @override
+  String get rateLimitAppendBody => '更多内容暂时无法加载。';
+
+  @override
+  String get rateLimitUnknownRankingBody => '暂时无法获取榜单内容。\n服务未提供具体恢复时间。';
+
+  @override
+  String get serviceHomeTitle => '暂时无法加载推荐';
+
+  @override
+  String get serviceHomeBody => '服务暂时无法响应，请稍后重试。\n已保存的作品仍可在本机查看。';
+
+  @override
+  String get serviceHomeUpdated => '推荐已更新';
+
+  @override
+  String get serviceNovelRestrictedTitle => '当前账号无法查看此内容';
+
+  @override
+  String get serviceNovelRestrictedBody => '作品可能设为非公开，或受访问条件限制。';
+
+  @override
+  String get serviceNovelTimeoutTitle => '连接超时了';
+
+  @override
+  String get serviceNovelTimeoutBody => '当前请求等待时间较长，请检查网络后重新加载。';
+
+  @override
+  String get serviceRankingTitle => '榜单暂时无法显示';
+
+  @override
+  String get serviceRankingBody => '本次内容暂时无法使用，请稍后重试。\n榜单分类和日期已保留。';
+
+  @override
+  String get serviceBookmarkVerify => '核对收藏状态';
+
+  @override
+  String get serviceBookmarkLocked => '核对完成前，暂不可修改收藏设置。';
+
+  @override
+  String get serviceBookmarkUnknown => '收藏结果尚未确认，请先核对后再操作。';
+
+  @override
+  String get ugoiraLoadingCanceled => '加载已取消，可重新加载。';
+
+  @override
+  String get serviceBookmarkLater => '稍后核对';
 }

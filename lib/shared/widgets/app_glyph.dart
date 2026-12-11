@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_glyph_paths.dart';
 export '../theme/app_glyph_paths.dart' show AppGlyph;
 
-/// Existing Jelly geometry rendered as a vector and tinted by the current theme.
+/// Approved Jelly, A1 and Lucide geometry; the host owns its action semantics.
 class AppGlyphIcon extends StatelessWidget {
   const AppGlyphIcon(this.glyph, {this.size = 18, this.color, super.key});
   final AppGlyph glyph;
@@ -11,19 +11,22 @@ class AppGlyphIcon extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox.square(
-      dimension: size,
-      child: CustomPaint(
-        painter: _GlyphPainter(
-          glyph,
-          color ??
-              IconTheme.of(context).color ??
-              Theme.of(context).colorScheme.onSurface,
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final tint =
+        color ?? theme.color ?? Theme.of(context).colorScheme.onSurface;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: _GlyphPainter(
+            glyph,
+            tint.withValues(alpha: tint.a * (theme.opacity ?? 1)),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _GlyphPainter extends CustomPainter {
@@ -32,8 +35,10 @@ class _GlyphPainter extends CustomPainter {
   final Color color;
   @override
   void paint(Canvas canvas, Size size) {
+    final edge = size.shortestSide;
     canvas.save();
-    canvas.scale(size.width / 672, size.height / 672);
+    canvas.translate((size.width - edge) / 2, (size.height - edge) / 2);
+    canvas.scale(edge / 672);
     canvas.drawPath(appGlyphPaths[glyph]!, Paint()..color = color);
     canvas.restore();
   }

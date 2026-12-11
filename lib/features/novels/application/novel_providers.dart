@@ -6,9 +6,11 @@ import '../../settings/application/interaction_preferences_provider.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
+import '../../../core/network/bounded_read.dart';
 import '../../../core/pagination/page_list_controller.dart';
 import '../../../core/pagination/page_list_state.dart';
 import '../../artworks/application/artwork_account_scope.dart';
+import '../../artworks/application/feed_rate_limits.dart';
 import '../../artworks/domain/bookmark_detail.dart';
 import '../../artworks/domain/bookmark_tag.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
@@ -20,6 +22,7 @@ import '../../content_control/domain/official_mute.dart';
 import '../data/demo_novel_repository.dart';
 import '../domain/novel.dart';
 import '../domain/novel_repository.dart';
+import 'novel_reading_providers.dart';
 
 final novelRepositoryProvider = Provider<NovelRepository>((ref) {
   ref.watch(artworkAccountScopeProvider);
@@ -56,6 +59,17 @@ class NovelFeedController extends PageListController<Novel> {
         ? ref.watch(novelRevisionProvider)
         : 0;
     return initialize(
+      rateLimit: switch (query.kind) {
+        NovelFeedKind.ranking =>
+          ref
+              .watch(feedRateLimitsProvider)
+              .forEndpoint(repo, FeedRateLimitScope.novelRanking),
+        NovelFeedKind.recommended =>
+          ref
+              .watch(feedRateLimitsProvider)
+              .forEndpoint(repo, FeedRateLimitScope.novelRecommended),
+        _ => null,
+      },
       identity: (repo, scope, revision, user),
       readIdentity: () => (
         ref.read(novelRepositoryProvider),
@@ -95,16 +109,25 @@ final novelDetailProvider = FutureProvider.autoDispose.family<Novel, String>((
   ref.watch(currentUserIdProvider);
   final cancel = CancellationSignal();
   ref.onDispose(cancel.cancel);
-  return ref.watch(novelRepositoryProvider).detail(id, cancellation: cancel);
+  final repository = ref.watch(novelRepositoryProvider);
+  return boundedRead(
+    (signal) => repository.detail(id, cancellation: signal),
+    cancellation: cancel,
+  );
 }, retry: (_, _) => null);
 final novelDocumentProvider = FutureProvider.autoDispose
     .family<NovelDocument, String>((ref, id) {
       ref.watch(artworkAccountScopeProvider);
+      ref.watch(currentUserIdProvider);
+      // A pending body must not populate a replacement reading library.
+      ref.watch(novelReadingRepositoryProvider);
       final cancel = CancellationSignal();
       ref.onDispose(cancel.cancel);
-      return ref
-          .watch(novelRepositoryProvider)
-          .document(id, cancellation: cancel);
+      final repository = ref.watch(novelRepositoryProvider);
+      return boundedRead(
+        (signal) => repository.document(id, cancellation: signal),
+        cancellation: cancel,
+      );
     }, retry: (_, _) => null);
 final novelSeriesProvider = FutureProvider.autoDispose
     .family<NovelSeriesResult, String>((ref, id) {
@@ -228,11 +251,32 @@ final class NovelActionState {
     this.busy = false,
     this.uncertain = false,
     this.failure,
+    this.pendingBookmark,
   });
   final bool? value;
   final BookmarkDetail? detail;
   final bool busy, uncertain;
   final AppFailure? failure;
+  final NovelPendingBookmark? pendingBookmark;
+}
+
+/// Submitted intent retained in this account/object controller until readback
+/// confirms it. Closing a sheet cannot discard or unlock an uncertain write.
+final class NovelPendingBookmark {
+  NovelPendingBookmark({
+    required this.desired,
+    required this.visibility,
+    required List<String> tags,
+  }) : tags = List.unmodifiable(tags);
+  final bool desired;
+  final BookmarkVisibility visibility;
+  final List<String> tags;
+  bool matches(BookmarkDetail detail) =>
+      detail.isBookmarked == desired &&
+      (!desired ||
+          detail.visibility == visibility &&
+              detail.tags.toSet().length == tags.toSet().length &&
+              detail.tags.toSet().containsAll(tags));
 }
 
 class NovelActionController extends Notifier<NovelActionState> {
@@ -291,6 +335,17 @@ class NovelActionController extends Notifier<NovelActionState> {
       return false;
     }
     final before = state;
+    final pendingBookmark = key.kind == NovelActionKind.bookmark
+        ? desired == null
+              ? before.pendingBookmark
+              : NovelPendingBookmark(
+                  desired: desired,
+                  visibility: desired
+                      ? visibility
+                      : before.detail?.visibility ?? visibility,
+                  tags: desired ? tags : before.detail?.tags ?? tags,
+                )
+        : null;
     final generation = ++_generation;
     final cancel = _request = CancellationSignal();
     final repo = ref.read(novelRepositoryProvider);
@@ -306,6 +361,7 @@ class NovelActionController extends Notifier<NovelActionState> {
       detail: before.detail,
       busy: true,
       uncertain: before.uncertain,
+      pendingBookmark: pendingBookmark,
     );
     Object? writeError;
     if (desired != null) {
@@ -333,6 +389,7 @@ class NovelActionController extends Notifier<NovelActionState> {
             detail: before.detail,
             uncertain: true,
             failure: const AppFailure(AppFailureKind.timeout),
+            pendingBookmark: pendingBookmark,
           );
         }
         return false;
@@ -368,10 +425,26 @@ class NovelActionController extends Notifier<NovelActionState> {
                   detail.visibility == visibility &&
                       detail.tags.toSet().length == tags.toSet().length &&
                       detail.tags.toSet().containsAll(tags));
+      final definitiveRejection =
+          writeError is AppFailure &&
+          {
+            AppFailureKind.authenticationRequired,
+            AppFailureKind.permissionDenied,
+            AppFailureKind.notFound,
+            AppFailureKind.rateLimited,
+          }.contains(writeError.kind);
+      final unresolved =
+          key.kind == NovelActionKind.bookmark &&
+          (before.uncertain || desired != null && !definitiveRejection) &&
+          (detail == null ||
+              pendingBookmark == null ||
+              !pendingBookmark.matches(detail));
       state = NovelActionState(
         value: actual,
         detail: detail,
-        failure: matches
+        uncertain: unresolved,
+        pendingBookmark: unresolved ? pendingBookmark : null,
+        failure: matches && !unresolved
             ? null
             : novelFailure(
                 writeError ?? const AppFailure(AppFailureKind.invalidData),
@@ -387,7 +460,7 @@ class NovelActionController extends Notifier<NovelActionState> {
           writeError == null) {
         ref.read(bookmarkFeedbackProvider.notifier).confirmedAddition();
       }
-      return matches;
+      return matches && !unresolved;
     } catch (error) {
       if (error is TimeoutException) cancel.cancel();
       if (current()) {
@@ -395,6 +468,7 @@ class NovelActionController extends Notifier<NovelActionState> {
           value: before.value,
           detail: before.detail,
           uncertain: desired != null || before.uncertain,
+          pendingBookmark: pendingBookmark,
           failure: error is TimeoutException
               ? const AppFailure(AppFailureKind.timeout)
               : novelFailure(error),

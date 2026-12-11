@@ -6,8 +6,12 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../core/images/image_cache_service.dart';
 import '../../core/images/image_cache_service_provider.dart';
+import 'app_image_placeholder.dart';
+import 'decoded_image_transition.dart';
 
 enum AppImagePhase { loading, ready, missing, failed, retrying }
+
+enum AppImagePlaceholderKind { image, avatar }
 
 typedef AppImageStateBuilder = Widget Function(
   BuildContext context,
@@ -24,6 +28,7 @@ class AppImage extends ConsumerStatefulWidget {
     this.fit = BoxFit.cover,
     this.foreground,
     this.stateBuilder,
+    this.placeholderKind = AppImagePlaceholderKind.image,
     super.key,
   });
 
@@ -35,12 +40,18 @@ class AppImage extends ConsumerStatefulWidget {
   /// must never be covered by presentation overlays.
   final Widget? foreground;
   final AppImageStateBuilder? stateBuilder;
+  final AppImagePlaceholderKind placeholderKind;
 
   @override
   ConsumerState<AppImage> createState() => _AppImageState();
 }
 
 class _AppImageState extends ConsumerState<AppImage> {
+  Widget _placeholder({bool animate = true}) =>
+      widget.placeholderKind == AppImagePlaceholderKind.avatar
+      ? const _AvatarPlaceholder()
+      : AppImagePlaceholder(animate: animate);
+
   Widget _present(
     BuildContext context,
     Widget child,
@@ -143,34 +154,21 @@ class _AppImageState extends ConsumerState<AppImage> {
               frame != null || wasSynchronouslyLoaded
               ? _present(
                   context,
-                  widget.foreground == null
-                      ? child
-                      : Stack(
-                          fit: StackFit.expand,
-                          children: [child, widget.foreground!],
-                        ),
+                  DecodedImageTransition(
+                    synchronous: wasSynchronouslyLoaded,
+                    placeholder: ExcludeSemantics(
+                      child: _placeholder(animate: false),
+                    ),
+                    child: widget.foreground == null
+                        ? child
+                        : Stack(
+                            fit: StackFit.expand,
+                            children: [child, widget.foreground!],
+                          ),
+                  ),
                   AppImagePhase.ready,
                 )
-              : _present(
-                  context,
-                  const _ImagePlaceholder(),
-                  AppImagePhase.loading,
-                ),
-          loadingBuilder: (context, child, progress) => progress == null
-              ? child
-              : _present(
-                  context,
-                  _ImagePlaceholder(
-                    progress:
-                        progress.expectedTotalBytes != null &&
-                            progress.expectedTotalBytes! > 0
-                        ? (progress.cumulativeBytesLoaded /
-                                  progress.expectedTotalBytes!)
-                              .clamp(0.0, 1.0)
-                        : null,
-                  ),
-                  AppImagePhase.loading,
-                ),
+              : _present(context, _placeholder(), AppImagePhase.loading),
           errorBuilder: (context, error, stackTrace) => _present(
             context,
             ColoredBox(
@@ -216,23 +214,16 @@ class _MissingImage extends StatelessWidget {
   );
 }
 
-class _ImagePlaceholder extends StatelessWidget {
-  const _ImagePlaceholder({this.progress});
-
-  final double? progress;
+class _AvatarPlaceholder extends StatelessWidget {
+  const _AvatarPlaceholder();
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-    child: Center(
-      child: SizedBox.square(
-        dimension: 24,
-        child: CircularProgressIndicator(
-          value: progress,
-          strokeWidth: 2,
-          semanticsLabel: context.l10n.imageLoading,
-        ),
-      ),
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: context.l10n.imageLoading,
+    child: ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: const Center(child: Icon(Icons.person_outline)),
     ),
   );
 }

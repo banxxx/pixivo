@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,8 @@ import 'package:pixivo/app/router.dart';
 import 'package:pixivo/features/artists/application/artist_providers.dart';
 import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
+import 'package:pixivo/core/images/image_cache_service.dart';
+import 'package:pixivo/core/images/image_cache_service_provider.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/features/artworks/application/artwork_account_scope.dart';
 import 'package:pixivo/features/artworks/application/artwork_actions_provider.dart';
@@ -17,6 +20,7 @@ import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
 import 'package:pixivo/features/artworks/domain/artwork_detail.dart';
 import 'package:pixivo/features/artworks/domain/artwork_link_actions.dart';
+import 'package:pixivo/features/artworks/domain/artwork_share_image_actions.dart';
 import 'package:pixivo/features/artworks/domain/artwork_page.dart';
 import 'package:pixivo/features/artworks/domain/artwork_tag.dart';
 import 'package:pixivo/features/artworks/domain/bookmark_visibility.dart';
@@ -166,6 +170,26 @@ class DetailLinks implements ArtworkLinkActions {
   }
 }
 
+class DetailImageShares implements ArtworkShareImageActions {
+  final requests =
+      <
+        ({String id, String title, Uint8List bytes, ArtworkShareOrigin? origin})
+      >[];
+  ArtworkImageShareResult result = ArtworkImageShareResult.dismissed;
+  Completer<ArtworkImageShareResult>? pending;
+
+  @override
+  Future<ArtworkImageShareResult> sharePng({
+    required String artworkId,
+    required String title,
+    required Uint8List bytes,
+    ArtworkShareOrigin? origin,
+  }) async {
+    requests.add((id: artworkId, title: title, bytes: bytes, origin: origin));
+    return pending == null ? result : await pending!.future;
+  }
+}
+
 class DetailReports implements OfficialContentActions {
   final opened = <String>[];
   bool fails = false;
@@ -199,7 +223,11 @@ class DetailPreferences implements AppPreferencesRepository {
 }
 
 class DetailFixture {
-  DetailFixture({ArtworkDetail? detail, bool related = false}) {
+  DetailFixture({
+    ArtworkDetail? detail,
+    bool related = false,
+    DownloadManager? Function()? downloadManager,
+  }) {
     work = detail ?? detailWork();
     repository = DetailRepository(
       work,
@@ -221,6 +249,7 @@ class DetailFixture {
     container = ProviderContainer(
       overrides: [
         artworkRepositoryProvider.overrideWith((ref) => activeRepository),
+        imageCacheServiceProvider.overrideWith((ref) => activeImages),
         artistRepositoryProvider.overrideWithValue(
           DemoArtistRepository(artworks: [work.artwork]),
         ),
@@ -228,8 +257,11 @@ class DetailFixture {
           (ref) => ref.watch(viewerScopeProvider),
         ),
         currentUserIdProvider.overrideWithValue('100000099'),
-        downloadManagerProvider.overrideWithValue(manager),
+        downloadManagerProvider.overrideWith(
+          (ref) => downloadManager == null ? manager : downloadManager(),
+        ),
         artworkLinkActionsProvider.overrideWith((ref) => activeLinks),
+        artworkShareImageActionsProvider.overrideWith((ref) => imageShares),
         officialContentActionsProvider.overrideWithValue(reports),
         appPreferencesRepositoryProvider.overrideWithValue(preferences),
         networkAccessProvider.overrideWith(
@@ -241,7 +273,9 @@ class DetailFixture {
   late final ArtworkDetail work;
   late final DetailRepository repository;
   late DetailRepository activeRepository;
+  ImageCacheService? activeImages;
   final links = DetailLinks(),
+      imageShares = DetailImageShares(),
       reports = DetailReports(),
       preferences = DetailPreferences(),
       media = ViewerMedia();

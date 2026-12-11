@@ -1,6 +1,7 @@
 import '../../artworks/domain/feed_query.dart';
+import '../../novels/domain/novel.dart';
 
-enum RankingType { artworks, manga }
+enum RankingType { artworks, manga, novels }
 
 enum RankingCategory { general, male, female, original, newcomer }
 
@@ -20,7 +21,26 @@ final class RankingFilters {
   final String? date;
   final bool showAi;
 
+  NovelRanking? get novelRanking {
+    if (type != RankingType.novels) return null;
+    return switch (category) {
+      RankingCategory.general => switch (period) {
+        RankingMode.day => NovelRanking.day,
+        RankingMode.week => NovelRanking.week,
+        RankingMode.month => NovelRanking.month,
+        _ => null,
+      },
+      RankingCategory.newcomer =>
+        period == RankingMode.week ? NovelRanking.weekRookie : null,
+      _ => null,
+    };
+  }
+
+  bool get isSupported =>
+      type == RankingType.novels ? novelRanking != null : mode != null;
+
   RankingMode? get mode {
+    if (type == RankingType.novels) return null;
     if (type == RankingType.manga) {
       return period == RankingMode.day && category == RankingCategory.general
           ? RankingMode.dayManga

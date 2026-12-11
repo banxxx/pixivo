@@ -6,8 +6,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../domain/ugoira.dart';
+import 'ugoira_controls.dart';
 
 /// Keeps two decoded images; timings use the cumulative original delays.
 class UgoiraFramePlayer extends StatefulWidget {
@@ -17,6 +19,7 @@ class UgoiraFramePlayer extends StatefulWidget {
     this.autoplay = false,
     this.footer = const SizedBox.shrink(),
     this.chooseSpeed,
+    this.pageBuilder,
     super.key,
   });
   final bool autoplay;
@@ -24,6 +27,11 @@ class UgoiraFramePlayer extends StatefulWidget {
   final bool active;
   final Widget footer;
   final Future<void> Function(double, ValueChanged<double>)? chooseSpeed;
+
+  /// A page can reserve its controls and notice in Scaffold layout slots.
+  /// Embedded previews retain the original scrollable composition.
+  final Widget Function(Widget stage, Widget controls, Widget? notice)?
+  pageBuilder;
   @override
   State<UgoiraFramePlayer> createState() => _UgoiraFramePlayerState();
 }
@@ -92,6 +100,7 @@ class _UgoiraFramePlayerState extends State<UgoiraFramePlayer>
       _speed = 1;
       _loop = true;
       _failed = false;
+      _interacted = false;
     }
     if (!_active) {
       _pause();
@@ -233,6 +242,49 @@ class _UgoiraFramePlayerState extends State<UgoiraFramePlayer>
     final s = context.l10n;
     final text = Theme.of(context).textTheme.bodySmall!
         .copyWith(fontSize: 10, height: 1.4, color: const Color(0xffadb4bf));
+    final notice = !_playing && _interacted && !_failed
+        ? IgnorePointer(
+            child: Semantics(
+              liveRegion: true,
+              child: Container(
+                key: const ValueKey('ugoira-paused-hint'),
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xff1f2430),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const ExcludeSemantics(
+                      child: AppGlyphIcon(
+                        AppGlyph.pauseFilled,
+                        key: ValueKey('ugoira-paused-icon'),
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        s.ugoiraPausedHint,
+                        key: const ValueKey('ugoira-paused-text'),
+                        style: text.copyWith(
+                          fontSize: 12,
+                          height: 1.6,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        : null;
     Widget stage() => ColoredBox(
       key: const ValueKey('ugoira-stage'),
       color: const Color(0xff0b0c0e),
@@ -269,163 +321,33 @@ class _UgoiraFramePlayerState extends State<UgoiraFramePlayer>
                   minimumSize: const Size(56, 56),
                 ),
                 onPressed: ready ? _toggle : null,
-                icon: const Icon(Icons.play_arrow, color: Colors.white),
-              ),
-            ),
-          if (!_playing && _interacted && !_failed)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 11,
-              child: IgnorePointer(
-                child: Container(
-                  key: const ValueKey('ugoira-paused-hint'),
-                  constraints: const BoxConstraints(minHeight: 48),
-                  alignment: Alignment.centerLeft,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xff1f2430),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    s.ugoiraPausedHint,
-                    style: text.copyWith(fontSize: 12, color: Colors.white),
-                  ),
+                icon: const AppGlyphIcon(
+                  AppGlyph.playFilled,
+                  size: 24,
+                  color: Colors.white,
                 ),
               ),
             ),
+          if (notice != null && widget.pageBuilder == null)
+            AppPositionedFeedback(child: notice),
         ],
       ),
     );
-    final controls = Container(
-      key: const ValueKey('ugoira-controls'),
-      decoration: const BoxDecoration(
-        color: Color(0xff111214),
-        border: Border(top: BorderSide(color: Color(0x1affffff))),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        8,
-        8,
-        8,
-        math.max(12, MediaQuery.paddingOf(context).bottom),
-      ),
-      child: DefaultTextStyle(
-        style: text,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                IconButton.filled(
-                  key: const ValueKey('ugoira-play'),
-                  style: IconButton.styleFrom(
-                    backgroundColor: const Color(0xff2f6bff),
-                    foregroundColor: Colors.white,
-                  ),
-                  tooltip: _playing
-                      ? s.downloadsPageChild11
-                      : s.ugoiraFramePlayerLabel,
-                  onPressed: ready ? _toggle : null,
-                  icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-                ),
-                Flexible(
-                  child: Text(
-                    '${(_position / 1000).toStringAsFixed(1)} / ${(metadata.durationMs / 1000).toStringAsFixed(1)} s',
-                    key: const ValueKey('ugoira-time'),
-                  ),
-                ),
-                Expanded(
-                  child: Slider(
-                    key: const ValueKey('ugoira-position'),
-                    activeColor: const Color(0xff2f6bff),
-                    inactiveColor: const Color(0xff343a46),
-                    value: _position.toDouble(),
-                    min: 0,
-                    max: (metadata.durationMs - 1).toDouble(),
-                    semanticFormatterCallback: (v) =>
-                        s.ugoiraFramePlayerSemanticFormatterCallback(
-                          (v / 1000).toStringAsFixed(1),
-                        ),
-                    onChanged: ready ? (v) => _seek(v.round()) : null,
-                  ),
-                ),
-                IconButton(
-                  key: const ValueKey('ugoira-loop'),
-                  tooltip: _loop ? s.ugoiraLoop : s.ugoiraOnce,
-                  isSelected: _loop,
-                  onPressed: ready
-                      ? () => setState(() => _loop = !_loop)
-                      : null,
-                  icon: AppGlyphIcon(
-                    AppGlyph.repeat,
-                    size: 18,
-                    color: _loop ? Colors.white : Colors.white38,
-                  ),
-                ),
-                TextButton(
-                  key: const ValueKey('ugoira-speed'),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    padding: EdgeInsets.zero,
-                  ),
-                  onPressed: ready && widget.chooseSpeed != null
-                      ? _chooseSpeed
-                      : null,
-                  child: Text(
-                    '${_speed == _speed.roundToDouble() ? _speed.toInt() : _speed}×',
-                    style: text.copyWith(color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              children: [
-                IconButton(
-                  key: const ValueKey('ugoira-previous-frame'),
-                  tooltip: s.ugoiraPreviousFrame,
-                  onPressed: ready && index > 0
-                      ? () => _seek(metadata.startOf(index - 1))
-                      : null,
-                  icon: const Icon(Icons.skip_previous, size: 18),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s.ugoiraFramePlayerChildren(
-                          '${index + 1}',
-                          '${metadata.frames.length}',
-                        ),
-                        key: const ValueKey('ugoira-frame-index'),
-                      ),
-                      Text('${metadata.frames[index].delayMs} ms'),
-                    ],
-                  ),
-                ),
-                Text('${widget.clip.width} × ${widget.clip.height}'),
-                IconButton(
-                  key: const ValueKey('ugoira-next-frame'),
-                  tooltip: s.ugoiraNextFrame,
-                  onPressed: ready && index < metadata.frames.length - 1
-                      ? () => _seek(metadata.startOf(index + 1))
-                      : null,
-                  icon: const Icon(Icons.skip_next, size: 18),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-              child: Text(
-                '${s.ugoiraFormatTitle}  GIF · ${metadata.frames.length}',
-              ),
-            ),
-            widget.footer,
-          ],
-        ),
-      ),
+    final controls = UgoiraControls(
+      clip: widget.clip,
+      position: _position,
+      playing: _playing,
+      loop: _loop,
+      speed: _speed,
+      onPlay: ready ? _toggle : null,
+      onSeek: ready ? _seek : null,
+      onLoop: ready ? () => setState(() => _loop = !_loop) : null,
+      onSpeed: ready && widget.chooseSpeed != null ? _chooseSpeed : null,
+      footer: widget.footer,
     );
+    if (widget.pageBuilder case final page?) {
+      return page(stage(), controls, notice);
+    }
     return Semantics(
       container: true,
       explicitChildNodes: true,

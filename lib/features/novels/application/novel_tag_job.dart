@@ -23,6 +23,8 @@ class NovelTagJobState {
     this.phase = NovelTagPhase.idle,
     this.started = false,
     this.stopRequested = false,
+    this.identity,
+    this.completionNotified = false,
   });
   final String tag;
   final BookmarkVisibility visibility;
@@ -32,6 +34,16 @@ class NovelTagJobState {
   final NovelTagPhase phase;
   final bool started;
   final bool stopRequested;
+
+  /// In-memory identity survives phase changes, but never scope changes.
+  final Object? identity;
+  final bool completionNotified;
+  bool get complete =>
+      started &&
+      phase == NovelTagPhase.finished &&
+      entries.isNotEmpty &&
+      remaining.isEmpty;
+  bool get completionPending => complete && !completionNotified;
   bool get busy =>
       phase == NovelTagPhase.checking || phase == NovelTagPhase.writing;
   Set<String> get added => results.entries
@@ -75,8 +87,15 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
       ref.mounted &&
       g == _generation &&
       scope == ref.read(novelActionScopeProvider);
-  void _phase(NovelTagPhase phase, {bool? started, bool? stopRequested}) {
+  void _phase(
+    NovelTagPhase phase, {
+    bool? started,
+    bool? stopRequested,
+    bool? completionNotified,
+  }) {
     state = NovelTagJobState(
+      identity: state.identity,
+      completionNotified: completionNotified ?? state.completionNotified,
       tag: state.tag,
       visibility: state.visibility,
       entries: state.entries,
@@ -90,6 +109,8 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
 
   void _result(String id, NovelTagOutcome value, [AppFailure? error]) {
     state = NovelTagJobState(
+      identity: state.identity,
+      completionNotified: state.completionNotified,
       tag: state.tag,
       visibility: state.visibility,
       entries: state.entries,
@@ -161,6 +182,7 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
       return false;
     }
     state = NovelTagJobState(
+      identity: Object(),
       tag: tag,
       visibility: visibility,
       entries: entries,
@@ -187,6 +209,8 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
     if (state.busy || state.started) return;
     final full = state.full;
     state = NovelTagJobState(
+      identity: state.identity,
+      completionNotified: state.completionNotified,
       tag: state.tag,
       visibility: state.visibility,
       entries: state.entries.where((n) => !full.contains(n.id)).toList(),
@@ -205,6 +229,19 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
   Future<void> commit() async {
     if (!state.prepared || state.started || state.entries.isEmpty) return;
     await _run();
+  }
+
+  /// Consumes presentation feedback once without discarding operation results
+  /// or changing which writes may be retried/reconciled.
+  NovelTagJobState? takeCompletion(Object? identity) {
+    if (identity == null ||
+        !identical(identity, state.identity) ||
+        !state.completionPending) {
+      return null;
+    }
+    final completed = state;
+    _phase(state.phase, completionNotified: true);
+    return completed;
   }
 
   Future<void> retry() async {

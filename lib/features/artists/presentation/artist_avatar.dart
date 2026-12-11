@@ -15,7 +15,10 @@ class ArtistAvatar extends StatelessWidget {
       dimension: size,
       child: ClipOval(
         child: artist.avatarUrl != null
-            ? AppImage(uri: artist.avatarUrl)
+            ? AppImage(
+                uri: artist.avatarUrl,
+                placeholderKind: AppImagePlaceholderKind.avatar,
+              )
             : ColoredBox(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: Icon(Icons.person_outline, size: size * .5),

@@ -95,6 +95,84 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
 
+  /// Y1 offline browsing homeOfflineTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法连接网络'**
+  String get homeOfflineTitle;
+
+  /// Y1 offline browsing homeOfflineBody
+  ///
+  /// In zh, this message translates to:
+  /// **'检查网络连接后重新加载。\n已下载作品仍可在本机查看。'**
+  String get homeOfflineBody;
+
+  /// Y1 offline browsing homeOfflineReload
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载'**
+  String get homeOfflineReload;
+
+  /// Y1 offline browsing homeOfflineDownloads
+  ///
+  /// In zh, this message translates to:
+  /// **'查看本机下载'**
+  String get homeOfflineDownloads;
+
+  /// Y1 offline browsing homeConnectionRetry
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到网络连接，点击刷新重试。'**
+  String get homeConnectionRetry;
+
+  /// Y1 offline browsing downloadOfflineNotice
+  ///
+  /// In zh, this message translates to:
+  /// **'正在浏览本机已下载文件，无需网络。'**
+  String get downloadOfflineNotice;
+
+  /// Y1 offline browsing downloadOfflineSummary
+  ///
+  /// In zh, this message translates to:
+  /// **'已下载文件 · 可离线打开'**
+  String get downloadOfflineSummary;
+
+  /// Y1 offline browsing downloadOfflineEmptyTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可离线查看的作品'**
+  String get downloadOfflineEmptyTitle;
+
+  /// Y1 offline browsing downloadOfflineEmptyBody
+  ///
+  /// In zh, this message translates to:
+  /// **'联网后，在作品详情保存图片，即可在这里离线查看。'**
+  String get downloadOfflineEmptyBody;
+
+  /// Y1 offline browsing downloadOfflineHome
+  ///
+  /// In zh, this message translates to:
+  /// **'返回推荐页重试'**
+  String get downloadOfflineHome;
+
+  /// Y1 offline browsing downloadOfflineBack
+  ///
+  /// In zh, this message translates to:
+  /// **'返回上一页'**
+  String get downloadOfflineBack;
+
+  /// Y1 offline browsing downloadOfflineTransfers
+  ///
+  /// In zh, this message translates to:
+  /// **'当前仅浏览本机文件。联网后可在下载管理中继续或重试任务。'**
+  String get downloadOfflineTransfers;
+
+  /// Y1 offline browsing downloadOfflineMissing
+  ///
+  /// In zh, this message translates to:
+  /// **'仅打开仍在本机的文件；联网后可在下载管理中重试。'**
+  String get downloadOfflineMissing;
+
   /// S21 V2 阅读书架：阅读书架
   ///
   /// In zh, this message translates to:
@@ -1816,6 +1894,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已复制作品链接'**
   String get detailLinkCopied;
+
+  /// Y3 explicit bookmark rejection with confirmed rollback
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏未完成，当前状态已恢复'**
+  String get actionFeedbackBookmarkRestored;
+
+  /// Y3 uncertain write must be reconciled without replay
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏结果待确认，请先核对状态'**
+  String get actionFeedbackBookmarkUncertain;
+
+  /// Y3 download job accepted, not proof of completed file
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入下载队列'**
+  String get actionFeedbackDownloadQueued;
+
+  /// Y3 repeated save did not enqueue the same pages again
+  ///
+  /// In zh, this message translates to:
+  /// **'已在下载列表中'**
+  String get actionFeedbackDownloadExisting;
+
+  /// Y3 local download persistence failed
+  ///
+  /// In zh, this message translates to:
+  /// **'本机保存失败，可稍后重试'**
+  String get actionFeedbackLocalSaveFailed;
 
   /// S21 artwork detail and action UI
   ///
@@ -4372,6 +4480,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'登录后查看收藏与关注'**
   String get profileSignInDescription;
+
+  /// Z1.5 profile confirmed expired account title
+  ///
+  /// In zh, this message translates to:
+  /// **'登录已过期'**
+  String get profileExpiredTitle;
+
+  /// Z1.5 profile expired account explanation
+  ///
+  /// In zh, this message translates to:
+  /// **'重新登录后查看收藏与关注'**
+  String get profileExpiredDescription;
 
   /// Q1–Q4 profile design copy
   ///
@@ -7767,6 +7887,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'失败页面'**
   String get downloadsPageChild16;
+
+  /// Expand inline failed-page details; placeholders: hidden failed page count
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {count} 页失败 · 查看全部'**
+  String downloadFailureMorePages(String count);
+
+  /// Collapse the expanded inline failed-page list
+  ///
+  /// In zh, this message translates to:
+  /// **'收起多余失败页'**
+  String get downloadFailureCollapseMorePages;
+
+  /// Heading for qualified failure-kind hints
+  ///
+  /// In zh, this message translates to:
+  /// **'可能的原因'**
+  String get downloadFailurePossibleCauses;
+
+  /// Qualified explanation derived only from a recorded failure kind; placeholders: existing failure label
+  ///
+  /// In zh, this message translates to:
+  /// **'可能与“{cause}”有关'**
+  String downloadFailurePossibleCause(String cause);
+
+  /// Collapse inline failed-page details
+  ///
+  /// In zh, this message translates to:
+  /// **'收起失败详情'**
+  String get downloadFailureDetailsCollapse;
 
   /// UI copy from lib/features/downloads/presentation/downloads_page.dart; placeholders: page.index + 1
   ///
@@ -11973,10 +12123,22 @@ abstract class AppLocalizations {
   /// **'查看榜单'**
   String get rankingFilterApply;
 
+  /// S21 D4 novel ranking type
+  ///
+  /// In zh, this message translates to:
+  /// **'小说'**
+  String get rankingNovels;
+
+  /// Minimum date accepted by the existing novel ranking UI.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说榜日期不能早于 2007-01-01'**
+  String get rankingFilterNovelDateMinimum;
+
   /// S21 D1–D4 ranking extensions
   ///
   /// In zh, this message translates to:
-  /// **'此组合暂不支持。漫画仅支持综合日榜；男性向／女性向仅支持日榜；原创／新人仅支持周榜。'**
+  /// **'此组合暂不支持。小说仅支持综合日／周／月榜及新人周榜；插画男性向／女性向仅支持日榜，原创／新人仅支持周榜；漫画仅支持综合日榜。'**
   String get rankingFilterUnsupported;
 
   /// S21 D1–D4 ranking extensions
@@ -11988,7 +12150,7 @@ abstract class AppLocalizations {
   /// S21 D1–D4 ranking extensions
   ///
   /// In zh, this message translates to:
-  /// **'小说榜使用独立入口，当前面板暂不支持。'**
+  /// **'小说榜使用独立查询与分页。'**
   String get rankingNovelSeparate;
 
   /// S21 D1–D4 ranking extensions
@@ -14433,6 +14595,24 @@ abstract class AppLocalizations {
   /// **'文件格式'**
   String get ugoiraFormatTitle;
 
+  /// Label for supported animation export formats.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出格式'**
+  String get ugoiraExportFormat;
+
+  /// Current source frame, total frame count and original delay.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧 {current} / {total} · 延迟 {delay}ms'**
+  String ugoiraFrameInfo(String current, String total, String delay);
+
+  /// Original animation frame count.
+  ///
+  /// In zh, this message translates to:
+  /// **'{total} 帧'**
+  String ugoiraFrameCount(String total);
+
   /// S21 animated player and export
   ///
   /// In zh, this message translates to:
@@ -14444,6 +14624,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'最长边 1024 px · 保持原比例，不放大'**
   String get ugoiraDimensionHint;
+
+  /// Source frame count and duration for GIF export; unaffected by preview speed.
+  ///
+  /// In zh, this message translates to:
+  /// **'{frames} 帧 · {seconds} 秒 · 按原始帧间隔'**
+  String ugoiraExportDuration(String frames, String seconds);
 
   /// S21 animated player and export
   ///
@@ -14474,6 +14660,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'正在导出'**
   String get ugoiraExportingTitle;
+
+  /// The supported GIF size limit while exporting.
+  ///
+  /// In zh, this message translates to:
+  /// **'GIF · 最长边 1024 px'**
+  String get ugoiraExportSpecification;
+
+  /// No source frame has completed encoding yet.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备导出'**
+  String get ugoiraExportPreparing;
+
+  /// Observed encoding frame count and known total.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理第 {completed} / {total} 帧'**
+  String ugoiraExportFrameProgress(String completed, String total);
+
+  /// Observed encoding frame count when the total is unknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'已处理 {completed} 帧'**
+  String ugoiraExportProcessed(String completed);
+
+  /// Source frame count and observed saved file size.
+  ///
+  /// In zh, this message translates to:
+  /// **'GIF · {frames} 帧 · {size}'**
+  String ugoiraExportCompletedMetadata(String frames, String size);
+
+  /// Failed or canceled export retains the current decoded clip.
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存的帧仍可播放。'**
+  String get ugoiraCachedFramesPlayable;
 
   /// S21 animated player and export
   ///
@@ -14565,10 +14787,16 @@ abstract class AppLocalizations {
   /// **'无法添加到相册'**
   String get ugoiraAlbumDenied;
 
+  /// Top bar for the animation export permission status page.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容状态'**
+  String get ugoiraContentStatus;
+
   /// S21 animated player and export
   ///
   /// In zh, this message translates to:
-  /// **'系统已拒绝所需权限，可前往设置允许添加照片。已导出的文件仍保存在本机下载。'**
+  /// **'系统已拒绝所需权限时，可前往设置允许添加照片。已导出的文件仍保存在本机下载。'**
   String get ugoiraAlbumDeniedHint;
 
   /// S21 animated player and export
@@ -14613,6 +14841,30 @@ abstract class AppLocalizations {
   /// **'正在准备动图，完成后即可播放。'**
   String get ugoiraLoadingHint;
 
+  /// Animated player actual archive download phase
+  ///
+  /// In zh, this message translates to:
+  /// **'正在缓存动图'**
+  String get ugoiraCaching;
+
+  /// Observed frame count; completion does not promise automatic playback
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 帧 · 缓存完成后可播放'**
+  String ugoiraLoadingFrames(int count);
+
+  /// Animated player network loading failure
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存未完成，请检查网络后重试。'**
+  String get ugoiraLoadingNetworkFailed;
+
+  /// Explicit animated player reload action
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载'**
+  String get ugoiraReload;
+
   /// S21 animated player and export
   ///
   /// In zh, this message translates to:
@@ -14630,6 +14882,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'阅读设置'**
   String get mangaSettings;
+
+  /// Wide manga reading settings subtitle
+  ///
+  /// In zh, this message translates to:
+  /// **'宽屏 · 设置即时生效'**
+  String get mangaWideSettingsImmediate;
+
+  /// Compact reread action beside directory
+  ///
+  /// In zh, this message translates to:
+  /// **'重新阅读'**
+  String get mangaRereadShort;
 
   /// S21 basic manga reader
   ///
@@ -14706,7 +14970,7 @@ abstract class AppLocalizations {
   /// S21 basic manga reader
   ///
   /// In zh, this message translates to:
-  /// **'双页阅读'**
+  /// **'双页显示'**
   String get mangaDoublePage;
 
   /// S21 basic manga reader
@@ -14748,8 +15012,20 @@ abstract class AppLocalizations {
   /// S21 basic manga reader
   ///
   /// In zh, this message translates to:
-  /// **'可跳转至 1–{count} 页'**
+  /// **'可输入 1–{count}，跳转后继续阅读'**
   String mangaPageRange(String count);
+
+  /// Available manga page indexes when the total is unknown
+  ///
+  /// In zh, this message translates to:
+  /// **'可输入 1–{count}（已知页码），总页数未知'**
+  String mangaAvailablePageRange(String count);
+
+  /// Confirm a valid manga page jump
+  ///
+  /// In zh, this message translates to:
+  /// **'跳转到第 {page} 页'**
+  String mangaJumpToPage(String page);
 
   /// S21 basic manga reader
   ///
@@ -14762,6 +15038,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'页览'**
   String get mangaPageOverview;
+
+  /// 漫画页览已知总页数的滚动说明
+  ///
+  /// In zh, this message translates to:
+  /// **'上下滑动查看全部 {count} 页'**
+  String mangaOverviewAllPages(String count);
+
+  /// 漫画页览总数未知，不推断完整页数
+  ///
+  /// In zh, this message translates to:
+  /// **'上下滑动查看已加载页，完整页数未知'**
+  String get mangaOverviewAvailablePages;
 
   /// S21 basic manga reader
   ///
@@ -15333,6 +15621,12 @@ abstract class AppLocalizations {
   /// **'文字对照'**
   String get mangaTextCompare;
 
+  /// S21 manga reader notice action
+  ///
+  /// In zh, this message translates to:
+  /// **'查看'**
+  String get mangaTextView;
+
   /// S21 manga translated reading and typesetting
   ///
   /// In zh, this message translates to:
@@ -15402,7 +15696,7 @@ abstract class AppLocalizations {
   /// S21 manga translated reading and typesetting
   ///
   /// In zh, this message translates to:
-  /// **'点选下方文字查看完整原文与译文，也可以直接点按漫画中的编号。'**
+  /// **'点选下方文字查看原文，\n也可以直接点按漫画中的译文或编号。'**
   String get mangaTextListHint;
 
   /// S21 manga translated reading and typesetting
@@ -15422,6 +15716,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'译文无法以可读字号放入原区域，请在对照中查看全文。'**
   String get mangaTextTooSmall;
+
+  /// S21 manga long translation comparison guidance
+  ///
+  /// In zh, this message translates to:
+  /// **'译文超过原文字区域的容量。\n为保持可读性，请在此查看完整译文。'**
+  String get mangaTextCompareOverflowHint;
+
+  /// S21 manga outside-bubble comparison guidance
+  ///
+  /// In zh, this message translates to:
+  /// **'此处文字与背景相连，已保留原图。\n译文在对照中阅读，不覆盖画面。'**
+  String get mangaTextOutsideCompareHint;
 
   /// S21 manga translated reading and typesetting
   ///
@@ -15492,7 +15798,7 @@ abstract class AppLocalizations {
   /// S21 manga translated reading and typesetting
   ///
   /// In zh, this message translates to:
-  /// **'字号在可读范围内自适应，放不下时查看完整译文。'**
+  /// **'字号在可读范围内自适应\n放不下时查看完整译文'**
   String get mangaTextPreviewHint;
 
   /// S21 manga translated reading and typesetting
@@ -15782,6 +16088,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{count} 处译文在对照中阅读'**
   String mangaTextPending(String count);
+
+  /// S21 manga reader notice for long translations
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 处译文较长，已保留原文'**
+  String mangaTextRetainedCount(String count);
 
   /// 小说收藏界面
   ///
@@ -16239,6 +16551,18 @@ abstract class AppLocalizations {
   /// **'已为 {count} 篇小说确认标签。'**
   String ntSuccess(String count);
 
+  /// Confirmed novel tag result; includes previously tagged novels and does not claim new writes.
+  ///
+  /// In zh, this message translates to:
+  /// **'已为 {count} 篇小说确认“{tag}”'**
+  String ntConfirmedTag(String count, String tag);
+
+  /// Open novels with the confirmed tag in the original visibility range.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看'**
+  String get ntViewConfirmed;
+
   /// W2 novel bookmark tags ntJobEmpty
   ///
   /// In zh, this message translates to:
@@ -16424,6 +16748,402 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'绘文字随正文发送，贴图独立发送'**
   String get ncExpressionHint;
+
+  /// X1 comment actions naDelete
+  ///
+  /// In zh, this message translates to:
+  /// **'删除评论'**
+  String get naDelete;
+
+  /// X1 comment actions naDeleteUnavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'删除评论暂未接入'**
+  String get naDeleteUnavailable;
+
+  /// X1 comment actions naHideAuthor
+  ///
+  /// In zh, this message translates to:
+  /// **'在本机隐藏此作者'**
+  String get naHideAuthor;
+
+  /// X1 comment actions naHideBody
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号在这台设备中将隐藏该用户的内容。可在内容偏好的屏蔽管理中解除。'**
+  String get naHideBody;
+
+  /// X1 comment actions naHideConfirm
+  ///
+  /// In zh, this message translates to:
+  /// **'本地屏蔽'**
+  String get naHideConfirm;
+
+  /// X1 comment actions naSaving
+  ///
+  /// In zh, this message translates to:
+  /// **'保存中…'**
+  String get naSaving;
+
+  /// X1 comment actions naViewAll
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部评论'**
+  String get naViewAll;
+
+  /// X1 comment actions naStampFilterHint
+  ///
+  /// In zh, this message translates to:
+  /// **'当前仅筛选已加载的贴图评论。'**
+  String get naStampFilterHint;
+
+  /// X1 comment actions naSelectStamp
+  ///
+  /// In zh, this message translates to:
+  /// **'选择一张贴图'**
+  String get naSelectStamp;
+
+  /// X1 comment actions naStampSeparate
+  ///
+  /// In zh, this message translates to:
+  /// **'贴图将单独发送'**
+  String get naStampSeparate;
+
+  /// X1 comment actions naEditTextHint
+  ///
+  /// In zh, this message translates to:
+  /// **'返回输入可继续编辑'**
+  String get naEditTextHint;
+
+  /// X1 comment actions naSeparate
+  ///
+  /// In zh, this message translates to:
+  /// **'单独发送'**
+  String get naSeparate;
+
+  /// X1 comment actions naInline
+  ///
+  /// In zh, this message translates to:
+  /// **'插入正文'**
+  String get naInline;
+
+  /// Confirm hiding a comment author on this device
+  ///
+  /// In zh, this message translates to:
+  /// **'本地屏蔽{name}？'**
+  String naHideTitle(String name);
+
+  /// List refresh is pending while retaining loaded content
+  ///
+  /// In zh, this message translates to:
+  /// **'正在刷新…'**
+  String get listRefreshing;
+
+  /// Refresh footer explaining retained content
+  ///
+  /// In zh, this message translates to:
+  /// **'保留当前内容，完成后更新'**
+  String get listRefreshRetained;
+
+  /// List append request in progress
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载更多…'**
+  String get listLoadingMore;
+
+  /// Successful nonempty list without another cursor
+  ///
+  /// In zh, this message translates to:
+  /// **'已经到底了'**
+  String get listReachedEnd;
+
+  /// Single accessible announcement for novel list skeleton
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载小说列表'**
+  String get novelListLoading;
+
+  /// Single accessible announcement for novel detail skeleton
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载小说详情'**
+  String get novelDetailLoading;
+
+  /// Accessible announcement for local author works skeleton
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载作者其他小说'**
+  String get novelOtherWorksLoading;
+
+  /// Accessible announcement for local chapter skeleton
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载小说目录'**
+  String get novelChaptersLoading;
+
+  /// Single accessible announcement for home artwork skeleton
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载推荐作品'**
+  String get artworkListLoading;
+
+  /// Z1 expired login prompt title
+  ///
+  /// In zh, this message translates to:
+  /// **'需要重新登录'**
+  String get loginRecoveryTitle;
+
+  /// Z1 expired login public novel explanation
+  ///
+  /// In zh, this message translates to:
+  /// **'登录已过期，收藏前请重新登录。\n这篇小说仍可继续阅读。'**
+  String get loginRecoveryBody;
+
+  /// Dismiss expired login prompt
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不登录'**
+  String get loginRecoveryLater;
+
+  /// Explicitly start a new authorization
+  ///
+  /// In zh, this message translates to:
+  /// **'重新登录'**
+  String get loginRecoveryRetry;
+
+  /// Z1 waiting for platform authorization
+  ///
+  /// In zh, this message translates to:
+  /// **'正在等待登录完成'**
+  String get loginRecoveryWaitingTitle;
+
+  /// Authorization keeps the public novel source
+  ///
+  /// In zh, this message translates to:
+  /// **'请在授权页面完成登录。\n完成后会回到这篇小说。'**
+  String get loginRecoveryWaitingBody;
+
+  /// Disabled pending authorization action
+  ///
+  /// In zh, this message translates to:
+  /// **'等待授权'**
+  String get loginRecoveryWaitingAction;
+
+  /// Cancel the current authorization transaction
+  ///
+  /// In zh, this message translates to:
+  /// **'取消登录'**
+  String get loginRecoveryCancel;
+
+  /// Z1 failed authorization title
+  ///
+  /// In zh, this message translates to:
+  /// **'这次登录未完成'**
+  String get loginRecoveryFailedTitle;
+
+  /// Failed authorization offers retry or dismissal
+  ///
+  /// In zh, this message translates to:
+  /// **'你可以重新尝试登录，\n或关闭提示继续阅读这篇小说。'**
+  String get loginRecoveryFailedBody;
+
+  /// Dismiss failure and retain the public source
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读'**
+  String get loginRecoveryRead;
+
+  /// Confirmed cancellation feedback on the source
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消登录，公开内容可继续查看'**
+  String get loginRecoveryCancelled;
+
+  /// Authorization never automatically replays a bookmark write
+  ///
+  /// In zh, this message translates to:
+  /// **'登录已完成，请再次点击收藏'**
+  String get loginRecoveryCompleted;
+
+  /// Persisted guest choice on the recommendation root
+  ///
+  /// In zh, this message translates to:
+  /// **'已切换为游客，登录后可恢复收藏操作'**
+  String get loginRecoveryGuest;
+
+  /// Authorization unavailable without a pretend login action
+  ///
+  /// In zh, this message translates to:
+  /// **'当前未提供授权能力，请稍后重试。'**
+  String get loginRecoveryUnavailable;
+
+  /// Z2 waiting title
+  ///
+  /// In zh, this message translates to:
+  /// **'请求暂时受限'**
+  String get rateLimitWaitingTitle;
+
+  /// Z2 retained manual retry explanation
+  ///
+  /// In zh, this message translates to:
+  /// **'请等待后再试，仍可切换其他栏目。\n等待结束后可手动重新加载。'**
+  String get rateLimitWaitingBody;
+
+  /// Z2 limit without a valid server deadline
+  ///
+  /// In zh, this message translates to:
+  /// **'请稍后再试'**
+  String get rateLimitUnknownTitle;
+
+  /// Z2 no invented recovery time
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法获取推荐内容。\n服务未提供具体恢复时间。'**
+  String get rateLimitUnknownBody;
+
+  /// Z2 wait expired without claiming server recovery
+  ///
+  /// In zh, this message translates to:
+  /// **'可以重新尝试了'**
+  String get rateLimitReadyTitle;
+
+  /// Z2 explicit retry after the wait
+  ///
+  /// In zh, this message translates to:
+  /// **'等待时间已结束。\n重新加载后，才能确认是否恢复。'**
+  String get rateLimitReadyBody;
+
+  /// Z2 manual retry
+  ///
+  /// In zh, this message translates to:
+  /// **'重新尝试'**
+  String get rateLimitRetry;
+
+  /// Z2 manual reload
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载'**
+  String get rateLimitReload;
+
+  /// Server waits over a day avoid huge countdown strings
+  ///
+  /// In zh, this message translates to:
+  /// **'等待后重试'**
+  String get rateLimitLongWait;
+
+  /// Z2 server wait rounded up
+  ///
+  /// In zh, this message translates to:
+  /// **'{seconds} 秒后可重试'**
+  String rateLimitSeconds(int seconds);
+
+  /// Z2 inline server wait rounded up
+  ///
+  /// In zh, this message translates to:
+  /// **'{seconds} 秒后重试'**
+  String rateLimitShortSeconds(int seconds);
+
+  /// Z2 ranking refresh retains content
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新暂时受限，仍显示上次内容。'**
+  String get rateLimitRefreshBody;
+
+  /// Z2 append retains the next cursor
+  ///
+  /// In zh, this message translates to:
+  /// **'更多内容暂时无法加载。'**
+  String get rateLimitAppendBody;
+
+  /// Unknown wait in a different ranking query
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法获取榜单内容。\n服务未提供具体恢复时间。'**
+  String get rateLimitUnknownRankingBody;
+
+  /// Z3 initial recommendation service failure
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法加载推荐'**
+  String get serviceHomeTitle;
+
+  /// Z3 manual retry and local downloads explanation
+  ///
+  /// In zh, this message translates to:
+  /// **'服务暂时无法响应，请稍后重试。\n已保存的作品仍可在本机查看。'**
+  String get serviceHomeBody;
+
+  /// Z3 confirmed fresh nonempty recommendation recovery
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐已更新'**
+  String get serviceHomeUpdated;
+
+  /// Z3 unavailable novel title
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号无法查看此内容'**
+  String get serviceNovelRestrictedTitle;
+
+  /// Z3 unavailable novel explanation without guessing its cause
+  ///
+  /// In zh, this message translates to:
+  /// **'作品可能设为非公开，或受访问条件限制。'**
+  String get serviceNovelRestrictedBody;
+
+  /// Z3 bounded novel detail timeout
+  ///
+  /// In zh, this message translates to:
+  /// **'连接超时了'**
+  String get serviceNovelTimeoutTitle;
+
+  /// Z3 novel timeout manual retry explanation
+  ///
+  /// In zh, this message translates to:
+  /// **'当前请求等待时间较长，请检查网络后重新加载。'**
+  String get serviceNovelTimeoutBody;
+
+  /// Z3 unavailable ranking data
+  ///
+  /// In zh, this message translates to:
+  /// **'榜单暂时无法显示'**
+  String get serviceRankingTitle;
+
+  /// Z3 ranking query retained on failure
+  ///
+  /// In zh, this message translates to:
+  /// **'本次内容暂时无法使用，请稍后重试。\n榜单分类和日期已保留。'**
+  String get serviceRankingBody;
+
+  /// Z3 unknown bookmark result read-only verification
+  ///
+  /// In zh, this message translates to:
+  /// **'核对收藏状态'**
+  String get serviceBookmarkVerify;
+
+  /// Z3 submitted bookmark intent frozen until confirmed
+  ///
+  /// In zh, this message translates to:
+  /// **'核对完成前，暂不可修改收藏设置。'**
+  String get serviceBookmarkLocked;
+
+  /// Z3 unknown bookmark result status
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏结果尚未确认，请先核对后再操作。'**
+  String get serviceBookmarkUnknown;
+
+  /// Canceled preparation with no clip to export
+  ///
+  /// In zh, this message translates to:
+  /// **'加载已取消，可重新加载。'**
+  String get ugoiraLoadingCanceled;
+
+  /// Z3 close sheet while retaining unknown-write lock
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后核对'**
+  String get serviceBookmarkLater;
 }
 
 class _AppLocalizationsDelegate

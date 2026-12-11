@@ -33,6 +33,7 @@ import '../features/auth/presentation/account_page.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/auth/application/auth_providers.dart';
 import '../features/auth/application/auth_state.dart';
+import '../features/auth/application/login_recovery.dart';
 import '../features/discover/presentation/discover_page.dart';
 import '../features/discover/presentation/trending_tags_page.dart';
 import '../features/discover/presentation/latest_page.dart';
@@ -45,6 +46,7 @@ import '../features/downloads/presentation/downloads_page.dart';
 import '../features/downloads/presentation/download_settings_page.dart';
 import '../features/downloads/presentation/download_viewer_page.dart';
 import '../features/profile/presentation/profile_page.dart';
+import '../features/profile/presentation/profile_login_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/translation/presentation/translation_settings_page.dart';
 import '../features/search/presentation/search_page.dart';
@@ -88,11 +90,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/login',
-        builder: (context, state) => LoginPage(
-          continueLocation: safeStartupContinuation(
+        builder: (context, state) {
+          final continuation = safeStartupContinuation(
             state.uri.queryParameters['next'],
-          ),
-        ),
+          );
+          return continuation == '/profile'
+              ? const ProfileLoginPage()
+              : LoginPage(continueLocation: continuation);
+        },
       ),
       GoRoute(
         path: '/profile/edit',
@@ -208,9 +213,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/novels/rankings',
         builder: (context, state) => _NovelAccountPage(
           builder: () => NovelRankingPage(
-            initialRanking: state.uri.queryParameters['mode'] == 'week'
-                ? NovelRanking.week
-                : NovelRanking.day,
+            initialRanking: novelRankingFromRouteValue(
+              state.uri.queryParameters['mode'],
+            ),
+            initialDate: state.uri.queryParameters['date'],
           ),
         ),
       ),
@@ -294,9 +300,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/novels/:id',
-        builder: (context, state) => _NovelAccountPage(
-          builder: () => NovelDetailPage(id: state.pathParameters['id']!),
-        ),
+        builder: (context, state) =>
+            NovelDetailPage(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/manga/series/:id',
@@ -314,12 +319,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/downloads',
-        builder: (context, state) => const DownloadsPage(),
+        builder: (context, state) => DownloadsPage(
+          localOnly: state.uri.queryParameters['offline'] == 'true',
+        ),
         routes: [
           GoRoute(
             path: ':id/view',
-            builder: (context, state) =>
-                DownloadViewerPage(jobId: state.pathParameters['id']!),
+            builder: (context, state) => DownloadViewerPage(
+              jobId: state.pathParameters['id']!,
+              localOnly: state.uri.queryParameters['offline'] == 'true',
+            ),
           ),
         ],
       ),
@@ -581,6 +590,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return;
       }
       if (resetScheduled) return;
+      final currentUri = router.state.uri;
+      final currentPath = currentUri.path;
+      // Cancelling an unauthenticated authorization restores its prior state.
+      // Keep the location the user chose; another root reset could race a pop
+      // or a route replacement. There is no authenticated content to retain.
+      if (previous.$1 == 'signed-out' &&
+          next.$1 == 'signed-out' &&
+          previous.$3 == AuthPhase.authorizing &&
+          {AuthPhase.requiresLogin, AuthPhase.signedOut}.contains(next.$3)) {
+        return;
+      }
+      if ({AuthPhase.signedIn, AuthPhase.refreshing}.contains(previous.$3) &&
+          next.$3 == AuthPhase.requiresLogin &&
+          (currentPath == '/profile' ||
+              RegExp(r'^/novels/[^/]+$').hasMatch(currentPath))) {
+        // The detail provider drops account data and re-reads this identifier.
+        // This preserves only the route, never authenticated content or writes.
+        return;
+      }
+      if (ref
+          .read(loginRecoveryProvider.notifier)
+          .retains(currentPath, ref.read(authStateProvider))) {
+        return;
+      }
+      // An unfinished login must retain its source stack and safe continuation.
+      // Account-bound pages below it already rebuild with the new epoch.
+      final currentAccount = ref.read(authStateProvider);
+      if (currentPath == '/login' &&
+          !currentAccount.hasSession &&
+          !currentAccount.isGuest) {
+        return;
+      }
       resetScheduled = true;
       final accountPage =
           router.routerDelegate.currentConfiguration.isNotEmpty &&
@@ -597,7 +638,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           router.routerDelegate.currentConfiguration.last.matchedLocation ==
               '/login';
       final continuation = safeStartupContinuation(
-        router.routerDelegate.currentConfiguration.uri.queryParameters['next'],
+        currentUri.queryParameters['next'],
       );
       final startupPage =
           router.routerDelegate.currentConfiguration.uri.path == '/startup';

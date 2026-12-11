@@ -48,6 +48,7 @@ class ReaderRemote extends FakeNovelRepository {
       failAfterWatch = false;
   int seriesCalls = 0;
   Completer<NovelDocument>? bodyGate;
+  AppFailure bodyFailure = const AppFailure(AppFailureKind.network);
   @override
   Future<void> setWatching(
     String id,
@@ -66,7 +67,7 @@ class ReaderRemote extends FakeNovelRepository {
     documentCalls++;
     lastCancellation = cancellation;
     if (bodyGate != null) return bodyGate!.future;
-    if (bodyFail) throw const AppFailure(AppFailureKind.network);
+    if (bodyFail) throw bodyFailure;
     return documentValue!;
   }
 

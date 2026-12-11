@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
@@ -9,6 +11,7 @@ import '../../../shared/widgets/app_switch.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/feed_query.dart';
+import '../../novels/application/novel_ranking_providers.dart';
 import '../application/ranking_date.dart';
 import '../domain/ranking_filters.dart';
 
@@ -35,7 +38,7 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
   }
 
   void submit() {
-    if (draft.mode == null || !form.currentState!.validate()) return;
+    if (!draft.isSupported || !form.currentState!.validate()) return;
     Navigator.pop(
       context,
       draft.copyWith(
@@ -57,8 +60,18 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
     ref.listen(artworkRepositoryProvider, (a, b) {
       if (a != b) dismiss();
     });
+    ref.listen(novelRankingScopeProvider, (a, b) {
+      if (a != b) dismiss();
+    });
     final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final padding = MediaQuery.paddingOf(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final availableHeight =
+        MediaQuery.sizeOf(context).height -
+        padding.top -
+        padding.bottom -
+        keyboard;
+    final contentHeight = math.min(470.0, math.max(0.0, availableHeight));
     Widget section<T>(
       String name,
       String title,
@@ -66,7 +79,7 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
       T value,
       ValueChanged<T> change,
     ) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -137,7 +150,7 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
       sheet: true,
       child: SizedBox(
         key: const ValueKey('ranking-filter-sheet'),
-        height: 610 + MediaQuery.paddingOf(context).bottom + keyboard,
+        height: contentHeight + padding.bottom + keyboard,
         child: Padding(
           padding: EdgeInsets.only(bottom: keyboard),
           child: Column(
@@ -237,18 +250,20 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
                           [
                             (RankingType.artworks, l.rankingArtworks),
                             (RankingType.manga, l.manga),
+                            (RankingType.novels, l.rankingNovels),
                           ],
                           draft.type,
                           (v) => draft = draft.copyWith(type: v),
                         ),
-                        Text(
-                          l.rankingNovelSeparate,
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: colors.onSurfaceVariant,
+                        if (draft.type == RankingType.novels)
+                          Text(
+                            l.rankingNovelSeparate,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 4),
                         section(
                           'period',
                           l.rankingFilterPeriod,
@@ -273,7 +288,7 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
                           draft.category,
                           (v) => draft = draft.copyWith(category: v),
                         ),
-                        if (draft.mode == null)
+                        if (!draft.isSupported)
                           Semantics(
                             liveRegion: true,
                             child: Text(
@@ -285,46 +300,79 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
                               ),
                             ),
                           ),
-                        TextFormField(
-                          key: const ValueKey('ranking-filter-date'),
-                          controller: date,
-                          keyboardType: TextInputType.datetime,
-                          textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
-                            labelText: l.rankingFilterDate,
-                            hintText: 'YYYY-MM-DD',
-                            helperText: keyboard > 0
-                                ? null
-                                : l.rankingPageHelperText,
-                            helperMaxLines: 3,
-                            errorMaxLines: 3,
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return null;
-                            }
-                            final parsed = parseRankingDate(value.trim());
-                            return parsed == null
-                                ? l.rankingPageValidator
-                                : parsed.isAfter(widget.today)
-                                ? l.rankingPageValidator2
-                                : null;
-                          },
-                          onFieldSubmitted: (_) => submit(),
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            TextButton(
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final field = TextFormField(
+                              key: const ValueKey('ranking-filter-date'),
+                              controller: date,
+                              keyboardType: TextInputType.datetime,
+                              textInputAction: TextInputAction.done,
+                              decoration: InputDecoration(
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                labelText: l.rankingFilterDate,
+                                hintText: 'YYYY-MM-DD',
+                                errorMaxLines: 3,
+                                suffixIcon: IconButton(
+                                  key: const ValueKey('ranking-filter-latest'),
+                                  tooltip: l.rankingPageLabel,
+                                  onPressed: () {
+                                    date.clear();
+                                    form.currentState?.validate();
+                                  },
+                                  icon: const AppGlyphIcon(
+                                    AppGlyph.close,
+                                    size: 16,
+                                  ),
+                                ),
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return null;
+                                }
+                                final parsed = parseRankingDate(value.trim());
+                                return parsed == null
+                                    ? l.rankingPageValidator
+                                    : parsed.isAfter(widget.today)
+                                    ? l.rankingPageValidator2
+                                    : draft.type == RankingType.novels &&
+                                          parsed.year < 2007
+                                    ? l.rankingFilterNovelDateMinimum
+                                    : null;
+                              },
+                              onFieldSubmitted: (_) => submit(),
+                            );
+                            final inlineShortcuts =
+                                constraints.maxWidth >= 340 &&
+                                MediaQuery.textScalerOf(context).scale(11) <=
+                                    14;
+                            final today = TextButton(
                               key: const ValueKey('ranking-filter-today'),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
                               onPressed: () => setState(
                                 () =>
                                     date.text = formatRankingDate(widget.today),
                               ),
-                              child: Text(l.rankingToday),
-                            ),
-                            TextButton(
+                              child: Text(l.rankingToday, maxLines: 1),
+                            );
+                            final yesterday = TextButton(
                               key: const ValueKey('ranking-filter-yesterday'),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
                               onPressed: () => setState(
                                 () => date.text = formatRankingDate(
                                   widget.today.subtract(
@@ -332,44 +380,62 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
                                   ),
                                 ),
                               ),
-                              child: Text(l.rankingYesterday),
-                            ),
-                            TextButton(
-                              key: const ValueKey('ranking-filter-latest'),
-                              onPressed: () => setState(date.clear),
-                              child: Text(l.rankingPageLabel),
-                            ),
-                          ],
+                              child: Text(l.rankingYesterday, maxLines: 1),
+                            );
+                            if (inlineShortcuts) {
+                              return Row(
+                                children: [
+                                  Expanded(child: field),
+                                  const SizedBox(width: 4),
+                                  today,
+                                  yesterday,
+                                ],
+                              );
+                            }
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                field,
+                                Wrap(
+                                  alignment: WrapAlignment.end,
+                                  spacing: 4,
+                                  children: [today, yesterday],
+                                ),
+                              ],
+                            );
+                          },
                         ),
-                        Row(
-                          children: [
-                            const AppGlyphIcon(AppGlyph.image, size: 14),
-                            const SizedBox(width: 7),
-                            Expanded(
-                              child: Text(
-                                l.rankingShowAi,
-                                style: const TextStyle(fontSize: 12),
+                        if (draft.type != RankingType.novels) ...[
+                          Row(
+                            children: [
+                              const AppGlyphIcon(AppGlyph.image, size: 14),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  l.rankingShowAi,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
                               ),
-                            ),
-                            AppSwitch(
-                              key: const ValueKey('ranking-filter-ai'),
-                              value: draft.showAi,
-                              semanticLabel: l.rankingShowAi,
-                              onChanged: (v) => setState(
-                                () => draft = draft.copyWith(showAi: v),
+                              AppSwitch(
+                                key: const ValueKey('ranking-filter-ai'),
+                                value: draft.showAi,
+                                semanticLabel: l.rankingShowAi,
+                                onChanged: (v) => setState(
+                                  () => draft = draft.copyWith(showAi: v),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          l.rankingFilterNote,
-                          style: TextStyle(
-                            fontSize: 10,
-                            height: 1.5,
-                            color: colors.onSurfaceVariant,
+                            ],
                           ),
-                        ),
-                        const SizedBox(height: 12),
+                          Text(
+                            l.rankingFilterNote,
+                            style: TextStyle(
+                              fontSize: 10,
+                              height: 1.5,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
                       ],
                     ),
                   ),
@@ -378,7 +444,7 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
               SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(
                     children: [
                       SizedBox(
@@ -393,7 +459,7 @@ class _RankingFilterSheetState extends ConsumerState<RankingFilterSheet> {
                       Expanded(
                         child: AppButton(
                           key: const ValueKey('ranking-filter-apply'),
-                          onPressed: draft.mode == null ? null : submit,
+                          onPressed: draft.isSupported ? submit : null,
                           child: Text(l.rankingFilterApply),
                         ),
                       ),

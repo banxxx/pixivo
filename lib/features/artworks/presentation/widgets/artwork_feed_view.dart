@@ -81,6 +81,7 @@ class ArtworkFeedSliver extends StatelessWidget {
     this.fillRemaining = true,
     this.artworkSliver,
     this.emptyWidget,
+    this.loadingWidget,
     super.key,
   });
 
@@ -94,6 +95,7 @@ class ArtworkFeedSliver extends StatelessWidget {
   final bool fillRemaining;
   final Widget? artworkSliver;
   final Widget? emptyWidget;
+  final Widget? loadingWidget;
 
   Widget _message(Widget child) => fillRemaining && state.nextCursor == null
       ? SliverFillRemaining(hasScrollBody: false, child: child)
@@ -102,6 +104,9 @@ class ArtworkFeedSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.isInitialLoading) {
+      if (loadingWidget != null) {
+        return SliverToBoxAdapter(child: loadingWidget);
+      }
       return _message(
         const Padding(
           padding: EdgeInsets.all(24),

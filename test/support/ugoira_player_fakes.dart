@@ -9,6 +9,8 @@ import 'package:pixivo/app/theme/app_theme.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/features/artworks/application/artwork_account_scope.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/application/artwork_actions_provider.dart';
+import 'package:pixivo/features/artworks/domain/artwork_link_actions.dart';
 import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/data/demo_artworks.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
@@ -140,13 +142,19 @@ class PlayerMedia implements DownloadMediaActions, DownloadFileMediaActions {
 }
 
 class PlayerFixture {
-  PlayerFixture({PlayerRemote? remote, PlayerProcessor? processor})
-    : remote = remote ?? PlayerRemote(),
-      processor = processor ?? PlayerProcessor() {
+  PlayerFixture({
+    PlayerRemote? remote,
+    PlayerProcessor? processor,
+    this.artworkId = 'demo-ugoira',
+    this.links,
+  }) : remote = remote ?? PlayerRemote(),
+       processor = processor ?? PlayerProcessor() {
     manager = newManager();
   }
   PlayerRemote remote;
   PlayerProcessor processor;
+  final String artworkId;
+  final ArtworkLinkActions? links;
   final files = FakeUgoiraFiles();
   final media = PlayerMedia();
   final managers = <DownloadManager>[];
@@ -189,13 +197,14 @@ class PlayerFixture {
         ),
         currentUserIdProvider.overrideWith((_) => user),
         artworkRepositoryProvider.overrideWith((_) => artwork),
+        artworkLinkActionsProvider.overrideWithValue(links),
         ugoiraRepositoryProvider.overrideWith((_) => remote),
         ugoiraProcessorProvider.overrideWith((_) => processor),
         downloadManagerProvider.overrideWith((_) => manager),
       ],
     );
     router = GoRouter(
-      initialLocation: '/artworks/demo-ugoira/ugoira',
+      initialLocation: '/artworks/$artworkId/ugoira',
       routes: [
         GoRoute(
           path: '/artworks/:id/ugoira',
@@ -246,9 +255,9 @@ class PlayerFixture {
     await playerPump(t);
   }
 
-  UgoiraState get state => container.read(ugoiraProvider('demo-ugoira'));
+  UgoiraState get state => container.read(ugoiraProvider(artworkId));
   UgoiraController get action =>
-      container.read(ugoiraProvider('demo-ugoira').notifier);
+      container.read(ugoiraProvider(artworkId).notifier);
   void change(String kind) {
     switch (kind) {
       case 'account':

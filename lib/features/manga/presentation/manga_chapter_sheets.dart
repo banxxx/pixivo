@@ -10,6 +10,8 @@ import '../../content_control/application/content_control_providers.dart';
 import '../application/manga_providers.dart';
 import '../application/manga_reading_providers.dart';
 import '../domain/manga_repository.dart';
+import '../application/manga_reader_scope.dart';
+import 'manga_chapter_icon.dart';
 import 'manga_labels.dart';
 import 'manga_reader_components.dart';
 
@@ -24,23 +26,83 @@ class MangaChapterAction {
 
 typedef PrepareMangaChapter = Future<bool> Function(MangaChapter chapter);
 
+mixin _ChapterSheetActions<T extends ConsumerStatefulWidget>
+    on ConsumerState<T> {
+  late final MangaReaderScope _scope;
+  bool _closed = false;
+  int _revision = 0, _positionRevision = 0;
+  ArtworkDetail get actionDetail;
+  bool Function()? get canInteract;
+  @override
+  void initState() {
+    super.initState();
+    _scope = ref.read(mangaReaderScopeProvider);
+  }
+
+  bool get _usable =>
+      mounted &&
+      !_closed &&
+      (canInteract?.call() ?? true) &&
+      ref.read(mangaReaderScopeProvider) == _scope &&
+      ref.read(artworkContentGateProvider(actionDetail.artwork)) == null &&
+      ModalRoute.of(context)?.isCurrent == true;
+  VoidCallback _guard(int revision, VoidCallback action) => () {
+    if (_usable && revision == _revision) action();
+  };
+  bool _chapterStillAvailable(MangaChapter chapter, {bool adjacent = false}) {
+    if (!_usable) return false;
+    final series = actionDetail.artwork.series;
+    if (series == null) return false;
+    final state = ref.read(mangaSeriesProvider(series.id));
+    if (adjacent && (state.isLoading || state.failure != null)) return false;
+    final index = state.chapters.indexWhere((v) => v.id == chapter.id);
+    if (index < 0) return false;
+    final current = state.chapters[index];
+    if (!current.available ||
+        ref.read(artworkContentGateProvider(current.artwork!)) != null) {
+      return false;
+    }
+    if (!adjacent) return true;
+    final source = state.chapters.indexWhere(
+      (v) => v.id == actionDetail.artwork.id,
+    );
+    return source > 0 && index == source - 1;
+  }
+
+  void _respond([MangaChapterAction? action]) {
+    if (!_usable) return;
+    _closed = true;
+    _revision++;
+    _positionRevision++;
+    Navigator.pop(context, action);
+  }
+}
+
 class MangaChapterSheet extends ConsumerStatefulWidget {
   const MangaChapterSheet({
     required this.detail,
     required this.page,
     required this.prepare,
+    this.canInteract,
     super.key,
   });
   final ArtworkDetail detail;
   final int page;
   final PrepareMangaChapter prepare;
+  final bool Function()? canInteract;
   @override
   ConsumerState<MangaChapterSheet> createState() => _MangaChapterSheetState();
 }
 
-class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
+class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
+    with _ChapterSheetActions<MangaChapterSheet> {
+  @override
+  ArtworkDetail get actionDetail => widget.detail;
+  @override
+  bool Function()? get canInteract => widget.canInteract;
   final _scroll = ScrollController();
   bool _oldest = false, _busy = false, _failed = false, _located = false;
+  bool _locating = false;
   String get _series => widget.detail.artwork.series!.id;
   double get _rowHeight =>
       64 + math.max(0, MediaQuery.textScalerOf(context).scale(14) - 14) * 4;
@@ -57,7 +119,13 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
   }
 
   void _appendNearEnd() {
-    if (!_scroll.hasClients || _scroll.position.extentAfter > 80) return;
+    if (!_usable ||
+        _busy ||
+        _locating ||
+        !_scroll.hasClients ||
+        _scroll.position.extentAfter > 80) {
+      return;
+    }
     final state = ref.read(mangaSeriesProvider(_series));
     if (state.failure == null &&
         !state.cursorLoop &&
@@ -69,38 +137,56 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
   }
 
   Future<void> _locate() async {
+    if (!_usable || _busy) return;
+    final positionRevision = _positionRevision;
     var state = ref.read(mangaSeriesProvider(_series));
     if (!state.chapters.any((c) => c.id == widget.detail.artwork.id) &&
         state.nextCursor != null &&
         !state.isLoading &&
         !state.isAppending) {
       await ref.read(mangaSeriesProvider(_series).notifier).loadMore();
-      if (!mounted) return;
+      if (!_usable || positionRevision != _positionRevision) return;
       state = ref.read(mangaSeriesProvider(_series));
     }
     final rows = _oldest ? state.chapters.reversed.toList() : state.chapters;
     final index = rows.indexWhere((c) => c.id == widget.detail.artwork.id);
-    if (index < 0 || !_scroll.hasClients) return;
-    _scroll.jumpTo(
-      (index * _rowHeight).clamp(0, _scroll.position.maxScrollExtent),
-    );
+    if (!_usable ||
+        positionRevision != _positionRevision ||
+        index < 0 ||
+        !_scroll.hasClients) {
+      return;
+    }
+    _locating = true;
+    try {
+      _scroll.jumpTo(
+        (index == 0 ? 0.0 : 8 + index * _rowHeight).clamp(
+          0,
+          _scroll.position.maxScrollExtent,
+        ),
+      );
+    } finally {
+      _locating = false;
+    }
   }
 
   Future<void> _select(MangaChapter chapter) async {
-    if (_busy) return;
+    if (_busy || !_chapterStillAvailable(chapter)) return;
+    _positionRevision++;
     if (chapter.id == widget.detail.artwork.id) {
-      Navigator.pop(context);
+      _respond();
       return;
     }
     setState(() {
       _busy = true;
       _failed = false;
     });
-    final ready = await widget.prepare(chapter);
-    if (!mounted) return;
-    if (ready) {
-      Navigator.pop(
-        context,
+    var ready = false;
+    try {
+      ready = await widget.prepare(chapter);
+    } catch (_) {}
+    if (!mounted || _closed) return;
+    if (ready && _chapterStillAvailable(chapter)) {
+      _respond(
         MangaChapterAction(MangaChapterActionKind.chapter, id: chapter.id),
       );
     } else {
@@ -114,6 +200,7 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
+    final revision = ++_revision;
     final state = ref.watch(mangaSeriesProvider(_series));
     final controller = ref.read(mangaSeriesProvider(_series).notifier);
     final library = ref.watch(mangaReadingProvider).library;
@@ -130,6 +217,8 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
     }
     return MangaSheet(
       key: const ValueKey('manga-chapter-sheet'),
+      compactHeader: true,
+      onClose: _respond,
       title: s.mangaChapterDirectory,
       subtitle: s.mangaChapterSummary(
         state.series?.title ?? widget.detail.artwork.series!.title,
@@ -140,7 +229,8 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            key: const ValueKey('manga-chapter-toolbar'),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Row(
               children: [
                 Expanded(
@@ -148,27 +238,42 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
                     key: const ValueKey('manga-chapter-sort'),
                     style: TextButton.styleFrom(
                       alignment: Alignment.centerLeft,
+                      minimumSize: const Size(48, 48),
                       padding: EdgeInsets.zero,
                     ),
                     onPressed: rows.isEmpty || _busy
                         ? null
-                        : () {
+                        : _guard(revision, () {
+                            _positionRevision++;
                             setState(() => _oldest = !_oldest);
-                          },
+                          }),
                     child: Text(
                       _oldest ? s.mangaChapterOldest : s.mangaChapterNewest,
-                      style: mangaText(13),
+                      key: const ValueKey('manga-chapter-sort-label'),
+                      style: mangaText(
+                        13,
+                        color: const Color(0xff656d78),
+                      ).copyWith(height: 19 / 13),
                     ),
                   ),
                 ),
                 TextButton(
                   key: const ValueKey('manga-chapter-locate'),
+                  style: TextButton.styleFrom(
+                    alignment: Alignment.centerRight,
+                    minimumSize: const Size(150, 48),
+                    padding: EdgeInsets.zero,
+                  ),
                   onPressed: _busy || state.isLoading || state.isAppending
                       ? null
-                      : _locate,
+                      : _guard(revision, _locate),
                   child: Text(
                     s.mangaLocateCurrent,
-                    style: mangaText(13, color: const Color(0xff2f6bff)),
+                    key: const ValueKey('manga-chapter-locate-label'),
+                    style: mangaText(
+                      13,
+                      color: const Color(0xff2f6bff),
+                    ).copyWith(height: 19 / 13),
                   ),
                 ),
               ],
@@ -188,20 +293,36 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
             child: ListView.builder(
               key: const ValueKey('manga-chapter-list'),
               controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 34),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 34),
               itemCount: rows.length + 1,
               itemBuilder: (context, index) {
                 if (index == rows.length) {
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    padding: const EdgeInsets.only(top: 8),
                     child: Column(
                       children: [
-                        Text(
-                          s.mangaChaptersLoaded(
-                            '${rows.length}',
-                            confirmedTotal,
+                        SizedBox(
+                          key: const ValueKey('manga-chapter-summary'),
+                          height: math.max(
+                            48,
+                            MediaQuery.textScalerOf(context).scale(17) * 2,
                           ),
-                          style: mangaText(12, color: const Color(0xff656d78)),
+                          child: Center(
+                            child: Text(
+                              s.mangaChaptersLoaded(
+                                '${rows.length}',
+                                confirmedTotal,
+                              ),
+                              key: const ValueKey(
+                                'manga-chapter-summary-label',
+                              ),
+                              style: mangaText(
+                                12,
+                                color: const Color(0xff656d78),
+                              ).copyWith(height: 17 / 12),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
                         ),
                         if (state.isLoading || state.isAppending)
                           const Padding(
@@ -221,11 +342,14 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
                             key: const ValueKey('manga-chapter-load'),
                             onPressed: state.isLoading || state.isAppending
                                 ? null
-                                : () =>
-                                      state.series == null ||
-                                          state.nextCursor == null
-                                      ? controller.refresh()
-                                      : controller.loadMore(),
+                                : _guard(revision, () {
+                                    if (state.series == null ||
+                                        state.nextCursor == null) {
+                                      unawaited(controller.refresh());
+                                    } else {
+                                      unawaited(controller.loadMore());
+                                    }
+                                  }),
                             child: Text(
                               state.failure == null
                                   ? s.mangaSeriesPageChild13
@@ -281,7 +405,7 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
                         ),
                       ),
                       onPressed: available && !_busy
-                          ? () => _select(chapter)
+                          ? _guard(revision, () => _select(chapter))
                           : null,
                       child: Row(
                         children: [
@@ -294,12 +418,18 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
                                   available
                                       ? chapter.title
                                       : s.mangaSeriesPageSubtitle4,
+                                  key: ValueKey(
+                                    'manga-chapter-title-${chapter.id}',
+                                  ),
                                   style: mangaText(
                                     14,
+                                    weight: current
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
                                     color: current
                                         ? const Color(0xff2f6bff)
                                         : const Color(0xff17181a),
-                                  ),
+                                  ).copyWith(height: 20 / 14),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -308,24 +438,28 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet> {
                                   available
                                       ? '$pageLabel · $status'
                                       : s.mangaChapterUnavailable,
+                                  key: ValueKey(
+                                    'manga-chapter-progress-${chapter.id}',
+                                  ),
                                   style: mangaText(
                                     12,
                                     color: const Color(0xff656d78),
-                                  ),
+                                  ).copyWith(height: 17 / 12),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
                           ),
-                          Icon(
+                          const SizedBox(width: 12),
+                          MangaChapterIcon(
                             current
-                                ? Icons.menu_book_outlined
-                                : Icons.chevron_right,
-                            size: 20,
+                                ? MangaChapterGlyph.current
+                                : MangaChapterGlyph.next,
+                            key: ValueKey('manga-chapter-icon-${chapter.id}'),
                             color: current
                                 ? const Color(0xff2f6bff)
-                                : const Color(0xff9aa2ad),
+                                : const Color(0xffa7adb7),
                           ),
                         ],
                       ),
@@ -347,30 +481,39 @@ class MangaCompletionSheet extends ConsumerStatefulWidget {
     required this.count,
     required this.totalKnown,
     required this.prepare,
+    this.canInteract,
     super.key,
   });
   final ArtworkDetail detail;
   final int count;
   final bool totalKnown;
   final PrepareMangaChapter prepare;
+  final bool Function()? canInteract;
   @override
   ConsumerState<MangaCompletionSheet> createState() =>
       _MangaCompletionSheetState();
 }
 
-class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
+class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet>
+    with _ChapterSheetActions<MangaCompletionSheet> {
+  @override
+  ArtworkDetail get actionDetail => widget.detail;
+  @override
+  bool Function()? get canInteract => widget.canInteract;
   bool _busy = false, _failed = false;
   Future<void> _next(MangaChapter chapter) async {
-    if (_busy) return;
+    if (_busy || !_chapterStillAvailable(chapter, adjacent: true)) return;
     setState(() {
       _busy = true;
       _failed = false;
     });
-    final ready = await widget.prepare(chapter);
-    if (!mounted) return;
-    if (ready) {
-      Navigator.pop(
-        context,
+    var ready = false;
+    try {
+      ready = await widget.prepare(chapter);
+    } catch (_) {}
+    if (!mounted || _closed) return;
+    if (ready && _chapterStillAvailable(chapter, adjacent: true)) {
+      _respond(
         MangaChapterAction(
           MangaChapterActionKind.chapter,
           id: chapter.id,
@@ -388,6 +531,7 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n, series = widget.detail.artwork.series;
+    final revision = ++_revision;
     final state = series == null
         ? null
         : ref.watch(mangaSeriesProvider(series.id));
@@ -406,7 +550,7 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
     final next = candidate?.available == true && !blocked ? candidate : null;
     final latest = confirmed && index == 0;
     void result(MangaChapterActionKind kind) =>
-        Navigator.pop(context, MangaChapterAction(kind));
+        _respond(MangaChapterAction(kind));
     Widget button(
       String key,
       String label,
@@ -419,10 +563,20 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
           : 48,
       child: TextButton(
         key: ValueKey(key),
-        style: mangaActionStyle(primary: primary)
-            .copyWith(textStyle: WidgetStatePropertyAll(mangaText(14))),
-        onPressed: _busy ? null : onPressed,
-        child: Text(label, maxLines: 2, textAlign: TextAlign.center),
+        style: mangaActionStyle(primary: primary).copyWith(
+          textStyle: WidgetStatePropertyAll(
+            mangaText(14, weight: FontWeight.w600).copyWith(height: 20 / 14),
+          ),
+        ),
+        onPressed: _busy || onPressed == null
+            ? null
+            : _guard(revision, onPressed),
+        child: Text(
+          label,
+          key: ValueKey('$key-label'),
+          maxLines: 2,
+          textAlign: TextAlign.center,
+        ),
       ),
     );
     final tall =
@@ -432,50 +586,65 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
         state != null && index < 0;
     return MangaSheet(
       key: const ValueKey('manga-completion-sheet'),
+      compactHeader: true,
+      onClose: _respond,
       title: widget.totalKnown
           ? s.mangaChapterComplete
           : s.mangaReaderPageChildren4,
       subtitle: widget.detail.artwork.title,
-      height: tall ? 362 : 313,
+      height: (tall ? 362 : 313) + (_failed ? 48 : 0),
       maxWidth: 640,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.check_circle_outline,
-                  size: 20,
-                  color: Color(0xff2f6bff),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.totalKnown
-                        ? s.mangaChapterCompleteInfo(
-                            '${widget.count}',
-                            latest
-                                ? s.mangaChapterLatest
-                                : s.mangaChapterComplete,
-                          )
-                        : s.mangaReaderPageChildren4,
-                    style: mangaText(14),
+            ConstrainedBox(
+              key: const ValueKey('manga-completion-info'),
+              constraints: const BoxConstraints(minHeight: 32),
+              child: Row(
+                children: [
+                  const MangaChapterIcon(
+                    MangaChapterGlyph.complete,
+                    key: ValueKey('manga-completion-icon'),
+                    color: Color(0xff2f6bff),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      widget.totalKnown
+                          ? s.mangaChapterCompleteInfo(
+                              '${widget.count}',
+                              latest
+                                  ? s.mangaChapterLatest
+                                  : s.mangaChapterComplete,
+                            )
+                          : s.mangaReaderPageChildren4,
+                      key: const ValueKey('manga-completion-info-label'),
+                      style: mangaText(14).copyWith(height: 20 / 14),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
             if (next != null) ...[
               Text(
                 s.mangaNextChapterLabel,
-                style: mangaText(12, color: const Color(0xff656d78)),
+                key: const ValueKey('manga-next-chapter-label'),
+                style: mangaText(
+                  12,
+                  color: const Color(0xff656d78),
+                ).copyWith(height: 17 / 12),
               ),
               const SizedBox(height: 4),
               Text(
                 next.title,
-                style: mangaText(15),
+                key: const ValueKey('manga-next-chapter-title'),
+                style: mangaText(
+                  15,
+                  weight: FontWeight.w500,
+                ).copyWith(height: 22 / 15),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -484,12 +653,20 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
                 next.artwork!.pageCount == null
                     ? s.mangaSeriesPageSubtitle2
                     : s.mangaChapterPages('${next.artwork!.pageCount}'),
-                style: mangaText(12, color: const Color(0xff656d78)),
+                key: const ValueKey('manga-next-chapter-pages'),
+                style: mangaText(
+                  12,
+                  color: const Color(0xff656d78),
+                ).copyWith(height: 17 / 12),
               ),
             ] else if (latest || series == null)
               Text(
                 series == null ? s.mangaStandalone : s.mangaChapterLatestHint,
-                style: mangaText(13, color: const Color(0xff656d78)),
+                key: const ValueKey('manga-completion-hint'),
+                style: mangaText(
+                  13,
+                  color: const Color(0xff656d78),
+                ).copyWith(height: 19 / 13),
               )
             else if (candidate != null)
               Text(s.mangaChapterUnavailable, style: mangaText(13))
@@ -505,7 +682,7 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
                 key: const ValueKey('manga-completion-load'),
                 onPressed: _busy || state!.isLoading || state.isAppending
                     ? null
-                    : () {
+                    : _guard(revision, () {
                         final controller = ref.read(
                           mangaSeriesProvider(series!.id).notifier,
                         );
@@ -514,7 +691,7 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
                               ? controller.refresh()
                               : controller.loadMore(),
                         );
-                      },
+                      }),
                 child: Text(
                   state!.failure != null
                       ? s.mangaSeriesPageChild12
@@ -522,18 +699,24 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
                 ),
               ),
             if (_busy) const LinearProgressIndicator(),
-            if (_failed)
-              Text(
-                s.mangaChapterOpenFailed,
-                key: const ValueKey('manga-chapter-open-failed'),
-                style: mangaText(12, color: const Color(0xffff4d4f)),
-              ),
           ],
         ),
       ),
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_failed)
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  s.mangaChapterOpenFailed,
+                  key: const ValueKey('manga-chapter-open-failed'),
+                  style: mangaText(12, color: const Color(0xffff4d4f)),
+                ),
+              ),
+            ),
           if (next != null) ...[
             button(
               'manga-continue-next',
@@ -555,7 +738,7 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet> {
                 Expanded(
                   child: button(
                     'manga-restart',
-                    s.mangaReread,
+                    s.mangaRereadShort,
                     () => result(MangaChapterActionKind.restart),
                   ),
                 ),

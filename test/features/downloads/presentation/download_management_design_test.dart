@@ -14,6 +14,20 @@ import '../../../support/image_loading.dart';
 import '../../../support/viewer_fakes.dart';
 
 Finder key(String value) => find.byKey(ValueKey(value));
+
+Future<void> reveal(WidgetTester tester, Finder target) async {
+  for (var i = 0; i < 8 && target.evaluate().isNotEmpty; i++) {
+    if (tester.getRect(target).bottom <= tester.view.physicalSize.height) {
+      return;
+    }
+    await tester.drag(
+      find.byType(CustomScrollView).last,
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> tap(WidgetTester t, String value) async {
   await t.ensureVisible(key(value));
   await t.tap(key(value));
@@ -162,17 +176,25 @@ void main() {
   });
 
   testWidgets(
-    'all failures sheet includes late pages and closes on identity change',
+    'inline failure details expand and reset on account scope change',
     (t) async {
       final f = await mount(t, [
         managementJob('failed', DownloadPageStatus.failed, pages: 9),
       ]);
       await tap(t, 'downloads-tab-failed');
       await tap(t, 'download-failures-failed');
-      expect(find.text('第 9 页'), findsOneWidget);
+      expect(key('download-failure-detail-failed-0'), findsOneWidget);
+      expect(key('download-failure-detail-failed-1'), findsOneWidget);
+      expect(key('download-failure-detail-failed-2'), findsOneWidget);
+      expect(key('download-failure-detail-failed-3'), findsNothing);
+      await reveal(t, key('download-failure-more-failed'));
+      await tap(t, 'download-failure-more-failed');
+      expect(key('download-failure-detail-failed-8'), findsOneWidget);
       f.container.read(viewerScopeProvider.notifier).change();
       await t.pumpAndSettle();
-      expect(find.text('失败页面'), findsNothing);
+      expect(key('download-failure-detail-failed-8'), findsNothing);
+      expect(key('download-failure-detail-card-failed'), findsNothing);
+      expect(key('download-failures-failed'), findsNothing);
     },
   );
 

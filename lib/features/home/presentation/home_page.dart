@@ -1,39 +1,213 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import 'home_loading.dart';
+
+import '../../../core/errors/app_failure.dart';
+import '../../../shared/widgets/connection_empty_state.dart';
+import '../../../shared/widgets/app_action_feedback.dart';
+import '../../../shared/widgets/rate_limit_state.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/connection_recovery_notice.dart';
 import '../../discover/application/discovery_providers.dart';
 import '../../discover/presentation/trending_tags_page.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
 import '../application/home_category_feed.dart';
+import '../application/home_connection_recovery.dart';
+import '../../settings/application/app_preferences_provider.dart';
 import '../../settings/domain/interaction_preferences.dart';
 import '../../settings/presentation/interaction_page.dart' show startupLabel;
 import '../../novels/presentation/novel_browse_page.dart' show NovelFeedList;
+import '../../novels/application/novel_providers.dart';
 import '../../novels/domain/novel.dart';
 import '../../artworks/presentation/widgets/artwork_feed_view.dart';
 
-class HomePage extends ConsumerWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({this.category = StartupDestination.recommended, super.key});
   final StartupDestination category;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  bool _refreshing = false, _offlineRetry = false, _serviceRetry = false;
+  bool _serviceUpdated = false;
+  Timer? _noticeTimer;
+  int _operation = 0;
+  StartupDestination get category => widget.category;
+
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.category != category) _reset();
+  }
+
+  void _reset() {
+    _operation++;
+    _refreshing = false;
+    _offlineRetry = false;
+    _serviceRetry = false;
+    _serviceUpdated = false;
+    _noticeTimer?.cancel();
+  }
+
+  @override
+  void dispose() {
+    _noticeTimer?.cancel();
+    super.dispose();
+  }
+
+  bool _networkError(AppFailure? error) =>
+      error?.kind == AppFailureKind.network ||
+      error?.kind == AppFailureKind.timeout;
+
+  Future<void> _refresh() async {
+    if (category == StartupDestination.novel) return;
+    final feed = ref.read(homeCategoryFeedProvider(category));
+    if (_refreshing || feed.isInitialLoading || feed.isRefreshing) return;
+    if (ref
+        .read(artworkFeedProvider(homeFeedQuery(category)).notifier)
+        .rateLimitBlocked) {
+      return;
+    }
+    final rateLimited =
+        (feed.initialError ?? feed.refreshError ?? feed.loadMoreError)?.kind ==
+        AppFailureKind.rateLimited;
+    final identity = ref.read(homeRecoveryIdentityProvider(category));
+    final sourceRoute = ModalRoute.of(context);
+    final router = GoRouter.of(context);
+    final sourceMatch = router.routerDelegate.currentConfiguration.last;
+    final operation = ++_operation;
+    final capturedCategory = category;
+    final serviceRetry =
+        feed.items.isEmpty &&
+        (feed.initialError ?? feed.refreshError)?.kind ==
+            AppFailureKind.serviceUnavailable;
+    setState(() {
+      _refreshing = true;
+      _serviceRetry = serviceRetry;
+      _serviceUpdated = false;
+      _noticeTimer?.cancel();
+      _offlineRetry =
+          feed.items.isEmpty &&
+          _networkError(feed.initialError ?? feed.refreshError);
+    });
+    ref.read(homeConnectionRecoveryProvider(category).notifier).dismiss();
+    try {
+      await Future.wait([
+        ref
+            .read(artworkFeedProvider(homeFeedQuery(category)).notifier)
+            .refresh(),
+        if (!_offlineRetry && !rateLimited && !serviceRetry)
+          refreshTrendingTags(ref),
+      ]);
+      if (mounted &&
+          sourceRoute?.isCurrent != false &&
+          sourceMatch == router.routerDelegate.currentConfiguration.last &&
+          operation == _operation &&
+          capturedCategory == category &&
+          identity == ref.read(homeRecoveryIdentityProvider(category)) &&
+          serviceRetry) {
+        final after = ref.read(homeCategoryFeedProvider(category));
+        if (after.hasLoaded &&
+            after.items.isNotEmpty &&
+            after.initialError == null &&
+            after.refreshError == null &&
+            after.snapshotSavedAt == null) {
+          setState(() => _serviceUpdated = true);
+          _noticeTimer = Timer(const Duration(seconds: 4), () {
+            if (mounted) setState(() => _serviceUpdated = false);
+          });
+        }
+      }
+    } finally {
+      if (mounted &&
+          operation == _operation &&
+          capturedCategory == category &&
+          identity == ref.read(homeRecoveryIdentityProvider(category))) {
+        setState(() {
+          _refreshing = false;
+          _offlineRetry = false;
+          _serviceRetry = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _refreshNovel() async {
+    if (category != StartupDestination.novel) return;
+    const query = NovelQuery(kind: NovelFeedKind.recommended);
+    final feed = ref.read(novelFeedProvider(query));
+    if (_refreshing || feed.isInitialLoading || feed.isRefreshing) return;
+    final identity = ref.read(homeRecoveryIdentityProvider(category));
+    final sourceRoute = ModalRoute.of(context);
+    final router = GoRouter.of(context);
+    final sourceMatch = router.routerDelegate.currentConfiguration.last;
+    final operation = ++_operation;
+    setState(() {
+      _refreshing = true;
+      _serviceUpdated = false;
+      _noticeTimer?.cancel();
+    });
+    ref.read(homeConnectionRecoveryProvider(category).notifier).dismiss();
+    try {
+      await ref.read(novelFeedProvider(query).notifier).refresh();
+    } finally {
+      if (mounted &&
+          sourceRoute?.isCurrent != false &&
+          sourceMatch == router.routerDelegate.currentConfiguration.last &&
+          operation == _operation &&
+          category == StartupDestination.novel &&
+          identity == ref.read(homeRecoveryIdentityProvider(category))) {
+        setState(() => _refreshing = false);
+      }
+    }
+  }
+
+  Widget _connectionRecoveryNotice({
+    required bool busy,
+    required VoidCallback onTap,
+  }) => AppPositionedFeedback(
+    bottomObstruction: MediaQuery.paddingOf(context).bottom,
+    child: ConnectionRecoveryNotice(
+      buttonKey: const ValueKey('home-connection-refresh'),
+      busy: busy,
+      onTap: onTap,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
     final header = _HomeHeader(category: category);
+    ref.listen(homeRecoveryIdentityProvider(category), (_, _) {
+      setState(_reset);
+    });
+    final recovery = ref.watch(homeConnectionRecoveryProvider(category));
     if (category == StartupDestination.novel) {
+      const query = NovelQuery(kind: NovelFeedKind.recommended);
+      final feed = ref.watch(novelFeedProvider(query));
       return SafeArea(
         bottom: false,
-        child: Column(
+        child: Stack(
           children: [
-            header,
-            const _TrendingStrip(),
-            Expanded(
-              child: NovelFeedList(
-                query: NovelQuery(kind: NovelFeedKind.recommended),
-              ),
+            Column(
+              children: [
+                header,
+                const _TrendingStrip(),
+                Expanded(child: NovelFeedList(query: query)),
+              ],
             ),
+            if (recovery && !_serviceUpdated)
+              _connectionRecoveryNotice(
+                busy: _refreshing || feed.isInitialLoading || feed.isRefreshing,
+                onTap: _refreshNovel,
+              ),
           ],
         ),
       );
@@ -42,27 +216,135 @@ class HomePage extends ConsumerWidget {
     final scope = ref.watch(artworkAccountScopeProvider);
     final feed = ref.watch(homeCategoryFeedProvider(category));
     final controller = ref.read(artworkFeedProvider(query).notifier);
+    final offline =
+        ref.watch(networkAccessProvider).value == NetworkAccess.offline;
+    final emptyOffline =
+        feed.items.isEmpty &&
+        (_offlineRetry ||
+            _networkError(feed.initialError ?? feed.refreshError));
+    final failure = feed.initialError ?? feed.refreshError;
+    final emptyRateLimited =
+        feed.items.isEmpty && failure?.kind == AppFailureKind.rateLimited;
+    final emptyService =
+        feed.items.isEmpty &&
+        (_serviceRetry || failure?.kind == AppFailureKind.serviceUnavailable);
+    // AppShell extends content beneath its navigation; its 20 px top shadow is
+    // not part of the actual navigation surface used by Y1's centered content.
+    final bottom = (MediaQuery.paddingOf(context).bottom - 20).clamp(
+      0.0,
+      double.infinity,
+    );
     return SafeArea(
       bottom: false,
-      child: ArtworkFeedView(
-        state: feed,
-        onRefresh: () async {
-          await Future.wait([controller.refresh(), refreshTrendingTags(ref)]);
-        },
-        onLoadMore: controller.loadMore,
-        scrollKey: PageStorageKey('home-scroll-${category.name}'),
-        scrollIdentity: (query, controller, scope, category),
-        slivers: [
-          SliverToBoxAdapter(child: header),
-          const SliverToBoxAdapter(child: _TrendingStrip()),
-          const SliverToBoxAdapter(child: SizedBox(height: 8)),
-          ArtworkFeedSliver(
+      child: Stack(
+        children: [
+          ArtworkFeedView(
             state: feed,
-            onRefresh: controller.refresh,
+            onRefresh: _refresh,
             onLoadMore: controller.loadMore,
-            emptyTitle: context.l10n.artworkDetailPageEmptyTitle,
+            automaticLoadingEnabled: !offline && !recovery,
+            scrollKey: PageStorageKey('home-scroll-${category.name}'),
+            scrollIdentity: (query, controller, scope, category),
+            slivers: [
+              SliverToBoxAdapter(child: header),
+              if (emptyOffline) ...[
+                SliverToBoxAdapter(
+                  child: Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: bottom),
+                    child: ConnectionEmptyState(
+                      key: const ValueKey('home-offline'),
+                      keyPrefix: 'home-offline',
+                      icon: const Icon(Icons.wifi_off_outlined),
+                      title: context.l10n.homeOfflineTitle,
+                      titleLineHeight: 26 / 18,
+                      message: context.l10n.homeOfflineBody,
+                      primaryLabel: context.l10n.homeOfflineReload,
+                      secondaryLabel: context.l10n.homeOfflineDownloads,
+                      busy: _refreshing,
+                      onPrimary: _refresh,
+                      onSecondary: () =>
+                          context.push('/downloads?offline=true'),
+                    ),
+                  ),
+                ),
+              ] else if (emptyService) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: bottom),
+                    child: ConnectionEmptyState(
+                      key: const ValueKey('home-service'),
+                      keyPrefix: 'home-service',
+                      icon: const Icon(Icons.cloud_off_outlined),
+                      title: context.l10n.serviceHomeTitle,
+                      titleLineHeight: 26 / 18,
+                      message: context.l10n.serviceHomeBody,
+                      primaryLabel: context.l10n.novelReload,
+                      secondaryLabel: context.l10n.homeOfflineDownloads,
+                      onPrimary: _refresh,
+                      onSecondary: () =>
+                          context.push('/downloads?offline=true'),
+                      busy: _refreshing,
+                    ),
+                  ),
+                ),
+              ] else if (emptyRateLimited) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: bottom),
+                    child: RateLimitEmptyState(
+                      key: const ValueKey('home-rate-limit'),
+                      keyPrefix: 'home-rate-limit',
+                      failure: failure!,
+                      onRetry: _refresh,
+                    ),
+                  ),
+                ),
+              ] else ...[
+                const SliverToBoxAdapter(child: _TrendingStrip()),
+                const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                ArtworkFeedSliver(
+                  state: feed,
+                  loadingWidget: const HomeArtworkSkeleton(
+                    key: ValueKey('home-loading-skeleton'),
+                  ),
+                  onRefresh: _refresh,
+                  onLoadMore: controller.loadMore,
+                  emptyTitle: context.l10n.artworkDetailPageEmptyTitle,
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 110)),
+              ],
+            ],
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 110)),
+          if (_serviceUpdated)
+            AppPositionedFeedback(
+              bottomObstruction: MediaQuery.paddingOf(context).bottom,
+              child: Semantics(
+                liveRegion: true,
+                child: Material(
+                  key: const ValueKey('home-service-updated'),
+                  color: const Color(0xFF1F2430),
+                  borderRadius: BorderRadius.circular(12),
+                  child: AppActionFeedback(
+                    message: context.l10n.serviceHomeUpdated,
+                  ),
+                ),
+              ),
+            ),
+          if (recovery && !_serviceUpdated)
+            _connectionRecoveryNotice(
+              busy: _refreshing || feed.isInitialLoading || feed.isRefreshing,
+              onTap: _refresh,
+            ),
         ],
       ),
     );

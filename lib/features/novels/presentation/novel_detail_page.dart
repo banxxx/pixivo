@@ -6,9 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../auth/application/login_recovery.dart';
+import '../../content_control/application/content_control_providers.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/connection_empty_state.dart';
 import '../../comments/domain/comment.dart';
 import '../../comments/presentation/comments_page.dart';
 import '../application/novel_action_scope.dart';
@@ -20,41 +25,104 @@ import '../domain/novel_link_actions.dart';
 import 'novel_browse_page.dart';
 import 'novel_detail_modals.dart';
 import 'novel_widgets.dart';
+import 'novel_loading.dart';
 import '../../settings/application/app_preferences_provider.dart';
 import '../../settings/application/bookmark_preferences.dart';
 import '../../settings/application/interaction_preferences_provider.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 
-class NovelDetailPage extends ConsumerWidget {
+class NovelDetailPage extends ConsumerStatefulWidget {
   const NovelDetailPage({required this.id, super.key});
   final String id;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(novelDetailProvider(id))
-      .when(
-        skipLoadingOnRefresh: false,
-        loading: () => NovelDetailScaffold(
-          body: const Center(child: CircularProgressIndicator()),
-        ),
-        error: (e, _) => NovelDetailScaffold(
-          body: NovelDetailFailure(
-            error: e,
-            retry: () => ref.invalidate(novelDetailProvider(id)),
-            id: id,
-          ),
-        ),
-        data: (novel) => ref.watch(novelGateProvider(novel)) == null
-            ? _Detail(
-                key: ValueKey((ref.watch(novelActionScopeProvider), id)),
-                novel: novel,
-              )
-            : NovelDetailScaffold(
-                body: NovelGate(
-                  novel: novel,
-                  builder: (_) => const SizedBox.shrink(),
-                ),
-              ),
+  ConsumerState<NovelDetailPage> createState() => _NovelDetailPageState();
+}
+
+class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
+  Novel? _publicSource;
+  String get id => widget.id;
+  @override
+  Widget build(BuildContext context) {
+    final detail = ref.watch(novelDetailProvider(id));
+    final recovery = ref.watch(loginRecoveryProvider);
+    final retaining =
+        recovery?.active == true &&
+        ref
+            .read(loginRecoveryProvider.notifier)
+            .retains(
+              '/novels/${Uri.encodeComponent(id)}',
+              ref.watch(authStateProvider),
+            );
+    final current = detail.asData?.value;
+    // Capture only public metadata already displayed without an active user.
+    // Bookmark state and account-owned related modules are never snapshotted.
+    if (current != null &&
+        ref.read(currentUserIdProvider) == null &&
+        current.visible &&
+        current.xRestrict == 0 &&
+        !current.isMuted) {
+      _publicSource = Novel(
+        id: current.id,
+        title: current.title,
+        author: current.author,
+        caption: current.caption,
+        cover: current.cover,
+        tags: current.tags,
+        seriesId: current.seriesId,
+        seriesTitle: current.seriesTitle,
+        textLength: current.textLength,
+        bookmarkCount: current.bookmarkCount,
+        aiType: current.aiType,
+        createdAt: current.createdAt,
       );
+    } else if (!retaining) {
+      _publicSource = null;
+    }
+    final source = _publicSource;
+    if (retaining &&
+        source?.id == id &&
+        {
+          null,
+          ArtworkContentGate.restoring,
+        }.contains(ref.watch(novelGateProvider(source!)))) {
+      return _Detail(key: ValueKey(id), novel: source);
+    }
+    return detail.when(
+      skipLoadingOnRefresh: false,
+      loading: () => NovelDetailScaffold(
+        body: const NovelDetailSkeleton(key: ValueKey('novel-detail-skeleton')),
+        bottom: const NovelDetailSkeletonBottom(),
+        actions: [
+          IconButton(
+            onPressed: null,
+            tooltip: context.l10n.novelBookmarkEdit,
+            icon: const AppGlyphIcon(AppGlyph.heartOutline, size: 22),
+          ),
+          IconButton(
+            onPressed: null,
+            tooltip: context.l10n.novelDetailMore,
+            icon: const Icon(Icons.more_horiz, size: 22),
+          ),
+        ],
+      ),
+      error: (e, _) => NovelDetailScaffold(
+        requireRealBack: true,
+        body: NovelDetailFailure(
+          error: e,
+          retry: () => ref.invalidate(novelDetailProvider(id)),
+          id: id,
+        ),
+      ),
+      data: (novel) => ref.watch(novelGateProvider(novel)) == null
+          ? _Detail(key: ValueKey(id), novel: novel)
+          : NovelDetailScaffold(
+              body: NovelGate(
+                novel: novel,
+                builder: (_) => const SizedBox.shrink(),
+              ),
+            ),
+    );
+  }
 }
 
 class NovelDetailScaffold extends StatelessWidget {
@@ -63,41 +131,53 @@ class NovelDetailScaffold extends StatelessWidget {
     this.title,
     this.actions,
     this.bottom,
+    this.requireRealBack = false,
     super.key,
   });
   final Widget body;
   final String? title;
   final List<Widget>? actions;
   final Widget? bottom;
+  final bool requireRealBack;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      toolbarHeight: 52,
-      titleSpacing: 0,
-      leadingWidth: 48,
-      leading: IconButton(
-        tooltip: context.l10n.back,
-        onPressed: () {
-          final router = GoRouter.maybeOf(context);
-          if (router?.canPop() == true) {
-            context.pop();
-          } else if (Navigator.of(context).canPop()) {
-            Navigator.pop(context);
-          } else {
-            router?.go('/novels');
-          }
-        },
-        icon: const Icon(Icons.chevron_left, size: 22),
+  Widget build(BuildContext context) {
+    final canGoBack =
+        GoRouter.maybeOf(context)?.canPop() == true ||
+        Navigator.of(context).canPop();
+    final showBack = !requireRealBack || canGoBack;
+    return Scaffold(
+      appBar: AppBar(
+        toolbarHeight: 52,
+        titleSpacing: showBack ? 0 : 16,
+        automaticallyImplyLeading: false,
+        leadingWidth: 48,
+        leading: showBack
+            ? IconButton(
+                key: const ValueKey('novel-detail-back'),
+                tooltip: context.l10n.back,
+                onPressed: () {
+                  final router = GoRouter.maybeOf(context);
+                  if (router?.canPop() == true) {
+                    context.pop();
+                  } else if (Navigator.of(context).canPop()) {
+                    Navigator.pop(context);
+                  } else {
+                    router?.go('/novels');
+                  }
+                },
+                icon: const Icon(Icons.chevron_left, size: 22),
+              )
+            : null,
+        title: Text(
+          title ?? context.l10n.novelDetailHeading,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        ),
+        actions: actions,
       ),
-      title: Text(
-        title ?? context.l10n.novelDetailHeading,
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-      ),
-      actions: actions,
-    ),
-    body: body,
-    bottomNavigationBar: bottom,
-  );
+      body: body,
+      bottomNavigationBar: bottom,
+    );
+  }
 }
 
 class NovelDetailFailure extends StatelessWidget {
@@ -118,6 +198,36 @@ class NovelDetailFailure extends StatelessWidget {
         kind == AppFailureKind.permissionDenied;
     final login = kind == AppFailureKind.authenticationRequired;
     final l = context.l10n;
+    if (kind == AppFailureKind.timeout || unavailable) {
+      return SafeArea(
+        top: false,
+        child: Center(
+          child: SingleChildScrollView(
+            child: ConnectionEmptyState(
+              keyPrefix: 'novel-service',
+              primaryKey: const ValueKey('novel-detail-recovery'),
+              icon: Icon(
+                unavailable ? Icons.lock_outline : Icons.timer_outlined,
+              ),
+              title: unavailable
+                  ? l.serviceNovelRestrictedTitle
+                  : l.serviceNovelTimeoutTitle,
+              titleWeight: FontWeight.w700,
+              message: unavailable
+                  ? l.serviceNovelRestrictedBody
+                  : l.serviceNovelTimeoutBody,
+              primaryLabel: unavailable
+                  ? l.contentBrowseRecommended
+                  : l.novelReload,
+              onPrimary: unavailable ? () => context.go('/novels') : retry,
+              showSecondary: false,
+              secondaryLabel: '',
+              onSecondary: null,
+            ),
+          ),
+        ),
+      );
+    }
     return SafeArea(
       top: false,
       child: Center(
@@ -216,6 +326,8 @@ class _Detail extends ConsumerStatefulWidget {
 }
 
 class _DetailState extends ConsumerState<_Detail> {
+  final _scroll = ScrollController();
+  double? _recoveryOffset;
   bool _expanded = false, _bookmarkBusy = false, _linkBusy = false;
   String? _notice;
   Timer? _noticeTimer;
@@ -231,6 +343,7 @@ class _DetailState extends ConsumerState<_Detail> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _noticeTimer?.cancel();
     super.dispose();
   }
@@ -359,6 +472,18 @@ class _DetailState extends ConsumerState<_Detail> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(loginRecoveryProvider, (old, next) {
+      if (old == null && next?.active == true && _scroll.hasClients) {
+        _recoveryOffset = _scroll.offset;
+      }
+      if (next?.phase == LoginRecoveryPhase.obsolete) _recoveryOffset = null;
+    });
+    ref.listen(novelActionScopeProvider, (_, _) {
+      _noticeTimer?.cancel();
+      _notice = null;
+      _bookmarkBusy = false;
+      _linkBusy = false;
+    });
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     final state = ref.watch(novelActionProvider(_key));
     final saved = state.value ?? n.isBookmarked;
@@ -486,217 +611,245 @@ class _DetailState extends ConsumerState<_Detail> {
       ),
       body: Stack(
         children: [
-          ListView(
-            key: const PageStorageKey('novel-detail-scroll'),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: SizedBox(
-                      key: const ValueKey('novel-detail-cover'),
-                      width: 96,
-                      height: 128,
-                      child: n.cover == null
-                          ? ColoredBox(
-                              color: colors.surfaceContainerHighest,
-                              child: const Icon(Icons.menu_book_outlined),
-                            )
-                          : AppImage(uri: n.cover),
+          NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              final target = _recoveryOffset;
+              if (target != null) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted ||
+                      !_scroll.hasClients ||
+                      _recoveryOffset != target) {
+                    return;
+                  }
+                  if (_scroll.position.maxScrollExtent >= target) {
+                    if ((_scroll.offset - target).abs() > .1) {
+                      _scroll.jumpTo(target);
+                    }
+                    if (ref.read(loginRecoveryProvider) == null) {
+                      _recoveryOffset = null;
+                    }
+                  }
+                });
+              }
+              return false;
+            },
+            child: ListView(
+              controller: _scroll,
+              key: const PageStorageKey('novel-detail-scroll'),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: SizedBox(
+                        key: const ValueKey('novel-detail-cover'),
+                        width: 96,
+                        height: 128,
+                        child: n.cover == null
+                            ? ColoredBox(
+                                color: colors.surfaceContainerHighest,
+                                child: const Icon(Icons.menu_book_outlined),
+                              )
+                            : AppImage(uri: n.cover),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          n.title,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            height: 1.45,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (n.seriesTitle?.isNotEmpty == true)
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            n.seriesTitle!,
+                            n.title,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              height: 1.45,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (n.seriesTitle?.isNotEmpty == true)
+                            Text(
+                              n.seriesTitle!,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          InkWell(
+                            key: const ValueKey('novel-author'),
+                            onTap: n.author.id == null
+                                ? null
+                                : () => context.push(
+                                    '/artists/${Uri.encodeComponent(n.author.id!)}',
+                                  ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 12,
+                                    child: n.author.avatarUrl == null
+                                        ? const Icon(
+                                            Icons.person_outline,
+                                            size: 15,
+                                          )
+                                        : ClipOval(
+                                            child: AppImage(
+                                              uri: n.author.avatarUrl,
+                                              placeholderKind:
+                                                  AppImagePlaceholderKind
+                                                      .avatar,
+                                            ),
+                                          ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      n.author.name.isEmpty
+                                          ? l.unknownArtist
+                                          : n.author.name,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Wrap(
+                            spacing: 5,
+                            runSpacing: 4,
+                            children: [
+                              for (final tag in n.tags.take(6))
+                                InkWell(
+                                  onTap: () => context.push(
+                                    Uri(
+                                      path: '/tags',
+                                      queryParameters: {'name': tag},
+                                    ).toString(),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 5,
+                                    ),
+                                    child: Text(
+                                      '#$tag',
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          Text(
+                            [
+                              if (n.textLength != null)
+                                l.novelDetailPageChildren2(
+                                  n.textLength.toString(),
+                                ),
+                              if (n.bookmarkCount != null)
+                                l.novelDetailPageChildren3(
+                                  n.bookmarkCount.toString(),
+                                ),
+                              if (n.createdAt != null)
+                                n.createdAt!
+                                    .toLocal()
+                                    .toIso8601String()
+                                    .substring(0, 10),
+                            ].join(' · '),
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 9,
                               color: colors.onSurfaceVariant,
                             ),
                           ),
-                        InkWell(
-                          key: const ValueKey('novel-author'),
-                          onTap: n.author.id == null
-                              ? null
-                              : () => context.push(
-                                  '/artists/${Uri.encodeComponent(n.author.id!)}',
-                                ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 48),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 12,
-                                  child: n.author.avatarUrl == null
-                                      ? const Icon(
-                                          Icons.person_outline,
-                                          size: 15,
-                                        )
-                                      : ClipOval(
-                                          child: AppImage(
-                                            uri: n.author.avatarUrl,
-                                          ),
-                                        ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    n.author.name.isEmpty
-                                        ? l.unknownArtist
-                                        : n.author.name,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Wrap(
-                          spacing: 5,
-                          runSpacing: 4,
-                          children: [
-                            for (final tag in n.tags.take(6))
-                              InkWell(
-                                onTap: () => context.push(
-                                  Uri(
-                                    path: '/tags',
-                                    queryParameters: {'name': tag},
-                                  ).toString(),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 5,
-                                  ),
-                                  child: Text(
-                                    '#$tag',
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        Text(
-                          [
-                            if (n.textLength != null)
-                              l.novelDetailPageChildren2(
-                                n.textLength.toString(),
-                              ),
-                            if (n.bookmarkCount != null)
-                              l.novelDetailPageChildren3(
-                                n.bookmarkCount.toString(),
-                              ),
-                            if (n.createdAt != null)
-                              n.createdAt!
-                                  .toLocal()
-                                  .toIso8601String()
-                                  .substring(0, 10),
-                          ].join(' · '),
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                n.caption.isEmpty ? l.novelDetailPageChildren4 : n.caption,
-                key: const ValueKey('novel-caption'),
-                maxLines: _expanded ? null : 2,
-                overflow: _expanded
-                    ? TextOverflow.visible
-                    : TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1.65,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              if (n.caption.isNotEmpty)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    key: const ValueKey('novel-caption-toggle'),
-                    onPressed: () => setState(() => _expanded = !_expanded),
-                    child: Text(
-                      _expanded ? l.novelCaptionCollapse : l.novelCaptionExpand,
-                      style: const TextStyle(fontSize: 10),
-                    ),
-                  ),
-                ),
-              if (state.failure != null || state.uncertain)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        state.uncertain
-                            ? l.novelBookmarkUncertain
-                            : novelFailureLabel(state.failure),
-                        style: TextStyle(fontSize: 11, color: colors.error),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: busy
-                          ? null
-                          : state.uncertain
-                          ? ref.read(novelActionProvider(_key).notifier).verify
-                          : () => _bookmark(edit: true),
-                      child: Text(
-                        state.uncertain ? l.novelBookmarkVerify : l.retry,
+                        ],
                       ),
                     ),
                   ],
                 ),
-              if (n.seriesId != null) NovelDetailSeries(novel: n),
-              if (n.author.id != null) NovelDetailOthers(novel: n),
-              const SizedBox(height: 10),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l.artworkDetailPageLabel,
-                  style: const TextStyle(
+                const SizedBox(height: 12),
+                Text(
+                  n.caption.isEmpty ? l.novelDetailPageChildren4 : n.caption,
+                  key: const ValueKey('novel-caption'),
+                  maxLines: _expanded ? null : 2,
+                  overflow: _expanded
+                      ? TextOverflow.visible
+                      : TextOverflow.ellipsis,
+                  style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    height: 1.65,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
-                trailing: Text(
-                  l.novelDetailAll,
-                  style: TextStyle(fontSize: 10, color: colors.primary),
+                if (n.caption.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      key: const ValueKey('novel-caption-toggle'),
+                      onPressed: () => setState(() => _expanded = !_expanded),
+                      child: Text(
+                        _expanded
+                            ? l.novelCaptionCollapse
+                            : l.novelCaptionExpand,
+                        style: const TextStyle(fontSize: 10),
+                      ),
+                    ),
+                  ),
+                if (state.failure != null || state.uncertain)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          state.uncertain
+                              ? l.novelBookmarkUncertain
+                              : novelFailureLabel(state.failure),
+                          style: TextStyle(fontSize: 11, color: colors.error),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : state.uncertain
+                            ? ref
+                                  .read(novelActionProvider(_key).notifier)
+                                  .verify
+                            : () => _bookmark(edit: true),
+                        child: Text(
+                          state.uncertain ? l.novelBookmarkVerify : l.retry,
+                        ),
+                      ),
+                    ],
+                  ),
+                if (n.seriesId != null) NovelDetailSeries(novel: n),
+                if (n.author.id != null) NovelDetailOthers(novel: n),
+                const SizedBox(height: 10),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    l.artworkDetailPageLabel,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: Text(
+                    l.novelDetailAll,
+                    style: TextStyle(fontSize: 10, color: colors.primary),
+                  ),
+                  onTap: () => context.push(
+                    '/novels/${Uri.encodeComponent(n.id)}/comments',
+                  ),
                 ),
-                onTap: () => context.push(
-                  '/novels/${Uri.encodeComponent(n.id)}/comments',
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (_notice != null)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 6,
+            AppPositionedFeedback(
               child: Container(
                 key: const ValueKey('novel-detail-notice'),
                 constraints: const BoxConstraints(minHeight: 48),
@@ -705,7 +858,7 @@ class _DetailState extends ConsumerState<_Detail> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF20242E),
+                  color: const Color(0xFF1F2430),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Semantics(
@@ -800,7 +953,8 @@ class NovelDetailSeries extends ConsumerWidget {
           ],
         ),
         info.when(
-          loading: () => const LinearProgressIndicator(),
+          skipLoadingOnRefresh: false,
+          loading: () => const NovelChapterSkeleton(),
           error: (e, _) => TextButton(
             key: const ValueKey('novel-series-retry'),
             onPressed: () => ref.invalidate(novelSeriesProvider(id)),
@@ -885,19 +1039,34 @@ class NovelDetailOthers extends ConsumerWidget {
                 style: const TextStyle(fontSize: 11),
               ),
             ),
-            TextButton(
-              key: const ValueKey('novel-author-others'),
-              onPressed: () => context.push(
-                '/novels/${Uri.encodeComponent(novel.id)}/author',
+            if (state.isInitialLoading)
+              SizedBox(
+                height: 48,
+                child: Center(
+                  child: Text(
+                    l.browseTagsLoading,
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              )
+            else
+              TextButton(
+                key: const ValueKey('novel-author-others'),
+                onPressed: () => context.push(
+                  '/novels/${Uri.encodeComponent(novel.id)}/author',
+                ),
+                child: Text(
+                  l.novelDetailAll,
+                  style: const TextStyle(fontSize: 9),
+                ),
               ),
-              child: Text(
-                l.novelDetailAll,
-                style: const TextStyle(fontSize: 9),
-              ),
-            ),
           ],
         ),
-        if (state.isInitialLoading) const LinearProgressIndicator(),
+        if (state.isInitialLoading)
+          const NovelOtherWorksSkeleton(key: ValueKey('novel-others-skeleton')),
         if (state.initialError != null)
           TextButton(
             key: const ValueKey('novel-others-retry'),

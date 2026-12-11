@@ -3,12 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
-import '../../../shared/widgets/app_image.dart';
 import '../../novels/application/novel_providers.dart';
 import '../application/comment_providers.dart';
 import '../domain/comment.dart';
 import 'comment_labels.dart';
 import 'comment_sheet.dart';
+import 'novel_comment_expressions.dart';
 
 /// One route owns the editor, picker and discard confirmation. The native
 /// keyboard is dismissed before showing confirmation; no stacked scrim.
@@ -211,6 +211,7 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
           bottom: false,
           child: CommentSheet(
             sheetKey: 'nc-composer',
+            query: _query,
             footer: CommentSheetFooter(
               submitKey: const ValueKey('comment-submit'),
               sendIcon: true,
@@ -223,7 +224,17 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                   : reply
                   ? l.commentsPageChild15
                   : l.commentsPageChild14,
-              onCancel: _requestClose,
+              cancelKey: _picker ? const ValueKey('nc-return-input') : null,
+              cancelLabel: _picker ? l.ncReturnInput : null,
+              onCancel: !_picker
+                  ? _requestClose
+                  : !canEdit
+                  ? null
+                  : () {
+                      controller.useTextDraft();
+                      setState(() => _picker = _stamps = false);
+                      _focus.requestFocus();
+                    },
               onSubmit:
                   canEdit &&
                       s.draft.isValid &&
@@ -291,122 +302,114 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                             ),
                           ),
                         ),
-                      Container(
-                        key: const ValueKey('comment-input-box'),
-                        constraints: const BoxConstraints(minHeight: 86),
-                        decoration: BoxDecoration(
-                          color:
-                              Theme.of(context).brightness == Brightness.light
-                              ? const Color(0xFFF4F6F8)
-                              : colors.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(12),
-                          border: _focus.hasFocus && canEdit && !_picker
-                              ? Border.all(
-                                  color:
-                                      Theme.of(context).brightness ==
-                                          Brightness.light
-                                      ? const Color(0xFFD5DDE7)
-                                      : colors.outlineVariant,
-                                )
-                              : null,
-                        ),
-                        child: Stack(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                12,
-                                10,
-                                12,
-                                32,
-                              ),
-                              child: TextField(
-                                key: const ValueKey('comment-input'),
-                                controller: _text,
-                                focusNode: _focus,
-                                autofocus: widget.autofocus && !_picker,
-                                readOnly: !canEdit || _picker,
-                                showCursor: canEdit && !_picker,
-                                minLines: 2,
-                                maxLines: 5,
-                                keyboardType: TextInputType.multiline,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 20 / 12,
+                      if (_picker && _stamps)
+                        NovelCommentStampPreview(
+                          query: _query,
+                          hasText: _text.text.isNotEmpty,
+                        )
+                      else
+                        Container(
+                          key: const ValueKey('comment-input-box'),
+                          constraints: const BoxConstraints(minHeight: 86),
+                          decoration: BoxDecoration(
+                            color:
+                                Theme.of(context).brightness == Brightness.light
+                                ? const Color(0xFFF4F6F8)
+                                : colors.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(12),
+                            border: _focus.hasFocus && canEdit && !_picker
+                                ? Border.all(
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.light
+                                        ? const Color(0xFFD5DDE7)
+                                        : colors.outlineVariant,
+                                  )
+                                : null,
+                          ),
+                          child: Stack(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  10,
+                                  12,
+                                  32,
                                 ),
-                                decoration: const InputDecoration(
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  fillColor: Colors.transparent,
-                                ),
-                                onChanged: (v) {
-                                  if (canEdit) {
-                                    controller.setDraft(CommentDraft(text: v));
-                                  }
-                                },
-                              ),
-                            ),
-                            Positioned(
-                              right: 0,
-                              bottom: 0,
-                              child: SizedBox.square(
-                                dimension: 44,
-                                child: IconButton(
-                                  key: const ValueKey('nc-expression-picker'),
-                                  tooltip: l.ncExpressions,
-                                  onPressed: !canEdit
-                                      ? null
-                                      : () {
-                                          _focus.unfocus();
-                                          setState(() => _picker = !_picker);
-                                          if (!_picker) {
-                                            controller.useTextDraft();
-                                            _focus.requestFocus();
-                                          }
-                                        },
-                                  icon: Icon(
-                                    Icons.emoji_emotions_outlined,
-                                    size: 18,
-                                    color: _picker
-                                        ? colors.primary
-                                        : colors.onSurfaceVariant,
+                                child: TextField(
+                                  key: const ValueKey('comment-input'),
+                                  controller: _text,
+                                  focusNode: _focus,
+                                  autofocus: widget.autofocus && !_picker,
+                                  readOnly: !canEdit || _picker,
+                                  showCursor: canEdit && !_picker,
+                                  minLines: 2,
+                                  maxLines: 5,
+                                  keyboardType: TextInputType.multiline,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    height: 20 / 12,
                                   ),
+                                  decoration: const InputDecoration(
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    fillColor: Colors.transparent,
+                                  ),
+                                  onChanged: (v) {
+                                    if (canEdit) {
+                                      controller.setDraft(
+                                        CommentDraft(text: v),
+                                      );
+                                    }
+                                  },
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_picker) ...[
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            for (final stamp in [false, true])
-                              Expanded(
-                                child: TextButton(
-                                  key: ValueKey(
-                                    stamp ? 'nc-stamp-tab' : 'nc-emoji-tab',
-                                  ),
-                                  onPressed: !canEdit
-                                      ? null
-                                      : () {
-                                          if (!stamp) controller.useTextDraft();
-                                          setState(() => _stamps = stamp);
-                                        },
-                                  child: Text(
-                                    stamp ? l.ncStamps : l.ncEmoji,
-                                    style: TextStyle(
-                                      color: _stamps == stamp
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: SizedBox.square(
+                                  dimension: 44,
+                                  child: IconButton(
+                                    key: const ValueKey('nc-expression-picker'),
+                                    tooltip: l.ncExpressions,
+                                    onPressed: !canEdit
+                                        ? null
+                                        : () {
+                                            _focus.unfocus();
+                                            setState(() => _picker = !_picker);
+                                            if (!_picker) {
+                                              controller.useTextDraft();
+                                              _focus.requestFocus();
+                                            }
+                                          },
+                                    icon: Icon(
+                                      Icons.emoji_emotions_outlined,
+                                      size: 18,
+                                      color: _picker
                                           ? colors.primary
                                           : colors.onSurfaceVariant,
                                     ),
                                   ),
                                 ),
                               ),
-                          ],
+                            ],
+                          ),
                         ),
+                      if (_picker) ...[
+                        const SizedBox(height: 10),
+                        NovelCommentExpressionTabs(
+                          stamps: _stamps,
+                          onChanged: !canEdit
+                              ? null
+                              : (stamp) {
+                                  if (!stamp) controller.useTextDraft();
+                                  setState(() => _stamps = stamp);
+                                },
+                        ),
+                        const SizedBox(height: 10),
                         if (!_stamps)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 24),
@@ -416,26 +419,10 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                             ),
                           )
                         else
-                          _NovelStampPicker(query: _query, enabled: canEdit),
-                        if (_stamps && _text.text.isNotEmpty)
-                          Text(
-                            l.ncSavedText,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: colors.onSurfaceVariant,
-                            ),
+                          NovelCommentStampPicker(
+                            query: _query,
+                            enabled: canEdit,
                           ),
-                        TextButton(
-                          key: const ValueKey('nc-return-input'),
-                          onPressed: !canEdit
-                              ? null
-                              : () {
-                                  controller.useTextDraft();
-                                  setState(() => _picker = _stamps = false);
-                                  _focus.requestFocus();
-                                },
-                          child: Text(l.ncReturnInput),
-                        ),
                       ],
                       if (s.isBusy)
                         Semantics(
@@ -508,74 +495,5 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
         ),
       ),
     );
-  }
-}
-
-class _NovelStampPicker extends ConsumerWidget {
-  const _NovelStampPicker({required this.query, required this.enabled});
-  final CommentQuery query;
-  final bool enabled;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final selected = ref.watch(commentSubmissionProvider(query)).draft.stampId;
-    return ref
-        .watch(commentStampsProvider)
-        .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => TextButton(
-            onPressed: () => ref.invalidate(commentStampsProvider),
-            child: Text(l.commentsPageChild16),
-          ),
-          data: (items) => items.isEmpty
-              ? Text(l.commentsPageChild17)
-              : Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final stamp in items)
-                      Semantics(
-                        selected: selected == stamp.id,
-                        button: true,
-                        label: l.commentsPageChild5(stamp.id),
-                        child: InkWell(
-                          key: ValueKey('nc-stamp-${stamp.id}'),
-                          onTap: !enabled
-                              ? null
-                              : () => ref
-                                    .read(
-                                      commentSubmissionProvider(query).notifier,
-                                    )
-                                    .selectStamp(stamp.id),
-                          child: Container(
-                            width: 64,
-                            height: 64,
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: selected == stamp.id
-                                    ? Theme.of(context).colorScheme.primary
-                                    : Colors.transparent,
-                              ),
-                            ),
-                            child: stamp.image == null
-                                ? Center(
-                                    child: Text(
-                                      l.commentsPageChild5(stamp.id),
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(fontSize: 11),
-                                    ),
-                                  )
-                                : AppImage(
-                                    uri: stamp.image,
-                                    fit: BoxFit.contain,
-                                  ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-        );
   }
 }

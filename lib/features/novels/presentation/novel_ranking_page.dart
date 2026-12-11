@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/rate_limit_state.dart';
+import '../../../shared/widgets/connection_empty_state.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../discover/application/ranking_date.dart';
 import '../application/novel_providers.dart';
 import '../application/novel_ranking_providers.dart';
@@ -123,6 +126,16 @@ class _RankingViewState extends ConsumerState<_RankingView> {
     final date = _date == null ? null : parseRankingDate(_date!);
     final actionable =
         state.canLoadMore || state.isLoadingMore || state.cursorLoopDetected;
+    final refreshLimited =
+        state.refreshError?.kind == AppFailureKind.rateLimited;
+    final appendLimited =
+        state.loadMoreError?.kind == AppFailureKind.rateLimited;
+    final initialLimited =
+        state.initialError?.kind == AppFailureKind.rateLimited;
+    final limited = refreshLimited || appendLimited || initialLimited;
+    final initialService =
+        state.initialError?.kind == AppFailureKind.invalidData ||
+        state.initialError?.kind == AppFailureKind.serviceUnavailable;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 52,
@@ -148,48 +161,52 @@ class _RankingViewState extends ConsumerState<_RankingView> {
           ),
         ],
       ),
-      bottomNavigationBar: Container(
-        key: const ValueKey('nr-footer'),
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        child: SizedBox(
-          height: actionable || large ? 48 : 23,
-          child: Center(
-            child: state.isLoadingMore
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : actionable
-                ? TextButton(
-                    key: const ValueKey('nr-more'),
-                    onPressed: state.cursorLoopDetected
-                        ? controller.refresh
-                        : controller.loadMore,
-                    child: Text(
-                      state.cursorLoopDetected
-                          ? l.novelRankRestart
-                          : state.loadMoreError != null
-                          ? l.novelRankMoreFailed
-                          : l.novelRankMore,
-                      style: TextStyle(
-                        fontSize: large ? 12 : 11,
-                        color: state.loadMoreError != null
-                            ? const Color(0xFFFF4F5D)
-                            : null,
-                      ),
-                    ),
-                  )
-                : Text(
-                    l.novelRankSourceOrder,
-                    style: const TextStyle(
-                      fontSize: 9,
-                      color: Color(0xFF656D78),
-                    ),
-                  ),
-          ),
-        ),
-      ),
+      bottomNavigationBar: initialService
+          ? SizedBox(height: MediaQuery.paddingOf(context).bottom)
+          : Container(
+              key: const ValueKey('nr-footer'),
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom,
+              ),
+              child: SizedBox(
+                height: (actionable && !limited) || large ? 48 : 23,
+                child: Center(
+                  child: state.isLoadingMore
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : actionable && !limited
+                      ? TextButton(
+                          key: const ValueKey('nr-more'),
+                          onPressed: state.cursorLoopDetected
+                              ? controller.refresh
+                              : controller.loadMore,
+                          child: Text(
+                            state.cursorLoopDetected
+                                ? l.novelRankRestart
+                                : state.loadMoreError != null
+                                ? l.novelRankMoreFailed
+                                : l.novelRankMore,
+                            style: TextStyle(
+                              fontSize: large ? 12 : 11,
+                              color: state.loadMoreError != null
+                                  ? const Color(0xFFFF4F5D)
+                                  : null,
+                            ),
+                          ),
+                        )
+                      : Text(
+                          l.novelRankSourceOrder,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            color: Color(0xFF656D78),
+                          ),
+                        ),
+                ),
+              ),
+            ),
       body: Column(
         children: [
           SizedBox(
@@ -297,7 +314,15 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                   children: [
                     if (state.isInitialLoading || state.isRefreshing)
                       const LinearProgressIndicator(),
-                    if (state.refreshError != null)
+                    if (refreshLimited) ...[
+                      RateLimitNotice(
+                        failure: state.refreshError!,
+                        append: false,
+                        onRetry: controller.refresh,
+                        keyPrefix: 'nr-rate-refresh',
+                      ),
+                      const SizedBox(height: 8),
+                    ] else if (state.refreshError != null)
                       Column(
                         children: [
                           Text(novelFailureLabel(state.refreshError)),
@@ -308,7 +333,43 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                           ),
                         ],
                       ),
-                    if (!state.isInitialLoading && visible.isEmpty)
+                    if (initialService && visible.isEmpty)
+                      SizedBox(
+                        height: large ? null : size.maxHeight,
+                        child: ConnectionEmptyState(
+                          keyPrefix: 'nr-service',
+                          primaryKey: const ValueKey('nr-primary'),
+                          horizontalPadding: 16,
+                          titleLineHeight: 26 / 18,
+                          icon: const Icon(Icons.error_outline),
+                          title: l.serviceRankingTitle,
+                          message: l.serviceRankingBody,
+                          primaryLabel: l.novelReload,
+                          onPrimary: () {
+                            final latest = ref.read(
+                              novelRankingFeedProvider(query),
+                            );
+                            if (!latest.isInitialLoading &&
+                                !latest.isRefreshing) {
+                              controller.refresh();
+                            }
+                          },
+                          showSecondary: false,
+                          secondaryLabel: '',
+                          onSecondary: null,
+                        ),
+                      )
+                    else if (initialLimited && visible.isEmpty)
+                      SizedBox(
+                        height: large ? null : size.maxHeight,
+                        child: RateLimitEmptyState(
+                          failure: state.initialError!,
+                          onRetry: controller.refresh,
+                          keyPrefix: 'nr-rate-initial',
+                          unknownBody: l.rateLimitUnknownRankingBody,
+                        ),
+                      )
+                    else if (!state.isInitialLoading && visible.isEmpty)
                       SizedBox(
                         height: large ? null : size.maxHeight,
                         child: Center(
@@ -393,6 +454,15 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                       ),
                       if (i > 0 && i < visible.length - 1)
                         const Divider(height: 1, color: Color(0xFFE6EAF0)),
+                    ],
+                    if (appendLimited) ...[
+                      const SizedBox(height: 8),
+                      RateLimitNotice(
+                        failure: state.loadMoreError!,
+                        append: true,
+                        onRetry: controller.loadMore,
+                        keyPrefix: 'nr-rate-append',
+                      ),
                     ],
                   ],
                 ),

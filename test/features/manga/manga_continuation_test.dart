@@ -389,7 +389,8 @@ void main() {
       await mountMangaContinuation(t, chapters: repo);
       await showMangaControls(t);
       await mangaTap(t, 'manga-chapters');
-      await mangaTap(t, 'manga-chapter-load');
+      await t.drag(mangaKey('manga-chapter-list'), const Offset(0, -140));
+      await mangaPump(t);
       expect(repo.reads, 2);
       expect(mangaKey('manga-chapter-manga-synthetic'), findsOneWidget);
       repo.failAppend = false;

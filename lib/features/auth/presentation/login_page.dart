@@ -13,8 +13,17 @@ import 'account_status.dart';
 
 /// P1 uses bundled, explicitly approved decorative artwork, never account data.
 class LoginPage extends ConsumerWidget {
-  const LoginPage({this.continueLocation = '/home', super.key});
+  const LoginPage({
+    this.continueLocation = '/home',
+    this.onSignIn,
+    this.onRetry,
+    this.blockNavigation = false,
+    super.key,
+  });
   final String continueLocation;
+  final VoidCallback? onSignIn;
+  final VoidCallback? onRetry;
+  final bool blockNavigation;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -145,7 +154,7 @@ class LoginPage extends ConsumerWidget {
                             onPressed: account.hasSession
                                 ? () => context.go(continueLocation)
                                 : available
-                                ? controller.signIn
+                                ? onSignIn ?? controller.signIn
                                 : null,
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(52),
@@ -248,7 +257,7 @@ class LoginPage extends ConsumerWidget {
                               ),
                             if (account.issue != null && !account.isBusy)
                               TextButton(
-                                onPressed: controller.retry,
+                                onPressed: onRetry ?? controller.retry,
                                 child: Text(accountRetryLabel(account.issue!)),
                               ),
                           ],
@@ -278,8 +287,10 @@ class LoginPage extends ConsumerWidget {
                         SizedBox(
                           height: large ? null : 48,
                           child: TextButton(
-                            onPressed: () =>
-                                context.push('/settings/${link.$1}'),
+                            key: ValueKey('welcome-${link.$1}'),
+                            onPressed: blockNavigation
+                                ? null
+                                : () => context.push('/settings/${link.$1}'),
                             style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,

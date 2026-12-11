@@ -215,7 +215,11 @@ Future<void> editNovelBookmark(
   if (ref.read(provider).busy) return;
   final scope = ref.read(novelActionScopeProvider);
   final controller = ref.read(provider.notifier);
-  final verified = await controller.verify();
+  final retained =
+      ref.read(provider).uncertain &&
+      ref.read(provider).pendingBookmark != null &&
+      ref.read(provider).detail != null;
+  final verified = retained || await controller.verify();
   if (!context.mounted ||
       scope != ref.read(novelActionScopeProvider) ||
       ref.read(novelGateProvider(novel)) != null ||
@@ -223,7 +227,10 @@ Future<void> editNovelBookmark(
     return;
   }
   final state = ref.read(provider);
-  if (state.detail == null || state.uncertain || state.failure != null) return;
+  if (state.detail == null ||
+      (!retained && (state.uncertain || state.failure != null))) {
+    return;
+  }
   await showAppBottomSheet<void>(
     context: context,
     showDragHandle: false,

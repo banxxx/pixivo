@@ -18,11 +18,14 @@ import 'package:pixivo/features/artworks/domain/artwork_page.dart';
 import 'package:pixivo/features/artworks/domain/artwork_tag.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/artworks/domain/image_variants.dart';
+import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/content_control/application/content_control_providers.dart';
 import 'package:pixivo/features/discover/application/ranking_date.dart';
+import 'package:pixivo/features/novels/application/novel_providers.dart';
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
 
 import 'content_fakes.dart';
+import 'novel_ranking_fakes.dart' as novel_ranking;
 import 'settings_fakes.dart';
 
 final rankingsScopeProvider =
@@ -117,6 +120,7 @@ class RankingsFixture {
     DateTime Function()? clock,
   }) {
     artworks = RankingSyntheticArtworks(pageSize: pageSize, details: details);
+    novels = novel_ranking.RankingRemote()..rows = [];
     container = ProviderContainer(
       overrides: [
         artworkRepositoryProvider.overrideWithValue(artworks),
@@ -133,6 +137,8 @@ class RankingsFixture {
         rankingClockProvider.overrideWithValue(
           clock ?? () => DateTime.utc(2026, 12, 6, 3),
         ),
+        currentUserIdProvider.overrideWithValue('synthetic-ranking-user'),
+        novelRepositoryProvider.overrideWithValue(novels),
         artworkAccountScopeProvider.overrideWith(
           (ref) => ref.watch(rankingsScopeProvider),
         ),
@@ -140,6 +146,7 @@ class RankingsFixture {
     );
   }
   late final RankingSyntheticArtworks artworks;
+  late final novel_ranking.RankingRemote novels;
   final controls = SyntheticContentControls();
   final preferences = SyntheticAppPreferences();
   late final ProviderContainer container;

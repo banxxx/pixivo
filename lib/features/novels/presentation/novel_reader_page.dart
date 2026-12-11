@@ -17,6 +17,7 @@ import '../application/novel_reading_providers.dart';
 import '../domain/novel.dart';
 import '../domain/novel_reading.dart';
 import 'novel_reader_controls.dart';
+import 'novel_reader_failure.dart';
 import 'novel_widgets.dart';
 
 class NovelReaderPage extends ConsumerWidget {
@@ -82,68 +83,32 @@ class _DocumentLoader extends ConsumerWidget {
               ),
       );
     }
-    return ref
-        .watch(novelDocumentProvider(novel.id))
-        .when(
-          loading: () => Scaffold(
-            appBar: AppBar(title: Text(novel.title)),
-            body: const Center(child: CircularProgressIndicator()),
-          ),
-          error: (error, _) => Theme(
-            data: novelReaderTheme(context, reading.library!.preferences.theme),
-            child: Scaffold(
-              appBar: AppBar(
-                toolbarHeight: 52,
-                title: Text(novel.title),
-                leading: IconButton(
-                  key: const ValueKey('reader-error-back'),
-                  tooltip: s.back,
-                  onPressed: () =>
-                      context.pushReplacement('/novels/${novel.id}'),
-                  icon: Icon(
-                    Icons.chevron_left,
-                    color:
-                        reading.library!.preferences.theme == NovelTheme.night
-                        ? const Color(0xffe7e9ed)
-                        : const Color(0xff17181a),
-                  ),
-                ),
-              ),
-              body: SafeArea(
-                child: ReaderStatus(
-                  key: const ValueKey('reader-body-error'),
-                  title: s.readerBodyFailed,
-                  message: s.readerBodyFailureHint(novel.title),
-                  icon: AppGlyph.fileText,
-                  note: novelFailureLabel(error),
-                  actions: [
-                    FilledButton(
-                      key: const ValueKey('reader-body-retry'),
-                      onPressed: () =>
-                          ref.invalidate(novelDocumentProvider(novel.id)),
-                      child: Text(s.readerReload),
-                    ),
-                    TextButton(
-                      onPressed: () =>
-                          context.pushReplacement('/novels/${novel.id}'),
-                      child: Text(s.readerBackDetail),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          data: (document) => _Reader(
-            key: ValueKey((
-              document,
-              ref.watch(novelReaderScopeProvider),
-              fromStart,
-            )),
-            novel: novel,
-            document: document,
-            fromStart: fromStart,
-          ),
-        );
+    final request = ref.watch(novelDocumentProvider(novel.id));
+    return request.when(
+      skipLoadingOnRefresh: false,
+      loading: () => NovelReaderFailure(
+        key: ObjectKey(request),
+        novel: novel,
+        request: request,
+        theme: reading.library!.preferences.theme,
+      ),
+      error: (error, _) => NovelReaderFailure(
+        key: ObjectKey(request),
+        novel: novel,
+        request: request,
+        theme: reading.library!.preferences.theme,
+      ),
+      data: (document) => _Reader(
+        key: ValueKey((
+          document,
+          ref.watch(novelReaderScopeProvider),
+          fromStart,
+        )),
+        novel: novel,
+        document: document,
+        fromStart: fromStart,
+      ),
+    );
   }
 }
 
@@ -192,16 +157,31 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
   late final PageController _pages;
   late final NovelReaderScope _scope;
   late int _section, _anchor, _targetAnchor;
+  int _controlsGeneration = 0;
+  bool _bookmarkChecking = false;
   bool _controls = true,
       _completed = false,
       _changed = false,
       _latest = false,
+      _completing = false,
       _leaving = false;
   (Size, TextScaler)? _layout;
+  (double, NovelTheme, double)? _renderedPreferences;
   bool get _valid =>
       mounted &&
       ref.read(novelReaderScopeProvider) == _scope &&
       ref.read(novelGateProvider(widget.novel)) == null;
+  bool get _current => _valid && ModalRoute.of(context)?.isCurrent == true;
+  bool get _canAct => _current && !_leaving && !_completing;
+  bool get _latestConfirmed {
+    final id = widget.novel.seriesId;
+    if (id == null || widget.document.next != null) return false;
+    final series = ref.read(novelSeriesProvider(id)).asData?.value.series;
+    return series?.id == id &&
+        series?.masked == false &&
+        series?.latestNovelId == widget.novel.id;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -266,7 +246,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
   }
 
   void _jump(int block) {
-    if (!_valid) return;
+    if (!_current || _latest || _leaving) return;
     final section = _sections.indexWhere((s) => s.contains(block));
     if (section < 0) return;
     if (block == _anchor && section == _section) return;
@@ -299,7 +279,8 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
       ),
     ),
   );
-  Future<void> _toc() async {
+  Future<void> _toc({bool fromContent = false}) async {
+    if (!_canAct || _latest || !_controls && !fromContent) return;
     final target = await _sheet<Object>(
       ReaderDirectorySheet(
         novel: widget.novel,
@@ -307,12 +288,13 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
         anchor: _anchor,
       ),
     );
-    if (!_valid) return;
+    if (!_current) return;
     if (target is int) _jump(target);
     if (target is String) await _openNovel(target);
   }
 
   Future<void> _settings() async {
+    if (!_canAct || _latest || !_controls) return;
     await _sheet<void>(
       ReaderSettingsSheet(
         title: widget.novel.title,
@@ -338,52 +320,153 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
   }
 
   Future<void> _progress() async {
+    if (!_canAct || _latest || !_controls) return;
     final block = await _sheet<int>(
-      ReaderProgressSheet(document: widget.document, anchor: _anchor),
+      ReaderProgressSheet(
+        novel: widget.novel,
+        document: widget.document,
+        anchor: _anchor,
+      ),
     );
-    if (_valid && block != null) _jump(block);
+    if (_canAct && !_latest && block != null) _jump(block);
   }
 
   Future<void> _openNovel(String id) async {
-    if (!_valid || _leaving) return;
-    _leaving = true;
-    await _save();
-    if (mounted && _valid) {
+    if (!_canAct || _latest) return;
+    final position = (_anchor, _completed);
+    setState(() => _leaving = true);
+    final saved = await _save();
+    if (!mounted || !_valid) return;
+    if (saved &&
+        _current &&
+        position == (_anchor, _completed) &&
+        !ref.read(novelReadingProvider).unsavedIds.contains(widget.novel.id)) {
       context.pushReplacement('/novels/${Uri.encodeComponent(id)}/read');
+    } else {
+      setState(() => _leaving = false);
+    }
+  }
+
+  Future<void> _complete() async {
+    if (!_canAct || _latest) return;
+    if (_completed &&
+        !ref.read(novelReadingProvider).unsavedIds.contains(widget.novel.id)) {
+      if (_latestConfirmed) setState(() => _latest = true);
+      return;
+    }
+    final position = (_section, _anchor);
+    setState(() {
+      _completed = true;
+      _completing = true;
+    });
+    final saved = await _save();
+    if (!_valid) return;
+    setState(() => _completing = false);
+    if (saved &&
+        _current &&
+        _completed &&
+        position == (_section, _anchor) &&
+        !ref.read(novelReadingProvider).unsavedIds.contains(widget.novel.id) &&
+        _latestConfirmed) {
+      setState(() => _latest = true);
+    }
+  }
+
+  void _returnFromLatest() {
+    if (!_canAct || !_latest) return;
+    setState(() {
+      _latest = false;
+      _targetAnchor = _anchor;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_current && !_latest && _pages.hasClients) {
+        _pages.jumpToPage(_section);
+      }
+    });
+  }
+
+  Future<void> _openSeries() async {
+    final id = widget.novel.seriesId;
+    if (!_canAct || !_latest || id == null) return;
+    setState(() => _leaving = true);
+    final saved = await _save();
+    if (!mounted || !_valid) return;
+    if (saved &&
+        _current &&
+        _latest &&
+        !ref.read(novelReadingProvider).unsavedIds.contains(widget.novel.id)) {
+      context.push('/novel-series/${Uri.encodeComponent(id)}');
+    }
+    setState(() => _leaving = false);
+  }
+
+  Future<void> _watchLatest({bool verify = false}) async {
+    final id = widget.novel.seriesId;
+    if (!_canAct || !_latest || id == null) return;
+    final provider = novelActionProvider((kind: NovelActionKind.watch, id: id));
+    final state = ref.read(provider);
+    if (state.busy) return;
+    final action = ref.read(provider.notifier);
+    if (verify) {
+      if (state.uncertain) await action.verify();
+    } else {
+      final watched =
+          state.value ??
+          ref.read(novelSeriesProvider(id)).asData?.value.series.watching;
+      if (!state.uncertain && watched != true) await action.set(true);
     }
   }
 
   Future<void> _back() async {
-    if (!_valid || _leaving) return;
+    if (!_canAct) return;
+    if (_latest) {
+      _returnFromLatest();
+      return;
+    }
     _leaving = true;
     await _save();
-    if (mounted && _valid) {
+    if (!mounted) return;
+    if (_current) {
       if (context.canPop()) {
         context.pop();
       } else {
         context.go('/novels/${widget.novel.id}');
       }
+    } else if (_valid) {
+      setState(() => _leaving = false);
     }
   }
 
   Future<void> _bookmark() async {
-    if (!_valid) return;
+    if (!_canAct || _latest || !_controls || _bookmarkChecking) return;
+    _bookmarkChecking = true;
+    final generation = _controlsGeneration;
     final provider = novelActionProvider((
       kind: NovelActionKind.bookmark,
       id: widget.novel.id,
     ));
     final controller = ref.read(provider.notifier);
-    if (!await controller.verify() || !_valid) return;
-    await _sheet<void>(NovelBookmarkSheet(novel: widget.novel));
+    try {
+      if (!await controller.verify() ||
+          !_canAct ||
+          _latest ||
+          !_controls ||
+          generation != _controlsGeneration) {
+        return;
+      }
+      await _sheet<void>(NovelBookmarkSheet(novel: widget.novel));
+    } finally {
+      _bookmarkChecking = false;
+    }
   }
 
-  void _toggle() {
-    if (_valid) {
-      setState(() {
-        _targetAnchor = _anchor;
-        _controls = !_controls;
-      });
-    }
+  void _toggle(int generation) {
+    if (!_canAct || _latest || generation != _controlsGeneration) return;
+    setState(() {
+      _targetAnchor = _anchor;
+      _controls = !_controls;
+      _controlsGeneration++;
+    });
   }
 
   double get _fraction => _completed
@@ -399,9 +482,15 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
     final series = next == null && seriesId != null
         ? ref.watch(novelSeriesProvider(seriesId))
         : null;
-    final latest =
-        next == null &&
-        series?.asData?.value.series.latestNovelId == widget.novel.id;
+    final latest = _latestConfirmed;
+    final busy = _leaving || _completing;
+    final failed = reading.progressFailures.containsKey(widget.novel.id);
+    final saving = reading.unsavedIds.contains(widget.novel.id) && !failed;
+    final buttonText = readerText(
+      context,
+      12,
+      weight: FontWeight.w600,
+    ).copyWith(height: 17 / 12);
     return Padding(
       key: const ValueKey('reader-end'),
       padding: const EdgeInsets.only(top: 16),
@@ -410,55 +499,118 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
         children: [
           Text(
             _completed ? s.readerCompleted : s.readerEnd,
-            style: readerText(context, 18, weight: FontWeight.w600),
+            key: const ValueKey('reader-end-title'),
+            style: readerText(
+              context,
+              18,
+              weight: FontWeight.w700,
+            ).copyWith(height: 26 / 18),
           ),
           const SizedBox(height: 16),
           if (next != null)
             AppSurface.frosted(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      next.title,
-                      style: readerText(context, 13, weight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      key: const ValueKey('reader-next-novel'),
-                      onPressed: next.viewable
-                          ? () => _openNovel(next.id)
-                          : null,
-                      child: Text(
-                        next.viewable ? s.readerNext : s.novelReaderPageChild6,
+              key: const ValueKey('reader-next-card'),
+              cornerRadius: 16,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 140),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        next.title,
+                        key: const ValueKey('reader-next-title'),
+                        style: readerText(
+                          context,
+                          13,
+                          weight: FontWeight.w600,
+                        ).copyWith(height: 19 / 13),
                       ),
-                    ),
-                  ],
+                      if (widget.novel.seriesTitle?.isNotEmpty == true) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          widget.novel.seriesTitle!,
+                          key: const ValueKey('reader-next-series'),
+                          style: readerText(
+                            context,
+                            10,
+                            secondary: true,
+                          ).copyWith(height: 14 / 10),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        key: const ValueKey('reader-next-novel'),
+                        style: FilledButton.styleFrom(textStyle: buttonText),
+                        onPressed: next.viewable && !busy
+                            ? () => _openNovel(next.id)
+                            : null,
+                        child: Text(
+                          next.viewable
+                              ? s.readerNext
+                              : s.novelReaderPageChild6,
+                          key: const ValueKey('reader-next-text'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             )
           else
             Text(
               s.readerNoNext,
+              key: const ValueKey('reader-no-next'),
               style: readerText(context, 12, secondary: true),
             ),
-          const SizedBox(height: 12),
-          if (!_completed || latest)
+          if (!_completed || latest) ...[
+            const SizedBox(height: 16),
             FilledButton(
               key: const ValueKey('reader-complete'),
-              onPressed: () async {
-                if (!_valid) return;
-                setState(() => _completed = true);
-                await _save();
-                if (_valid && latest) setState(() => _latest = true);
-              },
-              child: Text(_completed ? s.readerLatest : s.readerComplete),
+              style: FilledButton.styleFrom(textStyle: buttonText),
+              onPressed: busy ? null : _complete,
+              child: Text(
+                _completing
+                    ? s.readerSaving
+                    : failed
+                    ? s.readerProgressRetry
+                    : _completed
+                    ? s.readerLatest
+                    : s.readerComplete,
+              ),
             ),
-          TextButton(onPressed: _toc, child: Text(s.readerDirectory)),
+          ],
+          const SizedBox(height: 16),
+          TextButton(
+            key: const ValueKey('reader-end-directory'),
+            style: TextButton.styleFrom(
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerLow,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+              minimumSize: const Size(48, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              textStyle: buttonText,
+            ),
+            onPressed: busy ? null : () => _toc(fromContent: true),
+            child: Text(
+              s.readerDirectory,
+              key: const ValueKey('reader-end-directory-text'),
+            ),
+          ),
           if (series?.hasError == true)
             TextButton(
-              onPressed: () => ref.invalidate(novelSeriesProvider(seriesId!)),
+              key: const ValueKey('reader-latest-check'),
+              onPressed: busy
+                  ? null
+                  : () {
+                      if (_canAct) {
+                        ref.invalidate(novelSeriesProvider(seriesId!));
+                      }
+                    },
               child: Text(s.readerLatestCheck),
             ),
           if (series != null && !latest && !series.isLoading && series.hasValue)
@@ -466,13 +618,39 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
               s.readerUnknownLatest,
               style: readerText(context, 11, secondary: true),
             ),
-          Text(
-            reading.progressFailures.containsKey(widget.novel.id)
-                ? s.readerProgressUnsaved
-                : reading.unsavedIds.contains(widget.novel.id)
-                ? s.readerSaving
-                : s.readerSaved,
-            style: readerText(context, 10, secondary: true),
+          const SizedBox(height: 16),
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              key: const ValueKey('reader-end-save-notice'),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  AppGlyphIcon(
+                    AppGlyph.infoOutline,
+                    key: const ValueKey('reader-end-save-icon'),
+                    size: 14,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      failed
+                          ? s.readerProgressUnsaved
+                          : saving
+                          ? s.readerSaving
+                          : s.readerSaved,
+                      key: const ValueKey('reader-end-save-text'),
+                      style: readerText(
+                        context,
+                        10,
+                        secondary: true,
+                      ).copyWith(height: 15 / 10),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -482,58 +660,105 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
   Widget _latestBody(BuildContext context) {
     final s = context.l10n, id = widget.novel.seriesId!;
     final provider = novelActionProvider((kind: NovelActionKind.watch, id: id));
-    final state = ref.watch(provider), action = ref.read(provider.notifier);
+    final state = ref.watch(provider);
     final info = ref.watch(novelSeriesProvider(id)).asData?.value.series;
     final watched = state.value ?? info?.watching;
+    final confirmed = _latestConfirmed;
+    final buttonText = readerText(
+      context,
+      14,
+      weight: FontWeight.w600,
+    ).copyWith(height: 20 / 14);
+    final reading = ref.watch(novelReadingProvider);
     return ReaderStatus(
       key: const ValueKey('reader-latest'),
-      title: s.readerLatest,
-      message: s.readerLatestHint(widget.novel.title),
+      refined: true,
+      title: confirmed ? s.readerLatest : s.readerUnknownLatest,
+      message: confirmed
+          ? s.readerLatestHint(widget.novel.title)
+          : s.readerLatestCheck,
       icon: AppGlyph.book,
       note: s.readerWatchSeparate,
       actions: [
         FilledButton(
           key: const ValueKey('reader-watch'),
-          onPressed: state.busy || state.uncertain || watched == true
+          style: FilledButton.styleFrom(textStyle: buttonText),
+          onPressed:
+              state.busy || state.uncertain || watched == true || _leaving
               ? null
-              : () async {
-                  if (_valid) await action.set(true);
-                },
+              : () => _watchLatest(),
           child: Text(
             watched == true ? s.readerWatched : s.novelSeriesPageChild,
+            key: const ValueKey('reader-watch-text'),
           ),
         ),
-        if (state.failure != null) Text(novelFailureLabel(state.failure)),
+        if (state.failure != null)
+          Text(
+            novelFailureLabel(state.failure),
+            key: const ValueKey('reader-watch-error'),
+            style: readerText(context, 12, secondary: true),
+            textAlign: TextAlign.center,
+          ),
         if (state.uncertain)
           TextButton(
             key: const ValueKey('reader-watch-verify'),
-            onPressed: state.busy ? null : action.verify,
+            onPressed: state.busy || _leaving
+                ? null
+                : () => _watchLatest(verify: true),
             child: Text(s.novelSeriesPageChild3),
           ),
         TextButton(
-          onPressed: () => context.push('/novel-series/$id'),
-          child: Text(s.readerBackSeries),
+          key: const ValueKey('reader-back-series'),
+          style: TextButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+            minimumSize: const Size(48, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            textStyle: buttonText,
+          ),
+          onPressed: _leaving ? null : _openSeries,
+          child: Text(
+            s.readerBackSeries,
+            key: const ValueKey('reader-back-series-text'),
+          ),
         ),
-        TextButton(
-          onPressed: () => setState(() => _latest = false),
-          child: Text(s.readerReturn),
-        ),
-        if (ref
-            .watch(novelReadingProvider)
-            .unsavedIds
-            .contains(widget.novel.id))
-          TextButton(onPressed: _save, child: Text(s.readerProgressRetry)),
+        if (reading.unsavedIds.contains(widget.novel.id)) ...[
+          Text(
+            reading.progressFailures.containsKey(widget.novel.id)
+                ? s.readerProgressUnsaved
+                : s.readerSaving,
+            key: const ValueKey('reader-latest-save-notice'),
+            style: readerText(context, 10, secondary: true),
+          ),
+          TextButton(
+            key: const ValueKey('reader-latest-save-retry'),
+            onPressed: _leaving
+                ? null
+                : () {
+                    if (_canAct && _latest) unawaited(_save());
+                  },
+            child: Text(s.readerProgressRetry),
+          ),
+        ],
       ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final controlsGeneration = _controlsGeneration;
     final reading = ref.watch(novelReadingProvider),
         p = reading.library?.preferences;
     if (p == null || widget.document.blocks.isEmpty) {
       return const SizedBox.shrink();
     }
+    final preferences = (p.fontSize, p.theme, p.lineHeight);
+    if (_renderedPreferences != null && _renderedPreferences != preferences) {
+      _targetAnchor = _anchor;
+    }
+    _renderedPreferences = preferences;
     final bookmark = ref.watch(
       novelActionProvider((
         kind: NovelActionKind.bookmark,
@@ -546,7 +771,12 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
         builder: (context) {
           final s = context.l10n, c = Theme.of(context).colorScheme;
           return PopScope(
+            canPop: !_latest && _controls,
             onPopInvokedWithResult: (didPop, result) {
+              if (!didPop && _latest) _returnFromLatest();
+              if (!didPop && !_latest && !_controls) {
+                _toggle(controlsGeneration);
+              }
               if (didPop && !_leaving) unawaited(_save());
             },
             child: Scaffold(
@@ -555,26 +785,31 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                       key: const ValueKey('reader-header'),
                       toolbarHeight: 52,
                       titleSpacing: 0,
-                      leadingWidth: 48,
+                      leadingWidth: _latest ? 48 : 52,
                       leading: IconButton(
-                        tooltip: s.back,
-                        onPressed: _back,
-                        icon: AppGlyphIcon(
-                          AppGlyph.chevronLeft,
-                          size: 22,
-                          color: c.onSurface,
+                        key: const ValueKey('reader-back'),
+                        tooltip: _latest ? s.readerReturn : s.back,
+                        onPressed: _latest ? _returnFromLatest : _back,
+                        icon: Padding(
+                          padding: EdgeInsets.only(left: _latest ? 0 : 10),
+                          child: AppGlyphIcon(
+                            AppGlyph.chevronLeft,
+                            size: 22,
+                            color: c.onSurface,
+                          ),
                         ),
                       ),
                       title: Text(
-                        widget.novel.title,
+                        _latest ? s.ugoiraContentStatus : widget.novel.title,
+                        key: const ValueKey('reader-header-title'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: readerText(
                           context,
-                          11,
-                          secondary: true,
-                          weight: FontWeight.w500,
-                        ),
+                          _latest ? 17 : 11,
+                          secondary: !_latest,
+                          weight: _latest ? FontWeight.w600 : FontWeight.w500,
+                        ).copyWith(height: _latest ? 25 / 17 : 16 / 11),
                       ),
                       actions: !_latest
                           ? [
@@ -602,12 +837,12 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                                 key: const ValueKey('reader-bookmark'),
                                 tooltip: s.novelDetailPageLabel,
                                 onPressed: bookmark.busy ? null : _bookmark,
-                                icon: Icon(
+                                icon: AppGlyphIcon(
                                   (bookmark.value ??
                                               widget.novel.isBookmarked) ==
                                           true
-                                      ? Icons.favorite
-                                      : Icons.favorite_border,
+                                      ? AppGlyph.heartFilled
+                                      : AppGlyph.heartOutline,
                                   size: 18,
                                   color: c.onSurfaceVariant,
                                 ),
@@ -634,15 +869,21 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                           ))
                             TextButton(
                               key: const ValueKey('reader-progress-retry'),
-                              onPressed: _save,
+                              onPressed: () {
+                                if (_canAct && !_latest) unawaited(_save());
+                              },
                               child: Text(s.readerProgressRetry),
                             ),
                           if (reading.preferencesFailure != null)
                             TextButton(
                               key: const ValueKey('reader-preferences-retry'),
-                              onPressed: ref
-                                  .read(novelReadingProvider.notifier)
-                                  .retryPreferences,
+                              onPressed: () {
+                                if (_canAct && !_latest) {
+                                  ref
+                                      .read(novelReadingProvider.notifier)
+                                      .retryPreferences();
+                                }
+                              },
                               child: Text(s.readerPreferencesRetry),
                             ),
                           if (bookmark.failure != null)
@@ -658,7 +899,12 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                                   controller: _pages,
                                   itemCount: _sections.length,
                                   onPageChanged: (value) {
-                                    if (_section == value || !_valid) return;
+                                    if (_section == value ||
+                                        !_current ||
+                                        _latest ||
+                                        _leaving) {
+                                      return;
+                                    }
                                     setState(() {
                                       _section = value;
                                       _anchor = _sections[value].first;
@@ -709,13 +955,14 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                                         onAnchor: (block) {
                                           if (index == _section &&
                                               block != _anchor &&
-                                              _valid) {
+                                              _current) {
                                             setState(() => _anchor = block);
                                             unawaited(_save());
                                           }
                                         },
                                         onJump: _jump,
-                                        onToggle: _toggle,
+                                        onToggle: () =>
+                                            _toggle(controlsGeneration),
                                       ),
                                 ),
                                 if (!_controls)
@@ -729,7 +976,8 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                                         key: const ValueKey(
                                           'reader-show-controls',
                                         ),
-                                        onTap: _toggle,
+                                        onTap: () =>
+                                            _toggle(controlsGeneration),
                                         child: const SizedBox(
                                           width: 48,
                                           height: 48,
@@ -796,24 +1044,53 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                                             'reader-progress',
                                           ),
                                           onPressed: _progress,
+                                          style: TextButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 2,
+                                              vertical: 8,
+                                            ),
+                                          ),
                                           child: Column(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Text(
                                                 '${_section + 1} / ${_sections.length}',
-                                                style: readerText(
-                                                  context,
-                                                  11,
-                                                  secondary: true,
+                                                key: const ValueKey(
+                                                  'reader-page-label',
                                                 ),
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                overflow: TextOverflow.ellipsis,
+                                                style:
+                                                    readerText(
+                                                      context,
+                                                      11,
+                                                      secondary: true,
+                                                    ).copyWith(
+                                                      fontFamily: 'Inter',
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                      height: 13 / 11,
+                                                    ),
                                               ),
+                                              const SizedBox(height: 1),
                                               Text(
                                                 '${(_fraction * 100).round()}%',
-                                                style: readerText(
-                                                  context,
-                                                  9,
-                                                  secondary: true,
+                                                key: const ValueKey(
+                                                  'reader-percent-label',
                                                 ),
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                overflow: TextOverflow.ellipsis,
+                                                style:
+                                                    readerText(
+                                                      context,
+                                                      9,
+                                                      secondary: true,
+                                                    ).copyWith(
+                                                      fontFamily: 'Inter',
+                                                      height: 11 / 9,
+                                                    ),
                                               ),
                                             ],
                                           ),
@@ -882,7 +1159,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
           children: [
             AppGlyphIcon(
               icon,
-              size: 18,
+              size: key == 'reader-previous' ? 22 : 18,
               color: action == null
                   ? Theme.of(c).disabledColor
                   : Theme.of(c).colorScheme.onSurfaceVariant,
@@ -890,7 +1167,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
             const SizedBox(height: 2),
             Text(
               label,
-              style: readerText(c, 9, secondary: true),
+              style: readerText(c, 9, secondary: true).copyWith(height: 13 / 9),
               textAlign: TextAlign.center,
             ),
           ],
@@ -1020,99 +1297,122 @@ class _ReadingSectionState extends State<_ReadingSection> {
   }
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 760),
-      child: SingleChildScrollView(
-        key: _viewport,
-        controller: _scroll,
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final index in widget.indices)
-              Padding(
-                key: _keys[index],
-                padding: EdgeInsets.only(
-                  bottom: widget.document.blocks[index].text.trim().isEmpty
-                      ? 0
-                      : 14,
-                ),
-                child: index == 0
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            context.l10n.readerSourceLabel(1),
-                            style: readerText(context, 10).copyWith(
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            widget.document.blocks[index].kind ==
-                                        NovelBlockKind.heading &&
-                                    widget
-                                        .document
-                                        .blocks[index]
-                                        .text
-                                        .isNotEmpty
-                                ? widget.document.blocks[index].text
-                                : widget.title,
-                            key: const ValueKey('reader-title'),
-                            style: readerText(
-                              context,
-                              24,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          if (widget.meta.isNotEmpty)
+  Widget build(BuildContext context) => GestureDetector(
+    key: ValueKey('reader-toggle-${widget.indices.first}'),
+    behavior: HitTestBehavior.translucent,
+    onTap: widget.onToggle,
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: SingleChildScrollView(
+          key: _viewport,
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final index in widget.indices)
+                Padding(
+                  key: _keys[index],
+                  padding: EdgeInsets.only(
+                    bottom:
+                        widget.document.blocks[index].text.trim().isEmpty ||
+                            index == widget.indices.last &&
+                                widget.trailing != null
+                        ? 0
+                        : 14,
+                  ),
+                  child: index == 0
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                             Text(
-                              widget.meta,
-                              style: readerText(context, 9, secondary: true),
+                              context.l10n.readerSourceLabel(1),
+                              key: const ValueKey('reader-source-label'),
+                              style: readerText(context, 10).copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
-                          const SizedBox(height: 14),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Container(
-                              width: 36,
-                              height: 2,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                          if (widget.document.blocks[index].kind !=
-                              NovelBlockKind.heading) ...[
                             const SizedBox(height: 14),
-                            _block(widget.document.blocks[index]),
+                            Text(
+                              widget.document.blocks[index].kind ==
+                                          NovelBlockKind.heading &&
+                                      widget
+                                          .document
+                                          .blocks[index]
+                                          .text
+                                          .isNotEmpty
+                                  ? widget.document.blocks[index].text
+                                  : widget.title,
+                              key: const ValueKey('reader-title'),
+                              style: readerText(
+                                context,
+                                24,
+                                weight: FontWeight.w700,
+                              ).copyWith(height: 35 / 24),
+                            ),
+                            const SizedBox(height: 14),
+                            if (widget.meta.isNotEmpty)
+                              Text(
+                                widget.meta,
+                                key: const ValueKey('reader-meta'),
+                                style: readerText(
+                                  context,
+                                  9,
+                                  secondary: true,
+                                ).copyWith(height: 13 / 9),
+                              ),
+                            const SizedBox(height: 14),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                key: const ValueKey('reader-title-divider'),
+                                width: 36,
+                                height: 2,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                            if (widget.document.blocks[index].kind !=
+                                NovelBlockKind.heading) ...[
+                              const SizedBox(height: 14),
+                              _block(widget.document.blocks[index]),
+                            ],
                           ],
-                        ],
-                      )
-                    : _block(widget.document.blocks[index]),
-              ),
-            if (widget.document.length == 0)
-              Text(context.l10n.novelReaderPageChildren5),
-            ?widget.trailing,
-          ],
+                        )
+                      : index > 0 &&
+                            widget.document.blocks[index - 1].kind ==
+                                NovelBlockKind.heading &&
+                            widget.document.blocks[index].kind ==
+                                NovelBlockKind.text &&
+                            const [
+                              '\n',
+                              '\r\n',
+                            ].contains(widget.document.blocks[index].text)
+                      ? const SizedBox.shrink()
+                      : _block(widget.document.blocks[index]),
+                ),
+              if (widget.document.length == 0)
+                Text(context.l10n.novelReaderPageChildren5),
+              ?widget.trailing,
+            ],
+          ),
         ),
       ),
     ),
   );
   Widget _block(NovelBlock block) => switch (block.kind) {
-    NovelBlockKind.text => GestureDetector(
-      onTap: widget.onToggle,
-      child: block.text.trim().isEmpty
+    NovelBlockKind.text =>
+      block.text.trim().isEmpty
           ? const SizedBox(height: 4)
           : Text(
               block.text.trimRight(),
-              style: TextStyle(
-                fontSize: widget.fontSize,
-                height: widget.lineHeight,
-                color: widget.ink,
-              ),
+              key: ValueKey('reader-source-${block.offset}'),
+              style: readerText(
+                context,
+                widget.fontSize,
+              ).copyWith(height: widget.lineHeight, color: widget.ink),
             ),
-    ),
     NovelBlockKind.heading => Text(
       block.text.isEmpty ? context.l10n.novelReaderPageTitle3 : block.text,
       style: TextStyle(

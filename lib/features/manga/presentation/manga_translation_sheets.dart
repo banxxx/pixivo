@@ -55,11 +55,13 @@ class MangaAiButton extends StatelessWidget {
     this.text, {
     required this.onPressed,
     this.primary = true,
+    this.textStyle,
     super.key,
   });
   final String text;
   final VoidCallback? onPressed;
   final bool primary;
+  final TextStyle? textStyle;
   @override
   Widget build(BuildContext context) => TextButton(
     onPressed: onPressed,
@@ -72,7 +74,7 @@ class MangaAiButton extends StatelessWidget {
       disabledBackgroundColor: const Color(0xffe6eaf0),
       foregroundColor: primary ? Colors.white : const Color(0xff17181a),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      textStyle: mangaText(14),
+      textStyle: textStyle ?? mangaText(14),
     ),
     child: Text(text, textAlign: TextAlign.center),
   );

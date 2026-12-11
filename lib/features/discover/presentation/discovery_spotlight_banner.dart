@@ -179,11 +179,12 @@ class _DiscoverySpotlightBannerState
                           ),
                         ),
                         if (articles.length > 1)
-                          Positioned(
-                            right: 14,
-                            bottom: 17,
+                          Align(
+                            alignment: const Alignment(-0.098, 0.777),
                             child: IgnorePointer(
                               child: Row(
+                                key: const ValueKey('discover-feature-dots'),
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   for (var i = 0; i < articles.length; i++)
                                     Container(

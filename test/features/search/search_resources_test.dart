@@ -221,7 +221,10 @@ void main() {
     expect(f.container.read(p).value, isTrue);
     expect(f.novels.writes, 1);
     await tap(t, 'novel-810001');
-    expect(find.text('取消收藏'), findsOneWidget);
+    expect(
+      find.descendant(of: k('novel-bookmark'), matching: find.text('已收藏')),
+      findsOneWidget,
+    );
     await t.tap(find.byTooltip('返回'));
     await settleImageWidgets(t);
     expect(f.container.read(p).value, isTrue);
@@ -298,7 +301,8 @@ void main() {
       await settleImageWidgets(t);
       expect(f.novels.calls, hasLength(2));
       fail = false;
-      await t.tap(find.text('加载更多小说'));
+      expect(find.text('重试加载更多'), findsOneWidget);
+      await tap(t, 'nf-more');
       await settleImageWidgets(t);
       expect(k('novel-810001'), findsOneWidget);
       expect((f.novels.calls.last.$2 as SearchCursor).page, 2);

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_action_feedback.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/presentation/widgets/artwork_image.dart';
 import '../../content_control/application/content_control_providers.dart';
@@ -240,10 +241,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
                 ),
               ),
               if (_notice != null && !_works)
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 6,
+                AppPositionedFeedback(
                   child: Semantics(
                     liveRegion: true,
                     child: Container(
@@ -251,7 +249,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
                       constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF20242E),
+                        color: const Color(0xFF1F2430),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(

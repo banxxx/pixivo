@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
+import '../../../core/network/bounded_read.dart';
 import '../../../core/pagination/page_list_controller.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../content_control/application/content_control_providers.dart';
@@ -16,6 +17,7 @@ import 'artwork_feed_state.dart';
 import 'artwork_providers.dart';
 import 'bookmark_controller.dart';
 import 'favorites_scope.dart';
+import 'feed_rate_limits.dart';
 
 final artworkFeedProvider = NotifierProvider.autoDispose
     .family<ArtworkFeedController, ArtworkFeedState, FeedQuery>(
@@ -63,6 +65,11 @@ final class ArtworkFeedController extends PageListController<Artwork> {
       });
     }
     return initialize(
+      rateLimit: query is RecommendedFeedQuery
+          ? ref
+                .watch(feedRateLimitsProvider)
+                .forEndpoint(repository, FeedRateLimitScope.artworkRecommended)
+          : null,
       identity: (
         repository,
         scope,
@@ -100,11 +107,20 @@ final class ArtworkFeedController extends PageListController<Artwork> {
         }
         final controller = ref.read(bookmarkControllerProvider.notifier);
         final revision = controller.snapshotRevision;
-        final page = await repository.fetchFeed(
-          query,
-          cursor: cursor,
-          cancellation: cancellation,
-        );
+        final page = query is RecommendedFeedQuery
+            ? await boundedRead(
+                (signal) => repository.fetchFeed(
+                  query,
+                  cursor: cursor,
+                  cancellation: signal,
+                ),
+                cancellation: cancellation,
+              )
+            : await repository.fetchFeed(
+                query,
+                cursor: cursor,
+                cancellation: cancellation,
+              );
         cancellation?.throwIfCancelled();
         if (!ref.mounted ||
             scope != ref.read(artworkAccountScopeProvider) ||

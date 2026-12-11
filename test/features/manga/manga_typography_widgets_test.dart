@@ -14,6 +14,22 @@ import '../../support/manga_typography_fakes.dart';
 
 void main() {
   testWidgets(
+    'S3 long translation notice reports retained count and opens comparison',
+    (t) async {
+      final f = await mountTranslatedManga(t, target: MangaLanguage.english);
+      addTearDown(() => f.dispose(t));
+      expect(find.text('2 处译文较长，已保留原文'), findsOneWidget);
+      expect(find.text('查看'), findsOneWidget);
+      expect(
+        t.widget<TextButton>(mangaKey('manga-layout-view')).onPressed,
+        isNotNull,
+      );
+      await mangaTap(t, 'manga-layout-view');
+      expect(mangaKey('manga-text-list'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'S3 text result original action restores original and progress slider without translating',
     (t) async {
       final engine = SyntheticMangaRegionEngine();
@@ -270,7 +286,7 @@ void main() {
       await compare(t, 'r2');
       expect(find.text("It's good to see you again."), findsOneWidget);
       expect(find.text('又见到你了。'), findsNothing);
-      expect(find.textContaining('可读字号'), findsOneWidget);
+      expect(find.textContaining('查看完整译文'), findsOneWidget);
       await mangaTap(t, 'manga-region-next');
       expect(
         find.text('I have been waiting here for you for a long time.'),
@@ -288,7 +304,7 @@ void main() {
       await mount(t, engine: SyntheticMangaRegionEngine(outside: true));
       await compare(t, 'r4');
       expect(find.text('从那天起，我开始有一点喜欢雨的气息。'), findsOneWidget);
-      expect(find.textContaining('无法安全覆盖背景'), findsOneWidget);
+      expect(find.textContaining('文字与背景相连'), findsOneWidget);
       expect(find.text('保留原文'), findsOneWidget);
       expect(find.text('调整排版'), findsNothing);
     },

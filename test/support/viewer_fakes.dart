@@ -32,6 +32,7 @@ import 'storage_settings_fakes.dart';
 const viewerAssets = ['pumpkin', 'night', 'lace', 'window', 'silver'];
 
 ArtworkDetail viewerDetail({
+  String id = 'synthetic-viewer',
   int count = 5,
   Set<int> missing = const {},
   bool network = false,
@@ -57,7 +58,7 @@ ArtworkDetail viewerDetail({
 
   return ArtworkDetail(
     artwork: Artwork(
-      id: 'synthetic-viewer',
+      id: id,
       title: '合成多页作品',
       artist: const Artist(id: 'synthetic-artist', name: '合成作者'),
       images: variants(0),

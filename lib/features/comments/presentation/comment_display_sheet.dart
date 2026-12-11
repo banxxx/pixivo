@@ -3,11 +3,13 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_switch.dart';
 import '../domain/comment_display.dart';
+import '../domain/comment.dart';
 import 'comment_sheet.dart';
 
 class CommentDisplaySheet extends StatefulWidget {
-  const CommentDisplaySheet({required this.initial, super.key});
+  const CommentDisplaySheet({required this.initial, this.query, super.key});
   final CommentDisplay initial;
+  final CommentQuery? query;
   @override
   State<CommentDisplaySheet> createState() => _CommentDisplaySheetState();
 }
@@ -53,6 +55,7 @@ class _CommentDisplaySheetState extends State<CommentDisplaySheet> {
       ),
     );
     return CommentSheet(
+      query: widget.query,
       sheetKey: 'comment-display-sheet',
       footer: CommentSheetFooter(
         label: l.commentDisplayApply,
