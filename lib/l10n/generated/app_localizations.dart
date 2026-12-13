@@ -1025,6 +1025,18 @@ abstract class AppLocalizations {
   /// **'下个月'**
   String get novelRankNextMonth;
 
+  /// Month shown by the novel ranking date picker
+  ///
+  /// In zh, this message translates to:
+  /// **'{year}年{month}月'**
+  String novelRankMonthHeading(int year, int month);
+
+  /// Calendar date selected for the novel ranking query
+  ///
+  /// In zh, this message translates to:
+  /// **'{year}年{month}月{day}日'**
+  String novelRankDateHeading(int year, int month, int day);
+
   /// Novel ranking page and calendar interaction.
   ///
   /// In zh, this message translates to:
@@ -2758,6 +2770,120 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'测试通过 · {seconds} 秒'**
   String translationPassedTime(String seconds);
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'本地演示 · 预设日语对白'**
+  String get mangaDemoReady;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'仅用内置样例模拟识别和翻译，不上传图片。'**
+  String get mangaDemoDisclosure;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'点译文可看原文，也可随时切回原图。'**
+  String get mangaDemoHint;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'演示仅支持《窗与庭院》中的内置页面。'**
+  String get mangaDemoUnsupported;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'继续阅读已译页面'**
+  String get mangaDemoContinue;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'{language} · 演示'**
+  String mangaDemoTarget(String language);
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'本地演示 · 仅用示例内容，不会实际发送'**
+  String get feedbackDemoIntro;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'无需填写真实邮箱'**
+  String get feedbackDemoContact;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'仅附带模拟版本信息'**
+  String get feedbackDemoEnvironment;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'选择内置示例，最多 3 张'**
+  String get feedbackDemoAttachments;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'选择示例截图'**
+  String get feedbackDemoChoose;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟提交'**
+  String get feedbackDemoSubmit;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'演示提交成功'**
+  String get feedbackDemoSuccess;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'这是本地演示回执。\n反馈和附件均未发送。'**
+  String get feedbackDemoThanks;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟提交失败，填写内容已保留，请重试。'**
+  String get feedbackDemoRejected;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'重新模拟提交'**
+  String get feedbackDemoRetry;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'正在模拟提交…'**
+  String get feedbackDemoSending;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消模拟提交，填写内容已保留。'**
+  String get feedbackDemoCanceled;
+
+  /// S21 local sample interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'示例截图 {number}'**
+  String feedbackDemoSample(String number);
 
   /// S21 feedback and about UI
   ///
@@ -7894,11 +8020,11 @@ abstract class AppLocalizations {
   /// **'删除'**
   String get delete;
 
-  /// UI copy from lib/features/downloads/presentation/downloads_page.dart
+  /// Selected download and its retryable page count
   ///
   /// In zh, this message translates to:
-  /// **'失败页面'**
-  String get downloadsPageChild16;
+  /// **'{title} · {count} 张失败页面'**
+  String downloadFailureHeading(String title, int count);
 
   /// Expand inline failed-page details; placeholders: hidden failed page count
   ///
@@ -17192,6 +17318,978 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'所选本机内容已清理'**
   String get storageCleanupDone;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'演示收藏 · 仅本次会话有效'**
+  String get tagDemoScope;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'新标签名称'**
+  String get tagDemoNewName;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'将{range}收藏中的“{name}”改为新名称。同名时需确认合并，仅修改演示数据。'**
+  String tagDemoRenameHint(String range, String name);
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名'**
+  String get tagDemoRenameNovel;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入不同的标签名称。'**
+  String get tagDemoSame;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'{range}收藏中已有“{name}”。合并后，同一件收藏只保留一个同名标签。'**
+  String tagDemoMergeHint(String range, String name);
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'确认合并'**
+  String get tagDemoMerge;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'删除标签？'**
+  String get tagDemoDeleteTitle;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'从{range}收藏中移除“{name}”，作品仍保留在收藏中。仅修改演示数据，删除后无法撤销。'**
+  String tagDemoDeleteArt(String range, String name);
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'从{range}收藏中移除“{name}”，小说仍保留在收藏中。仅修改演示数据，删除后无法撤销。'**
+  String tagDemoDeleteNovel(String range, String name);
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'请先完成网页登录'**
+  String get tagDemoLoginTitle;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'演示模式会模拟网页登录，返回后继续当前操作。无需填写账号。'**
+  String get tagDemoLoginDescription;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟网页登录'**
+  String get tagDemoLoginButton;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不处理'**
+  String get tagDemoLater;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法修改，请完成待处理任务后重试。'**
+  String get tagDemoFailed;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'标签或收藏范围已变化，请返回列表刷新。'**
+  String get tagDemoChanged;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'修改结果尚未确认，请先核对。核对不会重复提交。'**
+  String get tagDemoUnknown;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'核对结果'**
+  String get tagDemoCheck;
+
+  /// S21 demo-only bookmark tag management
+  ///
+  /// In zh, this message translates to:
+  /// **'演示收藏已更新'**
+  String get tagDemoSaved;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'仅演示互动限制，不会修改 Pixiv 账号关系。'**
+  String get blockDemoHint;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'添加黑名单用户'**
+  String get blockDemoAdd;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有加入黑名单的作者'**
+  String get blockDemoEmpty;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'加入黑名单'**
+  String get blockDemoConfirm;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'解除黑名单'**
+  String get blockDemoUndo;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'将“{name}”加入黑名单？正式操作可能解除双方关注和收藏，并删除私信。演示仅限制互动，不会删除数据。'**
+  String blockDemoAddDetail(String name);
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'解除后可再次与“{name}”互动。演示不会改变真实账号关系。'**
+  String blockDemoUndoDetail(String name);
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入黑名单'**
+  String get blockDemoTitle;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'无法关注、评论、私信，作品仍可查看'**
+  String get blockDemoArtistHint;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'作品仍可查看，点赞、评论、收藏受限'**
+  String get blockDemoWorkHint;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'黑名单作者 · {name}'**
+  String blockDemoAuthor(String name);
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'黑名单作者，暂时无法互动'**
+  String get blockDemoReason;
+
+  /// S21 demo-only artist interaction limits
+  ///
+  /// In zh, this message translates to:
+  /// **'关注受限'**
+  String get blockDemoFollow;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'演示'**
+  String get ncDemo;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'仅删除本次演示中的评论'**
+  String get ncDemoRemoveHint;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'删除这条评论？'**
+  String get ncDemoRemoveTitle;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后无法恢复，其他评论不会受到影响。'**
+  String get ncDemoRemoveBody;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'演示评论已删除'**
+  String get ncDemoRemoved;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'删除失败，原评论已保留'**
+  String get ncDemoDeleteFailed;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'删除结果待确认，请先核对'**
+  String get ncDemoPending;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'核对结果'**
+  String get ncDemoCheck;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译'**
+  String get ncDemoTranslate;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'译文'**
+  String get ncDemoTranslated;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译中…'**
+  String get ncDemoTranslating;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'查看原文'**
+  String get ncDemoSource;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译暂不可用 · 重试'**
+  String get ncDemoTranslateFailed;
+
+  /// Novel comment preview actions
+  ///
+  /// In zh, this message translates to:
+  /// **'演示模式仅支持手动切换示例译文'**
+  String get ncDemoManualOnly;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'本地模拟检测，不使用网络或流量'**
+  String get demoMirrorNote;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'换源与下载演示'**
+  String get demoTransferTitle;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'下载通道 · 与首选镜像同步'**
+  String get demoChannel;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟下载一张示例图片，不联网、不写入文件。'**
+  String get demoTransferNote;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'正在模拟下载…'**
+  String get demoTransferring;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟下载失败，请重试'**
+  String get demoTransferFailed;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟下载完成，未保存文件'**
+  String get demoTransferComplete;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟首选源失败'**
+  String get demoSimulateFailure;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟下载'**
+  String get demoDownload;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'固定源不可用，请在上方重新加载或换源。'**
+  String get demoFixedUnavailable;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'本地演示 · 使用预设地址，无需认证'**
+  String get demoCustomMirror;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'仅模拟连接和保存，退出应用后清除。'**
+  String get demoCustomNote;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'协议演示 · 仅使用内置模型'**
+  String get demoProtocolNote;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'使用示例地址，无需填写 API Key。'**
+  String get demoNoKey;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'本地模拟'**
+  String get demoProtocol;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'切换后载入示例模型，需要重新测试。'**
+  String get demoProtocolSwitch;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'仅本地演示，不发送内容、不产生费用。'**
+  String get demoUsage;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟短句测试 · 首次超时后可重试'**
+  String get demoTestNote;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'从内置列表选择示例模型'**
+  String get demoDiscover;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟失效'**
+  String get demoExpiryAction;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'演示草稿已清除'**
+  String get demoDraftCleared;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'正在模拟登录'**
+  String get demoLoggingIn;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'演示账号登录已失效'**
+  String get demoExpired;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'已模拟其他账号登录，原草稿无法恢复。'**
+  String get demoOtherCleared;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'已超过演示保留时间，请重新编辑。'**
+  String get demoTimeoutCleared;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对演示账号。取消后可以重新登录。'**
+  String get demoCheckingOwner;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'草稿在内存中保留 5 分钟。用原账号登录可继续编辑，内容不会自动提交。'**
+  String get demoDraftNote;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'返回编辑'**
+  String get demoBackEditor;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'取消登录'**
+  String get demoCancelLogin;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'用原账号重新登录'**
+  String get demoSame;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'换个账号'**
+  String get demoOther;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟过期'**
+  String get demoTimeout;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃草稿'**
+  String get demoDiscard;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'账号保护 · 本地演示'**
+  String get demoLockSection;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'手动体验，无实际保护作用'**
+  String get demoLockSettingHint;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'仅模拟验证，不采集生物信息'**
+  String get demoBiometricHint;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'请先开启应用锁演示'**
+  String get demoLockFirst;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'体验锁定页面'**
+  String get demoLockNow;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'可取消验证，随时返回设置'**
+  String get demoLockEntryHint;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟验证通过，已返回设置'**
+  String get demoUnlocked;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'应用已锁定 · 演示'**
+  String get demoLockTitle;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'正在模拟验证…'**
+  String get demoVerifying;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟识别失败，请重试或退出演示。'**
+  String get demoLockFailed;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'此页面仅供体验，不会锁定设备或调用系统验证。'**
+  String get demoLockNote;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'取消验证'**
+  String get demoCancelVerify;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟生物识别'**
+  String get demoVerifyBiometric;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟解锁'**
+  String get demoVerify;
+
+  /// Local demo interaction
+  ///
+  /// In zh, this message translates to:
+  /// **'退出演示'**
+  String get demoExitLock;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'已关注'**
+  String get sampleFollowed;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'点赞 · 演示'**
+  String get sampleLike;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'取消点赞 · 演示'**
+  String get sampleUnlike;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'查看说明译文'**
+  String get sampleTranslate;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复原文'**
+  String get sampleOriginal;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'私信 · 演示'**
+  String get sampleMessage;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'仅演示，不会向平台提交'**
+  String get sampleReportHint;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'已模拟发送'**
+  String get sampleSent;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'已模拟举报'**
+  String get sampleReported;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'广告或垃圾信息'**
+  String get sampleReportAds;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'骚扰或不当内容'**
+  String get sampleReportAbuse;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'其他问题'**
+  String get sampleReportOther;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'你好，很喜欢你的作品！'**
+  String get sampleGreetings;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'谢谢分享创作过程。'**
+  String get sampleThanks;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'期待你的下一幅画。'**
+  String get sampleArt;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'选择示例消息，仅在本机演示。'**
+  String get sampleNoSend;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟连接超时，选择已保留。'**
+  String get sampleFailed;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟提交'**
+  String get sampleSubmit;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟发送'**
+  String get sampleSend;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'点按绘文字插入光标处，随正文一起发送。'**
+  String get sampleEmojiHint;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'显示带绘文字或贴图的评论'**
+  String get sampleEmojiFilter;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'显示作者的评论和作者回复过的讨论'**
+  String get sampleAuthorFilter;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'互关'**
+  String get sampleMutual;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'演示'**
+  String get samplePeriod;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'演示榜单 · 名次和日期均为示例'**
+  String get sampleRanking;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'完整目录'**
+  String get sampleFullDirectory;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'原图已就绪'**
+  String get sampleOriginalReady;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'已预取相邻原图'**
+  String get samplePrefetch;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'预览图'**
+  String get samplePreview;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'上次看到'**
+  String get samplePage;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可预览的评论'**
+  String get sampleEmptyPreview;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'下载演示'**
+  String get sampleQueue;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'仅使用内置图片，不写入设备。'**
+  String get sampleQueueNote;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟离线'**
+  String get sampleOffline;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复网络'**
+  String get sampleOnline;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'等待网络恢复'**
+  String get sampleWaiting;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'网络中断'**
+  String get sampleNetwork;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'设备空间不足'**
+  String get sampleDisk;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟清理'**
+  String get sampleFree;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'文件缺失'**
+  String get sampleMissing;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'本页文件已丢失。补回这一页即可继续查看，其他页面会保留。'**
+  String get sampleMissingHint;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'补回缺页'**
+  String get sampleRestore;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'查看已有页'**
+  String get sampleSee;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟缺页'**
+  String get sampleRemove;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未允许保存到相册'**
+  String get sampleDenied;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟系统设置'**
+  String get sampleSettings;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'允许保存到相册'**
+  String get sampleAccess;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'仅更改演示状态，不会打开系统设置或申请相册权限。'**
+  String get sampleAccessNote;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟允许'**
+  String get sampleGrant;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'已模拟保存到相册'**
+  String get sampleSaved;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'保存到相册'**
+  String get sampleAlbum;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get samplePaused;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'继续下载'**
+  String get sampleResume;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'下载中'**
+  String get sampleActive;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get sampleDone;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'失败'**
+  String get sampleError;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'重新演示'**
+  String get sampleRestart;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'重试只补未完成的页面'**
+  String get sampleRemaining;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'演示导出，不会生成文件或访问相册。'**
+  String get sampleExportNote;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成模拟导出'**
+  String get sampleEncoded;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'可用空间不足。清理空间后重试，已缓存的帧仍可播放。'**
+  String get sampleRetryAfterFree;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入演示队列'**
+  String get sampleQueued;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'这里还没有任务'**
+  String get sampleEmpty;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'当前离线，可查看已有页。恢复网络后继续下载。'**
+  String get sampleNetworkNote;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'下载进度'**
+  String get sampleProgress;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟腾出空间后，继续下载未完成的页面。'**
+  String get sampleStorageNote;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'更换格式'**
+  String get sampleFormat;
+
+  /// Local demonstration only
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟导出'**
+  String get sampleSimulate;
 }
 
 class _AppLocalizationsDelegate

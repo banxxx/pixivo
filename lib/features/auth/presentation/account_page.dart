@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/app_data_mode.dart';
+import '../../../core/config/demo_interactions.dart';
 import '../../../shared/theme/app_icon_palette.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -19,6 +20,7 @@ import 'account_components.dart';
 import 'account_confirmation.dart';
 import 'account_status.dart';
 import 'account_switcher.dart';
+import 'demo_lock_page.dart';
 
 class AccountPage extends ConsumerWidget {
   const AccountPage({super.key});
@@ -299,7 +301,9 @@ class AccountPage extends ConsumerWidget {
                     ),
                 ],
               ),
-            if (account.hasSession || account.accounts.isNotEmpty)
+            if (ref.watch(demoInteractionsProvider))
+              const DemoLockSection()
+            else if (account.hasSession || account.accounts.isNotEmpty)
               AccountSection(
                 title: strings.accountSecuritySection,
                 children: [

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../application/history_controller.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../artworks/domain/artwork.dart';
 import '../../artworks/presentation/widgets/artwork_bookmark_control.dart';
@@ -63,6 +64,7 @@ class HistoryResumeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final artwork = entry.artwork;
+    final index = ref.watch(samplePagesProvider)[artwork.id];
     final hidden = ref.watch(artworkContentGateProvider(artwork)) != null;
     final colors = Theme.of(context).colorScheme;
     return Padding(
@@ -92,7 +94,9 @@ class HistoryResumeCard extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      context.l10n.historyResume,
+                      index == null || hidden
+                          ? context.l10n.historyResume
+                          : '${context.l10n.samplePage} ${index + 1} / ${artwork.pageCount}',
                       style: historyText(context, 9, secondary: true),
                     ),
                     const SizedBox(height: 2),
@@ -113,7 +117,9 @@ class HistoryResumeCard extends ConsumerWidget {
                   minimumSize: const Size(55, 48),
                 ),
                 onPressed: () => context.push(
-                  '/artworks/${Uri.encodeComponent(artwork.id)}',
+                  hidden || index == null
+                      ? '/artworks/${Uri.encodeComponent(artwork.id)}'
+                      : '/artworks/${Uri.encodeComponent(artwork.id)}/view?page=$index',
                 ),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -170,6 +176,7 @@ class HistoryArtworkRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final artwork = entry.artwork, s = context.l10n;
+    final index = ref.watch(samplePagesProvider)[artwork.id];
     final hidden = ref.watch(artworkContentGateProvider(artwork)) != null;
     final time = entry.visitedAt.toLocal();
     final earlier = historyDayGroup(time, now) == HistoryDayGroup.earlier;
@@ -190,7 +197,11 @@ class HistoryArtworkRow extends ConsumerWidget {
           ? null
           : selecting
           ? onSelect
-          : () => context.push('/artworks/${Uri.encodeComponent(artwork.id)}'),
+          : () => context.push(
+              hidden || index == null
+                  ? '/artworks/${Uri.encodeComponent(artwork.id)}'
+                  : '/artworks/${Uri.encodeComponent(artwork.id)}/view?page=$index',
+            ),
       onLongPress: enabled && !selecting ? onStartSelection : null,
       child: Semantics(
         selected: selecting ? selected : null,
@@ -245,6 +256,8 @@ class HistoryArtworkRow extends ConsumerWidget {
                         [
                           artwork.artist.name,
                           kind,
+                          if (index != null)
+                            '${index + 1} / ${artwork.pageCount}',
                         ].where((s) => s.isNotEmpty).join(' · '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,

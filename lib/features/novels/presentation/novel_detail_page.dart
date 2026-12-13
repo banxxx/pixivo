@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import '../../comments/presentation/sample_comment_preview.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/application/login_recovery.dart';
@@ -830,6 +832,9 @@ class _DetailState extends ConsumerState<_Detail> {
                 const SizedBox(height: 10),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  subtitle: ref.watch(demoInteractionsProvider)
+                      ? SampleCommentPreview(id: n.id)
+                      : null,
                   title: Text(
                     l.artworkDetailPageLabel,
                     style: const TextStyle(

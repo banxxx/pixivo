@@ -246,8 +246,9 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                 action: l.reload,
                 onAction: () {
                   if (!current() ||
-                      !ref.read(appPreferencesProvider).restoreFailed)
+                      !ref.read(appPreferencesProvider).restoreFailed) {
                     return;
+                  }
                   _invalidate();
                   ref.invalidate(appPreferencesProvider);
                 },

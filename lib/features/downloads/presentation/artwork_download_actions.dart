@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import '../application/demo_queue.dart';
+import 'demo_queue_page.dart';
 import '../../../shared/widgets/app_image_action.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
@@ -180,6 +183,35 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
         _choosing = false;
         _submitting = true;
       });
+      if (ref.read(demoInteractionsProvider)) {
+        final ok = ref
+            .read(demoQueueProvider.notifier)
+            .enqueue(
+              detail,
+              selection?.fromPage ?? currentPage,
+              selection?.toPage ?? currentPage,
+              selection?.quality ?? DownloadQuality.original,
+              selection?.format ?? DownloadFormat.original,
+            );
+        _feedback(
+          SnackBar(
+            content: Text(
+              ok ? context.l10n.sampleQueued : context.l10n.downloadFailed,
+            ),
+            action: ok
+                ? SnackBarAction(
+                    label: context.l10n.sampleQueue,
+                    onPressed: () {
+                      if (_current(scope, controller, generation, operation)) {
+                        openSampleQueue(context, initial: SampleTab.active);
+                      }
+                    },
+                  )
+                : null,
+          ),
+        );
+        return;
+      }
       final previousJobs = manager?.state.jobs ?? const <DownloadJob>[];
       final id = selection == null
           ? await controller.saveOriginal(detail, currentPage: currentPage)
@@ -273,20 +305,23 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
         (widget.currentPage == 0 && pages.isEmpty
             ? ArtworkPage(index: 0, images: widget.detail.artwork.images)
             : null);
+    final demo = ref.watch(demoInteractionsProvider);
     final ready =
         _active &&
-        state.isReady &&
-        !state.isBusy &&
-        ref.watch(downloadManagerProvider) != null &&
-        !state.isLoading &&
+        (demo ||
+            (state.isReady &&
+                !state.isBusy &&
+                ref.watch(downloadManagerProvider) != null &&
+                !state.isLoading)) &&
         !_submitting &&
         !_choosing;
     bool canStart() =>
         _current(scope, controller, generation, operation) &&
         !_submitting &&
         !_choosing &&
-        ref.read(downloadControllerProvider).isReady &&
-        !ref.read(downloadControllerProvider).isBusy;
+        (demo ||
+            (ref.read(downloadControllerProvider).isReady &&
+                !ref.read(downloadControllerProvider).isBusy));
     void press() {
       if (!canStart()) return;
       if (page?.images.original == null) {
@@ -323,31 +358,42 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
         button: true,
         label: context.l10n.artworkDownloadActionsTooltip,
         onLongPress: ready ? choose : null,
-        child: GestureDetector(
-          onLongPress: ready ? choose : null,
-          child: TextButton(
-            key: ValueKey('save-original-${widget.detail.artwork.id}'),
-            onPressed: ready ? press : null,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(76, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              foregroundColor: widget.overlay
-                  ? Colors.white
-                  : Theme.of(context).colorScheme.primary,
-            ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: widget.overlay
+        child: Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: GestureDetector(
+            onLongPress: ready ? choose : null,
+            child: TextButton(
+              key: ValueKey('save-original-${widget.detail.artwork.id}'),
+              onPressed: ready ? press : null,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(52, 28),
+                tapTargetSize: MaterialTapTargetSize.padded,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                backgroundColor: widget.overlay
                     ? const Color(0x88000000)
                     : Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(8),
+                foregroundColor: widget.overlay
+                    ? Colors.white
+                    : Theme.of(context).colorScheme.onPrimaryContainer,
+                disabledForegroundColor: widget.overlay ? Colors.white60 : null,
               ),
-              child: Text(
-                _submitting
-                    ? context.l10n.artistFollowButtonBuild
-                    : context.l10n.artworkDownloadActionsTooltip,
-                style: const TextStyle(fontSize: 12, height: 17 / 12),
+              child: ExcludeSemantics(
+                child: Text(
+                  _submitting
+                      ? context.l10n.artistFollowButtonBuild
+                      : context.l10n.artworkDownloadActionsTooltip,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 17 / 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ),
@@ -496,17 +542,19 @@ class _ArtworkShareButtonState extends ConsumerState<ArtworkShareButton>
             ),
             onPressed: !_active || _sharing ? null : share,
           )
-        : TextButton.icon(
-            key: ValueKey('share-artwork-${widget.detail.artwork.id}'),
-            onPressed: !_active || _sharing ? null : share,
-            style: widget.light
-                ? TextButton.styleFrom(foregroundColor: Colors.white)
-                : null,
-            icon: const Icon(Icons.share_outlined, size: 20),
-            label: Text(
-              _sharing
-                  ? context.l10n.artworkDownloadActionsLabel2
-                  : context.l10n.share,
+        : Tooltip(
+            message: _sharing
+                ? context.l10n.artworkDownloadActionsLabel2
+                : context.l10n.share,
+            child: TextButton(
+              key: ValueKey('share-artwork-${widget.detail.artwork.id}'),
+              onPressed: !_active || _sharing ? null : share,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: EdgeInsets.zero,
+                foregroundColor: widget.light ? Colors.white : null,
+              ),
+              child: const AppGlyphIcon(AppGlyph.shareOutline, size: 17),
             ),
           );
   }

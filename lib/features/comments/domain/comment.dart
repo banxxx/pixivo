@@ -1,5 +1,20 @@
 import '../../artworks/domain/artist.dart';
 
+const demoInlineSymbols = [
+  '♡',
+  '★',
+  '♪',
+  '☀',
+  '☁',
+  '✿',
+  '☆',
+  '♬',
+  '♥',
+  '☂',
+  '☃',
+  '❀',
+];
+
 final class Comment {
   const Comment({
     required this.id,

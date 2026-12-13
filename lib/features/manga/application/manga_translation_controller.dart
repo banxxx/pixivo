@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
+
 import '../../../core/network/cancellation_signal.dart';
 import '../../translation/application/translation_controller.dart';
 import '../../translation/domain/translation_configuration.dart';
@@ -18,6 +20,7 @@ final mangaTranslationPageTimeoutProvider = Provider<Duration>(
 /// Reads public selection on demand. Never asks the repository for a credential.
 final mangaTranslationModelProvider =
     FutureProvider.autoDispose<TranslationVendor?>((ref) async {
+      if (ref.watch(demoInteractionsProvider)) return null;
       ref.watch(
         translationControllerProvider.select(
           (value) => value.directory.revision,
@@ -194,6 +197,11 @@ final class MangaTranslationController extends ChangeNotifier {
       r.model.modelId.isNotEmpty &&
       r.model.version > 0 &&
       r.pages.isNotEmpty &&
+      (engine is! MangaSampleEngine ||
+          r.pages.every(
+            (p) =>
+                (engine as MangaSampleEngine).originals(r.artworkId, p) != null,
+          )) &&
       r.pages.length <= engine!.maximumPages &&
       r.pages.map((p) => p.index).toSet().length == r.pages.length &&
       r.pages.every(

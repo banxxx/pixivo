@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../artworks/domain/artwork_detail.dart';
 import '../../artworks/domain/artwork_page.dart';
 import '../application/download_action_scope.dart';
@@ -199,33 +200,38 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
       labelStyle: downloadText(
         context,
         11,
-        color: selected ? Theme.of(context).colorScheme.primary : null,
+        color: selected
+            ? Theme.of(context).colorScheme.onPrimaryContainer
+            : Theme.of(context).colorScheme.onSurfaceVariant,
       ),
       side: BorderSide.none,
       shape: const StadiumBorder(),
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      selectedColor: Theme.of(context).colorScheme.primary
-          .withValues(alpha: .08),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      selectedColor: Theme.of(context).colorScheme.primaryContainer,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: EdgeInsets.zero,
       onSelected: (_) => _change(buildGeneration, action),
     );
   }
 
-  Widget _section(String label, List<Widget> children) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: downloadText(context, 12)),
-        Wrap(
+  Widget _section(String label, List<Widget> children) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(label, style: downloadText(context, 12, weight: FontWeight.w600)),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Wrap(
           spacing: 6,
           runSpacing: 2,
+          runAlignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: children,
         ),
-      ],
-    ),
+      ),
+    ],
   );
+
   @override
   Widget build(BuildContext context) {
     // Choices remain usable until repaint, including consecutive taps in one
@@ -245,21 +251,47 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
         : !qualities.contains(_quality)
         ? s.storageMissingQuality(downloadQualityLabel(_quality))
         : null;
+    final colors = Theme.of(context).colorScheme;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final custom = _range == _PageRange.custom;
+    final summary = Text(
+      error ?? s.downloadOptionsSheetChildren10('${_last - _first + 1}'),
+      key: error != null && _validRange && qualities.isNotEmpty
+          ? const ValueKey('download-missing-quality')
+          : const ValueKey('download-options-summary'),
+      style: downloadText(
+        context,
+        10,
+        color: error == null ? colors.onSurfaceVariant : colors.error,
+      ),
+    );
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+    );
     final actions = <Widget>[
       TextButton(
         key: const ValueKey('download-options-cancel'),
         onPressed: _close,
-        style: TextButton.styleFrom(minimumSize: const Size(88, 48)),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(92, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          backgroundColor: colors.surfaceContainerLow,
+          foregroundColor: colors.onSurfaceVariant,
+          textStyle: downloadText(context, 12),
+          shape: shape,
+        ),
         child: Text(s.cancel),
       ),
       FilledButton.icon(
         key: const ValueKey('download-confirm'),
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
-          textStyle: downloadText(context, 12),
+          shape: shape,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          textStyle: downloadText(context, 12, weight: FontWeight.w600),
         ),
         onPressed: !valid ? null : () => _close(revision: revision),
-        icon: const AppGlyphIcon(AppGlyph.downloadOutline, size: 16),
+        icon: const AppGlyphIcon(AppGlyph.downloadOutline, size: 14),
         label: Text(
           _range == _PageRange.custom && _validRange
               ? s.downloadOptionsCountAction('${_last - _first + 1}')
@@ -267,142 +299,160 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
         ),
       ),
     ];
-    return AppFrostedModalSurface(
-      key: const ValueKey('download-options-sheet'),
-      sheet: true,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          10,
-          16,
-          math.max(16, MediaQuery.paddingOf(context).bottom) +
-              MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: AppFrostedModalSurface(
+        key: const ValueKey('download-options-sheet'),
+        sheet: true,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            9,
+            16,
+            keyboard > 0
+                ? 14
+                : math.max(14, MediaQuery.viewPaddingOf(context).bottom),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s.downloadOptionsTitle,
-                        style: downloadText(
-                          context,
-                          24,
-                          weight: FontWeight.w600,
-                        ),
+              const SizedBox(height: 9),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.downloadOptionsTitle,
+                            style: downloadText(
+                              context,
+                              24,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            s.downloadOptionsSheetChildren2,
+                            style: downloadText(context, 10, secondary: true),
+                          ),
+                        ],
                       ),
-                      Text(
-                        '${s.downloadOptionsSheetChildren2} · ${s.downloadOptionsPageCount('$_count')}',
-                        style: downloadText(context, 10, secondary: true),
+                    ),
+                    AppSheetCloseButton(
+                      buttonKey: const ValueKey('download-options-close'),
+                      tooltip: s.close,
+                      onPressed: _close,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                key: const ValueKey('download-options-preview'),
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: SizedBox(
+                      width: 42,
+                      height: 54,
+                      child: AppImage(
+                        uri:
+                            a.images.medium ??
+                            a.images.large ??
+                            a.images.squareMedium ??
+                            a.images.original,
                       ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  key: const ValueKey('download-options-close'),
-                  tooltip: s.close,
-                  onPressed: _close,
-                  icon: const AppGlyphIcon(AppGlyph.close),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              key: const ValueKey('download-options-preview'),
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: SizedBox(
-                    width: 42,
-                    height: 54,
-                    child: AppImage(
-                      uri:
-                          a.images.medium ??
-                          a.images.large ??
-                          a.images.squareMedium ??
-                          a.images.original,
                     ),
                   ),
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        a.title,
-                        maxLines: large ? 3 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: downloadText(context, 12),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        [
-                          if (a.size != null)
-                            '${a.size!.width} × ${a.size!.height}',
-                          s.downloadOptionsPageCount('$_count'),
-                          s.downloadOptionsUnknownSize,
-                        ].join(' · '),
-                        style: downloadText(context, 10, secondary: true),
-                      ),
-                    ],
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          a.title,
+                          maxLines: large ? 3 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: downloadText(
+                            context,
+                            12,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          [
+                            if (a.size != null)
+                              '${a.size!.width} × ${a.size!.height}',
+                            s.downloadOptionsPageCount('$_count'),
+                            s.downloadOptionsUnknownSize,
+                          ].join(' · '),
+                          style: downloadText(context, 10, secondary: true),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            _section(s.downloadOptionsSheetChildren5, [
-              for (final q in qualities)
-                _choice(
-                  downloadQualityLabel(q),
-                  _quality == q,
-                  () => _quality = q,
-                ),
-            ]),
-            _section(s.downloadOptionsSheetChildren3, [
-              if (_count == 1)
-                Text(
-                  s.downloadOptionsSheetChildren4,
-                  style: downloadText(context, 10, secondary: true),
-                )
-              else ...[
-                _choice(
-                  s.all,
-                  _range == _PageRange.all,
-                  () => _range = _PageRange.all,
-                ),
-                _choice(
-                  s.downloadOptionsSheetLabel,
-                  _range == _PageRange.current,
-                  () => _range = _PageRange.current,
-                ),
-                _choice(
-                  s.downloadOptionsSheetLabel2,
-                  _range == _PageRange.custom,
-                  () => _range = _PageRange.custom,
-                ),
-              ],
-            ]),
-            if (_range == _PageRange.custom)
-              DownloadInsetPanel(
-                key: const ValueKey('download-options-range'),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
+                ],
+              ),
+              const SizedBox(height: 10),
+              _section(s.downloadOptionsSheetChildren5, [
+                for (final q in qualities)
+                  _choice(
+                    downloadQualityLabel(q),
+                    _quality == q,
+                    () => _quality = q,
+                  ),
+              ]),
+              _section(s.downloadOptionsSheetChildren3, [
+                if (_count == 1)
+                  Text(
+                    s.downloadOptionsSheetChildren4,
+                    style: downloadText(context, 10, secondary: true),
+                  )
+                else ...[
+                  _choice(
+                    s.all,
+                    _range == _PageRange.all,
+                    () => _range = _PageRange.all,
+                  ),
+                  _choice(
+                    s.downloadOptionsSheetLabel,
+                    _range == _PageRange.current,
+                    () => _range = _PageRange.current,
+                  ),
+                  _choice(
+                    s.downloadOptionsSheetLabel2,
+                    _range == _PageRange.custom,
+                    () => _range = _PageRange.custom,
+                  ),
+                ],
+              ]),
+              if (custom) ...[
+                Container(
+                  key: const ValueKey('download-options-range'),
+                  constraints: const BoxConstraints(minHeight: 106),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -411,99 +461,132 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
                         style: downloadText(context, 10, secondary: true),
                       ),
                       const SizedBox(height: 6),
-                      Row(
+                      Flex(
+                        direction: large ? Axis.vertical : Axis.horizontal,
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: large
+                            ? CrossAxisAlignment.stretch
+                            : CrossAxisAlignment.center,
+                        spacing: 8,
                         children: [
-                          Expanded(
-                            child: _field(
+                          for (final (controller, key, label) in [
+                            (
                               _from,
                               'download-from-page',
                               s.downloadOptionsSheetLabelText,
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _field(
+                            (
                               _to,
                               'download-to-page',
                               s.downloadOptionsSheetLabelText2,
                             ),
-                          ),
+                          ])
+                            if (large)
+                              _field(controller, key, label)
+                            else
+                              Expanded(child: _field(controller, key, label)),
                         ],
                       ),
+                      const SizedBox(height: 6),
+                      summary,
                     ],
                   ),
                 ),
-              ),
-            _section(s.downloadOptionsSheetChildren6, [
-              for (final f in [
-                DownloadFormat.jpeg,
-                DownloadFormat.png,
-                DownloadFormat.webp,
-              ])
-                _choice(
-                  downloadFormatLabel(f),
-                  _format == f,
-                  () => _format = f,
+                const SizedBox(height: 10),
+              ],
+              _section(s.downloadOptionsSheetChildren6, [
+                for (final f in [
+                  DownloadFormat.jpeg,
+                  DownloadFormat.png,
+                  DownloadFormat.webp,
+                ])
+                  _choice(
+                    downloadFormatLabel(f),
+                    _format == f,
+                    () => _format = f,
+                  ),
+              ]),
+              const SizedBox(height: 2),
+              Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
-            ]),
-            if (_format == DownloadFormat.jpeg)
-              Text(
-                s.downloadOptionsSheetChildren7,
-                style: downloadText(context, 9, secondary: true),
-              ),
-            const SizedBox(height: 8),
-            DownloadInsetPanel(
-              child: Padding(
-                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Row(
                   children: [
-                    const AppGlyphIcon(AppGlyph.folder, size: 18),
-                    const SizedBox(width: 8),
+                    const AppGlyphIcon(AppGlyph.folder, size: 15),
+                    const SizedBox(width: 7),
                     Expanded(
-                      child: Text(
-                        s.downloadSettingsPageSubtitle2,
-                        style: downloadText(context, 10, secondary: true),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              Text(
+                                s.downloadSettingsPageSubtitle2,
+                                style: downloadText(
+                                  context,
+                                  11,
+                                  weight: FontWeight.w500,
+                                ),
+                              ),
+                              if (!custom) summary,
+                            ],
+                          ),
+                          Text(
+                            s.downloadOptionsSheetChildren11,
+                            style: downloadText(context, 9, secondary: true),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              error ??
-                  s.downloadOptionsSheetChildren10('${_last - _first + 1}'),
-              key: error != null && _validRange && qualities.isNotEmpty
-                  ? const ValueKey('download-missing-quality')
-                  : const ValueKey('download-options-summary'),
-              style: downloadText(
-                context,
-                10,
-                color: error == null
-                    ? null
-                    : Theme.of(context).colorScheme.error,
+              const SizedBox(height: 5),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 22),
+                child: _format == DownloadFormat.jpeg
+                    ? Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 11,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              s.downloadOptionsSheetChildren7,
+                              style: downloadText(context, 10, secondary: true),
+                            ),
+                          ),
+                        ],
+                      )
+                    : null,
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              s.downloadOptionsSheetChildren11,
-              style: downloadText(context, 9, secondary: true),
-            ),
-            const SizedBox(height: 12),
-            if (large)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [actions[1], const SizedBox(height: 8), actions[0]],
-              )
-            else
-              Row(
-                children: [
-                  actions[0],
-                  const SizedBox(width: 8),
-                  Expanded(child: actions[1]),
-                ],
-              ),
-          ],
+              const SizedBox(height: 5),
+              if (large)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [actions[1], const SizedBox(height: 8), actions[0]],
+                )
+              else
+                Row(
+                  children: [
+                    SizedBox(width: 92, child: actions[0]),
+                    const SizedBox(width: 10),
+                    Expanded(child: actions[1]),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -511,32 +594,46 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
 
   Widget _field(TextEditingController controller, String name, String label) {
     final buildGeneration = _buildGeneration;
-    return TextField(
-      key: ValueKey(name),
-      controller: controller,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: downloadText(context, 14),
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: '1–$_count',
-        isDense: true,
-        filled: true,
-        fillColor: Theme.of(context).colorScheme.surface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 12,
+    final colors = Theme.of(context).colorScheme;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide.none,
+    );
+    return Semantics(
+      label: label,
+      child: TextField(
+        key: ValueKey(name),
+        controller: controller,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        textAlign: TextAlign.end,
+        textAlignVertical: TextAlignVertical.center,
+        style: downloadText(context, 14),
+        decoration: InputDecoration(
+          constraints: const BoxConstraints(minHeight: 48),
+          prefixIcon: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Text(
+                label,
+                style: downloadText(context, 10, secondary: true),
+              ),
+            ),
+          ),
+          prefixIconConstraints: const BoxConstraints(),
+          hintText: '1–$_count',
+          isDense: true,
+          filled: true,
+          fillColor: colors.surface,
+          contentPadding: const EdgeInsets.fromLTRB(0, 12, 10, 12),
+          border: border,
+          enabledBorder: border,
+          focusedBorder: border.copyWith(
+            borderSide: BorderSide(color: colors.primary),
+          ),
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
+        onChanged: (_) => _change(buildGeneration, () {}),
       ),
-      onChanged: (_) => _change(buildGeneration, () {}),
     );
   }
 }

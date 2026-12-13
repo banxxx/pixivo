@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../settings/application/interaction_preferences_provider.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../../../core/network/bounded_read.dart';
@@ -26,7 +27,7 @@ import 'novel_reading_providers.dart';
 
 final novelRepositoryProvider = Provider<NovelRepository>((ref) {
   ref.watch(artworkAccountScopeProvider);
-  return DemoNovelRepository();
+  return DemoNovelRepository(sampleTags: ref.watch(demoInteractionsProvider));
 });
 final novelRevisionProvider = NotifierProvider<NovelRevision, int>(
   NovelRevision.new,

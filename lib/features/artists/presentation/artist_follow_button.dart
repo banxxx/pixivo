@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/domain/artist.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../content_control/application/demo_blocks.dart';
 import '../application/artist_follow_controller.dart';
 import '../application/artist_browse_state.dart';
 import 'artist_browse_chrome.dart';
@@ -81,7 +82,8 @@ class ArtistFollowButton extends ConsumerWidget {
     );
     if (!context.mounted ||
         action == null ||
-        scope != ref.read(artistInteractionScopeProvider)) {
+        scope != ref.read(artistInteractionScopeProvider) ||
+        ref.read(artistBlockedProvider(artistId))) {
       return;
     }
     final controller = ref.read(artistFollowControllerProvider.notifier);
@@ -103,6 +105,24 @@ class ArtistFollowButton extends ConsumerWidget {
     }
     if (ref.watch(currentUserIdProvider) == artistId) {
       return const SizedBox.shrink();
+    }
+    if (ref.watch(artistBlockedProvider(artistId))) {
+      return Tooltip(
+        message: context.l10n.blockDemoReason,
+        child: OutlinedButton.icon(
+          key: ValueKey('artist-follow-$artistId'),
+          onPressed: null,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 30),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+          ),
+          icon: const AppGlyphIcon(AppGlyph.lock, size: 13),
+          label: Text(
+            context.l10n.blockDemoFollow,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      );
     }
     final online = ref.watch(appDataModeProvider) == AppDataMode.online;
     if (online && !ref.watch(authStateProvider).hasSession) {

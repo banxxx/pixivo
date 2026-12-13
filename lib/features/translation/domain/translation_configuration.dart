@@ -161,5 +161,17 @@ abstract interface class TranslationGateway {
   );
 }
 
+/// A separate capability: does not widen TranslationVendor.supported online.
+abstract interface class TranslationPreview
+    implements TranslationRepository, TranslationGateway {
+  bool accepts(TranslationVendor vendor);
+  TranslationVendor template(
+    String id,
+    String name,
+    TranslationProtocol protocol,
+    int version,
+  );
+}
+
 /// Fixed, synthetic sample. This contract never accepts manga or reading data.
 const translationTestInput = 'Good morning.';

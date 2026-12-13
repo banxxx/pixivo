@@ -7,6 +7,9 @@ import '../../../../shared/widgets/app_glyph.dart';
 import '../../../../shared/widgets/app_modal.dart';
 import '../../../content_control/application/content_control_providers.dart';
 import '../../application/favorites_scope.dart';
+import '../../application/global_tag_actions.dart';
+import '../../domain/global_tag_editor.dart';
+import 'global_tag_dialog.dart';
 import '../../domain/artwork.dart';
 import '../../domain/bookmark_tag.dart';
 import '../../domain/bookmark_visibility.dart';
@@ -81,68 +84,99 @@ class TagVisibilityTabs extends StatelessWidget {
   );
 }
 
-Future<void> showBookmarkTagActions(
+Future<bool> showBookmarkTagActions(
   BuildContext context,
+  WidgetRef ref,
   FavoritesScope scope,
   BookmarkTag tag,
   BookmarkVisibility visibility,
-) => showAppBottomSheet<void>(
-  context: context,
-  showDragHandle: false,
-  backgroundColor: Colors.transparent,
-  builder: (context) => FavoritesScopeGuard(
-    scope: scope,
-    child: AppFrostedModalSurface(
-      sheet: true,
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          key: const ValueKey('tag-actions'),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                tag.name,
-                style: favoritesText(context, 18, weight: FontWeight.w600),
-              ),
-              Text(
-                tag.count == null
-                    ? tagVisibilityLabel(context, visibility)
-                    : context.l10n.tagsRowCount(
-                        tag.count!,
-                        tagVisibilityLabel(context, visibility),
-                      ),
-                style: favoritesText(context, 11, secondary: true),
-              ),
-              const SizedBox(height: 12),
-              ListTile(
-                enabled: false,
-                leading: const AppGlyphIcon(AppGlyph.edit),
-                title: Text(context.l10n.tagsRename),
-              ),
-              ListTile(
-                enabled: false,
-                leading: const AppGlyphIcon(AppGlyph.trash),
-                title: Text(context.l10n.tagsDelete),
-              ),
-              Text(
-                context.l10n.tagsGlobalUnavailable,
-                style: favoritesText(context, 11, secondary: true),
-              ),
-              TextButton(
-                key: const ValueKey('tag-actions-close'),
-                onPressed: () => Navigator.pop(context),
-                child: Text(context.l10n.cancel),
-              ),
-            ],
+) async {
+  final provider = globalTagActionsProvider(TagCollection.artworks);
+  final actions = ref.read(provider);
+  final canEdit = actions != null && actions.pendingFor(visibility) == null;
+  final result = await showAppBottomSheet<TagOperation>(
+    context: context,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    builder: (context) => FavoritesScopeGuard(
+      scope: scope,
+      child: AppFrostedModalSurface(
+        sheet: true,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            key: const ValueKey('tag-actions'),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  tag.name,
+                  style: favoritesText(context, 18, weight: FontWeight.w600),
+                ),
+                Text(
+                  tag.count == null
+                      ? tagVisibilityLabel(context, visibility)
+                      : context.l10n.tagsRowCount(
+                          tag.count!,
+                          tagVisibilityLabel(context, visibility),
+                        ),
+                  style: favoritesText(context, 11, secondary: true),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  key: const ValueKey('tag-rename'),
+                  enabled: canEdit,
+                  onTap: !canEdit
+                      ? null
+                      : () => Navigator.pop(context, TagOperation.rename),
+                  leading: const AppGlyphIcon(AppGlyph.edit),
+                  title: Text(context.l10n.tagsRename),
+                ),
+                ListTile(
+                  key: const ValueKey('tag-delete'),
+                  enabled: canEdit,
+                  onTap: !canEdit
+                      ? null
+                      : () => Navigator.pop(context, TagOperation.delete),
+                  leading: const AppGlyphIcon(AppGlyph.trash),
+                  title: Text(context.l10n.tagsDelete),
+                ),
+                Text(
+                  actions == null
+                      ? context.l10n.tagsGlobalUnavailable
+                      : !canEdit
+                      ? context.l10n.tagDemoUnknown
+                      : context.l10n.tagDemoScope,
+                  style: favoritesText(context, 11, secondary: true),
+                ),
+                TextButton(
+                  key: const ValueKey('tag-actions-close'),
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(context.l10n.cancel),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     ),
-  ),
-);
+  );
+  if (!context.mounted ||
+      result == null ||
+      actions == null ||
+      !identical(actions, ref.read(provider)) ||
+      scope != ref.read(favoritesScopeProvider) ||
+      ModalRoute.isCurrentOf(context) != true) {
+    return false;
+  }
+  return showGlobalTagDialog(context, actions, (
+    visibility: visibility,
+    source: tag.name,
+    replacement: result == TagOperation.rename ? tag.name : null,
+  ));
+}
 
 class BookmarkTagConfirm extends StatelessWidget {
   const BookmarkTagConfirm({

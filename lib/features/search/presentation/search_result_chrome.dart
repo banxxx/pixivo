@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import '../application/demo_search_order.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -40,80 +42,104 @@ class SearchResultMeta extends StatelessWidget {
   );
 }
 
-/// Only confirmed date sorts can be selected. A missing relevance contract
-/// must never turn the latest query into a misleading "comprehensive" sort.
 class SearchSortButton extends ConsumerWidget {
   const SearchSortButton({
     required this.value,
     required this.onChanged,
     this.novel = false,
+    this.query,
     super.key,
   });
+  final Object? query;
   final SearchSort value;
   final ValueChanged<SearchSort> onChanged;
   final bool novel;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => TextButton(
-    key: const ValueKey('search-sort'),
-    style: TextButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      minimumSize: const Size(48, 48),
-      foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-    ),
-    onPressed: () async {
-      FocusScope.of(context).unfocus();
-      final box = context.findRenderObject()! as RenderBox;
-      final anchor = box.localToGlobal(Offset.zero) & box.size;
-      final scope = ref.read(artworkAccountScopeProvider);
-      final user = novel ? ref.read(currentUserIdProvider) : null;
-      final Object repo = novel
-          ? ref.read(novelRepositoryProvider)
-          : ref.read(artworkRepositoryProvider);
-      final result = await showGeneralDialog<SearchSort>(
-        context: context,
-        barrierDismissible: true,
-        barrierLabel: MaterialLocalizations.of(context)
-            .modalBarrierDismissLabel,
-        barrierColor: const Color(0x3D000000),
-        transitionDuration: Duration.zero,
-        pageBuilder: (context, _, _) => CustomSingleChildLayout(
-          delegate: _SortPosition(
-            anchor,
-            MediaQuery.paddingOf(context),
-            MediaQuery.textScalerOf(context).scale(146),
-            topOverlap: novel ? 0.0 : 18.0,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sample = query != null && ref.watch(demoInteractionsProvider);
+    final order = sample ? ref.watch(demoSearchOrderProvider(query!)) : null;
+    return TextButton(
+      key: const ValueKey('search-sort'),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        minimumSize: const Size(48, 48),
+        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      onPressed: () async {
+        FocusScope.of(context).unfocus();
+        final box = context.findRenderObject()! as RenderBox;
+        final anchor = box.localToGlobal(Offset.zero) & box.size;
+        final scope = ref.read(artworkAccountScopeProvider);
+        final user = novel ? ref.read(currentUserIdProvider) : null;
+        final Object repo = novel
+            ? ref.read(novelRepositoryProvider)
+            : ref.read(artworkRepositoryProvider);
+        final result = await showGeneralDialog<Object>(
+          context: context,
+          barrierDismissible: true,
+          barrierLabel: MaterialLocalizations.of(context)
+              .modalBarrierDismissLabel,
+          barrierColor: const Color(0x3D000000),
+          transitionDuration: Duration.zero,
+          pageBuilder: (context, _, _) => CustomSingleChildLayout(
+            delegate: _SortPosition(
+              anchor,
+              MediaQuery.paddingOf(context),
+              MediaQuery.textScalerOf(context).scale(146),
+              topOverlap: novel ? 0.0 : 18.0,
+            ),
+            child: _SortMenu(
+              value: order ?? value,
+              novel: novel,
+              sample: sample,
+            ),
           ),
-          child: _SortMenu(value: value, novel: novel),
-        ),
-      );
-      if (!context.mounted ||
-          result == null ||
-          scope != ref.read(artworkAccountScopeProvider) ||
-          novel && user != ref.read(currentUserIdProvider) ||
-          !identical(
-            repo,
-            novel
-                ? ref.read(novelRepositoryProvider)
-                : ref.read(artworkRepositoryProvider),
-          )) {
-        return;
-      }
-      onChanged(result);
-    },
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(searchSortLabel(value), style: const TextStyle(fontSize: 10)),
-        const SizedBox(width: 4),
-        const AppGlyphIcon(AppGlyph.chevronDown, size: 11),
-      ],
-    ),
-  );
+        );
+        if (!context.mounted ||
+            result == null ||
+            scope != ref.read(artworkAccountScopeProvider) ||
+            novel && user != ref.read(currentUserIdProvider) ||
+            !identical(
+              repo,
+              novel
+                  ? ref.read(novelRepositoryProvider)
+                  : ref.read(artworkRepositoryProvider),
+            )) {
+          return;
+        }
+        if (sample) {
+          ref
+              .read(demoSearchOrderProvider(query!).notifier)
+              .select(result is DemoSearchOrder ? result : null);
+        }
+        if (result is SearchSort) {
+          onChanged(result);
+        }
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(switch (order) {
+            DemoSearchOrder.popular => context.l10n.searchSortPopular,
+            DemoSearchOrder.combined => context.l10n.searchSortCombined,
+            null => searchSortLabel(value),
+          }, style: const TextStyle(fontSize: 10)),
+          const SizedBox(width: 4),
+          const AppGlyphIcon(AppGlyph.chevronDown, size: 11),
+        ],
+      ),
+    );
+  }
 }
 
 class _SortMenu extends ConsumerWidget {
-  const _SortMenu({required this.value, required this.novel});
-  final SearchSort value;
+  const _SortMenu({
+    required this.value,
+    required this.novel,
+    required this.sample,
+  });
+  final Object value;
+  final bool sample;
   final bool novel;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -130,7 +156,7 @@ class _SortMenu extends ConsumerWidget {
       ref.listen(artworkRepositoryProvider, (_, _) => close());
     }
     final l = context.l10n, colors = Theme.of(context).colorScheme;
-    Widget option(String label, SearchSort? sort, String key) {
+    Widget option(String label, Object? sort, String key) {
       final compactUnavailable = !novel && sort == null;
       return Semantics(
         enabled: sort != null,
@@ -196,7 +222,11 @@ class _SortMenu extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            option(l.searchSortCombined, null, 'search-sort-combined'),
+            option(
+              l.searchSortCombined,
+              sample ? DemoSearchOrder.combined : null,
+              'search-sort-combined',
+            ),
             option(
               l.searchSortLatest,
               SearchSort.dateDescending,
@@ -207,7 +237,11 @@ class _SortMenu extends ConsumerWidget {
               SearchSort.dateAscending,
               'search-sort-oldest',
             ),
-            option(l.searchSortPopular, null, 'search-sort-popular'),
+            option(
+              l.searchSortPopular,
+              sample ? DemoSearchOrder.popular : null,
+              'search-sort-popular',
+            ),
           ],
         ),
       ),

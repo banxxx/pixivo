@@ -151,6 +151,7 @@ class SpotFixture {
     SpotlightArticle? seed,
     bool withSeed = true,
     bool large = false,
+    bool dark = false,
     GlobalKey? captureKey,
   }) async {
     t.view.physicalSize = large ? const Size(320, 640) : const Size(390, 844);
@@ -197,7 +198,7 @@ class SpotFixture {
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
-          theme: AppTheme.light,
+          theme: dark ? AppTheme.dark : AppTheme.light,
           debugShowCheckedModeBanner: false,
           locale: const Locale('zh', 'CN'),
           supportedLocales: AppLocalizations.supportedLocales,

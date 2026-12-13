@@ -214,6 +214,70 @@ Rect mangaRegionTouchRect(Rect rect, Size page) {
   );
 }
 
+/// A synthetic page layer, in image coordinates so the source and translated
+/// text share the exact same zoom, clipping and reading position.
+class MangaSampleDialogue extends StatelessWidget {
+  const MangaSampleDialogue({
+    required this.regions,
+    required this.typesetter,
+    super.key,
+  });
+  final List<MangaTranslationRegion> regions;
+  final MangaTypesetter typesetter;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: LayoutBuilder(
+      builder: (_, box) {
+        final size = box.biggest;
+        return Stack(
+          children: [
+            for (final region in regions)
+              ..._bubble(region, mangaRegionRect(region, size)),
+          ],
+        );
+      },
+    ),
+  );
+
+  List<Widget> _bubble(MangaTranslationRegion region, Rect rect) {
+    final plan = typesetter.plan(
+      region,
+      MangaLanguage.japanese,
+      rect.size,
+      const MangaLayoutOptions(),
+    );
+    return [
+      Positioned.fromRect(
+        rect: rect.inflate(9),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: const Color(0xff202125), width: 1.4),
+            borderRadius: BorderRadius.circular(25),
+          ),
+        ),
+      ),
+      Positioned.fromRect(
+        rect: rect,
+        child: plan.readable
+            ? CustomPaint(painter: MangaRegionPaint(plan, 0xffffff))
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  region.original,
+                  textScaler: TextScaler.noScaling,
+                  style: const TextStyle(
+                    fontFamily: 'Noto Sans JP',
+                    color: Color(0xff161616),
+                  ),
+                ),
+              ),
+      ),
+    ];
+  }
+}
+
 class MangaTranslationOverlay extends StatelessWidget {
   const MangaTranslationOverlay({
     required this.result,

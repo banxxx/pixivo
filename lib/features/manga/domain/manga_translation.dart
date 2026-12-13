@@ -181,6 +181,17 @@ abstract interface class MangaTranslationEngine {
   );
 }
 
+/// Local dialogue printed over the bundled artwork, separate from OCR output.
+/// A null page is outside the sample. An empty page has no dialogue.
+abstract interface class MangaSampleEngine implements MangaTranslationEngine {
+  MangaTranslationModel get model;
+  String preview(MangaLanguage target);
+  List<MangaTranslationRegion>? originals(
+    String artworkId,
+    MangaTranslationPage page,
+  );
+}
+
 /// Optional capability. A page-only adapter must not be used for region retry.
 abstract interface class MangaRegionTranslationEngine {
   Future<MangaRegionRevision> translateRegion(

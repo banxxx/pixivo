@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -23,6 +24,47 @@ final historyRecordingAllowedProvider = Provider<bool>(
 final historyClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
+
+/// Page hints exist only for this demo session, never in stored history.
+final samplePagesProvider = NotifierProvider<SamplePages, Map<String, int>>(
+  SamplePages.new,
+);
+
+class SamplePages extends Notifier<Map<String, int>> {
+  @override
+  Map<String, int> build() {
+    if (!ref.watch(demoInteractionsProvider)) {
+      return const {};
+    }
+    ref.watch(artworkAccountScopeProvider);
+    ref.watch(historyRecordingAllowedProvider);
+    ref.listen(historyControllerProvider, (_, next) {
+      if (next.isLoading || next.error != null) {
+        return;
+      }
+      final ids = next.browsing.map((item) => item.artwork.id).toSet();
+      state = {
+        for (final entry in state.entries)
+          if (ids.contains(entry.key) && next.preferences.browsingEnabled)
+            entry.key: entry.value,
+      };
+    });
+    return const {};
+  }
+
+  void remember(String id, int index) {
+    if (!ref.read(demoInteractionsProvider) ||
+        !ref.read(historyRecordingAllowedProvider)) {
+      return;
+    }
+    final history = ref.read(historyControllerProvider);
+    if (!history.preferences.browsingEnabled ||
+        !history.browsing.any((item) => item.artwork.id == id)) {
+      return;
+    }
+    state = {...state, id: index};
+  }
+}
 
 final historyControllerProvider =
     NotifierProvider<HistoryController, HistoryState>(HistoryController.new);

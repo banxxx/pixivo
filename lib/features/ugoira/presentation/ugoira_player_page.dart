@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import 'demo_export_sheet.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image_action.dart';
@@ -282,10 +284,12 @@ class _UgoiraSessionState extends ConsumerState<_UgoiraSession>
               onPressed: value.isBusy
                   ? null
                   : () => _sheet(
-                      (scope) => UgoiraExportSheet(
-                        detail: widget.detail,
-                        scope: scope,
-                      ),
+                      (scope) => ref.read(demoInteractionsProvider)
+                          ? DemoExportSheet(clip: clip)
+                          : UgoiraExportSheet(
+                              detail: widget.detail,
+                              scope: scope,
+                            ),
                       export: true,
                     ),
               child: Row(

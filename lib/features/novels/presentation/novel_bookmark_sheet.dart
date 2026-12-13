@@ -4,6 +4,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_image.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
+import '../../auth/presentation/demo_draft_action.dart';
 import '../../settings/application/bookmark_preferences.dart';
 import '../../settings/application/interaction_preferences_provider.dart';
 import '../application/novel_action_scope.dart';
@@ -170,6 +171,35 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
         title: state.uncertain ? l.serviceBookmarkVerify : l.novelBookmarkEdit,
         subtitle: '${widget.novel.title} · ${widget.novel.author.name}',
         closeEnabled: !_saving && !state.busy,
+        headerAction: locked
+            ? null
+            : DemoDraftAction<(String, List<String>, BookmarkVisibility?)>(
+                target: (_key, _scope, state),
+                allowed: () =>
+                    _current &&
+                    !_saving &&
+                    !_confirmed &&
+                    identical(state, ref.read(novelActionProvider(_key))) &&
+                    !state.uncertain &&
+                    !state.busy,
+                suspend: () {
+                  final draft = (_input.text, List.of(_selected), _visibility);
+                  setState(() {
+                    _input.clear();
+                    _selected.clear();
+                    _visibility = null;
+                    _error = null;
+                  });
+                  return draft;
+                },
+                restore: (draft) => setState(() {
+                  _input.text = draft.$1;
+                  _selected
+                    ..clear()
+                    ..addAll(draft.$2);
+                  _visibility = draft.$3;
+                }),
+              ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -213,7 +243,7 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             SegmentedButton<BookmarkVisibility>(
               style: state.uncertain
                   ? ButtonStyle(
@@ -251,7 +281,7 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                       _error = null;
                     }),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
@@ -285,7 +315,7 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
             Text(
               l.novelBookmarkSelected,
               style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
@@ -333,7 +363,7 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                 ],
               ),
             if (!state.uncertain) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Text(
                 _visibility == BookmarkVisibility.private
                     ? l.novelBookmarkPrivateNote

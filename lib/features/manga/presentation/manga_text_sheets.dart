@@ -397,10 +397,10 @@ class MangaRegionCompareSheet extends StatelessWidget {
                   key: const ValueKey('manga-region-previous'),
                   tooltip: s.mangaTextPrevious,
                   constraints: const BoxConstraints.tightFor(
-                    width: 40,
+                    width: 48,
                     height: 48,
                   ),
-                  visualDensity: VisualDensity.compact,
+                  visualDensity: VisualDensity.standard,
                   padding: EdgeInsets.zero,
                   onPressed: index == 0
                       ? null
@@ -417,10 +417,10 @@ class MangaRegionCompareSheet extends StatelessWidget {
                   key: const ValueKey('manga-region-next'),
                   tooltip: s.mangaTextNext,
                   constraints: const BoxConstraints.tightFor(
-                    width: 40,
+                    width: 48,
                     height: 48,
                   ),
-                  visualDensity: VisualDensity.compact,
+                  visualDensity: VisualDensity.standard,
                   padding: EdgeInsets.zero,
                   onPressed: index + 1 == result.regions.length
                       ? null
@@ -450,142 +450,150 @@ class MangaRegionCompareSheet extends StatelessWidget {
             : long
             ? 400
             : 310,
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              content(
-                blockKey: 'manga-region-source-block',
-                labelKey: 'manga-region-source-label',
-                textKey: 'manga-region-source-text',
-                label: r.sourceLanguage == MangaLanguage.automatic
-                    ? s.mangaTextDetected
-                    : '${mangaLanguageLabel(context, r.sourceLanguage)} · ${s.mangaTextOriginalLabel}',
-                text: r.original,
-                font: outside ? 16 : 18,
-                language: r.sourceLanguage,
-              ),
-              const SizedBox(height: 12),
-              content(
-                blockKey: 'manga-region-translation-block',
-                labelKey: 'manga-region-translation-label',
-                textKey: 'manga-region-translation-text',
-                label:
-                    '${mangaLanguageLabel(context, result.target)} · ${s.mangaTextTranslatedLabel}',
-                text: r.translated,
-                font: outside ? 18 : 20,
-                language: result.target,
-              ),
-              if (reason != null && !outside) ...[
+        // Outside-bubble comparisons keep their actions in the scrollable
+        // body, without the separate footer that normally applies this inset.
+        body: SafeArea(
+          top: false,
+          left: false,
+          right: false,
+          bottom: outside,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                content(
+                  blockKey: 'manga-region-source-block',
+                  labelKey: 'manga-region-source-label',
+                  textKey: 'manga-region-source-text',
+                  label: r.sourceLanguage == MangaLanguage.automatic
+                      ? s.mangaTextDetected
+                      : '${mangaLanguageLabel(context, r.sourceLanguage)} · ${s.mangaTextOriginalLabel}',
+                  text: r.original,
+                  font: outside ? 16 : 18,
+                  language: r.sourceLanguage,
+                ),
                 const SizedBox(height: 12),
-                if (reason == MangaLayoutFallback.tooSmall && !outside)
-                  Container(
-                    key: const ValueKey('manga-region-retained-note'),
-                    width: double.infinity,
-                    constraints: const BoxConstraints(minHeight: 90),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xfff6f7f9),
-                      borderRadius: BorderRadius.circular(12),
+                content(
+                  blockKey: 'manga-region-translation-block',
+                  labelKey: 'manga-region-translation-label',
+                  textKey: 'manga-region-translation-text',
+                  label:
+                      '${mangaLanguageLabel(context, result.target)} · ${s.mangaTextTranslatedLabel}',
+                  text: r.translated,
+                  font: outside ? 18 : 20,
+                  language: result.target,
+                ),
+                if (reason != null && !outside) ...[
+                  const SizedBox(height: 12),
+                  if (reason == MangaLayoutFallback.tooSmall && !outside)
+                    Container(
+                      key: const ValueKey('manga-region-retained-note'),
+                      width: double.infinity,
+                      constraints: const BoxConstraints(minHeight: 90),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xfff6f7f9),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            s.mangaTextRetained,
+                            key: const ValueKey('manga-region-retained-title'),
+                            style: mangaText(
+                              14,
+                              weight: FontWeight.w500,
+                            ).copyWith(height: 21 / 14),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            s.mangaTextCompareOverflowHint,
+                            key: const ValueKey('manga-region-retained-copy'),
+                            style: mangaText(
+                              13,
+                              color: const Color(0xff656d78),
+                            ).copyWith(height: 19.5 / 13),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Text(
+                      mangaLayoutFallbackLabel(context, reason),
+                      key: const ValueKey('manga-region-layout-note'),
+                      style: mangaText(
+                        13,
+                        color: const Color(0xff656d78),
+                      ).copyWith(height: 19.5 / 13),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          s.mangaTextRetained,
-                          key: const ValueKey('manga-region-retained-title'),
-                          style: mangaText(
-                            14,
-                            weight: FontWeight.w500,
-                          ).copyWith(height: 21 / 14),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          s.mangaTextCompareOverflowHint,
-                          key: const ValueKey('manga-region-retained-copy'),
-                          style: mangaText(
-                            13,
-                            color: const Color(0xff656d78),
-                          ).copyWith(height: 19.5 / 13),
-                        ),
-                      ],
-                    ),
-                  )
-                else
+                ],
+                if (outside) ...[
+                  const SizedBox(height: 12),
                   Text(
-                    mangaLayoutFallbackLabel(context, reason),
-                    key: const ValueKey('manga-region-layout-note'),
+                    s.mangaTextOutsideCompareHint,
+                    key: const ValueKey('manga-region-outside-note'),
                     style: mangaText(
                       13,
                       color: const Color(0xff656d78),
                     ).copyWith(height: 19.5 / 13),
                   ),
-              ],
-              if (outside) ...[
-                const SizedBox(height: 12),
-                Text(
-                  s.mangaTextOutsideCompareHint,
-                  key: const ValueKey('manga-region-outside-note'),
-                  style: mangaText(
-                    13,
-                    color: const Color(0xff656d78),
-                  ).copyWith(height: 19.5 / 13),
-                ),
-              ],
-              if (!controller.canRetranslate) ...[
-                const SizedBox(height: 8),
-                Text(s.mangaTextRetryUnavailable, style: mangaText(12)),
-              ],
-              if (controller.regionFailure != null)
-                Text(
-                  s.mangaTextRetryFailed,
-                  key: const ValueKey('manga-region-error'),
-                  style: mangaText(12),
-                ),
-              if (controller.regionBusyId != null)
-                Text(
-                  s.mangaTextRetrying,
-                  key: const ValueKey('manga-region-busy'),
-                  style: mangaText(12),
-                ),
-              if (long)
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        key: const ValueKey('manga-region-previous'),
-                        onPressed: index == 0
-                            ? null
-                            : reply(
-                                revision,
-                                MangaTextAction(
-                                  MangaTextActionKind.region,
-                                  region: result.regions[index - 1].id,
+                ],
+                if (!controller.canRetranslate) ...[
+                  const SizedBox(height: 8),
+                  Text(s.mangaTextRetryUnavailable, style: mangaText(12)),
+                ],
+                if (controller.regionFailure != null)
+                  Text(
+                    s.mangaTextRetryFailed,
+                    key: const ValueKey('manga-region-error'),
+                    style: mangaText(12),
+                  ),
+                if (controller.regionBusyId != null)
+                  Text(
+                    s.mangaTextRetrying,
+                    key: const ValueKey('manga-region-busy'),
+                    style: mangaText(12),
+                  ),
+                if (long)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          key: const ValueKey('manga-region-previous'),
+                          onPressed: index == 0
+                              ? null
+                              : reply(
+                                  revision,
+                                  MangaTextAction(
+                                    MangaTextActionKind.region,
+                                    region: result.regions[index - 1].id,
+                                  ),
                                 ),
-                              ),
-                        child: Text(s.mangaTextPrevious),
+                          child: Text(s.mangaTextPrevious),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: TextButton(
-                        key: const ValueKey('manga-region-next'),
-                        onPressed: index + 1 == result.regions.length
-                            ? null
-                            : reply(
-                                revision,
-                                MangaTextAction(
-                                  MangaTextActionKind.region,
-                                  region: result.regions[index + 1].id,
+                      Expanded(
+                        child: TextButton(
+                          key: const ValueKey('manga-region-next'),
+                          onPressed: index + 1 == result.regions.length
+                              ? null
+                              : reply(
+                                  revision,
+                                  MangaTextAction(
+                                    MangaTextActionKind.region,
+                                    region: result.regions[index + 1].id,
+                                  ),
                                 ),
-                              ),
-                        child: Text(s.mangaTextNext),
+                          child: Text(s.mangaTextNext),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              if (outside) ...[const SizedBox(height: 12), actions],
-            ],
+                    ],
+                  ),
+                if (outside) ...[const SizedBox(height: 12), actions],
+              ],
+            ),
           ),
         ),
         headerActions: navigation,

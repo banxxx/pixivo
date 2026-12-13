@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_image.dart';
-import '../../../shared/widgets/app_action_feedback.dart';
+import '../../../shared/widgets/modal_action_session.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/presentation/widgets/artwork_image.dart';
 import '../../content_control/application/content_control_providers.dart';
@@ -57,23 +57,101 @@ class _SpotlightDetail extends ConsumerStatefulWidget {
   ConsumerState<_SpotlightDetail> createState() => _SpotlightDetailState();
 }
 
-class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
+class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
+    with WidgetsBindingObserver {
   bool _works = false, _refresh = false, _busy = false;
   String? _notice;
   bool _retry = false;
   Timer? _timer;
   final _scroll = ScrollController();
-  late final _scope = ref.read(spotlightDetailScopeProvider);
-  bool get current =>
-      mounted && _scope == ref.read(spotlightDetailScopeProvider);
+  late final ProviderContainer _container;
+  late final Object _scope;
+  ModalRoute<dynamic>? _route;
+  SpotlightArticle? _article;
+  ModalActionSession? _browserAction, _shareSession;
+  int _generation = 0;
+
+  bool get _sourceValid =>
+      mounted &&
+      _route?.isActive == true &&
+      _scope == _container.read(spotlightDetailScopeProvider);
+  bool get _active =>
+      _sourceValid &&
+      _route!.isCurrent &&
+      (WidgetsBinding.instance.lifecycleState == null ||
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed);
+
+  @override
+  void initState() {
+    super.initState();
+    _container = ProviderScope.containerOf(context, listen: false);
+    _scope = _container.read(spotlightDetailScopeProvider);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // The page owns browser feedback. Covering it with its own share sheet
+  // cancels only the page action, leaving the sheet independently usable.
+  void _clearBrowser() {
+    _generation++;
+    _browserAction?.dispose();
+    _browserAction = null;
+    _timer?.cancel();
+    _busy = false;
+    _notice = null;
+    _retry = false;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(() {
+      _generation++;
+      if (_retry) _clearBrowser();
+      // Launchers may acknowledge just before sending the app to the background.
+      if (_notice != null) {
+        _timer?.cancel();
+        if (state == AppLifecycleState.resumed) _expireNotice();
+      }
+    });
+  }
+
   @override
   void dispose() {
-    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _clearBrowser();
+    _shareSession?.invalidate();
     _scroll.dispose();
     super.dispose();
   }
 
+  VoidCallback _guard(VoidCallback action) {
+    final generation = _generation;
+    return () {
+      if (_active && generation == _generation) action();
+    };
+  }
+
+  ModalActionSession _sessionFor(SpotlightArticle article) =>
+      ModalActionSession(
+        sourceIsValid: () =>
+            _sourceValid && !_works && identical(article, _article),
+      );
+
+  Future<void> _share(SpotlightArticle article) async {
+    if (_shareSession != null || _works || !identical(article, _article)) {
+      return;
+    }
+    setState(_clearBrowser);
+    final session = _shareSession = _sessionFor(article);
+    try {
+      await showSpotlightShare(context, session, article);
+    } finally {
+      session.dispose();
+      _shareSession = null;
+    }
+  }
+
   void _back() {
+    _clearBrowser();
     if (_works) {
       setState(() => _works = false);
       return;
@@ -86,49 +164,64 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
   }
 
   void _showWorks() {
+    _clearBrowser();
     setState(() => _works = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+      if (_active && _works && _scroll.hasClients) _scroll.jumpTo(0);
     });
   }
 
-  void _message(String value, {bool retry = false}) {
-    _timer?.cancel();
-    setState(() {
-      _notice = value;
-      _retry = retry;
+  void _expireNotice() {
+    _timer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _notice = null);
     });
-    if (!retry) {
-      _timer = Timer(const Duration(seconds: 4), () {
-        if (mounted) setState(() => _notice = null);
-      });
-    }
   }
 
   Future<void> _browser(SpotlightArticle article) async {
-    if (_busy || !current) return;
+    if (_busy || _works || !identical(article, _article)) return;
+    _clearBrowser();
+    final session = _browserAction = _sessionFor(article);
     setState(() => _busy = true);
-    SpotlightLinkResult result = SpotlightLinkResult.unavailable;
+    var result = SpotlightLinkResult.unavailable;
     try {
-      result = await runSpotlightLink(
-        ref.read(spotlightLinksProvider),
-        SpotlightLinkAction.browser,
-        article,
+      result = await session.external(
+        () => runSpotlightLink(
+          ref.read(spotlightLinksProvider),
+          SpotlightLinkAction.browser,
+          article,
+        ),
       );
-    } catch (_) {}
-    if (!mounted || !current) return;
-    setState(() => _busy = false);
-    _message(
-      result == SpotlightLinkResult.opened
-          ? context.l10n.spotDetailOpened
-          : context.l10n.spotDetailOpenFailed,
-      retry: result != SpotlightLinkResult.opened,
-    );
+    } catch (_) {
+      // Keep the summary and offer an explicit retry only on this page.
+    }
+    if (!identical(_browserAction, session)) return;
+    final current = session.current(_route);
+    _browserAction = null;
+    session.dispose();
+    if (!current) {
+      if (mounted) setState(_clearBrowser);
+      return;
+    }
+    setState(() {
+      _generation++;
+      _busy = false;
+      _retry = result != SpotlightLinkResult.opened;
+      _notice = _retry
+          ? context.l10n.spotDetailOpenFailed
+          : context.l10n.spotDetailOpened;
+      if (!_retry) _expireNotice();
+    });
   }
 
-  Future<void> _reload() async {
+  Future<void> _reload(int generation) async {
+    if (!_active || _generation != generation) return;
+    _clearBrowser();
     setState(() => _refresh = true);
     ref.invalidate(spotlightDetailProvider(widget.id));
+    // For a seeded page the first watch starts on the next build. A read
+    // before then would create an unobserved, auto-disposed second request.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!_active) return;
     try {
       await ref.read(spotlightDetailProvider(widget.id).future);
     } catch (_) {}
@@ -141,13 +234,22 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
         ? AsyncData(widget.seed!)
         : ref.watch(spotlightDetailProvider(widget.id));
     final article = value.asData?.value;
+    _route = ModalRoute.of(context);
+    if (!identical(article, _article)) {
+      _shareSession?.invalidate();
+      _article = article;
+      _clearBrowser();
+    } else if (_route?.isCurrent != true) {
+      _clearBrowser();
+    }
+    final generation = _generation;
     final large =
         MediaQuery.textScalerOf(context).scale(14) > 21 ||
         MediaQuery.sizeOf(context).width < 350;
     return PopScope(
       canPop: !_works,
       onPopInvokedWithResult: (p, _) {
-        if (!p) _back();
+        if (!p && _active && generation == _generation) _back();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -155,7 +257,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
           titleSpacing: 0,
           leadingWidth: 48,
           leading: IconButton(
-            onPressed: _back,
+            onPressed: _guard(_back),
             tooltip: l.back,
             icon: const Icon(Icons.chevron_left, size: 22),
           ),
@@ -169,13 +271,13 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
                   IconButton(
                     key: const ValueKey('spot-top-browser'),
                     tooltip: l.spotDetailBrowser,
-                    onPressed: _busy ? null : () => _browser(article),
+                    onPressed: _busy ? null : _guard(() => _browser(article)),
                     icon: const Icon(Icons.open_in_new, size: 22),
                   ),
                   IconButton(
                     key: const ValueKey('spot-more'),
                     tooltip: l.novelDetailMore,
-                    onPressed: () => showSpotlightShare(context, ref, article),
+                    onPressed: _guard(() => _share(article)),
                     icon: const Icon(Icons.more_horiz, size: 22),
                   ),
                 ],
@@ -185,63 +287,79 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
             : _bottom(article, large),
         body: value.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => _failure(),
-          data: (a) => Stack(
+          error: (_, _) => _failure(generation),
+          data: (a) => Column(
             children: [
-              RefreshIndicator(
-                onRefresh: _reload,
-                child: ListView(
-                  controller: _scroll,
-                  key: ValueKey(_works),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: _works
-                      ? [
-                          Padding(
-                            key: const ValueKey('spot-works-heading'),
-                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  a.title.isEmpty ? l.spotDetailTitle : a.title,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600,
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () => _reload(generation),
+                  child: ListView(
+                    controller: _scroll,
+                    key: ValueKey(_works),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: _works
+                        ? [
+                            Padding(
+                              key: const ValueKey('spot-works-heading'),
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                20,
+                                20,
+                                16,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    a.title.isEmpty
+                                        ? l.spotDetailTitle
+                                        : a.title,
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  _ids(a).isEmpty
-                                      ? l.spotDetailWorksUnknown
-                                      : l.spotDetailKnownWorks(
-                                          _ids(a).length.toString(),
-                                        ),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF656D78),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    _ids(a).isEmpty
+                                        ? l.spotDetailWorksUnknown
+                                        : l.spotDetailKnownWorks(
+                                            _ids(a).length.toString(),
+                                          ),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (_ids(a).isNotEmpty) _grid(a, large),
-                          Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              l.spotDetailKnownOnly,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF656D78),
+                                ],
                               ),
                             ),
-                          ),
-                        ]
-                      : [_hero(a, large), _body(a, large)],
+                            if (_ids(a).isNotEmpty) _grid(a, large),
+                            Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                l.spotDetailKnownOnly,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ]
+                        : [_hero(a, large), _body(a, large)],
+                  ),
                 ),
               ),
               if (_notice != null && !_works)
-                AppPositionedFeedback(
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   child: Semantics(
                     liveRegion: true,
                     child: Container(
@@ -276,7 +394,9 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
                           if (_retry)
                             TextButton(
                               key: const ValueKey('spot-browser-retry'),
-                              onPressed: _busy ? null : () => _browser(a),
+                              onPressed: _busy
+                                  ? null
+                                  : _guard(() => _browser(a)),
                               child: Text(
                                 l.retry,
                                 style: const TextStyle(
@@ -399,16 +519,20 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
             a.body?.trim().isNotEmpty == true
                 ? a.body!
                 : l.spotDetailOnlineBody,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               height: 1.65,
-              color: Color(0xFF656D78),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 16),
           Row(
             children: [
-              const Icon(Icons.public, size: 28, color: Color(0xFF656D78)),
+              Icon(
+                Icons.public,
+                size: 28,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -424,9 +548,9 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
                     if (a.publishedAt != null)
                       Text(
                         _date(a.publishedAt!),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
-                          color: Color(0xFF656D78),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                   ],
@@ -435,7 +559,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
               IconButton(
                 key: const ValueKey('spot-original'),
                 tooltip: l.spotDetailBrowser,
-                onPressed: _busy ? null : () => _browser(a),
+                onPressed: _busy ? null : _guard(() => _browser(a)),
                 icon: const Icon(Icons.open_in_new, size: 16),
               ),
             ],
@@ -454,7 +578,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
               ),
               TextButton(
                 key: const ValueKey('spot-all-works'),
-                onPressed: _showWorks,
+                onPressed: _guard(_showWorks),
                 child: Text(
                   l.spotDetailAllWorks,
                   style: const TextStyle(fontSize: 10),
@@ -465,10 +589,10 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
           if (ids.isEmpty)
             Text(
               l.spotDetailWorksUnknown,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 height: 1.6,
-                color: Color(0xFF656D78),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             )
           else if (large)
@@ -490,10 +614,10 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
           const SizedBox(height: 18),
           Text(
             l.spotDetailKnownOnly,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               height: 1.4,
-              color: Color(0xFF656D78),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -545,10 +669,17 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 19, color: const Color(0xFF656D78)),
+              Icon(
+                icon,
+                size: 19,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               Text(
                 text,
-                style: const TextStyle(fontSize: 10, color: Color(0xFF656D78)),
+                style: TextStyle(
+                  fontSize: 10,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -560,19 +691,19 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
           'spot-works',
           l.spotDetailWorksAction,
           Icons.photo_library_outlined,
-          _showWorks,
+          _guard(_showWorks),
         ),
         action(
           'spot-share',
           l.novelDetailShare,
           Icons.share_outlined,
-          () => showSpotlightShare(context, ref, a),
+          _guard(() => _share(a)),
         ),
       ],
     );
     final browser = FilledButton(
       key: const ValueKey('spot-browser'),
-      onPressed: _busy ? null : () => _browser(a),
+      onPressed: _busy ? null : _guard(() => _browser(a)),
       style: FilledButton.styleFrom(
         minimumSize: const Size(97, 48),
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -612,7 +743,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
     );
   }
 
-  Widget _failure() {
+  Widget _failure(int generation) {
     final l = context.l10n;
     return SafeArea(
       top: false,
@@ -654,7 +785,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
                 width: 220,
                 child: FilledButton(
                   key: const ValueKey('spot-reload'),
-                  onPressed: _reload,
+                  onPressed: () => _reload(generation),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
                   ),
@@ -666,11 +797,13 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail> {
                 width: 220,
                 child: TextButton(
                   key: const ValueKey('spot-discover'),
-                  onPressed: () => context.go('/discover'),
+                  onPressed: _guard(() => context.go('/discover')),
                   style: TextButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
-                    backgroundColor: const Color(0xFFF6F7F9),
-                    foregroundColor: const Color(0xFF17181A),
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerLow,
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
                   ),
                   child: Text(l.spotDetailDiscover),
                 ),
@@ -751,7 +884,7 @@ class SpotlightWorkCard extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: compact ? 10 : 12,
-                      color: const Color(0xFF656D78),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],

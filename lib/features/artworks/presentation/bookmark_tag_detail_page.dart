@@ -87,8 +87,20 @@ class _BookmarkTagDetailPageState extends ConsumerState<BookmarkTagDetailPage> {
           IconButton(
             key: const ValueKey('tag-detail-actions'),
             tooltip: s.tagsMenuHint,
-            onPressed: () =>
-                showBookmarkTagActions(context, scope, tag, widget.visibility),
+            onPressed: () async {
+              final saved = await showBookmarkTagActions(
+                context,
+                ref,
+                scope,
+                tag,
+                widget.visibility,
+              );
+              if (context.mounted &&
+                  saved &&
+                  scope == ref.read(favoritesScopeProvider)) {
+                back();
+              }
+            },
             icon: const AppGlyphIcon(AppGlyph.more),
           ),
           const SizedBox(width: 8),

@@ -95,14 +95,16 @@ class MangaSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    final fittedHeader = overviewStyle || compactHeader;
+    final separateActions =
+        headerActions != null && mq.size.width < 176 + mq.textScaler.scale(170);
+    final fittedHeader = overviewStyle || compactHeader || separateActions;
     final extra = math.max(0.0, mq.textScaler.scale(14) - 14) * 12;
     final subtitleText = Text(
       subtitle,
       key: const ValueKey('manga-sheet-subtitle'),
       style: mangaText(10, color: const Color(0xff656d78)),
-      maxLines: headerActions == null ? 2 : 1,
-      overflow: headerActions == null
+      maxLines: headerActions == null || separateActions ? 2 : 1,
+      overflow: headerActions == null || separateActions
           ? TextOverflow.ellipsis
           : TextOverflow.clip,
     );
@@ -150,79 +152,95 @@ class MangaSheet extends StatelessWidget {
                       horizontal: 16,
                       vertical: fittedHeader ? 2.5 : 0,
                     ),
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                title,
-                                key: const ValueKey('manga-sheet-title'),
-                                style: mangaText(24, weight: FontWeight.w600)
-                                    .copyWith(
-                                      height: fittedHeader ? 35 / 24 : null,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    title,
+                                    key: const ValueKey('manga-sheet-title'),
+                                    style:
+                                        mangaText(
+                                          24,
+                                          weight: FontWeight.w600,
+                                        ).copyWith(
+                                          height: fittedHeader ? 35 / 24 : null,
+                                        ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (fittedHeader && !separateActions)
+                                    const SizedBox(height: 2),
+                                  if (headerActions == null)
+                                    subtitleText
+                                  else if (!separateActions)
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: subtitleText,
                                     ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                ],
                               ),
-                              if (fittedHeader) const SizedBox(height: 2),
-                              if (headerActions == null)
-                                subtitleText
-                              else
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: subtitleText,
+                            ),
+                            if (!separateActions) ?headerActions,
+                            IconButton(
+                              key: const ValueKey('manga-sheet-close'),
+                              style: fittedHeader
+                                  ? IconButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                      padding: const EdgeInsets.all(6),
+                                    )
+                                  : null,
+                              tooltip: context.l10n.readerClose,
+                              onPressed: () {
+                                if (context.mounted &&
+                                    ModalRoute.of(context)?.isCurrent == true) {
+                                  if (onClose != null) {
+                                    onClose!();
+                                  } else {
+                                    Navigator.pop(context);
+                                  }
+                                }
+                              },
+                              icon: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: .65),
+                                  shape: BoxShape.circle,
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x17232d41),
+                                      offset: Offset(0, 2),
+                                      blurRadius: 6,
+                                    ),
+                                  ],
                                 ),
+                                child: const Center(
+                                  child: AppGlyphIcon(
+                                    AppGlyph.close,
+                                    size: 18,
+                                    color: Color(0xff656d78),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (separateActions)
+                          Row(
+                            children: [
+                              Expanded(child: subtitleText),
+                              ?headerActions,
                             ],
                           ),
-                        ),
-                        ?headerActions,
-                        IconButton(
-                          key: const ValueKey('manga-sheet-close'),
-                          style: fittedHeader
-                              ? IconButton.styleFrom(
-                                  minimumSize: const Size(48, 48),
-                                  padding: const EdgeInsets.all(6),
-                                )
-                              : null,
-                          tooltip: context.l10n.readerClose,
-                          onPressed: () {
-                            if (context.mounted &&
-                                ModalRoute.of(context)?.isCurrent == true) {
-                              if (onClose != null) {
-                                onClose!();
-                              } else {
-                                Navigator.pop(context);
-                              }
-                            }
-                          },
-                          icon: Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .65),
-                              shape: BoxShape.circle,
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x17232d41),
-                                  offset: Offset(0, 2),
-                                  blurRadius: 6,
-                                ),
-                              ],
-                            ),
-                            child: const Center(
-                              child: AppGlyphIcon(
-                                AppGlyph.close,
-                                size: 18,
-                                color: Color(0xff656d78),
-                              ),
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),

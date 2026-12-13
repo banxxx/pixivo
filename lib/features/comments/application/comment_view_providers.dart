@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../../novels/application/novel_providers.dart';
+import '../data/demo_novel_comments.dart';
 import '../domain/comment.dart';
 import '../domain/comment_display.dart';
 import 'comment_providers.dart';
@@ -46,6 +48,14 @@ class CommentDisplayController extends Notifier<CommentDisplay> {
   void apply(CommentDisplay value) => state = value;
 }
 
+/// Bundled artwork decorates only the synthetic novel discussion, never a
+/// missing or restricted online resource.
+final demoCommentArtworkProvider = Provider(
+  (ref) => ref.watch(demoInteractionsProvider)
+      ? (cover: DemoNovelComments.cover, viewer: DemoNovelComments.viewer)
+      : null,
+);
+
 /// Metadata may fail independently of the comment list. Hidden covers never
 /// enter the shared image loader; unknown counts remain unknown.
 final commentWorkContextProvider = Provider.autoDispose
@@ -61,7 +71,7 @@ final commentWorkContextProvider = Provider.autoDispose
           author: novel.author,
           textLength: novel.textLength,
           thumbnail: ref.watch(novelGateProvider(novel)) == null
-              ? novel.cover
+              ? novel.cover ?? ref.watch(demoCommentArtworkProvider)?.cover
               : null,
         );
       }

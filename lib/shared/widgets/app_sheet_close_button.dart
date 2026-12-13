@@ -9,13 +9,16 @@ class AppSheetCloseButton extends StatelessWidget {
   const AppSheetCloseButton({
     required this.tooltip,
     required this.onPressed,
+    this.buttonKey,
     super.key,
   });
+  final Key? buttonKey;
   final String tooltip;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => IconButton(
+    key: buttonKey,
     tooltip: tooltip,
     onPressed: onPressed,
     padding: const EdgeInsets.all(6),

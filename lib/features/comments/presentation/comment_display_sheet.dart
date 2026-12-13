@@ -7,8 +7,14 @@ import '../domain/comment.dart';
 import 'comment_sheet.dart';
 
 class CommentDisplaySheet extends StatefulWidget {
-  const CommentDisplaySheet({required this.initial, this.query, super.key});
+  const CommentDisplaySheet({
+    required this.initial,
+    this.query,
+    this.demo = false,
+    super.key,
+  });
   final CommentDisplay initial;
+  final bool demo;
   final CommentQuery? query;
   @override
   State<CommentDisplaySheet> createState() => _CommentDisplaySheetState();
@@ -103,7 +109,9 @@ class _CommentDisplaySheetState extends State<CommentDisplaySheet> {
                 row(
                   'comment-auto-translate',
                   l.commentTranslate,
-                  l.commentTranslateUnavailable,
+                  widget.demo
+                      ? l.ncDemoManualOnly
+                      : l.commentTranslateUnavailable,
                   false,
                   null,
                 ),

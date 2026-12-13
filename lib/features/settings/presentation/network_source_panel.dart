@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../core/config/demo_interactions.dart';
 import '../../../core/images/image_source.dart';
 import '../application/image_source_controller.dart';
 import 'network_source_rows.dart';
@@ -71,7 +72,9 @@ class NetworkSourcePanel extends ConsumerWidget {
         : state.network.connection == ProbeConnection.cellular
         ? s.networkCellularManual
         : s.networkManual;
-    final note = !configured
+    final note = ref.watch(demoInteractionsProvider)
+        ? s.demoMirrorNote
+        : !configured
         ? s.networkOfficialOnly
         : state.running
         ? s.networkProbeAdjust
@@ -248,6 +251,8 @@ class NetworkSourcePanel extends ConsumerWidget {
                 : s.networkAddCustom,
             subtitle: customs.length >= 5
                 ? s.networkCustomFullNote
+                : ref.watch(demoInteractionsProvider)
+                ? s.demoCustomMirror
                 : s.mirrorAddHint,
             glyph: customs.length >= 5 ? AppGlyph.listCheck : AppGlyph.plus,
             tone: AppIconTone.sky,

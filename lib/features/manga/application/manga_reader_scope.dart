@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
+
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/artwork_repository.dart';
@@ -31,6 +33,8 @@ final mangaReaderScopeProvider = Provider<MangaReaderScope>(
     local: ref.watch(mangaReadingRepositoryProvider),
     chapters: ref.watch(mangaRepositoryProvider),
     translations: ref.watch(mangaTranslationEngineProvider),
-    translationSettings: ref.watch(translationRepositoryProvider),
+    translationSettings: ref.watch(demoInteractionsProvider)
+        ? null
+        : ref.watch(translationRepositoryProvider),
   ),
 );

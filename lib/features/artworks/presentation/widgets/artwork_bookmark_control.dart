@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_action_feedback.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../../../shared/widgets/app_image_action.dart';
 import '../../../auth/application/auth_providers.dart';
+import '../../../content_control/application/demo_blocks.dart';
 import '../../../settings/application/bookmark_preferences.dart';
 import '../../../settings/application/app_preferences_provider.dart';
 import '../../../settings/application/interaction_preferences_provider.dart';
@@ -197,12 +198,16 @@ class ArtworkBookmarkControl extends ConsumerWidget {
         preferences.isRestoring ||
         preferences.isSaving ||
         appPreferences.restoring;
-    final busy = loading || appPreferences.restoreFailed;
+    final blocked = ref.watch(artistBlockedProvider(artwork.artist.id));
+    final highlight = saved == true && !blocked;
+    final busy = blocked || loading || appPreferences.restoreFailed;
     final needsConfirmation = state.needsConfirmation || saved == null;
     final title = artwork.title.isEmpty
         ? context.l10n.untitledArtwork
         : artwork.title;
-    final tooltip = appPreferences.restoreFailed
+    final tooltip = blocked
+        ? context.l10n.blockDemoReason
+        : appPreferences.restoreFailed
         ? context.l10n.settingsReadFailed
         : signedOut
         ? context.l10n.artworkBookmarkControlBuild((title).toString())
@@ -233,7 +238,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
         ? AppGlyphIcon(
             saved == true ? AppGlyph.heartFilled : AppGlyph.heartOutline,
             size: readerStyle ? 22 : 14,
-            color: saved == true
+            color: highlight
                 ? const Color(0xFFFF3E3E)
                 : readerStyle
                 ? Colors.white
@@ -244,7 +249,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
         : Icon(
             saved == true ? Icons.favorite_rounded : icon,
             size: compact ? 18 : 20,
-            color: saved == true ? Theme.of(context).colorScheme.primary : null,
+            color: highlight ? Theme.of(context).colorScheme.primary : null,
           );
     Widget accessible(Widget child) => Semantics(
       button: true,
@@ -276,7 +281,8 @@ class ArtworkBookmarkControl extends ConsumerWidget {
             onPressed: onPressed,
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
               foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             child: Row(
@@ -294,7 +300,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
                             ? AppGlyph.heartFilled
                             : AppGlyph.heartOutline,
                         size: 14,
-                        color: saved == true ? const Color(0xFFFF3E3E) : null,
+                        color: highlight ? const Color(0xFFFF3E3E) : null,
                       ),
                 const SizedBox(width: 5),
                 Flexible(
@@ -327,7 +333,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
               : AppGlyphIcon(
                   saved == true ? AppGlyph.heartFilled : AppGlyph.heartOutline,
                   size: 20,
-                  color: saved == true ? const Color(0xFFFF3E3E) : Colors.white,
+                  color: highlight ? const Color(0xFFFF3E3E) : Colors.white,
                 ),
         ),
       );

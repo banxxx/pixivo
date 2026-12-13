@@ -172,6 +172,8 @@ void main() {
     await mount(tester, const CommentsPage(query: query));
     await tester.tap(find.byKey(const ValueKey('comment-open-composer')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('comment-stamp-picker')));
+    await tester.pumpAndSettle();
     expect(find.text('表情加载失败，重试'), findsOneWidget);
     comments.failStamps = false;
     await tester.tap(find.text('表情加载失败，重试'));

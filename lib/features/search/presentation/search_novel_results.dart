@@ -34,6 +34,7 @@ class SearchNovelResults extends StatelessWidget {
       header: SearchResultMeta(
         label: context.l10n.searchNovelResultsFor(query.word),
         action: SearchSortButton(
+          query: query,
           value: query.oldestFirst
               ? SearchSort.dateAscending
               : SearchSort.dateDescending,

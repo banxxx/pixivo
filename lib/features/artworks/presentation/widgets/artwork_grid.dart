@@ -11,6 +11,7 @@ import '../../../../shared/theme/app_layout.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../../artists/presentation/artist_avatar.dart';
 import '../../../content_control/application/content_control_providers.dart';
+import '../../../content_control/application/demo_blocks.dart';
 import '../../../content_control/presentation/artwork_gate_card.dart';
 import '../../../settings/application/app_preferences_provider.dart';
 import '../../../settings/domain/artwork_display_preferences.dart';
@@ -295,9 +296,12 @@ class ArtworkCard extends ConsumerWidget {
     final title = artwork.title.isEmpty
         ? context.l10n.untitledArtwork
         : artwork.title;
-    final artist = artwork.artist.name.isEmpty
+    final artistName = artwork.artist.name.isEmpty
         ? context.l10n.unknownArtist
         : artwork.artist.name;
+    final artist = ref.watch(artistBlockedProvider(artwork.artist.id))
+        ? context.l10n.blockDemoAuthor(artistName)
+        : artistName;
     final selecting = selected != null;
     final showTitle = !p.pureImages && p.showTitle;
     final showAuthor = !p.pureImages && p.showAuthor;

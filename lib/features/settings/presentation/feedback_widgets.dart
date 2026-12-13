@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_icon_palette.dart';
+import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../domain/feedback.dart';
@@ -118,6 +119,113 @@ class FeedbackCategoryControl extends StatelessWidget {
   }
 }
 
+class FeedbackSampleSheet extends StatelessWidget {
+  const FeedbackSampleSheet({
+    required this.samples,
+    required this.selected,
+    super.key,
+  });
+  final List<String> samples;
+  final Set<String> selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.l10n, colors = Theme.of(context).colorScheme;
+    void close([String? sample]) {
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, sample);
+      }
+    }
+
+    return AppFrostedModalSurface(
+      sheet: true,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      s.feedbackDemoChoose,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => close(),
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
+                    icon: const AppGlyphIcon(AppGlyph.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (final (i, asset) in samples.indexed) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: Semantics(
+                        label: s.feedbackDemoSample('${i + 1}'),
+                        selected: selected.contains(asset),
+                        button: true,
+                        enabled: !selected.contains(asset),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: AspectRatio(
+                            aspectRatio: .82,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.asset(
+                                  asset,
+                                  fit: BoxFit.cover,
+                                  excludeFromSemantics: true,
+                                ),
+                                if (selected.contains(asset))
+                                  ColoredBox(
+                                    color: Colors.black45,
+                                    child: Center(
+                                      child: CircleAvatar(
+                                        radius: 15,
+                                        backgroundColor: colors.primary,
+                                        child: AppGlyphIcon(
+                                          AppGlyph.feedbackCheck,
+                                          size: 18,
+                                          color: colors.onPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    key: ValueKey('feedback-sample-$i'),
+                                    onTap: selected.contains(asset)
+                                        ? null
+                                        : () => close(asset),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class FeedbackAttachments extends StatelessWidget {
   const FeedbackAttachments({required this.draft, this.onRemove, super.key});
   final FeedbackDraft draft;
@@ -167,7 +275,8 @@ class FeedbackAttachments extends StatelessWidget {
 }
 
 class FeedbackError extends StatelessWidget {
-  const FeedbackError({required this.failure, super.key});
+  const FeedbackError({required this.failure, this.demo = false, super.key});
+  final bool demo;
   final FeedbackFailure failure;
   @override
   Widget build(BuildContext context) {
@@ -179,8 +288,10 @@ class FeedbackError extends StatelessWidget {
       FeedbackFailure.attachmentInvalid => s.feedbackAttachmentInvalid,
       FeedbackFailure.environmentUnavailable =>
         s.feedbackEnvironmentUnavailable,
-      FeedbackFailure.rejected => s.feedbackRejected,
-      FeedbackFailure.canceled => s.feedbackCanceled,
+      FeedbackFailure.rejected =>
+        demo ? s.feedbackDemoRejected : s.feedbackRejected,
+      FeedbackFailure.canceled =>
+        demo ? s.feedbackDemoCanceled : s.feedbackCanceled,
       FeedbackFailure.unknown => s.feedbackUnknown,
     };
     final c = Theme.of(context).colorScheme;
@@ -214,7 +325,12 @@ class FeedbackError extends StatelessWidget {
 }
 
 class FeedbackSuccessCard extends StatelessWidget {
-  const FeedbackSuccessCard({required this.draft, super.key});
+  const FeedbackSuccessCard({
+    required this.draft,
+    this.demo = false,
+    super.key,
+  });
+  final bool demo;
   final FeedbackDraft draft;
   @override
   Widget build(BuildContext context) {
@@ -242,7 +358,7 @@ class FeedbackSuccessCard extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              s.feedbackSuccess,
+              demo ? s.feedbackDemoSuccess : s.feedbackSuccess,
               style: const TextStyle(
                 fontSize: 22,
                 height: 32 / 22,
@@ -251,7 +367,7 @@ class FeedbackSuccessCard extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              s.feedbackThanks,
+              demo ? s.feedbackDemoThanks : s.feedbackThanks,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,

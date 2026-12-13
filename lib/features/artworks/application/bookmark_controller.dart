@@ -151,6 +151,30 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
     );
   }
 
+  void acceptTagEdits(Map<String, BookmarkDetail> changes) {
+    final next = {...state};
+    final revision = ++_revision;
+    for (final entry in changes.entries) {
+      final previous = state[entry.key];
+      if (_operations.containsKey(entry.key) ||
+          previous?.needsConfirmation == true) {
+        continue;
+      }
+      next[entry.key] = BookmarkState(
+        hasSnapshot: true,
+        hasDetail: true,
+        isBookmarked: true,
+        confirmedBookmarked: true,
+        visibility: entry.value.visibility,
+        tags: entry.value.tags,
+        bookmarkCount: previous?.bookmarkCount,
+        revision: revision,
+      );
+    }
+    state = next;
+    ref.read(bookmarkCollectionsRevisionProvider.notifier).changed();
+  }
+
   void acceptDetail(
     String id,
     BookmarkDetail detail, {

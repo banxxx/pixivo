@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import 'demo_queue_page.dart';
 import '../../../core/images/image_cache_service_provider.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -778,6 +780,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
             ),
           ),
           actions: [
+            if (!_editing && ref.watch(demoInteractionsProvider))
+              IconButton(
+                key: const ValueKey('demo-queue-open'),
+                tooltip: s.sampleQueue,
+                icon: const Icon(Icons.offline_pin_outlined, size: 21),
+                onPressed: () => openSampleQueue(context),
+              ),
             if (_editing)
               DownloadTextAction(
                 label: s.bookmarksPageChild2,
@@ -1150,7 +1159,7 @@ class _DownloadFailureSummaryState extends State<DownloadFailureSummary> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DownloadGroupLabel(
-          '$title · ${failed.length} 张${strings.downloadsPageChild16}',
+          strings.downloadFailureHeading(title, failed.length),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),

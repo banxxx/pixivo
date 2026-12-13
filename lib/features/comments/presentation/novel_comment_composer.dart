@@ -2,12 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import 'demo_inline_picker.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../novels/application/novel_providers.dart';
 import '../application/comment_providers.dart';
 import '../domain/comment.dart';
 import 'comment_labels.dart';
 import 'comment_sheet.dart';
+import 'demo_comment_recovery.dart';
 import 'novel_comment_expressions.dart';
 
 /// One route owns the editor, picker and discard confirmation. The native
@@ -112,6 +115,7 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
     });
     final reply = _query.parentId != null;
     final canEdit = s.canEdit && allowed;
+    final inline = _picker && !_stamps && ref.watch(demoInteractionsProvider);
     Widget content;
     if (_discard) {
       content = Center(
@@ -249,6 +253,7 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 CommentSheetHeader(
+                  trailing: DemoCommentRecovery(query: _query, text: _text),
                   title: _picker
                       ? l.ncSelectExpression
                       : reply
@@ -271,7 +276,7 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                             child: TextButton.icon(
                               key: const ValueKey('comment-reply-target'),
                               style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 38),
+                                minimumSize: const Size(48, 48),
                                 backgroundColor: colors.primaryContainer,
                                 textStyle: const TextStyle(
                                   fontSize: 11,
@@ -330,48 +335,50 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                           child: Stack(
                             children: [
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  12,
-                                  10,
-                                  12,
-                                  32,
-                                ),
-                                child: TextField(
-                                  key: const ValueKey('comment-input'),
-                                  controller: _text,
-                                  focusNode: _focus,
-                                  autofocus: widget.autofocus && !_picker,
-                                  readOnly: !canEdit || _picker,
-                                  showCursor: canEdit && !_picker,
-                                  minLines: 2,
-                                  maxLines: 5,
-                                  keyboardType: TextInputType.multiline,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    height: 20 / 12,
+                                padding: inline
+                                    ? const EdgeInsets.fromLTRB(12, 10, 48, 10)
+                                    : const EdgeInsets.fromLTRB(12, 10, 12, 48),
+                                child: Semantics(
+                                  label: reply
+                                      ? l.commentsPageHintText2
+                                      : l.commentsPageHintText,
+                                  child: TextField(
+                                    key: const ValueKey('comment-input'),
+                                    controller: _text,
+                                    focusNode: _focus,
+                                    autofocus: widget.autofocus && !_picker,
+                                    readOnly: !canEdit || _picker,
+                                    showCursor: canEdit && !_picker,
+                                    minLines: 2,
+                                    maxLines: 5,
+                                    keyboardType: TextInputType.multiline,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      height: 20 / 12,
+                                    ),
+                                    decoration: const InputDecoration(
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      fillColor: Colors.transparent,
+                                    ),
+                                    onChanged: (v) {
+                                      if (canEdit) {
+                                        controller.setDraft(
+                                          CommentDraft(text: v),
+                                        );
+                                      }
+                                    },
                                   ),
-                                  decoration: const InputDecoration(
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    fillColor: Colors.transparent,
-                                  ),
-                                  onChanged: (v) {
-                                    if (canEdit) {
-                                      controller.setDraft(
-                                        CommentDraft(text: v),
-                                      );
-                                    }
-                                  },
                                 ),
                               ),
                               Positioned(
                                 right: 0,
                                 bottom: 0,
                                 child: SizedBox.square(
-                                  dimension: 44,
+                                  dimension: 48,
                                   child: IconButton(
                                     key: const ValueKey('nc-expression-picker'),
                                     tooltip: l.ncExpressions,
@@ -399,8 +406,9 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                           ),
                         ),
                       if (_picker) ...[
-                        const SizedBox(height: 10),
+                        SizedBox(height: inline ? 6 : 10),
                         NovelCommentExpressionTabs(
+                          compact: inline,
                           stamps: _stamps,
                           onChanged: !canEdit
                               ? null
@@ -409,8 +417,13 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                                   setState(() => _stamps = stamp);
                                 },
                         ),
-                        const SizedBox(height: 10),
-                        if (!_stamps)
+                        SizedBox(height: inline ? 6 : 10),
+                        if (inline)
+                          DemoInlinePicker(
+                            text: _text,
+                            onDraft: canEdit ? controller.setDraft : null,
+                          )
+                        else if (!_stamps)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 24),
                             child: Text(

@@ -722,8 +722,11 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
           setState(() => _showTranslated = false);
           _jump(action.page!);
           return;
+        case MangaAiActionKind.translated:
         case MangaAiActionKind.original:
-          setState(() => _showTranslated = false);
+          setState(
+            () => _showTranslated = action.kind == MangaAiActionKind.translated,
+          );
           return;
         case MangaAiActionKind.fresh:
           resultView = false;
@@ -784,6 +787,13 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
   Widget _pageImage(int index, {EdgeInsets statusOcclusion = EdgeInsets.zero}) {
     final layoutVersion = _layoutVersion;
     final result = _showTranslated ? _resultFor(index) : null;
+    final engine = _translation.engine;
+    final source = engine is MangaSampleEngine
+        ? _translationSources([index]).firstOrNull
+        : null;
+    final samples = engine is MangaSampleEngine && source != null
+        ? engine.originals(widget.detail.artwork.id, source)
+        : null;
     return MangaPageImage(
       key: ValueKey((widget.detail.artwork.id, index)),
       detail: widget.detail,
@@ -809,21 +819,34 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
         final start = paired ? (_page ~/ 2) * 2 : _page;
         return widget.pages.spread(start, doublePage: paired).contains(index);
       },
-      overlay: result != null && result.regions.isNotEmpty
-          ? MangaTranslationOverlay(
-              result: result,
-              typesetter: widget.typesetter,
-              selectedId: _selectedRegionPage == index ? _selectedRegion : null,
-              options: (r) => _typography.options(_target(result, r)),
-              onRegion: (id) => _textFlow(regionId: id, page: index),
-              onSize: (size) => _imageSizes[index] = size,
-              label: (n) => context.l10n.mangaTextPosition(
-                '${index + 1}',
-                '$n',
-                context.l10n.mangaTextCompare,
-              ),
-            )
-          : null,
+      overlay: samples == null && result == null
+          ? null
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                if (samples != null && samples.isNotEmpty)
+                  MangaSampleDialogue(
+                    regions: samples,
+                    typesetter: widget.typesetter,
+                  ),
+                if (result != null && result.regions.isNotEmpty)
+                  MangaTranslationOverlay(
+                    result: result,
+                    typesetter: widget.typesetter,
+                    selectedId: _selectedRegionPage == index
+                        ? _selectedRegion
+                        : null,
+                    options: (r) => _typography.options(_target(result, r)),
+                    onRegion: (id) => _textFlow(regionId: id, page: index),
+                    onSize: (size) => _imageSizes[index] = size,
+                    label: (n) => context.l10n.mangaTextPosition(
+                      '${index + 1}',
+                      '$n',
+                      context.l10n.mangaTextCompare,
+                    ),
+                  ),
+              ],
+            ),
       onReady: (ready) {
         if (!_valid ||
             layoutVersion != _layoutVersion ||
@@ -1205,16 +1228,19 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                   translatedArrow(!rtl),
                 ],
               );
+              final targetLabel = mangaLanguageLabel(
+                context,
+                _translation.request?.targetLanguage ??
+                    MangaLanguage.simplifiedChinese,
+              );
               final translationActions = Row(
                 key: const ValueKey('manga-text-actions'),
                 children: [
                   Expanded(
                     child: Text(
-                      mangaLanguageLabel(
-                        context,
-                        _translation.request?.targetLanguage ??
-                            MangaLanguage.simplifiedChinese,
-                      ),
+                      _translation.engine is MangaSampleEngine
+                          ? s.mangaDemoTarget(targetLabel)
+                          : targetLabel,
                       style: mangaText(12, color: Colors.white70),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -1619,8 +1645,12 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                         ),
                                       ),
                                     if (hasTranslations) ...[
-                                      translationActions,
-                                      const SizedBox(height: 6),
+                                      if (_showTranslated ||
+                                          _translation.engine
+                                              is! MangaSampleEngine) ...[
+                                        translationActions,
+                                        const SizedBox(height: 6),
+                                      ],
                                       translatedNavigation,
                                       const SizedBox(height: 6),
                                       if (!_showTranslated) ...[

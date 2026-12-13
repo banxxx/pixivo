@@ -499,6 +499,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get novelRankNextMonth => '下个月';
 
   @override
+  String novelRankMonthHeading(int year, int month) {
+    return '$year年$month月';
+  }
+
+  @override
+  String novelRankDateHeading(int year, int month, int day) {
+    return '$year年$month月$day日';
+  }
+
+  @override
   String get novelRankWeekdays => '一 二 三 四 五 六 日';
 
   @override
@@ -1391,6 +1401,67 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String translationPassedTime(String seconds) {
     return '测试通过 · $seconds 秒';
+  }
+
+  @override
+  String get mangaDemoReady => '本地演示 · 预设日语对白';
+
+  @override
+  String get mangaDemoDisclosure => '仅用内置样例模拟识别和翻译，不上传图片。';
+
+  @override
+  String get mangaDemoHint => '点译文可看原文，也可随时切回原图。';
+
+  @override
+  String get mangaDemoUnsupported => '演示仅支持《窗与庭院》中的内置页面。';
+
+  @override
+  String get mangaDemoContinue => '继续阅读已译页面';
+
+  @override
+  String mangaDemoTarget(String language) {
+    return '$language · 演示';
+  }
+
+  @override
+  String get feedbackDemoIntro => '本地演示 · 仅用示例内容，不会实际发送';
+
+  @override
+  String get feedbackDemoContact => '无需填写真实邮箱';
+
+  @override
+  String get feedbackDemoEnvironment => '仅附带模拟版本信息';
+
+  @override
+  String get feedbackDemoAttachments => '选择内置示例，最多 3 张';
+
+  @override
+  String get feedbackDemoChoose => '选择示例截图';
+
+  @override
+  String get feedbackDemoSubmit => '模拟提交';
+
+  @override
+  String get feedbackDemoSuccess => '演示提交成功';
+
+  @override
+  String get feedbackDemoThanks => '这是本地演示回执。\n反馈和附件均未发送。';
+
+  @override
+  String get feedbackDemoRejected => '模拟提交失败，填写内容已保留，请重试。';
+
+  @override
+  String get feedbackDemoRetry => '重新模拟提交';
+
+  @override
+  String get feedbackDemoSending => '正在模拟提交…';
+
+  @override
+  String get feedbackDemoCanceled => '已取消模拟提交，填写内容已保留。';
+
+  @override
+  String feedbackDemoSample(String number) {
+    return '示例截图 $number';
   }
 
   @override
@@ -4118,7 +4189,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get delete => '删除';
 
   @override
-  String get downloadsPageChild16 => '失败页面';
+  String downloadFailureHeading(String title, int count) {
+    return '$title · $count 张失败页面';
+  }
 
   @override
   String downloadFailureMorePages(String count) {
@@ -9145,4 +9218,504 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get storageCleanupDone => '所选本机内容已清理';
+
+  @override
+  String get tagDemoScope => '演示收藏 · 仅本次会话有效';
+
+  @override
+  String get tagDemoNewName => '新标签名称';
+
+  @override
+  String tagDemoRenameHint(String range, String name) {
+    return '将$range收藏中的“$name”改为新名称。同名时需确认合并，仅修改演示数据。';
+  }
+
+  @override
+  String get tagDemoRenameNovel => '重命名';
+
+  @override
+  String get tagDemoSame => '请输入不同的标签名称。';
+
+  @override
+  String tagDemoMergeHint(String range, String name) {
+    return '$range收藏中已有“$name”。合并后，同一件收藏只保留一个同名标签。';
+  }
+
+  @override
+  String get tagDemoMerge => '确认合并';
+
+  @override
+  String get tagDemoDeleteTitle => '删除标签？';
+
+  @override
+  String tagDemoDeleteArt(String range, String name) {
+    return '从$range收藏中移除“$name”，作品仍保留在收藏中。仅修改演示数据，删除后无法撤销。';
+  }
+
+  @override
+  String tagDemoDeleteNovel(String range, String name) {
+    return '从$range收藏中移除“$name”，小说仍保留在收藏中。仅修改演示数据，删除后无法撤销。';
+  }
+
+  @override
+  String get tagDemoLoginTitle => '请先完成网页登录';
+
+  @override
+  String get tagDemoLoginDescription => '演示模式会模拟网页登录，返回后继续当前操作。无需填写账号。';
+
+  @override
+  String get tagDemoLoginButton => '模拟网页登录';
+
+  @override
+  String get tagDemoLater => '暂不处理';
+
+  @override
+  String get tagDemoFailed => '暂时无法修改，请完成待处理任务后重试。';
+
+  @override
+  String get tagDemoChanged => '标签或收藏范围已变化，请返回列表刷新。';
+
+  @override
+  String get tagDemoUnknown => '修改结果尚未确认，请先核对。核对不会重复提交。';
+
+  @override
+  String get tagDemoCheck => '核对结果';
+
+  @override
+  String get tagDemoSaved => '演示收藏已更新';
+
+  @override
+  String get blockDemoHint => '仅演示互动限制，不会修改 Pixiv 账号关系。';
+
+  @override
+  String get blockDemoAdd => '添加黑名单用户';
+
+  @override
+  String get blockDemoEmpty => '还没有加入黑名单的作者';
+
+  @override
+  String get blockDemoConfirm => '加入黑名单';
+
+  @override
+  String get blockDemoUndo => '解除黑名单';
+
+  @override
+  String blockDemoAddDetail(String name) {
+    return '将“$name”加入黑名单？正式操作可能解除双方关注和收藏，并删除私信。演示仅限制互动，不会删除数据。';
+  }
+
+  @override
+  String blockDemoUndoDetail(String name) {
+    return '解除后可再次与“$name”互动。演示不会改变真实账号关系。';
+  }
+
+  @override
+  String get blockDemoTitle => '已加入黑名单';
+
+  @override
+  String get blockDemoArtistHint => '无法关注、评论、私信，作品仍可查看';
+
+  @override
+  String get blockDemoWorkHint => '作品仍可查看，点赞、评论、收藏受限';
+
+  @override
+  String blockDemoAuthor(String name) {
+    return '黑名单作者 · $name';
+  }
+
+  @override
+  String get blockDemoReason => '黑名单作者，暂时无法互动';
+
+  @override
+  String get blockDemoFollow => '关注受限';
+
+  @override
+  String get ncDemo => '演示';
+
+  @override
+  String get ncDemoRemoveHint => '仅删除本次演示中的评论';
+
+  @override
+  String get ncDemoRemoveTitle => '删除这条评论？';
+
+  @override
+  String get ncDemoRemoveBody => '删除后无法恢复，其他评论不会受到影响。';
+
+  @override
+  String get ncDemoRemoved => '演示评论已删除';
+
+  @override
+  String get ncDemoDeleteFailed => '删除失败，原评论已保留';
+
+  @override
+  String get ncDemoPending => '删除结果待确认，请先核对';
+
+  @override
+  String get ncDemoCheck => '核对结果';
+
+  @override
+  String get ncDemoTranslate => '翻译';
+
+  @override
+  String get ncDemoTranslated => '译文';
+
+  @override
+  String get ncDemoTranslating => '翻译中…';
+
+  @override
+  String get ncDemoSource => '查看原文';
+
+  @override
+  String get ncDemoTranslateFailed => '翻译暂不可用 · 重试';
+
+  @override
+  String get ncDemoManualOnly => '演示模式仅支持手动切换示例译文';
+
+  @override
+  String get demoMirrorNote => '本地模拟检测，不使用网络或流量';
+
+  @override
+  String get demoTransferTitle => '换源与下载演示';
+
+  @override
+  String get demoChannel => '下载通道 · 与首选镜像同步';
+
+  @override
+  String get demoTransferNote => '模拟下载一张示例图片，不联网、不写入文件。';
+
+  @override
+  String get demoTransferring => '正在模拟下载…';
+
+  @override
+  String get demoTransferFailed => '模拟下载失败，请重试';
+
+  @override
+  String get demoTransferComplete => '模拟下载完成，未保存文件';
+
+  @override
+  String get demoSimulateFailure => '模拟首选源失败';
+
+  @override
+  String get demoDownload => '模拟下载';
+
+  @override
+  String get demoFixedUnavailable => '固定源不可用，请在上方重新加载或换源。';
+
+  @override
+  String get demoCustomMirror => '本地演示 · 使用预设地址，无需认证';
+
+  @override
+  String get demoCustomNote => '仅模拟连接和保存，退出应用后清除。';
+
+  @override
+  String get demoProtocolNote => '协议演示 · 仅使用内置模型';
+
+  @override
+  String get demoNoKey => '使用示例地址，无需填写 API Key。';
+
+  @override
+  String get demoProtocol => '本地模拟';
+
+  @override
+  String get demoProtocolSwitch => '切换后载入示例模型，需要重新测试。';
+
+  @override
+  String get demoUsage => '仅本地演示，不发送内容、不产生费用。';
+
+  @override
+  String get demoTestNote => '模拟短句测试 · 首次超时后可重试';
+
+  @override
+  String get demoDiscover => '从内置列表选择示例模型';
+
+  @override
+  String get demoExpiryAction => '模拟失效';
+
+  @override
+  String get demoDraftCleared => '演示草稿已清除';
+
+  @override
+  String get demoLoggingIn => '正在模拟登录';
+
+  @override
+  String get demoExpired => '演示账号登录已失效';
+
+  @override
+  String get demoOtherCleared => '已模拟其他账号登录，原草稿无法恢复。';
+
+  @override
+  String get demoTimeoutCleared => '已超过演示保留时间，请重新编辑。';
+
+  @override
+  String get demoCheckingOwner => '正在核对演示账号。取消后可以重新登录。';
+
+  @override
+  String get demoDraftNote => '草稿在内存中保留 5 分钟。用原账号登录可继续编辑，内容不会自动提交。';
+
+  @override
+  String get demoBackEditor => '返回编辑';
+
+  @override
+  String get demoCancelLogin => '取消登录';
+
+  @override
+  String get demoSame => '用原账号重新登录';
+
+  @override
+  String get demoOther => '换个账号';
+
+  @override
+  String get demoTimeout => '模拟过期';
+
+  @override
+  String get demoDiscard => '放弃草稿';
+
+  @override
+  String get demoLockSection => '账号保护 · 本地演示';
+
+  @override
+  String get demoLockSettingHint => '手动体验，无实际保护作用';
+
+  @override
+  String get demoBiometricHint => '仅模拟验证，不采集生物信息';
+
+  @override
+  String get demoLockFirst => '请先开启应用锁演示';
+
+  @override
+  String get demoLockNow => '体验锁定页面';
+
+  @override
+  String get demoLockEntryHint => '可取消验证，随时返回设置';
+
+  @override
+  String get demoUnlocked => '模拟验证通过，已返回设置';
+
+  @override
+  String get demoLockTitle => '应用已锁定 · 演示';
+
+  @override
+  String get demoVerifying => '正在模拟验证…';
+
+  @override
+  String get demoLockFailed => '模拟识别失败，请重试或退出演示。';
+
+  @override
+  String get demoLockNote => '此页面仅供体验，不会锁定设备或调用系统验证。';
+
+  @override
+  String get demoCancelVerify => '取消验证';
+
+  @override
+  String get demoVerifyBiometric => '模拟生物识别';
+
+  @override
+  String get demoVerify => '模拟解锁';
+
+  @override
+  String get demoExitLock => '退出演示';
+
+  @override
+  String get sampleFollowed => '已关注';
+
+  @override
+  String get sampleLike => '点赞 · 演示';
+
+  @override
+  String get sampleUnlike => '取消点赞 · 演示';
+
+  @override
+  String get sampleTranslate => '查看说明译文';
+
+  @override
+  String get sampleOriginal => '恢复原文';
+
+  @override
+  String get sampleMessage => '私信 · 演示';
+
+  @override
+  String get sampleReportHint => '仅演示，不会向平台提交';
+
+  @override
+  String get sampleSent => '已模拟发送';
+
+  @override
+  String get sampleReported => '已模拟举报';
+
+  @override
+  String get sampleReportAds => '广告或垃圾信息';
+
+  @override
+  String get sampleReportAbuse => '骚扰或不当内容';
+
+  @override
+  String get sampleReportOther => '其他问题';
+
+  @override
+  String get sampleGreetings => '你好，很喜欢你的作品！';
+
+  @override
+  String get sampleThanks => '谢谢分享创作过程。';
+
+  @override
+  String get sampleArt => '期待你的下一幅画。';
+
+  @override
+  String get sampleNoSend => '选择示例消息，仅在本机演示。';
+
+  @override
+  String get sampleFailed => '模拟连接超时，选择已保留。';
+
+  @override
+  String get sampleSubmit => '模拟提交';
+
+  @override
+  String get sampleSend => '模拟发送';
+
+  @override
+  String get sampleEmojiHint => '点按绘文字插入光标处，随正文一起发送。';
+
+  @override
+  String get sampleEmojiFilter => '显示带绘文字或贴图的评论';
+
+  @override
+  String get sampleAuthorFilter => '显示作者的评论和作者回复过的讨论';
+
+  @override
+  String get sampleMutual => '互关';
+
+  @override
+  String get samplePeriod => '演示';
+
+  @override
+  String get sampleRanking => '演示榜单 · 名次和日期均为示例';
+
+  @override
+  String get sampleFullDirectory => '完整目录';
+
+  @override
+  String get sampleOriginalReady => '原图已就绪';
+
+  @override
+  String get samplePrefetch => '已预取相邻原图';
+
+  @override
+  String get samplePreview => '预览图';
+
+  @override
+  String get samplePage => '上次看到';
+
+  @override
+  String get sampleEmptyPreview => '暂无可预览的评论';
+
+  @override
+  String get sampleQueue => '下载演示';
+
+  @override
+  String get sampleQueueNote => '仅使用内置图片，不写入设备。';
+
+  @override
+  String get sampleOffline => '模拟离线';
+
+  @override
+  String get sampleOnline => '恢复网络';
+
+  @override
+  String get sampleWaiting => '等待网络恢复';
+
+  @override
+  String get sampleNetwork => '网络中断';
+
+  @override
+  String get sampleDisk => '设备空间不足';
+
+  @override
+  String get sampleFree => '模拟清理';
+
+  @override
+  String get sampleMissing => '文件缺失';
+
+  @override
+  String get sampleMissingHint => '本页文件已丢失。补回这一页即可继续查看，其他页面会保留。';
+
+  @override
+  String get sampleRestore => '补回缺页';
+
+  @override
+  String get sampleSee => '查看已有页';
+
+  @override
+  String get sampleRemove => '模拟缺页';
+
+  @override
+  String get sampleDenied => '尚未允许保存到相册';
+
+  @override
+  String get sampleSettings => '模拟系统设置';
+
+  @override
+  String get sampleAccess => '允许保存到相册';
+
+  @override
+  String get sampleAccessNote => '仅更改演示状态，不会打开系统设置或申请相册权限。';
+
+  @override
+  String get sampleGrant => '模拟允许';
+
+  @override
+  String get sampleSaved => '已模拟保存到相册';
+
+  @override
+  String get sampleAlbum => '保存到相册';
+
+  @override
+  String get samplePaused => '暂停';
+
+  @override
+  String get sampleResume => '继续下载';
+
+  @override
+  String get sampleActive => '下载中';
+
+  @override
+  String get sampleDone => '已完成';
+
+  @override
+  String get sampleError => '失败';
+
+  @override
+  String get sampleRestart => '重新演示';
+
+  @override
+  String get sampleRemaining => '重试只补未完成的页面';
+
+  @override
+  String get sampleExportNote => '演示导出，不会生成文件或访问相册。';
+
+  @override
+  String get sampleEncoded => '已完成模拟导出';
+
+  @override
+  String get sampleRetryAfterFree => '可用空间不足。清理空间后重试，已缓存的帧仍可播放。';
+
+  @override
+  String get sampleQueued => '已加入演示队列';
+
+  @override
+  String get sampleEmpty => '这里还没有任务';
+
+  @override
+  String get sampleNetworkNote => '当前离线，可查看已有页。恢复网络后继续下载。';
+
+  @override
+  String get sampleProgress => '下载进度';
+
+  @override
+  String get sampleStorageNote => '模拟腾出空间后，继续下载未完成的页面。';
+
+  @override
+  String get sampleFormat => '更换格式';
+
+  @override
+  String get sampleSimulate => '模拟导出';
 }

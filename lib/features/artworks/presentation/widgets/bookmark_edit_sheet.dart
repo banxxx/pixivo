@@ -10,6 +10,8 @@ import '../../../../shared/widgets/app_glyph.dart';
 import 'artwork_action_sheet.dart';
 import '../../application/artwork_providers.dart';
 import '../../../auth/application/auth_providers.dart';
+import '../../../auth/presentation/demo_draft_action.dart';
+import '../../../content_control/application/content_control_providers.dart';
 import '../../../settings/application/bookmark_preferences.dart';
 import '../../application/artwork_account_scope.dart';
 import '../../application/bookmark_controller.dart';
@@ -28,8 +30,9 @@ Future<void> showBookmarkEditor(
   final origin = ModalRoute.of(context);
   final lifecycle = WidgetsBinding.instance.lifecycleState;
   if (origin?.isCurrent == false ||
-      lifecycle != null && lifecycle != AppLifecycleState.resumed)
+      lifecycle != null && lifecycle != AppLifecycleState.resumed) {
     return;
+  }
   final container = ProviderScope.containerOf(context, listen: false);
   Object identity() => (
     container.read(artworkAccountScopeProvider),
@@ -120,8 +123,11 @@ class _BookmarkEditSheetState extends ConsumerState<BookmarkEditSheet> {
             message: bookmarkFailureText(error),
             action: TextButton(
               onPressed: () {
-                if (!mounted || version != _version || !session.current(route))
+                if (!mounted ||
+                    version != _version ||
+                    !session.current(route)) {
                   return;
+                }
                 _version++;
                 ref.invalidate(provider);
               },
@@ -202,8 +208,9 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
     final current = ref.read(provider);
     if (current.isSaving ||
         current.isReconciling ||
-        current.needsConfirmation != reconcile)
+        current.needsConfirmation != reconcile) {
       return;
+    }
     if (!reconcile) {
       if (!_addTag()) return;
       if (_visibility == null) {
@@ -248,15 +255,17 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
           result.isReconciling ||
           result.visibility != visibility ||
           result.tags?.length != tags.length ||
-          result.tags?.toSet().containsAll(tags) != true)
+          result.tags?.toSet().containsAll(tags) != true) {
         return;
+      }
       await ref
           .read(bookmarkPreferencesProvider.notifier)
           .setVisibility(visibility);
       if (!mounted ||
           !ownsAction() ||
-          ref.read(provider).revision != result.revision)
+          ref.read(provider).revision != result.revision) {
         return;
+      }
       final failed = ref.read(bookmarkPreferencesProvider).failure != null;
       final messenger = ScaffoldMessenger.maybeOf(context);
       final message = context.l10n.bookmarkEditSheetContent;
@@ -293,11 +302,12 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
               : guard(() => setState(() => _visibility = value)),
           style: TextButton.styleFrom(
             minimumSize: const Size(48, 48),
-            padding: const EdgeInsets.all(3),
+            padding: const EdgeInsets.symmetric(horizontal: 3),
           ),
           child: Container(
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            constraints: const BoxConstraints(minHeight: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(
               color: _visibility == value ? c.primary : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
@@ -347,16 +357,35 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
     final save = FilledButton(
       key: const ValueKey('bookmark-save'),
       style: artworkSheetButtonStyle(context),
-      onPressed: busy ? null : guard(() => _submit(reconcile: unknown)),
-      child: Text(
-        busy
-            ? l.artistFollowButtonBuild
-            : unknown
-            ? l.confirmBookmark
-            : _visibility == BookmarkVisibility.private
-            ? l.detailBookmarkPrivate
-            : l.detailBookmarkPublic,
-        textAlign: TextAlign.center,
+      onPressed: busy || (!unknown && _visibility == null)
+          ? null
+          : guard(() => _submit(reconcile: unknown)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          if (!busy && !unknown)
+            AppGlyphIcon(
+              _visibility == null
+                  ? AppGlyph.heartOutline
+                  : AppGlyph.heartFilled,
+              size: 14,
+            ),
+          Flexible(
+            child: Text(
+              busy
+                  ? l.artistFollowButtonBuild
+                  : unknown
+                  ? l.confirmBookmark
+                  : _visibility == null
+                  ? l.bookmarkEditSheetChild
+                  : _visibility == BookmarkVisibility.private
+                  ? l.detailBookmarkPrivate
+                  : l.detailBookmarkPublic,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
       ),
     );
     return ArtworkActionSheet(
@@ -365,6 +394,40 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
       sheetKey: 'bookmark-editor-sheet',
       busy: busy,
       onClose: guard(_close),
+      headerAction: locked
+          ? null
+          : DemoDraftAction<(String, List<String>, BookmarkVisibility?)>(
+              target: (widget.artwork.id, state.revision, widget.session),
+              session: widget.session,
+              allowed: () {
+                final latest = ref.read(bookmarkProvider(widget.artwork.id));
+                return _active &&
+                    !_saving &&
+                    !latest.isSaving &&
+                    !latest.isReconciling &&
+                    !latest.needsConfirmation &&
+                    latest.revision == state.revision &&
+                    ref.read(artworkContentGateProvider(widget.artwork)) ==
+                        null;
+              },
+              suspend: () {
+                final draft = (_input.text, List.of(_tags), _visibility);
+                setState(() {
+                  _input.clear();
+                  _tags.clear();
+                  _visibility = null;
+                  _inputError = null;
+                });
+                return draft;
+              },
+              restore: (draft) => setState(() {
+                _input.text = draft.$1;
+                _tags
+                  ..clear()
+                  ..addAll(draft.$2);
+                _visibility = draft.$3;
+              }),
+            ),
       footer: stackActions
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -392,26 +455,38 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                   '${widget.artwork.pageCount}P',
               ].join(' · '),
             ),
-            const SizedBox(height: 8),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: c.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Row(
-                children: [
-                  visibility(BookmarkVisibility.public),
-                  visibility(BookmarkVisibility.private),
-                ],
-              ),
+            const SizedBox(height: 6),
+            Stack(
+              children: [
+                Positioned.fill(
+                  top: 5,
+                  bottom: 5,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    visibility(BookmarkVisibility.public),
+                    visibility(BookmarkVisibility.private),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
                   child: Text(
                     l.bookmarkEditSheetChildren2(_tags.length.toString()),
-                    style: const TextStyle(fontSize: 12, height: 17 / 12),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 18 / 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 Text(
@@ -420,13 +495,15 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 7),
             TextField(
               key: const ValueKey('bookmark-tag-input'),
               controller: _input,
               enabled: !locked,
               decoration: InputDecoration(
                 hintText: l.detailTagInput,
+                isDense: true,
+                prefixIconConstraints: const BoxConstraints(minWidth: 33),
                 filled: true,
                 fillColor: c.surfaceContainerLow,
                 contentPadding: const EdgeInsets.symmetric(
@@ -438,6 +515,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                   key: const ValueKey('bookmark-add-tag'),
                   tooltip: l.bookmarkEditSheetLabel,
                   onPressed: locked ? null : guard(_addTag),
+                  color: c.primary,
                   icon: const AppGlyphIcon(AppGlyph.plus, size: 14),
                 ),
                 errorText: _inputError,
@@ -450,7 +528,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
               textInputAction: TextInputAction.done,
               onSubmitted: locked ? null : (_) => guard(_addTag)(),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 7),
             if (_tags.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 15),
@@ -512,6 +590,11 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                   ))
                     ActionChip(
                       label: Text('+ $tag'),
+                      side: BorderSide.none,
+                      shape: const StadiumBorder(),
+                      backgroundColor: c.surfaceContainerLow,
+                      padding: EdgeInsets.zero,
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
                       labelStyle: const TextStyle(
                         fontFamily: 'Noto Sans SC',
                         fontSize: 10,
@@ -526,22 +609,30 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                     ),
                 ],
               ),
-            const SizedBox(height: 8),
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(
                 children: [
-                  AppGlyphIcon(
-                    _visibility == BookmarkVisibility.private
-                        ? AppGlyph.lock
-                        : AppGlyph.globe,
-                    size: 11,
-                    color: c.onSurfaceVariant,
-                  ),
+                  if (_visibility == null)
+                    Icon(
+                      Icons.info_outline,
+                      size: 11,
+                      color: c.onSurfaceVariant,
+                    )
+                  else
+                    AppGlyphIcon(
+                      _visibility == BookmarkVisibility.private
+                          ? AppGlyph.lock
+                          : AppGlyph.globe,
+                      size: 11,
+                      color: c.onSurfaceVariant,
+                    ),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
-                      _visibility == BookmarkVisibility.private
+                      _visibility == null
+                          ? l.bookmarkEditSheetSave
+                          : _visibility == BookmarkVisibility.private
                           ? l.detailPrivateHint
                           : l.detailPublicHint,
                       style: TextStyle(

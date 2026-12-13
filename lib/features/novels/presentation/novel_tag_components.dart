@@ -6,6 +6,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/domain/bookmark_tag.dart';
+import '../../artworks/domain/global_tag_editor.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import 'novel_detail_modals.dart';
 
@@ -95,7 +96,13 @@ class NovelTagRange extends StatelessWidget {
 }
 
 class NovelTagBanner extends StatelessWidget {
-  const NovelTagBanner({this.uncertain = false, this.onPending, super.key});
+  const NovelTagBanner({
+    this.uncertain = false,
+    this.onPending,
+    this.demo = false,
+    super.key,
+  });
+  final bool demo;
   final bool uncertain;
   final VoidCallback? onPending;
   @override
@@ -118,7 +125,11 @@ class NovelTagBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  uncertain ? l.ntUncertain : l.ntSync,
+                  uncertain
+                      ? l.ntUncertain
+                      : demo
+                      ? l.tagDemoScope
+                      : l.ntSync,
                   style: const TextStyle(fontSize: 11),
                 ),
                 if (!uncertain)
@@ -209,7 +220,11 @@ class NovelTagListRow extends StatelessWidget {
 }
 
 class NovelTagActions extends StatelessWidget {
+  final bool demo;
+  final bool pending;
   const NovelTagActions({
+    this.demo = false,
+    this.pending = false,
     required this.tag,
     required this.visibility,
     super.key,
@@ -228,17 +243,30 @@ class NovelTagActions extends StatelessWidget {
         children: [
           ListTile(
             key: const ValueKey('nt-rename'),
-            enabled: false,
+            enabled: demo && !pending,
+            onTap: demo && !pending
+                ? () => Navigator.pop(context, TagOperation.rename)
+                : null,
             leading: const AppGlyphIcon(AppGlyph.edit, size: 18),
             title: Text(l.tagsRename),
           ),
           ListTile(
             key: const ValueKey('nt-delete'),
-            enabled: false,
+            enabled: demo && !pending,
+            onTap: demo && !pending
+                ? () => Navigator.pop(context, TagOperation.delete)
+                : null,
             leading: const AppGlyphIcon(AppGlyph.trash, size: 18),
             title: Text(l.tagsDelete),
           ),
-          Text(l.ntUnavailable, style: const TextStyle(fontSize: 10)),
+          Text(
+            !demo
+                ? l.ntUnavailable
+                : pending
+                ? l.tagDemoUnknown
+                : l.tagDemoScope,
+            style: const TextStyle(fontSize: 10),
+          ),
         ],
       ),
       footer: TextButton(

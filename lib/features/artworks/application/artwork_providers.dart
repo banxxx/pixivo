@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import '../data/demo_artworks.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../domain/artwork_detail.dart';
 import '../domain/artwork_repository.dart';
@@ -10,6 +12,20 @@ final artworkRepositoryProvider = Provider<ArtworkRepository>(
   (ref) => throw StateError('ArtworkRepository must be provided by the app.'),
 );
 
+final sampleArtworkInfoProvider = Provider.autoDispose
+    .family<({String translated, int likes})?, String>((ref, id) {
+      if (!ref.watch(demoInteractionsProvider)) {
+        return null;
+      }
+      final pair = sampleCaptions[id];
+      if (pair == null) {
+        return null;
+      }
+      return (
+        translated: pair.$2,
+        likes: 12480 - sampleCaptions.keys.toList().indexOf(id) * 1391,
+      );
+    });
 // Request retries belong to the data layer; UI retries are explicit actions.
 final artworkProvider = FutureProvider.autoDispose
     .family<ArtworkDetail, String>((ref, id) async {

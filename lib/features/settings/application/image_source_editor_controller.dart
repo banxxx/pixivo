@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../core/images/image_source.dart';
 import '../../../core/images/image_request_config.dart';
 import '../domain/image_source_editor.dart';
@@ -222,13 +223,32 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
     });
     ref.listen(customImageFixturesProvider, (_, _) => invalidateTest());
     return ImageSourceEditorState(
-      draft: original == null
-          ? const ImageSourceDraft()
-          : ImageSourceDraft.fromSource(original),
+      draft: _initialDraft(
+        original,
+        current,
+        ref.watch(demoInteractionsProvider),
+      ),
       original: original,
       expectedRevision: current.configuration?.revision ?? -1,
       requestReady: original?.requestId == null,
       requestValid: original?.requestId == null,
+    );
+  }
+
+  ImageSourceDraft _initialDraft(
+    ImageSource? source,
+    ImageSourceState current,
+    bool demo,
+  ) {
+    final initial = source == null
+        ? const ImageSourceDraft()
+        : ImageSourceDraft.fromSource(source);
+    if (!demo) return initial;
+    final sample =
+        'https://custom${current.configuration?.revision ?? 0}.example.invalid';
+    return initial.copyWith(
+      baseAddress: initial.baseAddress.isEmpty ? sample : initial.baseAddress,
+      template: initial.template.isEmpty ? '$sample/{path}' : initial.template,
     );
   }
 
@@ -479,9 +499,7 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
     _requestDraft = ImageRequestDraft();
     _originalRequest = null;
     state = ImageSourceEditorState(
-      draft: source == null
-          ? const ImageSourceDraft()
-          : ImageSourceDraft.fromSource(source),
+      draft: _initialDraft(source, current, ref.read(demoInteractionsProvider)),
       expectedRevision: current.configuration!.revision,
       original: source,
       requestReady: source?.requestId == null,

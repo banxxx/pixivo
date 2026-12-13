@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../shared/widgets/app_frosted_modal_surface.dart';
-import '../../../../shared/widgets/app_glyph.dart';
+import '../../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../content_control/application/content_control_providers.dart';
 import '../../../content_control/application/official_content_actions_provider.dart';
@@ -51,11 +51,13 @@ class ArtworkActionSheet extends StatelessWidget {
     this.subtitle,
     this.busy = false,
     this.onClose,
+    this.headerAction,
     super.key,
   });
   final String title, sheetKey;
   final String? subtitle;
   final Widget child, footer;
+  final Widget? headerAction;
   final bool busy;
   final VoidCallback? onClose;
   @override
@@ -105,9 +107,11 @@ class ArtworkActionSheet extends StatelessWidget {
                                       style: const TextStyle(
                                         fontSize: 24,
                                         height: 35 / 24,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    if (subtitle != null)
+                                    if (subtitle != null) ...[
+                                      const SizedBox(height: 2),
                                       Text(
                                         subtitle!,
                                         maxLines: 2,
@@ -120,18 +124,17 @@ class ArtworkActionSheet extends StatelessWidget {
                                               .onSurfaceVariant,
                                         ),
                                       ),
+                                    ],
                                   ],
                                 ),
                               ),
-                              IconButton(
+                              ?headerAction,
+                              AppSheetCloseButton(
+                                key: ValueKey('$sheetKey-close'),
                                 tooltip: context.l10n.close,
                                 onPressed: busy
                                     ? null
                                     : onClose ?? () => Navigator.pop(context),
-                                icon: const AppGlyphIcon(
-                                  AppGlyph.close,
-                                  size: 18,
-                                ),
                               ),
                             ],
                           ),
@@ -141,7 +144,7 @@ class ArtworkActionSheet extends StatelessWidget {
                       Padding(
                         padding: EdgeInsets.fromLTRB(
                           16,
-                          4,
+                          subtitle == null ? 5 : 4,
                           16,
                           keyboard > 0
                               ? 14
@@ -165,25 +168,31 @@ class ArtworkActionSheet extends StatelessWidget {
 }
 
 class ArtworkActionPreview extends ConsumerWidget {
-  const ArtworkActionPreview({required this.artwork, this.metadata, super.key});
+  const ArtworkActionPreview({
+    required this.artwork,
+    this.metadata,
+    this.coverHeight = 54,
+    super.key,
+  });
+  final double coverHeight;
   final Artwork artwork;
   final String? metadata;
   @override
   Widget build(BuildContext context, WidgetRef ref) => ConstrainedBox(
     key: const ValueKey('artwork-action-preview'),
-    constraints: const BoxConstraints(minHeight: 56),
+    constraints: BoxConstraints(minHeight: coverHeight),
     child: Row(
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: SizedBox(
             width: 42,
-            height: 56,
+            height: coverHeight,
             child: ref.watch(artworkContentGateProvider(artwork)) == null
                 ? ArtworkImage(
                     artwork: artwork,
                     usage: ArtworkImageUsage.thumbnail,
-                    fit: BoxFit.contain,
+                    fit: BoxFit.cover,
                   )
                 : ColoredBox(
                     color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -202,7 +211,11 @@ class ArtworkActionPreview extends ConsumerWidget {
                     : artwork.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, height: 17 / 12),
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 17 / 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 3),
               Text(
@@ -229,7 +242,8 @@ ButtonStyle artworkSheetButtonStyle(
 }) => TextButton.styleFrom(
   minimumSize: const Size(48, 48),
   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-  textStyle: const TextStyle(
+  textStyle: TextStyle(
+    fontWeight: secondary ? FontWeight.w400 : FontWeight.w600,
     fontFamily: 'Noto Sans SC',
     fontSize: 12,
     height: 17 / 12,

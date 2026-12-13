@@ -11,6 +11,8 @@ import '../../artists/domain/artist_preview.dart';
 import '../../artists/presentation/artist_browse_chrome.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/blocking_scope.dart';
+import '../application/demo_blocks.dart';
+import 'artist_block_banner.dart';
 import '../application/content_control_providers.dart';
 import '../application/official_mute_provider.dart';
 import '../domain/content_controls.dart';
@@ -108,7 +110,9 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
     BlockingTarget.tag => HiddenContentKind.tag,
     BlockingTarget.artwork => HiddenContentKind.artwork,
   };
-  bool _already(String value) => _section == BlockingSection.local
+  bool _already(String value) => _section == BlockingSection.block
+      ? ref.read(demoBlocksProvider)?.containsKey(value) == true
+      : _section == BlockingSection.local
       ? ref
             .read(contentControlsProvider)
             .value
@@ -128,7 +132,10 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
                 ) ==
             true;
   bool get _ready {
-    if (_busy || _section == BlockingSection.block) return false;
+    if (_busy) return false;
+    if (_section == BlockingSection.block) {
+      return ref.read(demoBlocksProvider) != null;
+    }
     if (_section == BlockingSection.local) {
       final s = ref.read(contentControlsProvider);
       return !s.isRestoring && !s.isSaving && !s.restoreFailed;
@@ -152,7 +159,12 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
         kind = _localKind,
         section = _section;
     setState(() => _busy = true);
-    if (section == BlockingSection.local) {
+    if (section == BlockingSection.block) {
+      if (preview != null && preview.artist.id == value) {
+        await confirmDemoBlock(context, ref, preview.artist, block: true);
+      }
+      if (!mounted || scope != ref.read(blockingScopeProvider)) return;
+    } else if (section == BlockingSection.local) {
       final saved = await ref
           .read(contentControlsProvider.notifier)
           .addRule(HiddenContentRule(kind: kind, value: value, label: label));
@@ -198,11 +210,14 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
         mute = ref.watch(officialMuteProvider);
     final online = ref.watch(officialMuteRepositoryProvider) != null,
         signedIn = ref.watch(currentUserIdProvider) != null;
+    final previewBlock =
+        _section == BlockingSection.block &&
+        ref.watch(demoBlocksProvider) != null;
     final input = _input.text.trim();
     final query =
         _target == BlockingTarget.artist &&
             _word.isNotEmpty &&
-            _section != BlockingSection.block
+            (_section != BlockingSection.block || previewBlock)
         ? (_word, _scope)
         : null;
     final results = query == null
@@ -218,6 +233,8 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
             RegExp(r'^[1-9]\d*$').hasMatch(input));
     final title = _section == BlockingSection.local
         ? strings.blockingAddLocal
+        : _section == BlockingSection.block
+        ? strings.blockDemoAdd
         : strings.blockingManagementPageChildren2;
     final controlsBusy =
         _busy ||
@@ -264,13 +281,20 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
                     hint: _target == BlockingTarget.artist
                         ? strings.blockingManagementPageLabelText
                         : _targetLabel(_target),
-                    enabled: !controlsBusy && _section != BlockingSection.block,
+                    enabled:
+                        !controlsBusy &&
+                        (_section != BlockingSection.block || previewBlock),
                     onChanged: _changed,
                     onSubmitted: _submit,
                   ),
                   const SizedBox(height: 6),
                   if (_section == BlockingSection.block)
-                    Text(strings.blockingBlockUnavailable)
+                    Text(
+                      previewBlock
+                          ? strings.blockDemoHint
+                          : strings.blockingBlockUnavailable,
+                      style: const TextStyle(fontSize: 11),
+                    )
                   else if (_section == BlockingSection.local) ...[
                     Padding(
                       key: const ValueKey('blocking-add-local-info'),
@@ -356,7 +380,7 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
                       ),
                     ),
                   ],
-                  if (_section != BlockingSection.block &&
+                  if ((_section != BlockingSection.block || previewBlock) &&
                       _target == BlockingTarget.artist) ...[
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),

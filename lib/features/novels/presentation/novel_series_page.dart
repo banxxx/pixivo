@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
@@ -261,6 +262,11 @@ class _SeriesState extends ConsumerState<_Series> {
       for (final n in s.chapters)
         if (ref.watch(novelGateProvider(n)) == null) n,
     ];
+    final completeSample =
+        ref.watch(demoInteractionsProvider) &&
+        available.isNotEmpty &&
+        available.length == series?.count &&
+        available.every((n) => n.textLength != null && n.createdAt != null);
     final progress = reading.library?.forSeries(widget.id);
     final resume =
         progress != null && ref.watch(novelGateProvider(progress.novel)) == null
@@ -336,12 +342,26 @@ class _SeriesState extends ConsumerState<_Series> {
                     large: large,
                     cover: available.firstOrNull?.cover,
                   ),
-                  NovelSeriesStats(series: series, large: large),
+                  NovelSeriesStats(
+                    series: series,
+                    large: large,
+                    total: completeSample
+                        ? available
+                              .fold<int>(0, (sum, n) => sum + n.textLength!)
+                              .toString()
+                        : null,
+                    updated: completeSample
+                        ? available.last.createdAt!.toIso8601String().substring(
+                            0,
+                            10,
+                          )
+                        : null,
+                  ),
                   Padding(
                     key: const ValueKey('ns-actions'),
-                    padding: const EdgeInsets.symmetric(
+                    padding: EdgeInsets.symmetric(
                       horizontal: 16,
-                      vertical: 7,
+                      vertical: completeSample ? 1 : 7,
                     ),
                     child: Row(
                       children: [
@@ -390,9 +410,9 @@ class _SeriesState extends ConsumerState<_Series> {
                     key: const ValueKey('ns-caption'),
                     onTap: () => setState(() => _expanded = !_expanded),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
+                      padding: EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 4,
+                        vertical: completeSample ? 12 : 4,
                       ),
                       child: Text(
                         series.caption.isEmpty
@@ -416,9 +436,11 @@ class _SeriesState extends ConsumerState<_Series> {
                       children: [
                         Expanded(
                           child: Text(
-                            l.novelSeriesLoadedDirectory(
-                              s.chapters.length.toString(),
-                            ),
+                            completeSample
+                                ? '${l.sampleFullDirectory} · ${l.novelSeriesCount(available.length.toString())}'
+                                : l.novelSeriesLoadedDirectory(
+                                    s.chapters.length.toString(),
+                                  ),
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
@@ -437,16 +459,17 @@ class _SeriesState extends ConsumerState<_Series> {
                       ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      l.novelSeriesOrderHint,
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: colors.onSurfaceVariant,
+                  if (!completeSample)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        l.novelSeriesOrderHint,
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
                   if (s.loading || s.appending || _opening)
                     const LinearProgressIndicator(),
                   if (reading.loadFailure != null)

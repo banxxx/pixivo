@@ -80,7 +80,12 @@ void main() {
     (t) async {
       await mount(t);
       final first = t.getRect(detailKey('detail-main-image'));
-      expect(first.top, 92);
+      expect(first.top, 88);
+      expect(t.getSize(detailKey('detail-topbar')).height, 44);
+      expect(
+        t.getSize(detailKey('detail-back')).shortestSide,
+        greaterThanOrEqualTo(48),
+      );
       expect(first.width, 390);
       expect(first.height, closeTo(390 * 1376 / 768, .01));
       await f.container
@@ -415,6 +420,16 @@ void main() {
     await settleViewer(t);
     await detailTap(t, 'bookmark-100000001');
     expect(detailKey('bookmark-editor-sheet'), findsOneWidget);
+    expect(find.text('请选择公开或私密收藏'), findsOneWidget);
+    expect(
+      t.widget<FilledButton>(detailKey('bookmark-save')).onPressed,
+      isNull,
+    );
+    await detailTap(t, 'bookmark-visibility-private');
+    expect(
+      t.widget<FilledButton>(detailKey('bookmark-save')).onPressed,
+      isNotNull,
+    );
     expect(f.repository.writes, 0);
   });
   testWidgets('repository replacement removes open bookmark draft', (t) async {

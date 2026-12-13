@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../core/images/image_source.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -184,6 +185,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
         draft = state.draft;
     final routing = ref.watch(imageSourceControllerProvider);
     final registry = ref.watch(imageSourceRegistryProvider);
+    final demo = ref.watch(demoInteractionsProvider);
     final previewSample = ref
         .watch(customImageFixturesProvider)
         .images
@@ -227,7 +229,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
     }) => TextField(
       key: ValueKey(key),
       controller: controller,
-      readOnly: disabled,
+      readOnly: disabled || (demo && url),
       maxLength: maxLength,
       minLines: multiline ? 2 : 1,
       maxLines: multiline ? 2 : 1,
@@ -309,7 +311,9 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      editing
+                      demo
+                          ? s.demoCustomMirror
+                          : editing
                           ? s.mirrorEditSubtitle(
                               count,
                               using ? s.mirrorInUse : s.mirrorNotInUse,
@@ -463,10 +467,13 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                       ),
                     ),
                     const SizedBox(height: 20),
-                    ImageSourceRequestPanel(
-                      controller: _controller,
-                      state: state,
-                    ),
+                    if (demo)
+                      hint(s.demoCustomNote)
+                    else
+                      ImageSourceRequestPanel(
+                        controller: _controller,
+                        state: state,
+                      ),
                     const SizedBox(height: 20),
                     panel(
                       'mirror-test-panel',

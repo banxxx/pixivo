@@ -286,6 +286,7 @@ class NovelSheetShell extends StatelessWidget {
     this.bodyFooter,
     this.height = 504,
     this.closeEnabled = true,
+    this.headerAction,
     super.key,
   });
   final String title, subtitle;
@@ -293,6 +294,7 @@ class NovelSheetShell extends StatelessWidget {
   final Widget? bodyFooter;
   final double height;
   final bool closeEnabled;
+  final Widget? headerAction;
   @override
   Widget build(BuildContext context) {
     final m = MediaQuery.of(context);
@@ -356,6 +358,7 @@ class NovelSheetShell extends StatelessWidget {
                         ],
                       ),
                     ),
+                    ?headerAction,
                     IconButton(
                       key: const ValueKey('novel-sheet-close'),
                       tooltip: context.l10n.cancel,

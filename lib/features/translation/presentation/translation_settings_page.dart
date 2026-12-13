@@ -56,6 +56,8 @@ class _TranslationSettingsPageState
     }
   }
 
+  bool get _demo => ref.watch(translationPreviewProvider) != null;
+
   void _hide() {
     if (_visible) setState(() => _visible = false);
   }
@@ -204,7 +206,9 @@ class _TranslationSettingsPageState
                   ),
                   const SizedBox(height: 4),
                   TranslationNote(
-                    _editing
+                    _demo
+                        ? l.demoProtocolNote
+                        : _editing
                         ? l.translationVendorSubtitle
                         : state.directory.vendors.isEmpty
                         ? l.translationEmptySubtitle
@@ -310,7 +314,7 @@ class _TranslationSettingsPageState
               const SizedBox(height: 8),
               Text(
                 _editing
-                    ? l.translationUsage
+                    ? (_demo ? l.demoUsage : l.translationUsage)
                     : state.directory.vendors.isEmpty
                     ? ''
                     : l.translationReturnNote,
@@ -368,11 +372,12 @@ class _TranslationSettingsPageState
                           barrierColor: const Color(0x660B0C0E),
                           builder: (_) => const TranslationProtocolSheet(),
                         );
-                        if (ref
-                                .read(translationControllerProvider)
-                                .draft
-                                ?.version !=
-                            v.version) {
+                        if (mounted &&
+                            ref
+                                    .read(translationControllerProvider)
+                                    .draft
+                                    ?.version !=
+                                v.version) {
                           _key.clear();
                         }
                       },
@@ -381,7 +386,7 @@ class _TranslationSettingsPageState
               TranslationField(
                 label: l.translationBaseUrl,
                 controller: _url,
-                enabled: enabled,
+                enabled: enabled && !_demo,
                 fieldKey: const ValueKey('translation-url'),
                 onChanged: (value) {
                   _key.clear();
@@ -396,27 +401,31 @@ class _TranslationSettingsPageState
                 enabled: enabled && v.requiresKey,
                 fieldKey: const ValueKey('translation-key'),
                 obscure: !_visible,
-                hint: v.credentialRef != null
+                hint: _demo
+                    ? l.demoProtocol
+                    : v.credentialRef != null
                     ? (_controller.pendingCredential
                           ? l.translationSessionKey
                           : l.translationSavedKey)
                     : null,
                 onChanged: _controller.replaceKey,
-                suffix: IconButton(
-                  key: const ValueKey('translation-key-eye'),
-                  tooltip: _visible
-                      ? l.translationHideKey
-                      : l.translationShowKey,
-                  onPressed: !enabled
-                      ? null
-                      : () => setState(() => _visible = !_visible),
-                  icon: Icon(
-                    _visible
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 20,
-                  ),
-                ),
+                suffix: _demo
+                    ? null
+                    : IconButton(
+                        key: const ValueKey('translation-key-eye'),
+                        tooltip: _visible
+                            ? l.translationHideKey
+                            : l.translationShowKey,
+                        onPressed: !enabled
+                            ? null
+                            : () => setState(() => _visible = !_visible),
+                        icon: Icon(
+                          _visible
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 20,
+                        ),
+                      ),
               ),
             ],
           ),
@@ -424,7 +433,11 @@ class _TranslationSettingsPageState
       ),
       const SizedBox(height: 16),
       TranslationNote(
-        _visible ? l.translationKeyVisible : l.translationKeyNote,
+        _demo
+            ? l.demoNoKey
+            : _visible
+            ? l.translationKeyVisible
+            : l.translationKeyNote,
       ),
       const SizedBox(height: 16),
       AppSurface.frosted(
@@ -537,7 +550,7 @@ class _TranslationSettingsPageState
       const SizedBox(height: 14),
       TranslationNote(l.translationChangeNote),
       const SizedBox(height: 14),
-      TranslationNote(l.translationDataNote),
+      TranslationNote(_demo ? l.demoUsage : l.translationDataNote),
       if (_controller.hasDrafts) ...[
         const SizedBox(height: 12),
         TranslationNote(l.translationDraftNotice),
@@ -596,8 +609,16 @@ class _TranslationSettingsPageState
       const SizedBox(height: 16),
       const SizedBox(height: 12),
       for (final item in [
-        (l.translationStep1, l.translationStep1Note, AppGlyph.key),
-        (l.translationStep2, l.translationStep2Note, AppGlyph.listCheck),
+        (
+          l.translationStep1,
+          _demo ? l.demoNoKey : l.translationStep1Note,
+          AppGlyph.key,
+        ),
+        (
+          l.translationStep2,
+          _demo ? l.demoDiscover : l.translationStep2Note,
+          AppGlyph.listCheck,
+        ),
         (l.translationStep3, l.translationStep3Note, AppGlyph.circleCheck),
       ])
         TranslationRow(
@@ -615,7 +636,7 @@ class _TranslationSettingsPageState
         ),
       const SizedBox(height: 12),
       const SizedBox(height: 16),
-      TranslationNote(l.translationSendNote),
+      TranslationNote(_demo ? l.demoUsage : l.translationSendNote),
       if (_controller.hasDrafts && _controller.pendingVendor != null)
         TextButton(
           onPressed: () => _edit(_controller.pendingVendor!),

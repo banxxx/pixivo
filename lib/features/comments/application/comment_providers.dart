@@ -2,25 +2,44 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../../../core/pagination/page_cursor.dart';
 import '../../../core/pagination/page_list_controller.dart';
 import '../../../core/pagination/page_list_state.dart';
 import '../../artworks/application/artwork_account_scope.dart';
+import '../../artworks/application/artwork_providers.dart';
+import '../../content_control/application/demo_blocks.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../novels/application/novel_providers.dart';
 import '../data/demo_comment_repository.dart';
 import '../domain/comment.dart';
 import '../domain/comment_repository.dart';
 
-final commentRepositoryProvider = Provider<CommentRepository>(
-  (ref) => DemoCommentRepository(),
-);
+final commentRepositoryProvider = Provider<CommentRepository>((ref) {
+  final demo = ref.watch(demoInteractionsProvider);
+  if (demo) {
+    ref.watch(artworkAccountScopeProvider);
+    ref.watch(currentUserIdProvider);
+  }
+  return DemoCommentRepository(sampleNovelComments: demo);
+});
 
 final commentWriteAccessProvider = Provider.autoDispose
     .family<bool, CommentQuery>((ref, query) {
-      if (query.resource != CommentResource.novel) return true;
+      if (query.resource != CommentResource.novel) {
+        final blocked = ref.watch(demoBlocksProvider);
+        if (blocked == null || blocked.isEmpty) return true;
+        final id = ref
+            .watch(artworkProvider(query.artworkId))
+            .asData
+            ?.value
+            .artwork
+            .artist
+            .id;
+        return id != null && !blocked.containsKey(id);
+      }
       final novel = ref
           .watch(novelDetailProvider(query.artworkId))
           .asData

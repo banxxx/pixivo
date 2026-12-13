@@ -7,6 +7,8 @@ import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../../artworks/presentation/widgets/artwork_feed_view.dart';
 import '../../artworks/presentation/widgets/artwork_grid.dart';
+import '../../content_control/application/demo_blocks.dart';
+import '../../content_control/presentation/artist_block_banner.dart';
 import '../../content_control/application/official_mute_provider.dart';
 import '../../content_control/domain/official_mute.dart';
 import '../../content_control/presentation/artist_mute_banner.dart';
@@ -84,6 +86,7 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
     }
     final detail = ref.watch(artistDetailProvider(widget.artistId));
     final profile = detail.asData?.value;
+    final blocked = ref.watch(artistBlockedProvider(widget.artistId));
     final mute = ref.watch(officialMuteProvider);
     final muted = mute.value?.entries
         .where(
@@ -97,7 +100,17 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
         child: detail.when(
           data: (value) => ArtistProfileHero(
             detail: value,
-            statusBanner: muted == null ? null : ArtistMuteBanner(entry: muted),
+            statusBanner: blocked
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (muted != null) ArtistMuteBanner(entry: muted),
+                      ArtistBlockBanner(artist: value.artist),
+                    ],
+                  )
+                : muted == null
+                ? null
+                : ArtistMuteBanner(entry: muted),
           ),
           loading: () => SafeArea(
             bottom: false,

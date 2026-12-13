@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import 'demo_inline_picker.dart';
+import 'novel_comment_expressions.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../auth/application/auth_providers.dart';
@@ -9,6 +12,7 @@ import '../application/comment_providers.dart';
 import '../domain/comment.dart';
 import 'comment_labels.dart';
 import 'comment_sheet.dart';
+import 'demo_comment_recovery.dart';
 
 class CommentComposerSheet extends ConsumerStatefulWidget {
   const CommentComposerSheet({
@@ -30,7 +34,8 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
   late final TextEditingController _text;
   late final Object _owner;
   final _focus = FocusNode();
-  bool _allStamps = false, _confirmUnknown = false;
+  bool _stampTab = false;
+  bool _stampsOpen = false, _confirmUnknown = false;
   Object get _identity => (
     ref.read(artworkAccountScopeProvider),
     ref.read(commentRepositoryProvider),
@@ -62,7 +67,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     _focus.unfocus();
     controller.selectStamp(stamp.id);
     _text.clear();
-    setState(() => _allStamps = false);
+    setState(() => _stampsOpen = false);
   }
 
   void _removeReply() {
@@ -80,9 +85,9 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final demo = ref.watch(demoInteractionsProvider);
     final provider = commentSubmissionProvider(_query);
     final state = ref.watch(provider), controller = ref.read(provider.notifier);
-    final stamps = ref.watch(commentStampsProvider);
     ref.listen(provider, (previous, next) {
       if (next.phase == CommentSubmissionPhase.sent &&
           previous?.phase != next.phase) {
@@ -95,6 +100,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     }
 
     final reply = _query.parentId != null;
+    final inputLabel = reply ? l.commentsPageHintText2 : l.commentsPageHintText;
     return CommentSheet(
       sheetKey: 'comment-composer-sheet',
       footer: CommentSheetFooter(
@@ -116,38 +122,41 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           CommentSheetHeader(
+            trailing: DemoCommentRecovery(query: _query, text: _text),
             title: reply ? l.commentReplyTitle : l.commentNewTitle,
             subtitle: l.commentPublicHint,
             onClose: close,
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: EdgeInsets.fromLTRB(16, reply ? 0 : 8, 16, reply ? 6 : 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (reply) ...[
+                if (reply)
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
+                    child: TextButton(
                       key: const ValueKey('comment-reply-target'),
                       onPressed: state.canEdit ? _removeReply : null,
                       style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 38),
+                        minimumSize: const Size(48, 28),
+                        tapTargetSize: MaterialTapTargetSize.padded,
                         backgroundColor: colors.primaryContainer,
+                        foregroundColor: colors.onPrimaryContainer,
+                        shape: const StadiumBorder(),
                         padding: const EdgeInsets.symmetric(horizontal: 9),
                         textStyle: const TextStyle(
                           fontFamily: 'Noto Sans SC',
                           fontSize: 11,
+                          height: 16 / 11,
                         ),
                       ),
-                      icon: const Icon(
-                        Icons.subdirectory_arrow_right,
-                        size: 13,
-                      ),
-                      label: Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
+                        spacing: 5,
                         children: [
+                          const Icon(Icons.subdirectory_arrow_right, size: 13),
                           Flexible(
                             child: Text(
                               l.commentReplyTarget(
@@ -157,7 +166,6 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const SizedBox(width: 6),
                           Tooltip(
                             message: l.commentRemoveReply,
                             child: const Icon(Icons.close, size: 12),
@@ -166,7 +174,6 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                       ),
                     ),
                   ),
-                ],
                 if (state.isUncertain) ...[
                   Text(l.commentsPageChildren2),
                   Wrap(
@@ -227,192 +234,240 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                 Container(
                   key: const ValueKey('comment-input-box'),
                   constraints: const BoxConstraints(minHeight: 86),
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                   decoration: BoxDecoration(
                     color: colors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: state.draft.stampId != null
-                      ? Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                l.commentsPageTitle5(state.draft.stampId!),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: state.canEdit
-                                  ? () {
-                                      if (_current) {
-                                        controller.useTextDraft();
-                                        _text.text = controller.textDraft;
-                                      }
-                                    }
-                                  : null,
-                              child: Text(l.commentsPageChild13),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TextField(
-                              key: const ValueKey('comment-input'),
-                              controller: _text,
-                              focusNode: _focus,
-                              autofocus: widget.autofocus,
-                              enabled: state.canEdit,
-                              minLines: 2,
-                              maxLines: 5,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                height: 16 / 11,
-                              ),
-                              keyboardType: TextInputType.multiline,
-                              textInputAction: TextInputAction.newline,
-                              decoration: InputDecoration(
-                                hintText: reply
-                                    ? l.commentsPageHintText2
-                                    : l.commentsPageHintText,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                disabledBorder: InputBorder.none,
-                                fillColor: Colors.transparent,
-                              ),
-                              onChanged: (text) {
-                                if (_current) {
-                                  controller.setDraft(CommentDraft(text: text));
-                                }
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    l.commentInputHint,
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      height: 13 / 9,
-                                      color: colors.onSurfaceVariant,
+                  child: Stack(
+                    alignment: Alignment.topLeft,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 48, 10),
+                        child: state.draft.stampId != null
+                            ? Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      l.commentsPageTitle5(
+                                        state.draft.stampId!,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  l.commentCharacterCount(
-                                    state.draft.text.characters.length,
-                                  ),
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    height: 13 / 9,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  key: const ValueKey('comment-stamps'),
-                  height: _stampSide(context) + 12,
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: l.commentsPageTooltip,
-                        onPressed: state.canEdit
-                            ? () {
-                                _focus.unfocus();
-                                setState(() => _allStamps = !_allStamps);
-                              }
-                            : null,
-                        icon: const Icon(
-                          Icons.emoji_emotions_outlined,
-                          size: 18,
-                        ),
-                      ),
-                      Expanded(
-                        child: stamps.when(
-                          loading: () => const Center(
-                            child: SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
-                          error: (_, _) => TextButton(
-                            onPressed: () {
-                              if (_current) {
-                                ref.invalidate(commentStampsProvider);
-                              }
-                            },
-                            child: Text(
-                              l.commentsPageChild16,
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ),
-                          data: (items) => items.isEmpty
-                              ? Text(
-                                  l.commentsPageChild17,
-                                  style: const TextStyle(fontSize: 11),
-                                )
-                              : ListView.builder(
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: items.length,
-                                  itemBuilder: (_, i) => _StampTile(
-                                    stamp: items[i],
-                                    selected:
-                                        state.draft.stampId == items[i].id,
-                                    onTap: state.canEdit
-                                        ? () => _selectStamp(items[i])
+                                  TextButton(
+                                    onPressed: state.canEdit
+                                        ? () {
+                                            if (_current) {
+                                              controller.useTextDraft();
+                                              _text.text = controller.textDraft;
+                                            }
+                                          }
                                         : null,
+                                    child: Text(l.commentsPageChild13),
                                   ),
-                                ),
+                                ],
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Semantics(
+                                    label: inputLabel,
+                                    child: TextField(
+                                      key: const ValueKey('comment-input'),
+                                      controller: _text,
+                                      focusNode: _focus,
+                                      autofocus: widget.autofocus,
+                                      enabled: state.canEdit,
+                                      minLines: 2,
+                                      maxLines: 5,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        height: 16 / 11,
+                                      ),
+                                      keyboardType: TextInputType.multiline,
+                                      textInputAction: TextInputAction.newline,
+                                      decoration: InputDecoration(
+                                        hint: ExcludeSemantics(
+                                          child: Text(
+                                            inputLabel,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              height: 16 / 11,
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                        isDense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        disabledBorder: InputBorder.none,
+                                        fillColor: Colors.transparent,
+                                      ),
+                                      onChanged: (text) {
+                                        if (_current) {
+                                          controller.setDraft(
+                                            CommentDraft(text: text),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Expanded(
+                                        flex: 2,
+                                        child: Text(
+                                          l.commentInputHint,
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            height: 13 / 9,
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          l.commentCharacterCount(
+                                            state.draft.text.characters.length,
+                                          ),
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            height: 13 / 9,
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: IconButton(
+                          key: const ValueKey('comment-stamp-picker'),
+                          isSelected: _stampsOpen,
+                          tooltip: l.commentsPageTooltip,
+                          onPressed: state.canEdit
+                              ? () {
+                                  if (!_current) return;
+                                  _focus.unfocus();
+                                  setState(() => _stampsOpen = !_stampsOpen);
+                                }
+                              : null,
+                          icon: const Icon(
+                            Icons.emoji_emotions_outlined,
+                            size: 18,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (_allStamps && stamps.asData?.value.isNotEmpty == true)
-                  Wrap(
-                    children: [
-                      for (final stamp in stamps.asData!.value)
-                        _StampTile(
-                          stamp: stamp,
-                          selected: state.draft.stampId == stamp.id,
-                          onTap: state.canEdit
-                              ? () => _selectStamp(stamp)
-                              : null,
-                        ),
-                    ],
-                  ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      size: 11,
-                      color: colors.onSurfaceVariant,
+                if (_stampsOpen) ...[
+                  const SizedBox(height: 10),
+                  if (demo) ...[
+                    NovelCommentExpressionTabs(
+                      stamps: _stampTab,
+                      onChanged: state.canEdit
+                          ? (stamp) {
+                              if (!_current) {
+                                return;
+                              }
+                              if (!stamp && state.draft.stampId != null) {
+                                controller.useTextDraft();
+                                _text.text = controller.textDraft;
+                              }
+                              setState(() => _stampTab = stamp);
+                            }
+                          : null,
                     ),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        l.commentStampNote,
-                        style: TextStyle(
-                          fontSize: 10,
-                          height: 1.4,
+                    const SizedBox(height: 8),
+                  ],
+                  if (demo && !_stampTab)
+                    DemoInlinePicker(
+                      text: _text,
+                      onDraft: state.canEdit && _current
+                          ? controller.setDraft
+                          : null,
+                    )
+                  else
+                    KeyedSubtree(
+                      key: const ValueKey('comment-stamps'),
+                      child: ref
+                          .watch(commentStampsProvider)
+                          .when(
+                            loading: () => const SizedBox(
+                              height: 48,
+                              child: Center(
+                                child: SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            error: (_, _) => TextButton(
+                              onPressed: () {
+                                if (_current) {
+                                  ref.invalidate(commentStampsProvider);
+                                }
+                              },
+                              child: Text(
+                                l.commentsPageChild16,
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ),
+                            data: (items) => items.isEmpty
+                                ? Text(
+                                    l.commentsPageChild17,
+                                    style: const TextStyle(fontSize: 11),
+                                  )
+                                : Wrap(
+                                    children: [
+                                      for (final stamp in items)
+                                        _StampTile(
+                                          stamp: stamp,
+                                          selected:
+                                              state.draft.stampId == stamp.id,
+                                          onTap: state.canEdit
+                                              ? () => _selectStamp(stamp)
+                                              : null,
+                                        ),
+                                    ],
+                                  ),
+                          ),
+                    ),
+                  const SizedBox(height: 10),
+                  if (!demo || _stampTab)
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 11,
                           color: colors.onSurfaceVariant,
                         ),
-                      ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            l.commentStampNote,
+                            style: TextStyle(
+                              fontSize: 10,
+                              height: 1.4,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 6),
+                  const SizedBox(height: 6),
+                ],
               ],
             ),
           ),

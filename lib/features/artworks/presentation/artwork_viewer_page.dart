@@ -9,6 +9,8 @@ import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import '../../history/application/history_controller.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_image_action.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -155,6 +157,47 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
   }
 
   void _toggleControls() => setState(() => _showControls = !_showControls);
+
+  int? _sampleFrom;
+  int? _warmed;
+  void _sampleAdjacent() {
+    if (widget.pageCount < 2 || _sampleFrom == _page) {
+      return;
+    }
+    final from = _page;
+    final next = from + 1 < widget.pageCount ? from + 1 : from - 1;
+    final uri = widget.pages[next]?.images.original;
+    if (uri == null ||
+        uri.scheme != 'asset' ||
+        uri.host.isNotEmpty ||
+        !uri.path.startsWith('/assets/demo/') ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      return;
+    }
+    _sampleFrom = from;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted ||
+          _page != from ||
+          !ref.read(demoInteractionsProvider) ||
+          !ref.read(allowImagePreloadProvider) ||
+          ModalRoute.isCurrentOf(context) != true) {
+        return;
+      }
+      var failed = false;
+      await precacheImage(
+        AssetImage(uri.path.substring(1)),
+        context,
+        onError: (_, _) => failed = true,
+      );
+      if (mounted &&
+          !failed &&
+          _page == from &&
+          widget.pages[next]?.images.original == uri) {
+        setState(() => _warmed = next);
+      }
+    });
+  }
 
   void _prefetchAdjacent(ImageCacheService? service) {
     if (!ref.read(allowImagePreloadProvider)) return;
@@ -325,7 +368,15 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
       );
     }
     final service = ref.watch(imageCacheServiceProvider);
-    if (ref.watch(allowImagePreloadProvider)) _prefetchAdjacent(service);
+    final sample = ref.watch(demoInteractionsProvider);
+    final preload = ref.watch(allowImagePreloadProvider);
+    if (preload) {
+      if (sample) {
+        _sampleAdjacent();
+      } else {
+        _prefetchAdjacent(service);
+      }
+    }
     final page = widget.pages[_page];
     final original = _originalPages.contains(_page);
     final padding = MediaQuery.paddingOf(context);
@@ -388,7 +439,16 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                       backgroundDecoration: const BoxDecoration(
                         color: Color(0xFF0B0C0E),
                       ),
-                      onPageChanged: (index) => setState(() => _page = index),
+                      onPageChanged: (index) {
+                        setState(() => _page = index);
+                        if (sample &&
+                            widget.pageCount > 1 &&
+                            ModalRoute.isCurrentOf(context) == true) {
+                          ref
+                              .read(samplePagesProvider.notifier)
+                              .remember(widget.detail.artwork.id, index);
+                        }
+                      },
                       loadingBuilder: (context, event) {
                         final total = event?.expectedTotalBytes;
                         return Center(
@@ -408,6 +468,42 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                   },
                 ),
               ),
+              if (sample &&
+                  _showControls &&
+                  (original ||
+                      (preload && _warmed != null && _warmed != _page)))
+                Positioned(
+                  top: padding.top + topHeight + 8,
+                  right: 16,
+                  left: 16,
+                  child: IgnorePointer(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          child: Text(
+                            original
+                                ? context.l10n.sampleOriginalReady
+                                : '${context.l10n.samplePrefetch} · ${_warmed! + 1}',
+                            key: const ValueKey('sample-viewer-status'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (_showControls && _fullScreen)
                 Positioned(
                   bottom: 0,
@@ -572,6 +668,8 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                                   key: const ValueKey('viewer-original'),
                                   label: page?.images.original == null
                                       ? context.l10n.viewerNoOriginal
+                                      : sample && original
+                                      ? context.l10n.samplePreview
                                       : context.l10n.originalImage,
                                   tooltip: page?.images.original == null
                                       ? context.l10n.viewerNoOriginal
@@ -579,10 +677,15 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                                       ? context.l10n.viewerOriginalSelected
                                       : context.l10n.artworkViewerPageLabel,
                                   onPressed:
-                                      page?.images.original == null || original
+                                      page?.images.original == null ||
+                                          (original && !sample)
                                       ? null
                                       : () {
-                                          _originalPages.add(_page);
+                                          if (original) {
+                                            _originalPages.remove(_page);
+                                          } else {
+                                            _originalPages.add(_page);
+                                          }
                                           _restartGallery();
                                         },
                                   icon: Container(

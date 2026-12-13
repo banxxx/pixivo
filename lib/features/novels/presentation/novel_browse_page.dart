@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../search/application/demo_search_order.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_loading.dart';
 import '../application/novel_providers.dart';
@@ -259,6 +260,14 @@ class NovelFeedList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(novelFeedProvider(query));
+    final sampleOrder = query.kind == NovelFeedKind.search
+        ? ref.watch(demoSearchOrderProvider(query))
+        : null;
+    final items = orderSamples(
+      state.items,
+      sampleOrder,
+      (n) => n.bookmarkCount,
+    );
     final controller = ref.read(novelFeedProvider(query).notifier);
     final scope = ref.watch(artworkAccountScopeProvider);
     Widget status(AppListStatus value, String key) => Padding(
@@ -307,8 +316,8 @@ class NovelFeedList extends ConsumerWidget {
             );
           }
           if (index <= state.items.length) {
-            return itemBuilder?.call(context, state.items[index - 1]) ??
-                NovelRow(novel: state.items[index - 1]);
+            return itemBuilder?.call(context, items[index - 1]) ??
+                NovelRow(novel: items[index - 1]);
           }
           return Column(
             children: [

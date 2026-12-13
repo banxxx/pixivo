@@ -86,145 +86,146 @@ Future<bool> confirmOfficialMute(
   return success;
 }
 
-Future<void> showBlockingDifferences(BuildContext context) =>
-    showAppDialog<void>(
-      context: context,
-      builder: (context) => BlockingScopeGuard(
-        child: Dialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 32,
-            vertical: 24,
-          ),
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: SizedBox(
-            width: 326,
-            child: AppFrostedModalSurface(
-              key: const ValueKey('blocking-differences-dialog'),
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+Future<void> showBlockingDifferences(
+  BuildContext context, {
+  bool demo = false,
+}) => showAppDialog<void>(
+  context: context,
+  builder: (context) => BlockingScopeGuard(
+    child: Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: SizedBox(
+        width: 326,
+        child: AppFrostedModalSurface(
+          key: const ValueKey('blocking-differences-dialog'),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              context.l10n.blockingDifferencesTitle,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                height: 29 / 20,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                      Expanded(
+                        child: Text(
+                          context.l10n.blockingDifferencesTitle,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            height: 29 / 20,
+                            fontWeight: FontWeight.w600,
                           ),
-                          IconButton(
-                            key: const ValueKey('blocking-help-close'),
-                            tooltip: context.l10n.cancel,
-                            onPressed: () => Navigator.pop(context),
-                            icon: const AppGlyphIcon(AppGlyph.close, size: 18),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        context.l10n.blockingDifferencesSubtitle,
-                        style: TextStyle(
-                          fontSize: 11,
-                          height: 16 / 11,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      for (final section in BlockingSection.values) ...[
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Container(
-                                width: 7,
-                                height: 7,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: switch (section) {
-                                    BlockingSection.mute => Theme.of(
-                                      context,
-                                    ).colorScheme.error,
-                                    BlockingSection.block => const Color(
-                                      0xFFF6C453,
-                                    ),
-                                    BlockingSection.local => Theme.of(
-                                      context,
-                                    ).colorScheme.outline,
-                                  },
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    blockingSectionLabel(context, section),
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      height: 19 / 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    switch (section) {
-                                      BlockingSection.mute =>
-                                        context.l10n.blockingMuteEffect,
-                                      BlockingSection.block =>
-                                        context.l10n.blockingBlockExplanation,
-                                      BlockingSection.local =>
-                                        context.l10n.blockingLocalDescription,
-                                    },
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      height: 16 / 11,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                      const Divider(height: 18),
-                      Text(
-                        context.l10n.blockingQuotaExplanation,
-                        style: TextStyle(
-                          fontSize: 10,
-                          height: 14 / 10,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      FilledButton(
-                        key: const ValueKey('blocking-help-done'),
+                      IconButton(
+                        key: const ValueKey('blocking-help-close'),
+                        tooltip: context.l10n.cancel,
                         onPressed: () => Navigator.pop(context),
-                        child: Text(context.l10n.hiddenRulesPageChild2),
+                        icon: const AppGlyphIcon(AppGlyph.close, size: 18),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  Text(
+                    context.l10n.blockingDifferencesSubtitle,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 16 / 11,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final section in BlockingSection.values) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: switch (section) {
+                                BlockingSection.mute => Theme.of(
+                                  context,
+                                ).colorScheme.error,
+                                BlockingSection.block => const Color(
+                                  0xFFF6C453,
+                                ),
+                                BlockingSection.local => Theme.of(
+                                  context,
+                                ).colorScheme.outline,
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                blockingSectionLabel(context, section),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  height: 19 / 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                switch (section) {
+                                  BlockingSection.mute =>
+                                    context.l10n.blockingMuteEffect,
+                                  BlockingSection.block =>
+                                    demo
+                                        ? context.l10n.blockDemoHint
+                                        : context.l10n.blockingBlockExplanation,
+                                  BlockingSection.local =>
+                                    context.l10n.blockingLocalDescription,
+                                },
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 16 / 11,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  const Divider(height: 18),
+                  Text(
+                    context.l10n.blockingQuotaExplanation,
+                    style: TextStyle(
+                      fontSize: 10,
+                      height: 14 / 10,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    key: const ValueKey('blocking-help-done'),
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(context.l10n.hiddenRulesPageChild2),
+                  ),
+                ],
               ),
             ),
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 Future<void> showBlockingPremium(BuildContext context) => showAppDialog<void>(
   context: context,

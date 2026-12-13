@@ -93,18 +93,19 @@ class NovelCommentStampPreview extends ConsumerWidget {
 class NovelCommentExpressionTabs extends StatelessWidget {
   const NovelCommentExpressionTabs({
     required this.stamps,
+    this.compact = false,
     required this.onChanged,
     super.key,
   });
-  final bool stamps;
+  final bool stamps, compact;
   final ValueChanged<bool>? onChanged;
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     return Container(
       key: const ValueKey('nc-expression-tabs'),
-      constraints: const BoxConstraints(minHeight: 44),
-      padding: const EdgeInsets.all(4),
+      constraints: BoxConstraints(minHeight: compact ? 48 : 56),
+      padding: EdgeInsets.symmetric(horizontal: 4, vertical: compact ? 0 : 4),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
@@ -122,7 +123,7 @@ class NovelCommentExpressionTabs extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   onTap: onChanged == null ? null : () => onChanged!(stamp),
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 36),
+                    constraints: const BoxConstraints(minHeight: 48),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,
                       vertical: 2,
@@ -231,9 +232,10 @@ class NovelCommentStampPicker extends ConsumerWidget {
                                     : Colors.transparent,
                               ),
                             ),
-                            child: SizedBox.square(
+                            child: SizedBox(
                               key: ValueKey('nc-stamp-image-${stamp.id}'),
-                              dimension: 48,
+                              width: stamp.image == null ? 74 : 48,
+                              height: stamp.image == null ? 56 : 48,
                               child: _StampImage(stamp),
                             ),
                           ),
@@ -250,13 +252,15 @@ class _StampImage extends StatelessWidget {
   final CommentStamp stamp;
   @override
   Widget build(BuildContext context) => stamp.image == null
-      ? Center(
-          child: Text(
-            context.l10n.commentsPageChild5(stamp.id),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10),
+      ? ExcludeSemantics(
+          child: Center(
+            child: Text(
+              context.l10n.commentsPageChild5(stamp.id),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 10, height: 1.2),
+            ),
           ),
         )
       : AppImage(uri: stamp.image, fit: BoxFit.contain);

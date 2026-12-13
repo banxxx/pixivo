@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../content_control/application/demo_social.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -9,7 +10,7 @@ import '../../content_control/application/content_control_providers.dart';
 import '../../content_control/domain/content_controls.dart';
 import '../application/tag_providers.dart';
 
-enum TagMenuAction { share, copy, visibility, open, reloadRules }
+enum TagMenuAction { share, copy, visibility, open, reloadRules, report }
 
 /// A pending menu or confirmation cannot survive a change of its owner.
 class TagActionScopeGuard extends ConsumerWidget {
@@ -39,6 +40,7 @@ class TagActionsSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final report = ref.watch(demoSocialOwnerProvider) != null;
     final controls = ref.watch(contentControlsProvider);
     final hidden = controls.value.rules.contains(
       HiddenContentRule(kind: HiddenContentKind.tag, value: tag),
@@ -108,7 +110,7 @@ class TagActionsSheet extends ConsumerWidget {
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.only(top: 12, bottom: 6),
+            padding: EdgeInsets.only(top: 12, bottom: report ? 10 : 6),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -139,8 +141,8 @@ class TagActionsSheet extends ConsumerWidget {
                   'tag-menu-report',
                   const AppGlyphIcon(AppGlyph.triangleAlert, size: 20),
                   l.tagReport,
-                  l.tagReportUnavailable,
-                  null,
+                  report ? l.sampleReportHint : l.tagReportUnavailable,
+                  report ? TagMenuAction.report : null,
                 ),
                 const SizedBox(height: 8),
                 row(

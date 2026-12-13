@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../domain/translation_configuration.dart';
 
@@ -10,6 +11,14 @@ final translationRepositoryProvider = Provider<TranslationRepository?>(
   (ref) => null,
 );
 final translationGatewayProvider = Provider<TranslationGateway?>((ref) => null);
+final translationPreviewProvider = Provider<TranslationPreview?>((ref) {
+  if (!ref.watch(demoInteractionsProvider)) return null;
+  final service = ref.watch(translationGatewayProvider);
+  return service is TranslationPreview &&
+          identical(service, ref.watch(translationRepositoryProvider))
+      ? service
+      : null;
+});
 final translationTimeoutProvider = Provider<Duration>(
   (ref) => const Duration(seconds: 25),
 );
@@ -163,13 +172,15 @@ final class TranslationController extends Notifier<TranslationState> {
   }
 
   void create(String name, String baseUrl, TranslationProtocol protocol) {
+    final id = _id();
     openVendor(
-      TranslationVendor(
-        id: _id(),
-        name: name,
-        baseUrl: baseUrl,
-        protocol: protocol,
-      ),
+      ref.read(translationPreviewProvider)?.template(id, name, protocol, 1) ??
+          TranslationVendor(
+            id: id,
+            name: name,
+            baseUrl: baseUrl,
+            protocol: protocol,
+          ),
     );
     state = state.copy(dirty: true);
   }
@@ -187,6 +198,27 @@ final class TranslationController extends Notifier<TranslationState> {
       return;
     }
     final v = state.draft!;
+    final preview = ref.read(translationPreviewProvider);
+    if (preview != null) {
+      if (protocol != null && protocol != v.protocol) {
+        cancel();
+        state = state.copy(
+          draft: preview.template(
+            v.id,
+            name ?? v.name,
+            protocol,
+            v.version + 1,
+          ),
+          dirty: true,
+          clearFailure: true,
+          clearReply: true,
+          discoveryEmpty: false,
+        );
+        return;
+      }
+      requiresKey = false;
+      baseUrl = null;
+    }
     final requestChanged =
         (baseUrl != null && baseUrl != v.baseUrl) ||
         (protocol != null && protocol != v.protocol) ||
@@ -213,6 +245,7 @@ final class TranslationController extends Notifier<TranslationState> {
   }
 
   void replaceKey(String key) {
+    if (ref.read(translationPreviewProvider) != null) return;
     if (state.saving ||
         state.loading ||
         state.mustReload ||
@@ -302,11 +335,12 @@ final class TranslationController extends Notifier<TranslationState> {
   Future<void> _run({required bool discover}) async {
     final v = state.draft;
     if (state.busy || state.mustReload || v == null) return;
-    if (!v.supported) {
+    final preview = ref.read(translationPreviewProvider);
+    if (preview == null && !v.supported) {
       state = state.copy(failure: TranslationFailure.unsupported);
       return;
     }
-    if (!v.valid || (!discover && !v.modelValid)) {
+    if (!(preview?.accepts(v) ?? v.valid) || (!discover && !v.modelValid)) {
       state = state.copy(failure: TranslationFailure.invalid);
       return;
     }
@@ -402,7 +436,7 @@ final class TranslationController extends Notifier<TranslationState> {
   Future<bool> save({bool activate = false}) async {
     final v = state.draft;
     if (state.busy || state.mustReload || v == null) return false;
-    if (!v.valid ||
+    if (!(ref.read(translationPreviewProvider)?.accepts(v) ?? v.valid) ||
         !v.modelValid ||
         (activate && !v.tested) ||
         (v.requiresKey && v.credentialRef == null)) {

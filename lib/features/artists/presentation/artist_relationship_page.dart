@@ -47,6 +47,7 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
       widget.initialQuery is FollowingArtistsQuery
       ? (widget.initialQuery as FollowingArtistsQuery).visibility
       : BookmarkVisibility.public;
+  bool _mutualOnly = false;
   final _text = TextEditingController();
   String _filter = '';
   @override
@@ -67,6 +68,12 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
       _Relation.friends => ArtistQuery.myPixiv(_id),
     };
     final own = _id == ref.watch(currentUserIdProvider);
+    final mutual =
+        _section == _Relation.friends ||
+            (_section == _Relation.following &&
+                _visibility == BookmarkVisibility.private)
+        ? null
+        : ref.watch(demoMutualProvider(_id));
     final unauthorized =
         _section == _Relation.following &&
         _visibility == BookmarkVisibility.private &&
@@ -140,13 +147,23 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
                       ),
                     ),
                   ),
+                  if (mutual != null)
+                    TextButton(
+                      key: const ValueKey('artist-mutual-demo'),
+                      onPressed: () =>
+                          setState(() => _mutualOnly = !_mutualOnly),
+                      child: Text(
+                        '${_mutualOnly ? "✓ " : ""}${l.sampleMutual} ${mutual.length}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
                   if (own && _section == _Relation.following)
                     ArtistVisibilityButton(
                       key: const ValueKey('artist-relation-visibility'),
                       value: _visibility,
                       onChanged: (value) => setState(() => _visibility = value),
                     )
-                  else
+                  else if (mutual == null)
                     Tooltip(
                       message: l.artistMutualUnavailable,
                       child: Padding(
@@ -167,6 +184,7 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
               child: ArtistListView(
                 query: query,
                 localFilter: _filter,
+                restrictIds: _mutualOnly ? mutual : null,
                 itemBuilder: (_, item) => SearchArtistRow(preview: item),
                 emptyBuilder: (hasMore) => Padding(
                   padding: const EdgeInsets.all(24),

@@ -270,7 +270,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       VoidCallback? onTap, {
       String? hint,
     }) => SizedBox(
-      width: 72,
+      width: 64,
       child: Tooltip(
         message: hint ?? label,
         child: TextButton(
@@ -279,7 +279,8 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
               ? null
               : guard(onTap),
           style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(48, 66),
             foregroundColor: colors.onSurface,
           ),
           child: Column(
@@ -294,7 +295,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                 ),
                 child: Center(child: icon),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 6),
               Text(
                 label,
                 textAlign: TextAlign.center,
@@ -323,7 +324,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       ),
       child: Row(
         children: [
-          AppGlyphIcon(glyph, size: 16),
+          AppGlyphIcon(glyph, size: 16, color: colors.onSurfaceVariant),
           const SizedBox(width: 9),
           Expanded(
             child: Column(
@@ -331,7 +332,11 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 12, height: 17 / 12),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 17 / 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 Text(
                   subtitle,
@@ -344,7 +349,11 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
               ],
             ),
           ),
-          const AppGlyphIcon(AppGlyph.chevronRight, size: 14),
+          AppGlyphIcon(
+            AppGlyph.chevronRight,
+            size: 14,
+            color: colors.onSurfaceVariant,
+          ),
         ],
       ),
     );
@@ -369,6 +378,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
           children: [
             ArtworkActionPreview(
               artwork: work,
+              coverHeight: 56,
               metadata: [
                 work.artist.name,
                 if (work.pageCount != null) '${work.pageCount}P',
@@ -377,15 +387,15 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
             const SizedBox(height: 12),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 4,
+              runSpacing: 12,
               children: [
                 KeyedSubtree(
                   key: _shareAnchor,
                   child: target(
                     'artwork-share-system',
                     l.detailSystemShare,
-                    const AppGlyphIcon(AppGlyph.shareOutline, size: 19),
+                    const Icon(Icons.ios_share_rounded, size: 19),
                     ref.watch(downloadManagerProvider) == null
                         ? null
                         : () => _act(_ShareAction.system),
@@ -394,13 +404,13 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                 target(
                   'artwork-share-copy',
                   l.detailCopyLink,
-                  const AppGlyphIcon(AppGlyph.copy, size: 19),
+                  const Icon(Icons.link_rounded, size: 21),
                   valid && links != null ? () => _act(_ShareAction.copy) : null,
                 ),
                 target(
                   'artwork-share-poster',
                   l.detailPoster,
-                  const AppGlyphIcon(AppGlyph.image, size: 19),
+                  const Icon(Icons.image_outlined, size: 19),
                   valid ? () => _act(_ShareAction.poster) : null,
                 ),
                 target(
@@ -411,7 +421,9 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                 ),
               ],
             ),
-            const Divider(height: 17),
+            const SizedBox(height: 24),
+            const Divider(height: 1, thickness: 1),
+            const SizedBox(height: 10),
             linkRow(
               'artwork-share-browser',
               l.detailOpenBrowser,
@@ -419,6 +431,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
               AppGlyph.externalLink,
               valid && links != null ? () => _act(_ShareAction.browser) : null,
             ),
+            const SizedBox(height: 8),
             linkRow(
               'artwork-share-report',
               l.artworkContentMenuChild4,
@@ -432,6 +445,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                     }
                   : null,
             ),
+            const SizedBox(height: 3),
             if (_confirmReport) ...[
               Text(l.artworkContentMenuContent),
               Row(

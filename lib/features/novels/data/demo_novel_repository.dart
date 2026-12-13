@@ -1,7 +1,9 @@
+import '../../../core/config/demo_ranking.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../../../core/pagination/page_cursor.dart';
 import '../../../core/pagination/page_result.dart';
+import '../../artworks/data/demo_global_tag_editor.dart';
 import '../../artworks/domain/artist.dart';
 import '../../artworks/domain/bookmark_detail.dart';
 import '../../artworks/domain/bookmark_tag.dart';
@@ -11,17 +13,84 @@ import '../domain/novel_repository.dart';
 import 'novel_text_parser.dart';
 
 final class DemoNovelRepository implements NovelRepository {
+  DemoNovelRepository({this.sampleTags = false}) {
+    if (!sampleTags) return;
+    const samples = [
+      ['银月', '短篇'],
+      ['月光'],
+      ['银月', '月光'],
+    ];
+    for (final (i, tags) in samples.indexed) {
+      _saved[_novels[i].id] = BookmarkDetail(
+        isBookmarked: true,
+        visibility: BookmarkVisibility.public,
+        tags: tags,
+      );
+    }
+  }
   final _saved = <String, BookmarkDetail>{};
+  late final tagEditor = DemoGlobalTagEditor(_saved);
   bool _watching = false;
-  final _novels = [
-    for (var i = 0; i < 5; i++)
+  final bool sampleTags;
+  late final _novels = [
+    for (var i = 0; i < (sampleTags ? 12 : 5); i++)
       Novel(
         id: '${810001 + i}',
-        title: ['风从书页间经过', '雨停后的车站', '沿着河流回家', '灯火未眠', '留给明天的信'][i],
+        title: const [
+          '风从书页间经过',
+          '雨停后的车站',
+          '沿着河流回家',
+          '灯火未眠',
+          '留给明天的信',
+          '河岸的钟声',
+          '纸月亮',
+          '静夜来信',
+          '春日列车',
+          '没有地图的海',
+          '藏在书里的街道',
+          '终点的灯',
+        ][i],
+        createdAt: sampleTags ? DateTime.utc(2026, 11, 21 + i) : null,
+        bookmarkCount: sampleTags
+            ? const [
+                24000,
+                19200,
+                16800,
+                14100,
+                11000,
+                9804,
+                8621,
+                14012,
+                6021,
+                5894,
+                4302,
+                3201,
+              ][i]
+            : null,
+        cover: sampleTags
+            ? Uri.parse(
+                'asset:///assets/demo/${const ['night', 'silver', 'lace', 'window', 'twins', 'pumpkin'][i % 6]}.webp',
+              )
+            : null,
         author: const Artist(id: '810100', name: '纸间旅人'),
         caption: '这是一篇为本地阅读器编写的合成小说。故事中的人物和地点均为虚构。',
         tags: ['日常', if (i.isEven) '旅途' else '短篇'],
-        textLength: 3000 + i * 200,
+        textLength: sampleTags
+            ? const [
+                12000,
+                14000,
+                11000,
+                13000,
+                10000,
+                12000,
+                14000,
+                11000,
+                15000,
+                13000,
+                11000,
+                12000,
+              ][i]
+            : 3000 + i * 200,
         isBookmarked: false,
         seriesId: '810200',
         seriesTitle: '沿途的故事',
@@ -35,6 +104,8 @@ final class DemoNovelRepository implements NovelRepository {
     caption: n.caption,
     tags: n.tags,
     textLength: n.textLength,
+    cover: n.cover,
+    bookmarkCount: n.bookmarkCount,
     seriesId: n.seriesId,
     seriesTitle: n.seriesTitle,
     isBookmarked: _saved[n.id]?.isBookmarked ?? false,
@@ -53,6 +124,9 @@ final class DemoNovelRepository implements NovelRepository {
       throw const AppFailure(AppFailureKind.invalidData);
     }
     var values = samples;
+    if (sampleTags && query.kind == NovelFeedKind.ranking) {
+      values = demoRanking(values, query.ranking.name, query.date);
+    }
     if (query.kind == NovelFeedKind.artist) {
       values = values.where((n) => n.author.id == query.userId).toList();
     }
@@ -77,7 +151,15 @@ final class DemoNovelRepository implements NovelRepository {
           )
           .toList();
     }
+    if (sampleTags && query.kind == NovelFeedKind.search) {
+      return PageResult(
+        items: query.oldestFirst ? values : values.reversed.toList(),
+      );
+    }
     if (query.oldestFirst) values = values.reversed.toList();
+    if (sampleTags && query.kind == NovelFeedKind.ranking) {
+      return PageResult(items: values);
+    }
     final offset = (cursor as _DemoCursor?)?.offset ?? 0;
     return PageResult(
       items: values.skip(offset).take(3).toList(),
@@ -143,15 +225,15 @@ final class DemoNovelRepository implements NovelRepository {
       NovelSeries(
         id: id,
         title: '沿途的故事',
-        caption: '五个虚构的旅途片段。',
-        count: 5,
+        caption: sampleTags ? '十二个虚构的旅途片段，写给在路上的人。' : '五个虚构的旅途片段。',
+        count: _novels.length,
         watching: _watching,
         firstNovelId: '810001',
-        latestNovelId: '810005',
+        latestNovelId: _novels.last.id,
       ),
       PageResult(
-        items: samples.skip(offset).take(3).toList(),
-        nextCursor: offset == 0 ? _DemoCursor(3, id) : null,
+        items: sampleTags ? samples : samples.skip(offset).take(3).toList(),
+        nextCursor: !sampleTags && offset == 0 ? _DemoCursor(3, id) : null,
       ),
     );
   }

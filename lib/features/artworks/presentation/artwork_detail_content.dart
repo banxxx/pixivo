@@ -5,9 +5,12 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../content_control/application/demo_social.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artists/presentation/artist_avatar.dart';
 import '../../artists/presentation/artist_follow_button.dart';
+import '../../content_control/application/demo_blocks.dart';
+import '../../content_control/presentation/artist_block_banner.dart';
 import '../../content_control/presentation/artwork_content_menu.dart';
 import '../../downloads/presentation/artwork_download_actions.dart';
 import '../../settings/application/viewing_preferences.dart';
@@ -31,6 +34,7 @@ class ArtworkDetailContent extends ConsumerWidget {
     final work = detail.artwork,
         l = context.l10n,
         colors = Theme.of(context).colorScheme;
+    final blocked = ref.watch(artistBlockedProvider(work.artist.id));
     final first = detail.pages.where((p) => p.index == 0).firstOrNull;
     final immersive = ref.watch(immersiveArtworkProvider),
         scope = ref.watch(artworkAccountScopeProvider);
@@ -71,7 +75,7 @@ class ArtworkDetailContent extends ConsumerWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   padding.left,
-                  immersive ? 0 : padding.top + 48,
+                  immersive ? 0 : padding.top + 44,
                   padding.right,
                   0,
                 ),
@@ -83,64 +87,87 @@ class ArtworkDetailContent extends ConsumerWidget {
                   scrollIdentity: (work.id, controller, scope),
                   slivers: [
                     SliverToBoxAdapter(
-                      child: Semantics(
-                        image: true,
-                        button: true,
-                        label: title,
-                        child: GestureDetector(
-                          onTap: view,
-                          child: Stack(
-                            children: [
-                              AspectRatio(
-                                key: const ValueKey('detail-main-image'),
-                                aspectRatio:
-                                    (first?.size ?? work.size)?.aspectRatio ??
-                                    1,
-                                child: ArtworkImage(
-                                  artwork: work,
-                                  page: first,
-                                  usage: ArtworkImageUsage.detail,
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                              if ((work.pageCount ?? detail.pages.length) > 1)
-                                Positioned(
-                                  right: 14,
-                                  bottom: 14,
-                                  child: Container(
-                                    key: const ValueKey('detail-page-badge'),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0x99000000),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const AppGlyphIcon(
-                                          AppGlyph.layers,
-                                          size: 12,
-                                          color: Colors.white,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          '1 / ${work.pageCount ?? detail.pages.length}',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            height: 14 / 11,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ],
+                      child: Stack(
+                        children: [
+                          Semantics(
+                            image: true,
+                            button: true,
+                            label: title,
+                            child: GestureDetector(
+                              onTap: view,
+                              child: Stack(
+                                children: [
+                                  AspectRatio(
+                                    key: const ValueKey('detail-main-image'),
+                                    aspectRatio:
+                                        (first?.size ?? work.size)
+                                            ?.aspectRatio ??
+                                        1,
+                                    child: ArtworkImage(
+                                      artwork: work,
+                                      page: first,
+                                      usage: ArtworkImageUsage.detail,
+                                      fit: BoxFit.contain,
                                     ),
                                   ),
-                                ),
-                            ],
+                                  if ((work.pageCount ?? detail.pages.length) >
+                                      1)
+                                    Positioned(
+                                      right: 14,
+                                      bottom: 14,
+                                      child: Container(
+                                        key: const ValueKey(
+                                          'detail-page-badge',
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0x99000000),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const AppGlyphIcon(
+                                              AppGlyph.layers,
+                                              size: 12,
+                                              color: Colors.white,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              '1 / ${work.pageCount ?? detail.pages.length}',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                height: 14 / 11,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                          if (blocked)
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                (immersive ? padding.top + 44 : 0) + 8,
+                                16,
+                                8,
+                              ),
+                              child: ArtistBlockBanner(
+                                artist: work.artist,
+                                work: true,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     if (detail.snapshotSavedAt case final time?)
@@ -152,11 +179,14 @@ class ArtworkDetailContent extends ConsumerWidget {
                         ),
                       ),
                     SliverToBoxAdapter(
-                      child: _DetailInformation(detail: detail),
+                      child: _DetailInformation(
+                        detail: detail,
+                        blocked: blocked,
+                      ),
                     ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -167,6 +197,7 @@ class ArtworkDetailContent extends ConsumerWidget {
                               style: const TextStyle(
                                 fontSize: 14,
                                 height: 20 / 14,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
@@ -214,8 +245,16 @@ class ArtworkDetailContent extends ConsumerWidget {
                 right: padding.right,
                 child: Container(
                   key: const ValueKey('detail-topbar'),
-                  height: 48,
+                  height: 44,
                   color: immersive ? Colors.transparent : colors.surface,
+                ),
+              ),
+              Positioned(
+                top: padding.top,
+                left: padding.left,
+                right: padding.right,
+                height: 48,
+                child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -247,14 +286,24 @@ class ArtworkDetailContent extends ConsumerWidget {
   }
 }
 
-class _DetailInformation extends StatelessWidget {
-  const _DetailInformation({required this.detail});
+class _DetailInformation extends ConsumerWidget {
+  const _DetailInformation({required this.detail, required this.blocked});
+  final bool blocked;
   final ArtworkDetail detail;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final w = detail.artwork,
         l = context.l10n,
         c = Theme.of(context).colorScheme;
+    final sample = blocked || ref.watch(demoSocialOwnerProvider) == null
+        ? null
+        : ref.watch(sampleArtworkInfoProvider(w.id));
+    final like = (SampleAction.like, w.id),
+        translation = (SampleAction.translation, w.id);
+    final liked =
+        sample != null && ref.watch(sampleChoiceProvider(like)) != null;
+    final translated =
+        sample != null && ref.watch(sampleChoiceProvider(translation)) != null;
     final size = w.size;
     final kind = switch (w.kind) {
       ArtworkKind.illustration => l.detailIllustration,
@@ -264,14 +313,18 @@ class _DetailInformation extends StatelessWidget {
     };
     String count(int? n) =>
         n == null ? '—' : NumberFormat.decimalPattern().format(n);
-    Widget badge(String text, Color color) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: Text(text, style: const TextStyle(fontSize: 9, height: 13 / 9)),
-    );
+    Widget badge(String text, Color color, {required Color foreground}) =>
+        Container(
+          padding: const EdgeInsets.fromLTRB(5, 1, 5, 2),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 9, height: 13 / 9, color: foreground),
+          ),
+        );
     Widget stat(
       String key,
       Widget icon,
@@ -286,7 +339,8 @@ class _DetailInformation extends StatelessWidget {
           onPressed: tap,
           style: TextButton.styleFrom(
             minimumSize: const Size(48, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: EdgeInsets.zero,
+            alignment: Alignment.centerLeft,
             foregroundColor: c.onSurfaceVariant,
             disabledForegroundColor: c.onSurfaceVariant,
           ),
@@ -308,34 +362,57 @@ class _DetailInformation extends StatelessWidget {
     );
     return Padding(
       key: const ValueKey('detail-information'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
-              badge(kind, c.secondaryContainer),
-              if (w.isAiGenerated) badge(l.detailAi, c.primaryContainer),
-              Text(
-                'ID ${w.id}',
-                style: TextStyle(
-                  fontSize: 10,
-                  height: 1.4,
-                  color: c.onSurfaceVariant,
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    badge(
+                      kind,
+                      const Color(0xFFF6C453),
+                      foreground: const Color(0xFF4B3300),
+                    ),
+                    if (w.isAiGenerated)
+                      badge(
+                        l.detailAi,
+                        c.primaryContainer,
+                        foreground: c.onPrimaryContainer,
+                      ),
+                    Text(
+                      'ID ${w.id}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        height: 1.4,
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              if (size != null)
-                Text(
-                  '${size.width}×${size.height}',
-                  style: TextStyle(
-                    fontSize: 10,
-                    height: 1.4,
-                    color: c.onSurfaceVariant,
+              if (size != null) ...[
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .45,
+                  ),
+                  child: Text(
+                    '${size.width}×${size.height}',
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      fontSize: 10,
+                      height: 1.4,
+                      color: c.onSurfaceVariant,
+                    ),
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 8),
@@ -349,28 +426,44 @@ class _DetailInformation extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 20,
                     height: 29 / 20,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              Tooltip(
-                message: l.detailTranslationUnavailable,
-                child: IconButton(
-                  onPressed: null,
+              if (sample != null && detail.caption.isNotEmpty)
+                IconButton(
+                  key: const ValueKey('detail-translate-demo'),
+                  tooltip: translated ? l.sampleOriginal : l.sampleTranslate,
+                  onPressed: () =>
+                      ref.read(demoSocialProvider.notifier).toggle(translation),
                   icon: AppGlyphIcon(
                     AppGlyph.language,
-                    size: 14,
-                    color: c.onSurfaceVariant,
+                    size: 16,
+                    color: translated ? c.primary : c.onSurfaceVariant,
+                  ),
+                )
+              else
+                Tooltip(
+                  message: l.detailTranslationUnavailable,
+                  child: Semantics(
+                    enabled: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 7, 2, 7),
+                      child: AppGlyphIcon(
+                        AppGlyph.language,
+                        size: 14,
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           if (detail.caption.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              padding: const EdgeInsets.only(top: 8),
               child: SelectableText(
-                detail.caption,
+                translated ? sample.translated : detail.caption,
                 key: const ValueKey('detail-caption'),
                 style: TextStyle(
                   fontSize: 13,
@@ -379,94 +472,38 @@ class _DetailInformation extends StatelessWidget {
                 ),
               ),
             ),
-          Wrap(
-            spacing: 10,
-            children: [
-              for (final tag in w.tags)
-                TextButton(
-                  onPressed: () => context.push(tagDetailLocation(tag.name)),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(48, 48),
-                    foregroundColor: c.onSurfaceVariant,
-                  ),
-                  child: Text(
-                    '# ${tag.name}',
-                    style: const TextStyle(fontSize: 11, height: 16 / 11),
-                  ),
-                ),
-            ],
-          ),
-          Row(
-            key: const ValueKey('detail-author-row'),
-            children: [
-              Expanded(
-                child: InkWell(
-                  key: ValueKey('detail-artist-${w.id}'),
-                  onTap: w.artist.id == null
-                      ? null
-                      : () => context.push(
-                          '/artists/${Uri.encodeComponent(w.artist.id!)}',
-                        ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Row(
-                      children: [
-                        ArtistAvatar(artist: w.artist, size: 32),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            w.artist.name.isEmpty
-                                ? l.unknownArtist
-                                : w.artist.name,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              height: 16 / 13,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              ArtistFollowButton(
-                artist: w.artist,
-                compact: true,
-                paddedTapTarget: true,
-              ),
-            ],
-          ),
-          if (w.createdAt != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                '${l.detailPublished} ${DateFormat('yyyy-MM-dd HH:mm').format(w.createdAt!.toLocal())}',
-                key: const ValueKey('detail-date'),
-                style: TextStyle(
-                  fontSize: 10,
-                  height: 1.4,
-                  color: c.onSurfaceVariant,
-                ),
-              ),
-            ),
+          _ArtworkByline(detail: detail),
           Row(
             key: const ValueKey('detail-statistics'),
+            spacing: MediaQuery.textScalerOf(context).scale(11) > 14 ? 0 : 12,
             children: [
               stat(
                 'detail-like',
-                const AppGlyphIcon(AppGlyph.thumbsUp, size: 14),
-                '—',
-                l.detailLikeUnavailable,
+                AppGlyphIcon(
+                  AppGlyph.thumbsUp,
+                  size: 14,
+                  color: liked ? c.primary : c.onSurfaceVariant,
+                ),
+                sample == null ? '—' : count(sample.likes + (liked ? 1 : 0)),
+                sample == null
+                    ? l.detailLikeUnavailable
+                    : liked
+                    ? l.sampleUnlike
+                    : l.sampleLike,
+                tap: sample == null
+                    ? null
+                    : () => ref.read(demoSocialProvider.notifier).toggle(like),
               ),
               stat(
                 'artwork-comments-${w.id}',
                 const Icon(Icons.chat_bubble_outline, size: 14),
                 count(w.commentCount),
-                l.artworkDetailPageLabel,
-                tap: () => context.push(
-                  '/artworks/${Uri.encodeComponent(w.id)}/comments',
-                ),
+                blocked ? l.blockDemoReason : l.artworkDetailPageLabel,
+                tap: blocked
+                    ? null
+                    : () => context.push(
+                        '/artworks/${Uri.encodeComponent(w.id)}/comments',
+                      ),
               ),
               Expanded(
                 child: ArtworkBookmarkControl(artwork: w, detailStyle: true),
@@ -479,58 +516,179 @@ class _DetailInformation extends StatelessWidget {
               ),
             ],
           ),
-          Wrap(
-            spacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          if (w.series != null)
+            TextButton.icon(
+              onPressed: () => context.push(
+                '/manga/series/${Uri.encodeComponent(w.series!.id)}',
+              ),
+              icon: const Icon(Icons.library_books_outlined),
+              label: Text(
+                w.series!.title.isEmpty
+                    ? l.artworkDetailPageLabel5
+                    : w.series!.title,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Keep the share control mounted across rotations while its sheet is open.
+class _ArtworkByline extends StatelessWidget {
+  const _ArtworkByline({required this.detail});
+
+  final ArtworkDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = detail.artwork,
+        l = context.l10n,
+        c = Theme.of(context).colorScheme;
+    final date = w.createdAt == null
+        ? null
+        : Text(
+            '${l.detailPublished} ${DateFormat('yyyy-MM-dd HH:mm').format(w.createdAt!.toLocal())}',
+            key: const ValueKey('detail-date'),
+            style: TextStyle(
+              fontSize: 10,
+              height: 1.4,
+              color: c.onSurfaceVariant,
+            ),
+          );
+    final tags = Wrap(
+      spacing: 2,
+      children: [
+        for (final tag in w.tags)
+          TextButton(
+            onPressed: () => context.push(tagDetailLocation(tag.name)),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
+              minimumSize: const Size(48, 48),
+              foregroundColor: c.onSurfaceVariant,
+            ),
+            child: Text(
+              '# ${tag.name}',
+              style: const TextStyle(fontSize: 11, height: 16 / 11),
+            ),
+          ),
+      ],
+    );
+    final workActions = <Widget>[
+      ArtworkShareButton(detail: detail),
+      if (w.kind == ArtworkKind.ugoira)
+        IconButton(
+          key: ValueKey('artwork-play-${w.id}'),
+          tooltip: l.artworkDetailPageLabel3,
+          onPressed: () =>
+              context.push('/artworks/${Uri.encodeComponent(w.id)}/ugoira'),
+          icon: const Icon(Icons.play_arrow, size: 19),
+        ),
+      if (w.kind == ArtworkKind.manga ||
+          (w.pageCount ?? detail.pages.length) > 1)
+        IconButton(
+          key: ValueKey('artwork-read-${w.id}'),
+          tooltip: l.artworkDetailPageLabel4,
+          onPressed: () =>
+              context.push('/artworks/${Uri.encodeComponent(w.id)}/read'),
+          icon: const AppGlyphIcon(AppGlyph.book, size: 17),
+        ),
+    ];
+    final actions = Wrap(
+      key: const ValueKey('detail-publication-actions'),
+      children: [
+        IconButton(
+          key: const ValueKey('detail-bookmark-behavior'),
+          tooltip: l.detailBookmarkBehavior,
+          onPressed: () => context.push('/settings/bookmark-behavior'),
+          icon: const AppGlyphIcon(AppGlyph.sliders, size: 17),
+        ),
+        IconButton(
+          tooltip: l.artworkDetailPageLabel6,
+          onPressed: () => context.push('/settings'),
+          icon: const AppGlyphIcon(AppGlyph.settings, size: 17),
+        ),
+        ArtworkContentMenu(artwork: w),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Room for the avatar and timestamp, three actions and the follow pill.
+        final inline =
+            constraints.maxWidth >= 144 + 3 * 48 + 68 &&
+            MediaQuery.textScalerOf(context).scale(12) <= 12;
+        final author = InkWell(
+          key: ValueKey('detail-artist-${w.id}'),
+          onTap: w.artist.id == null
+              ? null
+              : () => context.push(
+                  '/artists/${Uri.encodeComponent(w.artist.id!)}',
+                ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              children: [
+                ArtistAvatar(artist: w.artist, size: 32),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        w.artist.name.isEmpty ? l.unknownArtist : w.artist.name,
+                        style: const TextStyle(fontSize: 13, height: 18 / 13),
+                      ),
+                      if (inline && date != null) date,
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        return IconButtonTheme(
+          data: IconButtonThemeData(
+            style: IconButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: c.onSurfaceVariant,
+              iconSize: 17,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ArtworkShareButton(detail: detail),
-              ArtworkContentMenu(artwork: w),
-              IconButton(
-                key: const ValueKey('detail-bookmark-behavior'),
-                tooltip: l.detailBookmarkBehavior,
-                onPressed: () => context.push('/settings/bookmark-behavior'),
-                icon: const AppGlyphIcon(AppGlyph.sliders, size: 18),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (w.tags.isNotEmpty) tags,
+                  Wrap(children: workActions),
+                ],
               ),
-              IconButton(
-                tooltip: l.artworkDetailPageLabel6,
-                onPressed: () => context.push('/settings'),
-                icon: const AppGlyphIcon(AppGlyph.settings, size: 18),
+              Row(
+                key: const ValueKey('detail-author-row'),
+                children: [
+                  Expanded(child: author),
+                  if (inline) actions,
+                  ArtistFollowButton(
+                    artist: w.artist,
+                    compact: true,
+                    paddedTapTarget: true,
+                  ),
+                ],
               ),
-              if (w.kind == ArtworkKind.ugoira)
-                TextButton.icon(
-                  key: ValueKey('artwork-play-${w.id}'),
-                  onPressed: () => context.push(
-                    '/artworks/${Uri.encodeComponent(w.id)}/ugoira',
-                  ),
-                  icon: const Icon(Icons.play_arrow),
-                  label: Text(l.artworkDetailPageLabel3),
-                ),
-              if (w.kind == ArtworkKind.manga ||
-                  (w.pageCount ?? detail.pages.length) > 1)
-                TextButton.icon(
-                  key: ValueKey('artwork-read-${w.id}'),
-                  onPressed: () => context.push(
-                    '/artworks/${Uri.encodeComponent(w.id)}/read',
-                  ),
-                  icon: const AppGlyphIcon(AppGlyph.book),
-                  label: Text(l.artworkDetailPageLabel4),
-                ),
-              if (w.series != null)
-                TextButton.icon(
-                  onPressed: () => context.push(
-                    '/manga/series/${Uri.encodeComponent(w.series!.id)}',
-                  ),
-                  icon: const Icon(Icons.library_books_outlined),
-                  label: Text(
-                    w.series!.title.isEmpty
-                        ? l.artworkDetailPageLabel5
-                        : w.series!.title,
-                  ),
+              if (!inline)
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [?date, actions],
                 ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

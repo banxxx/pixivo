@@ -1,3 +1,4 @@
+import '../../../core/config/demo_ranking.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../../../core/pagination/page_cursor.dart';
@@ -11,6 +12,7 @@ import '../domain/bookmark_tags_query.dart';
 import '../domain/bookmark_visibility.dart';
 import '../domain/feed_query.dart';
 import 'demo_artworks.dart';
+import 'demo_global_tag_editor.dart';
 
 /// Deterministic local data for UI development. All writes are session-only.
 class DemoArtworkRepository implements ArtworkRepository {
@@ -20,19 +22,30 @@ class DemoArtworkRepository implements ArtworkRepository {
     this.accountScope = 'demo',
     this.accountEpoch = 0,
     this.follows,
-  }) : _details = List.unmodifiable(details ?? demoArtworkDetails) {
+    this.sampleTags = false,
+  }) : _details = List.unmodifiable(
+         details ??
+             (sampleTags ? interactiveArtworkSamples() : demoArtworkDetails),
+       ) {
     if (pageSize < 1) {
       throw ArgumentError.value(pageSize, 'pageSize', 'Must be positive.');
     }
+    const samples = {
+      'silver': ['银发', '人物'],
+      'window': ['人物'],
+      'night': ['夜景', '银发'],
+    };
     for (final detail in _details) {
       if (_byId.containsKey(detail.artwork.id)) {
         throw ArgumentError('Demo artwork IDs must be unique.');
       }
       _byId[detail.artwork.id] = detail;
-      if (detail.artwork.isBookmarked == true) {
-        _bookmarks[detail.artwork.id] = _DemoBookmark(
+      final tags = sampleTags ? samples[detail.artwork.id] : null;
+      if (tags != null || detail.artwork.isBookmarked == true) {
+        _bookmarks[detail.artwork.id] = BookmarkDetail(
+          isBookmarked: true,
           visibility: BookmarkVisibility.public,
-          tags: const [],
+          tags: tags ?? const [],
         );
       }
     }
@@ -42,13 +55,18 @@ class DemoArtworkRepository implements ArtworkRepository {
     demoArtworkDetails.map((detail) => detail.artwork),
   );
 
+  final bool sampleTags;
   final int pageSize;
   final String accountScope;
   final int accountEpoch;
   final bool Function(String artistId, BookmarkVisibility visibility)? follows;
   final List<ArtworkDetail> _details;
   final Map<String, ArtworkDetail> _byId = {};
-  final Map<String, _DemoBookmark> _bookmarks = {};
+  final Map<String, BookmarkDetail> _bookmarks = {};
+  late final tagEditor = DemoGlobalTagEditor(
+    _bookmarks,
+    onChanged: () => _revision++,
+  );
   final Object _cursorOwner = Object();
   int _revision = 0;
 
@@ -84,7 +102,9 @@ class DemoArtworkRepository implements ArtworkRepository {
     final matches = _select(query);
     final page = matches
         .skip(offset)
-        .take(pageSize)
+        .take(
+          sampleTags && query is SearchFeedQuery ? matches.length : pageSize,
+        )
         .map(_withBookmark)
         .toList();
     final nextOffset = offset + page.length;
@@ -113,7 +133,9 @@ class DemoArtworkRepository implements ArtworkRepository {
     return ArtworkDetail(
       artwork: _withBookmark(detail.artwork),
       pages: detail.pages,
-      caption: detail.caption,
+      caption: sampleTags && detail.caption.isEmpty
+          ? sampleCaptions[artworkId]?.$1 ?? detail.caption
+          : detail.caption,
     );
   }
 
@@ -203,7 +225,8 @@ class DemoArtworkRepository implements ArtworkRepository {
         tags.any((tag) => tag.isEmpty || RegExp(r'\s').hasMatch(tag))) {
       throw const AppFailure(AppFailureKind.invalidData);
     }
-    _bookmarks[artworkId] = _DemoBookmark(
+    _bookmarks[artworkId] = BookmarkDetail(
+      isBookmarked: true,
       visibility: visibility,
       tags: tags.toSet().toList(),
     );
@@ -292,6 +315,9 @@ class DemoArtworkRepository implements ArtworkRepository {
       ),
     };
     final result = selected.toList();
+    if (sampleTags && query is RankingFeedQuery) {
+      return demoRanking(result, query.mode.name, query.date);
+    }
     // Local ordering is deterministic; it does not emulate Pixiv ranking.
     if (query is SearchFeedQuery || query is LatestFeedQuery) {
       final ascending =
@@ -373,14 +399,6 @@ class _DemoPageCursor implements PageCursor {
   @override
   int get hashCode =>
       Object.hash(owner, query, accountScope, accountEpoch, revision, offset);
-}
-
-class _DemoBookmark {
-  _DemoBookmark({required this.visibility, required List<String> tags})
-    : tags = List.unmodifiable(tags);
-
-  final BookmarkVisibility visibility;
-  final List<String> tags;
 }
 
 final class _DemoBookmarkTagsCursor implements PageCursor {

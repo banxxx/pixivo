@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/modal_action_session.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../application/spotlight_detail_providers.dart';
@@ -11,26 +12,23 @@ import '../domain/spotlight_link_actions.dart';
 
 Future<void> showSpotlightShare(
   BuildContext context,
-  WidgetRef ref,
+  ModalActionSession session,
   SpotlightArticle article,
 ) => showAppBottomSheet<void>(
   context: context,
   showDragHandle: false,
   backgroundColor: Colors.transparent,
-  builder: (_) => SpotlightShareSheet(
-    article: article,
-    scope: ref.read(spotlightDetailScopeProvider),
-  ),
+  builder: (_) => SpotlightShareSheet(article: article, session: session),
 );
 
 class SpotlightShareSheet extends ConsumerStatefulWidget {
   const SpotlightShareSheet({
     required this.article,
-    required this.scope,
+    required this.session,
     super.key,
   });
   final SpotlightArticle article;
-  final Object scope;
+  final ModalActionSession session;
   @override
   ConsumerState<SpotlightShareSheet> createState() =>
       _SpotlightShareSheetState();
@@ -41,10 +39,31 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
   String? _message;
   final _anchor = GlobalKey();
   final _feedback = GlobalKey();
-  bool get current =>
-      mounted && widget.scope == ref.read(spotlightDetailScopeProvider);
-  Future<void> _act(SpotlightLinkAction action) async {
-    if (_busy || !current) return;
+  ModalRoute<dynamic>? _route;
+  int _operation = 0, _version = 0;
+  bool get _active => mounted && widget.session.current(_route);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_sessionChanged);
+  }
+
+  void _sessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_sessionChanged);
+    super.dispose();
+  }
+
+  Future<void> _act(SpotlightLinkAction action, int version) async {
+    if (version != _version || _busy || !_active) return;
+    widget.session.beginLocalAction();
+    final operation = ++_operation;
+    _version++;
     final box = _anchor.currentContext?.findRenderObject() as RenderBox?;
     SpotlightShareOrigin? origin;
     if (box != null && box.hasSize) {
@@ -62,14 +81,23 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
     });
     var result = SpotlightLinkResult.unavailable;
     try {
-      result = await runSpotlightLink(
+      Future<SpotlightLinkResult> run() => runSpotlightLink(
         ref.read(spotlightLinksProvider),
         action,
         widget.article,
         origin: origin,
       );
-    } catch (_) {}
-    if (!mounted || !current) return;
+      result = action == SpotlightLinkAction.copy
+          ? await run()
+          : await widget.session.external(run);
+    } catch (_) {
+      // Cancellation is an explicit result. Adapter errors are retryable.
+    }
+    if (!mounted ||
+        !widget.session.current(_route) ||
+        operation != _operation) {
+      return;
+    }
     final l = context.l10n;
     setState(() {
       _busy = false;
@@ -82,7 +110,7 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = _feedback.currentContext;
-      if (current && target != null) {
+      if (_active && operation == _operation && target != null) {
         Scrollable.ensureVisible(target, alignment: 1);
       }
     });
@@ -90,33 +118,38 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.scope != ref.watch(spotlightDetailScopeProvider)) {
-      final route = ModalRoute.of(context);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted && route?.isActive == true) {
-          Navigator.of(context).removeRoute(route!);
-        }
-      });
-      return const SizedBox.shrink();
+    _route = ModalRoute.of(context);
+    widget.session.attach(_route);
+    ref.watch(spotlightDetailScopeProvider);
+    widget.session.check();
+    if (!widget.session.valid) return const SizedBox.shrink();
+    final version = ++_version;
+    void close() {
+      if (version != _version || !_active) return;
+      _operation++;
+      widget.session.close(_route);
     }
+
+    final colors = Theme.of(context).colorScheme;
     final l = context.l10n, a = widget.article;
     final large =
         MediaQuery.textScalerOf(context).scale(14) > 21 ||
         MediaQuery.sizeOf(context).width < 350;
-    final enabled = ref.watch(spotlightLinksProvider) != null && !_busy;
+    final enabled =
+        ref.watch(spotlightLinksProvider) != null && !_busy && _active;
     Widget tile(
       String key,
       String label,
       IconData icon,
       SpotlightLinkAction action,
     ) => SizedBox(
-      width: 64,
+      width: large ? 96 : 64,
       child: TextButton(
         key: ValueKey(key),
-        onPressed: enabled ? () => _act(action) : null,
+        onPressed: enabled ? () => _act(action, version) : null,
         style: TextButton.styleFrom(
           padding: EdgeInsets.zero,
-          foregroundColor: const Color(0xFF17181A),
+          foregroundColor: colors.onSurface,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -124,8 +157,8 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
             Container(
               width: 46,
               height: 46,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF6F7F9),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 19),
@@ -134,7 +167,7 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: Color(0xFF656D78)),
+              style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant),
             ),
           ],
         ),
@@ -154,7 +187,7 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDDE0E6),
+                    color: colors.outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -180,7 +213,7 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                         IconButton(
                           key: const ValueKey('spot-share-close'),
                           tooltip: l.close,
-                          onPressed: () => Navigator.pop(context),
+                          onPressed: close,
                           icon: const Icon(Icons.close, size: 18),
                         ),
                       ],
@@ -213,9 +246,9 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                               const SizedBox(height: 3),
                               Text(
                                 l.spotDetailShareMeta,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
-                                  color: Color(0xFF656D78),
+                                  color: colors.onSurfaceVariant,
                                 ),
                               ),
                             ],
@@ -224,7 +257,9 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    Row(
+                    Wrap(
+                      spacing: 24,
+                      runSpacing: 8,
                       children: [
                         KeyedSubtree(
                           key: _anchor,
@@ -235,7 +270,6 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                             SpotlightLinkAction.share,
                           ),
                         ),
-                        const SizedBox(width: 24),
                         tile(
                           'spot-share-copy',
                           l.detailCopyLink,
@@ -249,10 +283,10 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                       key: const ValueKey('spot-share-browser'),
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.zero,
-                        foregroundColor: const Color(0xFF17181A),
+                        foregroundColor: colors.onSurface,
                       ),
                       onPressed: enabled
-                          ? () => _act(SpotlightLinkAction.browser)
+                          ? () => _act(SpotlightLinkAction.browser, version)
                           : null,
                       child: Row(
                         children: [
@@ -268,9 +302,9 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                                 ),
                                 Text(
                                   l.spotDetailShareBrowserBody,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10,
-                                    color: Color(0xFF656D78),
+                                    color: colors.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -310,11 +344,11 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                 width: double.infinity,
                 child: TextButton(
                   key: const ValueKey('spot-share-cancel'),
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: close,
                   style: TextButton.styleFrom(
                     minimumSize: Size.fromHeight(large ? 64 : 48),
-                    backgroundColor: const Color(0xFFF6F7F9),
-                    foregroundColor: const Color(0xFF17181A),
+                    backgroundColor: colors.surfaceContainerLow,
+                    foregroundColor: colors.onSurface,
                   ),
                   child: Text(l.cancel),
                 ),

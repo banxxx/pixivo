@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_segmented_control.dart';
 import '../domain/app_preferences.dart';
 import '../application/app_preferences_provider.dart';
 import '../application/image_probe_controller.dart';
+import 'demo_transfer_panel.dart';
 import 'network_source_panel.dart';
 import 'privacy_settings_components.dart';
 import 'settings_sections.dart';
@@ -257,6 +259,10 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
                       ),
                     ],
                   ),
+                  if (ref.watch(demoInteractionsProvider)) ...[
+                    const SizedBox(height: 20),
+                    const DemoTransferPanel(),
+                  ],
                   if (p.motion == MotionPreference.reduce)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),

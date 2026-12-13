@@ -277,7 +277,7 @@ void main() {
     await settleImageWidgets(tester);
     expect(
       tester.getTopLeft(find.byKey(const ValueKey('detail-main-image'))).dy,
-      72,
+      68,
     );
     expect(tester.takeException(), isNull);
   });

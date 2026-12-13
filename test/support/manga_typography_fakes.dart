@@ -96,10 +96,12 @@ List<MangaTranslationRegion> syntheticMangaRegions({
       backgroundRgb: 0xffffff,
     ),
   if (outside)
-    const MangaTranslationRegion(
+    MangaTranslationRegion(
       id: 'r4',
       original: 'あの日から、雨の匂いが少しだけ好きになった。',
-      translated: '从那天起，我开始有一点喜欢雨的气息。',
+      translated: english
+          ? 'Since that day, I have grown a little fonder of the smell of rain.'
+          : '从那天起，我开始有一点喜欢雨的气息。',
       x: .05,
       y: .04,
       width: .5,

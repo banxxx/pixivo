@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../content_control/application/demo_social.dart';
+import '../../content_control/presentation/demo_social_sheet.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/page_header.dart';
@@ -118,6 +120,11 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
     setState(() => _busy = true);
     try {
       switch (action) {
+        case TagMenuAction.report:
+          await showDemoSocialSheet(context, (
+            SampleAction.tagReport,
+            widget.tag,
+          ), '#${widget.tag}');
         case TagMenuAction.share:
           final result =
               await actions?.share(
@@ -225,6 +232,18 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
         _TagHeader(
           tag: widget.tag,
           artwork: preview,
+          count:
+              ref.watch(demoSocialOwnerProvider) != null &&
+                  source != null &&
+                  source.hasLoaded &&
+                  source.nextCursor == null &&
+                  source.initialError == null
+              ? source.items
+                    .where(
+                      (a) => ref.watch(artworkContentGateProvider(a)) == null,
+                    )
+                    .length
+              : null,
           description: _kind == _Resource.artists
               ? l.tagArtistSource
               : _kind == _Resource.novels
@@ -463,16 +482,18 @@ class _TagGridCard extends ConsumerWidget {
         );
 }
 
-class _TagHeader extends StatelessWidget {
+class _TagHeader extends ConsumerWidget {
   const _TagHeader({
     required this.tag,
     required this.description,
     this.artwork,
+    this.count,
   });
+  final int? count;
   final String tag, description;
   final Artwork? artwork;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     final large = MediaQuery.textScalerOf(context).scale(20) > 28;
     final identity = Row(
@@ -504,7 +525,9 @@ class _TagHeader extends StatelessWidget {
                 ),
               ),
               Text(
-                l.tagStatsUnavailable,
+                count == null
+                    ? l.tagStatsUnavailable
+                    : '${l.samplePeriod} · ${l.historyCount(count!)}',
                 style: TextStyle(
                   fontSize: 10,
                   height: 1.5,
@@ -516,16 +539,26 @@ class _TagHeader extends StatelessWidget {
         ),
       ],
     );
+    final demo = ref.watch(demoSocialOwnerProvider) != null;
+    final target = (SampleAction.followTag, tag);
+    final followed = demo && ref.watch(sampleChoiceProvider(target)) != null;
     final follow = Tooltip(
-      message: l.tagFollowUnavailable,
+      message: demo
+          ? (followed ? l.sampleFollowed : l.tagFollow)
+          : l.tagFollowUnavailable,
       child: FilledButton(
-        key: const ValueKey('tag-follow-unavailable'),
-        onPressed: null,
+        key: ValueKey(demo ? 'tag-follow-demo' : 'tag-follow-unavailable'),
+        onPressed: demo
+            ? () => ref.read(demoSocialProvider.notifier).toggle(target)
+            : null,
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 12),
         ),
-        child: Text(l.tagFollow, style: const TextStyle(fontSize: 11)),
+        child: Text(
+          followed ? l.sampleFollowed : l.tagFollow,
+          style: const TextStyle(fontSize: 11),
+        ),
       ),
     );
     return Container(

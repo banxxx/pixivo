@@ -33,7 +33,7 @@ void main() {
     'work context and replies retain resource routes and real counts',
     (t) async {
       await f.mount(t);
-      expect(find.text('6603'), findsOneWidget);
+      expect(find.text('6,603'), findsOneWidget);
       expect(k('comment-preview-1'), findsOneWidget);
       expect(
         f.repository.reads.where((r) => r.$1 == firstReplyQuery).length,
@@ -251,7 +251,11 @@ void main() {
     await f.mount(t);
     await open(t);
     await t.enterText(k('comment-input'), '保留插画草稿');
+    expect(k('comment-stamps'), findsNothing);
+    await tap(t, k('comment-stamp-picker'));
+    expect(find.text('表情 101'), findsOneWidget);
     await tap(t, find.text('表情 101'));
+    expect(k('comment-stamps'), findsNothing);
     expect(f.repository.writes, 0);
     await tap(t, find.text('改为文字'));
     expect(t.widget<TextField>(k('comment-input')).controller!.text, '保留插画草稿');

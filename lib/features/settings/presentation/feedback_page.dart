@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_surface.dart';
@@ -54,6 +55,37 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
     );
   }
 
+  Future<void> _pick(
+    FeedbackController controller,
+    Object session,
+    FeedbackState state,
+  ) async {
+    if (!ref.read(demoInteractionsProvider)) {
+      return controller.pickAttachments();
+    }
+    FocusScope.of(context).unfocus();
+    final catalog = ref.read(feedbackSamplePickersProvider);
+    final selection = await showAppBottomSheet<String>(
+      context: context,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => FeedbackSampleSheet(
+        samples: catalog.keys.toList(),
+        selected: state.draft.attachments.map((a) => a.id).toSet(),
+      ),
+    );
+    if (selection == null ||
+        !_active ||
+        _asking ||
+        _leaving ||
+        !_matches(controller, session) ||
+        !identical(state, ref.read(feedbackControllerProvider)) ||
+        !identical(catalog, ref.read(feedbackSamplePickersProvider))) {
+      return;
+    }
+    await controller.pickAttachments(sample: selection);
+  }
+
   Future<void> _leave({bool settings = false}) async {
     if (!_active || _asking || _leaving) return;
     final controller = ref.read(feedbackControllerProvider.notifier);
@@ -69,7 +101,8 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
           scrollable: true,
           title: Text(s.feedbackDiscardTitle),
           content: Text(
-            state.uncertain || state.submitting
+            state.uncertain ||
+                    (state.submitting && !ref.read(demoInteractionsProvider))
                 ? s.feedbackDiscardUnknown
                 : s.feedbackDiscardBody,
           ),
@@ -140,6 +173,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
       }
     }
 
+    final demo = ref.watch(demoInteractionsProvider);
     final draft = state.draft, s = context.l10n;
     final failed = state.failure != null;
     final gap = failed ? 12.0 : 16.0;
@@ -155,12 +189,16 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
       },
       child: InformationScaffold(
         title: s.feedbackTitle,
-        subtitle: state.receipt == null ? s.feedbackSubtitle : null,
+        subtitle: state.receipt != null
+            ? null
+            : demo
+            ? s.feedbackDemoIntro
+            : s.feedbackSubtitle,
         gap: state.receipt != null ? 28 : gap,
         onBack: () => apply(_leave),
         children: state.receipt != null
             ? [
-                FeedbackSuccessCard(draft: draft),
+                FeedbackSuccessCard(draft: draft, demo: demo),
                 FilledButton(
                   key: const ValueKey('feedback-done'),
                   style: FilledButton.styleFrom(
@@ -257,7 +295,9 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                     children: [
                       SettingsRow(
                         title: s.feedbackAttachments,
-                        subtitle: s.feedbackAttachmentsHint,
+                        subtitle: demo
+                            ? s.feedbackDemoAttachments
+                            : s.feedbackAttachmentsHint,
                         leading: const SettingsIcon(
                           glyph: AppGlyph.imagePlus,
                           tone: AppIconTone.sky,
@@ -286,7 +326,8 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                           ],
                         ),
                         onTap: state.editable && draft.attachments.length < 3
-                            ? () => apply(controller.pickAttachments)
+                            ? () =>
+                                  apply(() => _pick(controller, session, state))
                             : null,
                       ),
                       if (draft.attachments.isNotEmpty)
@@ -330,7 +371,9 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                             decoration: feedbackInputDecoration(
                               context,
                               s.feedbackContact,
-                              hint: s.feedbackContactHint,
+                              hint: demo
+                                  ? s.feedbackDemoContact
+                                  : s.feedbackContactHint,
                             ),
                           ),
                         ),
@@ -343,7 +386,9 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                   child: SettingsSwitch(
                     verticalPadding: 8,
                     title: s.feedbackEnvironment,
-                    subtitle: s.feedbackEnvironmentHint,
+                    subtitle: demo
+                        ? s.feedbackDemoEnvironment
+                        : s.feedbackEnvironmentHint,
                     leading: const SettingsIcon(
                       glyph: AppGlyph.mobile,
                       tone: AppIconTone.violet,
@@ -358,7 +403,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                         : null,
                   ),
                 ),
-                if (failed) FeedbackError(failure: state.failure!),
+                if (failed) FeedbackError(failure: state.failure!, demo: demo),
                 FilledButton(
                   key: const ValueKey('feedback-submit'),
                   style: FilledButton.styleFrom(
@@ -377,10 +422,10 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                       : null,
                   child: Text(
                     state.submitting
-                        ? s.feedbackSending
+                        ? (demo ? s.feedbackDemoSending : s.feedbackSending)
                         : failed
-                        ? s.feedbackRetry
-                        : s.feedbackSubmit,
+                        ? (demo ? s.feedbackDemoRetry : s.feedbackRetry)
+                        : (demo ? s.feedbackDemoSubmit : s.feedbackSubmit),
                   ),
                 ),
                 if (state.busy)
@@ -390,7 +435,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                       state.picking ? s.feedbackPicking : s.feedbackCancel,
                     ),
                   ),
-                if (state.failure == FeedbackFailure.unavailable) ...[
+                if (!demo && state.failure == FeedbackFailure.unavailable) ...[
                   Text(
                     s.feedbackManualHint,
                     style: Theme.of(context).textTheme.bodySmall,

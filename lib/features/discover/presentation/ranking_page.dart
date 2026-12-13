@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import '../../../core/config/demo_ranking.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -113,6 +115,9 @@ class _RankingPageState extends ConsumerState<RankingPage> {
   });
 
   String _dateLabel(BuildContext context) {
+    if (ref.watch(demoInteractionsProvider)) {
+      return '${context.l10n.samplePeriod} · ${demoPeriod(_mode.name, _date)}';
+    }
     if (_date == null) return context.l10n.rankingPageLabel;
     if (_ai || _filters.period != RankingMode.month) return _date!;
     return DateFormat.yMMMM(context.l10n.localeName)
@@ -403,7 +408,9 @@ class _RankingPageState extends ConsumerState<RankingPage> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                       child: Text(
-                        l.rankingOrderNote,
+                        ref.watch(demoInteractionsProvider)
+                            ? l.sampleRanking
+                            : l.rankingOrderNote,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10,

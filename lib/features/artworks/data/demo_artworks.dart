@@ -7,6 +7,60 @@ import '../domain/artwork_series.dart';
 import '../domain/image_size.dart';
 import '../domain/image_variants.dart';
 
+// Paired captions belong only to the bundled artwork catalogue.
+const sampleCaptions = {
+  'night': (
+    'The last train glides past a sea of city lights.',
+    '末班电车驶过一片城市灯海。',
+  ),
+  'lace': ('A quiet afternoon among flowers and lace.', '花丛和蕾丝之间，安静的午后。'),
+  'pumpkin': (
+    'A pumpkin knight walks through the mist by moonlight.',
+    '南瓜骑士踏着月色穿过雾林。',
+  ),
+  'silver': ('Blue shadows settle on silver hair.', '蓝色的影子落在银发上。'),
+  'window': ('Listening to the rain beside the window.', '坐在窗边，听一场雨。'),
+  'twins': ('Two sisters meet in a garden of light.', '姐妹俩在光影交织的庭院相遇。'),
+};
+// Statistics are supplied only when the interactive sample catalogue is used.
+List<ArtworkDetail> interactiveArtworkSamples() => [
+  for (final (i, detail) in demoArtworkDetails.indexed)
+    _withStatistics(detail, i),
+];
+ArtworkDetail _withStatistics(ArtworkDetail detail, int index) {
+  final a = detail.artwork;
+  final multi = index == 0;
+  return ArtworkDetail(
+    artwork: Artwork(
+      id: a.id,
+      title: a.title,
+      artist: a.artist,
+      images: a.images,
+      kind: a.kind,
+      size: a.size,
+      pageCount: multi ? 5 : 1,
+      tags: a.tags,
+      isBookmarked: false,
+      createdAt: DateTime.utc(2026, 12, 2 - index),
+      bookmarkCount: const [1980, 5200, 780, 4320, 1100, 8570][index],
+      commentCount: 2,
+      viewCount: 108184 - index * 11031,
+      aiType: index == 5 ? 2 : 1,
+    ),
+    caption: sampleCaptions[a.id]!.$1,
+    pages: multi
+        ? [
+            for (final (i, d) in demoArtworkDetails.take(5).indexed)
+              ArtworkPage(
+                index: i,
+                images: d.artwork.images,
+                size: d.artwork.size,
+              ),
+          ]
+        : detail.pages,
+  );
+}
+
 /// Design samples with local resources and synthetic identifiers.
 final demoArtworkDetails = List<ArtworkDetail>.unmodifiable([
   _sample(

@@ -8,6 +8,8 @@ import '../../artists/presentation/artist_browse_chrome.dart';
 import '../../artworks/domain/artist.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/blocking_scope.dart';
+import '../application/demo_blocks.dart';
+import 'artist_block_banner.dart';
 import '../application/content_control_providers.dart';
 import '../application/official_mute_provider.dart';
 import '../domain/content_controls.dart';
@@ -125,9 +127,13 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
     final rules = local.value.rules
         .where((r) => _matches(r.label, r.value))
         .toList();
+    final blocks = ref.watch(demoBlocksProvider);
+    final blocked = blocks?.values
+        .where((a) => _matches(a.name, a.id!))
+        .toList();
     final counts = <BlockingSection, int?>{
       BlockingSection.mute: mute.value?.count,
-      BlockingSection.block: null,
+      BlockingSection.block: blocks?.length,
       BlockingSection.local: local.isRestoring || local.restoreFailed
           ? null
           : local.value.rules.length,
@@ -146,7 +152,8 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                   key: const ValueKey('blocking-help'),
                   tooltip: strings.blockingDifferencesTitle,
                   icon: const BlockingHelpIcon(),
-                  onPressed: () => showBlockingDifferences(context),
+                  onPressed: () =>
+                      showBlockingDifferences(context, demo: blocks != null),
                 ),
               ],
             ),
@@ -176,7 +183,8 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                         key: const ValueKey('blocking-search'),
                         controller: _search,
                         hint: strings.blockingSearchHint(title),
-                        enabled: _section != BlockingSection.block,
+                        enabled:
+                            _section != BlockingSection.block || blocks != null,
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -204,7 +212,9 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                                     mute.value!.limit,
                                   ),
                           BlockingSection.block =>
-                            strings.blockingBlockUnavailable,
+                            blocks == null
+                                ? strings.blockingBlockUnavailable
+                                : strings.blockDemoHint,
                           BlockingSection.local =>
                             strings.blockingLocalDescription,
                         },
@@ -215,7 +225,9 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                           child: TextButton.icon(
                             key: const ValueKey('blocking-add'),
                             onPressed:
-                                (_section == BlockingSection.local &&
+                                (_section == BlockingSection.block &&
+                                        blocks != null) ||
+                                    (_section == BlockingSection.local &&
                                         localReady) ||
                                     (_section == BlockingSection.mute &&
                                         muteReady)
@@ -332,12 +344,50 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                           ],
                           if (_section == BlockingSection.block) ...[
                             const SizedBox(height: 12),
-                            BlockingInfoCard(
-                              key: const ValueKey('blocking-unavailable'),
-                              tone: const Color(0xFFF6C453),
-                              title: strings.blockingBlockUnavailable,
-                              description: strings.blockingManagementPageChild,
-                            ),
+                            if (blocked != null) ...[
+                              if (blocked.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 24,
+                                  ),
+                                  child: Text(
+                                    _search.text.isEmpty
+                                        ? strings.blockDemoEmpty
+                                        : strings.artistListPageTitle3,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              for (final artist in blocked)
+                                BlockingEntryRow(
+                                  key: ValueKey('blocked-${artist.id}'),
+                                  title: artist.name,
+                                  subtitle: 'ID: ${artist.id}',
+                                  artist: artist,
+                                  onOpen: () => context.push(
+                                    '/artists/${Uri.encodeComponent(artist.id!)}',
+                                  ),
+                                  action: BlockingPill(
+                                    label: strings.contentMuteRemove,
+                                    onPressed: () => confirmDemoBlock(
+                                      context,
+                                      ref,
+                                      artist,
+                                      block: false,
+                                    ),
+                                  ),
+                                ),
+                            ] else
+                              BlockingInfoCard(
+                                key: const ValueKey('blocking-unavailable'),
+                                tone: const Color(0xFFF6C453),
+                                title: strings.blockingBlockUnavailable,
+                                description:
+                                    strings.blockingManagementPageChild,
+                              ),
                           ],
                           if (_section == BlockingSection.local) ...[
                             const LocalContentStatus(),
@@ -415,7 +465,9 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                                   ? strings.blockingLocalFooter
                                   : _section == BlockingSection.mute
                                   ? strings.blockingMuteFooter
-                                  : strings.blockingBlockUnavailable,
+                                  : blocks == null
+                                  ? strings.blockingBlockUnavailable
+                                  : strings.blockDemoArtistHint,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 9,

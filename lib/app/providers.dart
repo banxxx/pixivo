@@ -6,6 +6,14 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/config/app_data_mode.dart';
+import '../core/config/demo_interactions.dart';
+import '../features/manga/application/manga_translation_controller.dart';
+import '../features/manga/data/demo_manga_translation.dart';
+import '../features/manga/presentation/manga_text_layout.dart';
+import '../features/settings/application/feedback_controller.dart';
+import '../features/settings/data/demo_feedback.dart';
+import '../features/artworks/application/global_tag_actions.dart';
+import '../features/novels/data/demo_novel_repository.dart';
 import '../core/images/image_cache_service.dart';
 import '../core/images/pixiv_image_file_service.dart';
 import '../core/images/image_cache_service_provider.dart';
@@ -102,9 +110,11 @@ final networkAccessOverride = networkAccessProvider.overrideWith((ref) async* {
 final imageCacheOverride = imageCacheServiceProvider.overrideWith((ref) {
   final scope = ref.watch(artworkAccountScopeProvider);
   final plan = ref.watch(imageRoutePlanProvider);
-  final retry = ref.watch(
-    imageSourceControllerProvider.select((s) => s.retryGeneration),
-  );
+  final retry = ref.watch(demoInteractionsProvider)
+      ? 0
+      : ref.watch(
+          imageSourceControllerProvider.select((s) => s.retryGeneration),
+        );
   final sourceScope = ref.watch(imageSourceScopeProvider);
   if (plan == null) return null;
   final sourceController = ref.read(imageSourceControllerProvider.notifier);
@@ -154,6 +164,7 @@ final historyRepositoryOverride = historyRepositoryProvider.overrideWith(
 
 final Provider<DemoArtistRepository> demoArtistRepositoryProvider = Provider(
   (ref) => DemoArtistRepository(
+    sampleRelations: ref.watch(demoInteractionsProvider),
     accountScope: 'demo-viewer',
     publicBookmarkCount: () =>
         ref.read(demoArtworkRepositoryProvider).publicBookmarkCount,
@@ -163,11 +174,44 @@ final Provider<DemoArtistRepository> demoArtistRepositoryProvider = Provider(
 final Provider<DemoArtworkRepository> demoArtworkRepositoryProvider = Provider(
   (ref) => DemoArtworkRepository(
     pageSize: 4,
+    sampleTags: ref.watch(demoInteractionsProvider),
     accountScope: 'demo-viewer',
     follows: (id, visibility) =>
         ref.read(demoArtistRepositoryProvider).isFollowing(id, visibility),
   ),
 );
+
+final demoInteractionOverrides = [
+  enableDemoInteractionsProvider.overrideWithValue(true),
+  mangaTranslationEngineProvider.overrideWith(
+    (ref) =>
+        ref.watch(demoInteractionsProvider) ? DemoMangaTranslation() : null,
+  ),
+  mangaTypesetterProvider.overrideWith(
+    (ref) =>
+        MangaTypesetter(verticalEnabled: ref.watch(demoInteractionsProvider)),
+  ),
+  feedbackRepositoryProvider.overrideWith(
+    (ref) =>
+        ref.watch(demoInteractionsProvider) ? DemoFeedbackRepository() : null,
+  ),
+  feedbackSamplePickersProvider.overrideWith(
+    (ref) => ref.watch(demoInteractionsProvider)
+        ? DemoFeedbackPicker.catalog
+        : const {},
+  ),
+  feedbackEnvironmentReaderProvider.overrideWith(
+    (ref) =>
+        ref.watch(demoInteractionsProvider) ? DemoFeedbackEnvironment() : null,
+  ),
+  demoTagEditorProvider(
+    TagCollection.artworks,
+  ).overrideWith((ref) => ref.watch(demoArtworkRepositoryProvider).tagEditor),
+  demoTagEditorProvider(TagCollection.novels).overrideWith((ref) {
+    final novels = ref.watch(novelRepositoryProvider);
+    return novels is DemoNovelRepository ? novels.tagEditor : null;
+  }),
+];
 
 final artworkRepositoryOverride = artworkRepositoryProvider.overrideWith(
   (ref) => SnapshotArtworkRepository(

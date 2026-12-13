@@ -8,6 +8,9 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../artworks/application/global_tag_actions.dart';
+import '../../artworks/domain/global_tag_editor.dart';
+import '../../artworks/presentation/widgets/global_tag_dialog.dart';
 import '../../artworks/domain/bookmark_tag.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../application/novel_action_scope.dart';
@@ -113,15 +116,58 @@ class _ManagerState extends ConsumerState<_Manager> {
     }
   }
 
-  Future<void> _menu(BookmarkTag tag) => showAppBottomSheet<void>(
-    context: context,
-    showDragHandle: false,
-    backgroundColor: Colors.transparent,
-    builder: (_) => NovelFavoriteGuard(
-      scope: _scope,
-      child: NovelTagActions(tag: tag, visibility: _visibility),
-    ),
-  );
+  Future<void> _menu(BookmarkTag tag) async {
+    final provider = globalTagActionsProvider(TagCollection.novels);
+    final actions = ref.read(provider);
+    final visibility = _visibility;
+    bool current() =>
+        mounted &&
+        _scope == ref.read(novelActionScopeProvider) &&
+        _visibility == visibility &&
+        identical(actions, ref.read(provider)) &&
+        ModalRoute.isCurrentOf(context) == true;
+    final operation = await showAppBottomSheet<TagOperation>(
+      context: context,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => NovelFavoriteGuard(
+        scope: _scope,
+        child: NovelTagActions(
+          tag: tag,
+          visibility: visibility,
+          demo: actions != null,
+          pending: actions?.pendingFor(visibility) != null,
+        ),
+      ),
+    );
+    if (!mounted || operation == null || actions == null || !current()) return;
+    if (actions.needsLoginPreview) {
+      final resume = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => NovelFavoriteGuard(
+            scope: _scope,
+            child: _TagLoginPreview(visibility: visibility),
+          ),
+        ),
+      );
+      if (!mounted || !current() || resume != true) return;
+      actions.completeLoginPreview();
+    }
+    if (!mounted || !current()) return;
+    final saved = await showGlobalTagDialog(context, actions, (
+      visibility: visibility,
+      source: tag.name,
+      replacement: operation == TagOperation.rename ? tag.name : null,
+    ));
+    if (saved && current()) {
+      _feedbackTimer?.cancel();
+      setState(() {
+        _completion = null;
+        _search.clear();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n,
@@ -211,11 +257,20 @@ class _ManagerState extends ConsumerState<_Manager> {
                       }),
                     ),
                     NovelTagBanner(
+                      demo:
+                          ref.watch(
+                            globalTagActionsProvider(TagCollection.novels),
+                          ) !=
+                          null,
                       uncertain: job.uncertain,
                       onPending: job.unresolved
                           ? () =>
                                 context.push('/novels/bookmarks/tags/progress')
                           : null,
+                    ),
+                    PendingTagCheck(
+                      collection: TagCollection.novels,
+                      visibility: _visibility,
                     ),
                     SizedBox(
                       key: const ValueKey('nt-search-wrap'),
@@ -402,6 +457,133 @@ class _ManagerState extends ConsumerState<_Manager> {
                   ),
               ],
             ),
+    );
+  }
+}
+
+class _TagLoginPreview extends ConsumerWidget {
+  const _TagLoginPreview({required this.visibility});
+  final BookmarkVisibility visibility;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = Theme.of(context).colorScheme, l = context.l10n;
+    final tags = ref.watch(novelFavoriteTagsProvider(visibility));
+    final large = MediaQuery.textScalerOf(context).scale(14) > 21;
+    Widget button(bool primary) => SizedBox(
+      width: 220,
+      child: FilledButton(
+        key: ValueKey(primary ? 'nt-login-preview' : 'nt-login-later'),
+        onPressed: () => Navigator.pop(context, primary),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          foregroundColor: primary ? c.onPrimary : c.onSurface,
+          backgroundColor: primary
+              ? c.primary
+              : c.brightness == Brightness.light
+              ? const Color(0xfff6f7f9)
+              : c.surfaceContainerHighest,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: Theme.of(context).textTheme.labelLarge!
+              .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        child: Text(
+          primary ? l.tagDemoLoginButton : l.tagDemoLater,
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+    return Scaffold(
+      appBar: novelTagsHeader(
+        context,
+        title: l.ntTitle,
+        back: () => Navigator.pop(context, false),
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final footer = MediaQuery.paddingOf(context).bottom + 23;
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    children: [
+                      NovelTagRange(value: visibility),
+                      const NovelTagBanner(demo: true),
+                      Container(
+                        alignment: Alignment.centerLeft,
+                        constraints: BoxConstraints(minHeight: large ? 48 : 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          tags.hasLoaded
+                              ? l.ntLoadedTags(tags.items.length.toString())
+                              : l.ntCountUnknown,
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: c.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 16,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            spacing: 12,
+                            children: [
+                              Container(
+                                width: 64,
+                                height: 64,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: c.surfaceContainerHigh,
+                                ),
+                                child: AppGlyphIcon(
+                                  AppGlyph.lock,
+                                  size: 28,
+                                  color: c.onSurfaceVariant,
+                                ),
+                              ),
+                              Text(
+                                l.tagDemoLoginTitle,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  height: 26 / 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                l.tagDemoLoginDescription,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  height: 1.6,
+                                  color: c.onSurfaceVariant,
+                                ),
+                              ),
+                              button(true),
+                              button(false),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: footer < 57 ? 57 : footer),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

@@ -114,7 +114,10 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                           ),
                           Expanded(
                             child: Text(
-                              '${_month.year}年${_month.month}月',
+                              l.novelRankMonthHeading(
+                                _month.year,
+                                _month.month,
+                              ),
                               key: const ValueKey('nr-month'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(fontSize: 14),

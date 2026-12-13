@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
-import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../content_control/application/content_control_providers.dart';
@@ -135,9 +135,14 @@ class CommentSheetHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(fontSize: 24, height: 35 / 24),
+                style: const TextStyle(
+                  fontSize: 24,
+                  height: 35 / 24,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              if (subtitle != null)
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
                 Text(
                   subtitle!,
                   style: TextStyle(
@@ -146,15 +151,12 @@ class CommentSheetHeader extends StatelessWidget {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
+              ],
             ],
           ),
         ),
         ?trailing,
-        IconButton(
-          tooltip: context.l10n.close,
-          onPressed: onClose,
-          icon: const AppGlyphIcon(AppGlyph.close, size: 18),
-        ),
+        AppSheetCloseButton(tooltip: context.l10n.close, onPressed: onClose),
       ],
     ),
   );
@@ -182,12 +184,19 @@ class CommentSheetFooter extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       SizedBox(
-        width: 92,
+        width:
+            cancelLabel != null &&
+                MediaQuery.textScalerOf(context).scale(12) > 18
+            ? 120
+            : 92,
         child: TextButton(
           key: cancelKey,
           onPressed: onCancel,
           style: commentButtonStyle(context, secondary: true),
-          child: Text(cancelLabel ?? context.l10n.cancel),
+          child: Text(
+            cancelLabel ?? context.l10n.cancel,
+            textAlign: TextAlign.center,
+          ),
         ),
       ),
       const SizedBox(width: 10),
@@ -219,7 +228,8 @@ ButtonStyle commentButtonStyle(
 }) => TextButton.styleFrom(
   minimumSize: const Size(48, 48),
   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-  textStyle: const TextStyle(
+  textStyle: TextStyle(
+    fontWeight: secondary ? FontWeight.w400 : FontWeight.w600,
     fontFamily: 'Noto Sans SC',
     fontSize: 12,
     height: 17 / 12,

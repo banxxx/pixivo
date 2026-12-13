@@ -220,15 +220,13 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
               children: [
                 Row(
                   children: [
-                    for (var weekday = 0; weekday < 7; weekday++)
+                    for (final weekday in l.novelRankWeekdays.split(' '))
                       SizedBox(
                         width: cellWidth,
                         height: math.max(24, 24 * scale),
                         child: Center(
                           child: Text(
-                            DateFormat.E(l.localeName)
-                                .format(DateTime.utc(2026, 11, 30 + weekday))
-                                .replaceFirst('周', ''),
+                            weekday,
                             style: TextStyle(
                               fontSize: 11,
                               color: colors.onSurfaceVariant,

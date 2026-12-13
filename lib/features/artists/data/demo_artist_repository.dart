@@ -19,6 +19,7 @@ final class DemoArtistRepository implements ArtistRepository {
     this.accountScope = 'demo',
     this.accountEpoch = 0,
     this.publicBookmarkCount,
+    this.sampleRelations = false,
   }) : _artworks = List.unmodifiable(
          artworks ?? DemoArtworkRepository.artworks,
        ) {
@@ -36,6 +37,35 @@ final class DemoArtistRepository implements ArtistRepository {
     }
   }
 
+  final bool sampleRelations;
+  // Public edges only. Private follows must not contribute to mutual counts.
+  Set<String> _outgoing(String id) {
+    if (id == accountScope) {
+      return {
+        for (final entry in _following.entries)
+          if (entry.value == BookmarkVisibility.public) entry.key,
+      };
+    }
+    if (!sampleRelations) {
+      return {};
+    }
+    final ids = _artists.keys.toList();
+    final i = ids.indexOf(id);
+    if (i < 0 || ids.length < 2) {
+      return {};
+    }
+    return {
+      ids[(i + 1) % ids.length],
+      ids[(i + ids.length - 1) % ids.length],
+      if (i.isEven) accountScope,
+    };
+  }
+
+  Set<String> _incoming(String id) => {
+    for (final candidate in [..._artists.keys, accountScope])
+      if (_outgoing(candidate).contains(id)) candidate,
+  };
+  Set<String> mutual(String id) => _outgoing(id).intersection(_incoming(id));
   final int pageSize;
   final String accountScope;
   final int accountEpoch;
@@ -64,7 +94,10 @@ final class DemoArtistRepository implements ArtistRepository {
           .where((work) => work.kind != ArtworkKind.manga)
           .length,
       mangaCount: works.where((work) => work.kind == ArtworkKind.manga).length,
-      followingCount: artistId == accountScope ? _following.length : 0,
+      followingCount: artistId == accountScope
+          ? _following.length
+          : _outgoing(artistId).length,
+      followerCount: sampleRelations ? _incoming(artistId).length : null,
       myPixivCount: 0,
       publicBookmarkCount: artistId == accountScope
           ? publicBookmarkCount?.call()
@@ -108,7 +141,10 @@ final class DemoArtistRepository implements ArtistRepository {
       FollowingArtistsQuery(:final userId, :final visibility) =>
         userId == accountScope
             ? all.where((artist) => isFollowing(artist.id!, visibility))
-            : const [],
+            : _outgoing(userId).map(_artist),
+      FollowersQuery(:final userId) when sampleRelations => _incoming(
+        userId,
+      ).map(_artist),
       FollowersQuery(:final userId) =>
         _following[userId] == BookmarkVisibility.public
             ? [Artist(id: accountScope, name: '演示用户', isFollowed: false)]

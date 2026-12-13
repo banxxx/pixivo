@@ -39,28 +39,33 @@ enum TranslationTemplate {
   };
 }
 
-class TranslationTemplatesSheet extends StatelessWidget {
+class TranslationTemplatesSheet extends ConsumerWidget {
   const TranslationTemplatesSheet({super.key});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final demo = ref.watch(translationPreviewProvider) != null;
     final l = context.l10n;
     return TranslationSheet(
       title: l.translationAddTitle,
-      subtitle: l.translationTemplateNote,
+      subtitle: demo ? l.demoProtocolNote : l.translationTemplateNote,
       height: 606,
       onClose: () => Navigator.pop(context),
       children: [
         for (final template in TranslationTemplate.values) ...[
           TranslationRow(
             template.name(context),
-            template.protocol != TranslationProtocol.chatCompletions
+            demo
+                ? protocolLabel(template.protocol)
+                : template.protocol != TranslationProtocol.chatCompletions
                 ? l.translationUnavailable
                 : template == TranslationTemplate.custom
                 ? l.translationCustomNote
                 : l.translationCompatible,
             height: 64,
             padding: 0,
-            onTap: template.protocol != TranslationProtocol.chatCompletions
+            onTap:
+                !demo &&
+                    template.protocol != TranslationProtocol.chatCompletions
                 ? null
                 : () => Navigator.pop(context, template),
           ),
@@ -68,7 +73,7 @@ class TranslationTemplatesSheet extends StatelessWidget {
             const Divider(height: 1, thickness: 1),
         ],
         const SizedBox(height: 12),
-        TranslationNote(l.translationTemplateFooter),
+        TranslationNote(demo ? l.demoNoKey : l.translationTemplateFooter),
       ],
     );
   }
@@ -94,10 +99,12 @@ class _ProtocolState extends ConsumerState<TranslationProtocolSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final demo = ref.watch(translationPreviewProvider) != null;
     return TranslationSheet(
+      key: const ValueKey('translation-protocol-sheet'),
       title: l.translationProtocol,
-      subtitle: l.translationProtocolNote,
-      height: 520,
+      subtitle: demo ? l.demoProtocolNote : l.translationProtocolNote,
+      height: 522,
       onClose: () => Navigator.pop(context),
       footer: TranslationButton(
         l.translationUseProtocol,
@@ -112,7 +119,9 @@ class _ProtocolState extends ConsumerState<TranslationProtocolSheet> {
         for (final protocol in TranslationProtocol.values)
           TranslationRow(
             protocolLabel(protocol),
-            protocol == TranslationProtocol.chatCompletions
+            demo
+                ? l.demoProtocol
+                : protocol == TranslationProtocol.chatCompletions
                 ? l.translationCompatible
                 : l.translationUnavailable,
             height: 64,
@@ -123,18 +132,21 @@ class _ProtocolState extends ConsumerState<TranslationProtocolSheet> {
                   : AppGlyph.radioEmpty,
               size: 18,
             ),
-            onTap: protocol == TranslationProtocol.chatCompletions
+            onTap: demo || protocol == TranslationProtocol.chatCompletions
                 ? () => setState(() => _protocol = protocol)
                 : null,
           ),
         const SizedBox(height: 12),
-        TranslationNote(l.translationProtocolChange),
-        CheckboxListTile(
-          value: _noAuth,
-          contentPadding: EdgeInsets.zero,
-          title: TranslationNote(l.translationNoAuth),
-          onChanged: (value) => setState(() => _noAuth = value ?? false),
+        TranslationNote(
+          demo ? l.demoProtocolSwitch : l.translationProtocolChange,
         ),
+        if (!demo)
+          CheckboxListTile(
+            value: _noAuth,
+            contentPadding: EdgeInsets.zero,
+            title: TranslationNote(l.translationNoAuth),
+            onChanged: (value) => setState(() => _noAuth = value ?? false),
+          ),
       ],
     );
   }
@@ -208,7 +220,9 @@ class _TestState extends ConsumerState<TranslationTestPanel> {
       },
       child: TranslationSheet(
         title: l.translationTestTitle,
-        subtitle: l.translationTestSubtitle,
+        subtitle: ref.watch(translationPreviewProvider) != null
+            ? l.demoTestNote
+            : l.translationTestSubtitle,
         height: 510,
         onClose: state.saving ? null : _close,
         footer: state.testing
@@ -269,7 +283,7 @@ class _TestState extends ConsumerState<TranslationTestPanel> {
               Expanded(
                 child: TranslationRow(
                   v.selectedModel,
-                  '${v.name} · ${l.translationCompatible}',
+                  '${v.name} · ${ref.watch(translationPreviewProvider) == null ? l.translationCompatible : protocolLabel(v.protocol)}',
                   height: 46,
                   padding: 0,
                   verticalPadding: 0,
@@ -607,12 +621,20 @@ class _ModelsState extends ConsumerState<TranslationModelsSheet> {
                 style: const TextStyle(fontSize: 14, height: 1.5),
               ),
               const SizedBox(height: 4),
-              TranslationNote(l.translationDiscoverNote),
+              TranslationNote(
+                ref.watch(translationPreviewProvider) != null
+                    ? l.demoDiscover
+                    : l.translationDiscoverNote,
+              ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        TranslationNote(l.translationListUsage),
+        TranslationNote(
+          ref.watch(translationPreviewProvider) != null
+              ? l.demoUsage
+              : l.translationListUsage,
+        ),
         if (s.discoveryEmpty) TranslationNote(l.translationNoResults),
         if (s.failure != null)
           TranslationNote(

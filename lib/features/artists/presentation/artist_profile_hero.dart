@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../content_control/application/demo_social.dart';
+import '../../content_control/presentation/demo_social_sheet.dart';
+import '../../content_control/application/demo_blocks.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../content_control/presentation/content_report_sheet.dart';
@@ -23,23 +26,39 @@ class ArtistProfileHero extends ConsumerWidget {
     final artist = detail.artist;
     final hasBackground = detail.backgroundImageUrl != null;
     final foreground = hasBackground ? Colors.white : colors.onSurface;
+    final id = artist.id;
+    final owner = ref.watch(demoSocialOwnerProvider);
     final actions = Wrap(
       spacing: 4,
       alignment: WrapAlignment.end,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Tooltip(
-          message: context.l10n.artistMessagesUnavailable,
-          child: const SizedBox(
-            width: 48,
-            height: 48,
-            child: Icon(
-              Icons.chat_bubble_outline,
-              size: 18,
-              color: Colors.grey,
+        if (owner != null &&
+            id != null &&
+            id != owner.$2 &&
+            !ref.watch(artistBlockedProvider(id)))
+          IconButton(
+            key: const ValueKey('artist-message-demo'),
+            tooltip: context.l10n.sampleMessage,
+            icon: Icon(Icons.chat_bubble_outline, size: 18, color: foreground),
+            onPressed: () => showDemoSocialSheet(context, (
+              SampleAction.message,
+              id,
+            ), artist.name),
+          )
+        else
+          Tooltip(
+            message: context.l10n.artistMessagesUnavailable,
+            child: const SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(
+                Icons.chat_bubble_outline,
+                size: 18,
+                color: Colors.grey,
+              ),
             ),
           ),
-        ),
         ArtistFollowButton(
           artist: artist,
           compact: true,

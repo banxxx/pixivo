@@ -20,6 +20,7 @@ enum MangaAiActionKind {
   page,
   fresh,
   original,
+  translated,
 }
 
 final class MangaAiAction {
@@ -41,8 +42,8 @@ String mangaLanguageLabel(BuildContext context, MangaLanguage language) =>
       MangaLanguage.automatic => context.l10n.mangaAiAutomatic,
       MangaLanguage.simplifiedChinese => context.l10n.mangaAiSimplified,
       MangaLanguage.traditionalChinese => context.l10n.mangaAiTraditional,
-      MangaLanguage.english => 'English',
-      MangaLanguage.japanese => '日本語',
+      MangaLanguage.english => context.l10n.english,
+      MangaLanguage.japanese => context.l10n.japanese,
       MangaLanguage.korean => context.l10n.mangaAiKorean,
     };
 
@@ -117,10 +118,22 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
-    final selection = ref.watch(mangaTranslationModelProvider);
-    final model = selection.asData?.value;
-    final configured = model != null && model.valid && model.tested;
-    if (!configured) {
+    final engine = widget.controller.engine;
+    final sample = engine is MangaSampleEngine ? engine : null;
+    final selection = sample == null
+        ? ref.watch(mangaTranslationModelProvider)
+        : null;
+    final vendor = selection?.asData?.value;
+    final model =
+        sample?.model ??
+        (vendor != null && vendor.valid && vendor.tested
+            ? MangaTranslationModel(
+                vendor.id,
+                vendor.version,
+                vendor.selectedModel,
+              )
+            : null);
+    if (model == null && selection != null) {
       return MangaSheet(
         key: const ValueKey('manga-ai-connect-sheet'),
         title: s.mangaAiConnect,
@@ -133,7 +146,7 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
             _note(
               selection.hasError
                   ? s.mangaAiConfigFailed
-                  : model != null
+                  : vendor != null
                   ? s.mangaAiServicePending
                   : s.mangaAiConnectNote,
               size: 14,
@@ -159,19 +172,14 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
         ]),
       );
     }
-    final engine = widget.controller.engine;
     final selectedPages = widget.draft.wholeChapter
         ? widget.allPages
         : widget.currentPages;
-    final request = selectedPages == null
+    final request = selectedPages == null || model == null
         ? null
         : MangaTranslationRequest(
             artworkId: widget.artworkId,
-            model: MangaTranslationModel(
-              model.id,
-              model.version,
-              model.selectedModel,
-            ),
+            model: model,
             sourceLanguage: widget.draft.source,
             targetLanguage: widget.draft.target,
             pages: selectedPages,
@@ -196,18 +204,32 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
                 size: 16,
               ),
               const SizedBox(width: 10),
-              Expanded(child: _note(s.mangaAiServiceReady, size: 13)),
-              TextButton(
-                key: const ValueKey('manga-ai-service'),
-                onPressed: () => _action(MangaAiActionKind.settings),
-                child: Text(s.translationReaderSettings),
+              Expanded(
+                child: _note(
+                  sample == null ? s.mangaAiServiceReady : s.mangaDemoReady,
+                  size: 13,
+                ),
               ),
+              if (sample == null)
+                TextButton(
+                  key: const ValueKey('manga-ai-service'),
+                  onPressed: () => _action(MangaAiActionKind.settings),
+                  child: Text(s.translationReaderSettings),
+                ),
             ],
           ),
         ),
         _gap,
         _note(
-          engine == null ? s.translationReaderNote : s.mangaAiDisclosure,
+          sample != null
+              ? (widget.currentPages.every(
+                      (p) => sample.originals(widget.artworkId, p) != null,
+                    )
+                    ? s.mangaDemoDisclosure
+                    : s.mangaDemoUnsupported)
+              : engine == null
+              ? s.translationReaderNote
+              : s.mangaAiDisclosure,
           size: 13,
         ),
         _gap,
@@ -264,7 +286,7 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
               ? s.mangaAiMissingPages
               : s.mangaAiRangeNote,
         ),
-        _gap,
+        if (sample == null) _gap else const SizedBox(height: 16),
         MangaAiButton(
           widget.draft.wholeChapter
               ? s.mangaAiStartChapter
@@ -280,7 +302,7 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
               : null,
         ),
         _gap,
-        _note(s.mangaAiRenderingPending),
+        _note(sample != null ? s.mangaDemoHint : s.mangaAiRenderingPending),
         if (widget.controller.request != null)
           TextButton(
             onPressed: () => _action(MangaAiActionKind.result),
@@ -351,6 +373,8 @@ class _LanguageState extends State<MangaTranslationLanguageSheet> {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
+    final engine = widget.engine;
+    final sample = engine is MangaSampleEngine ? engine : null;
     final supported = widget.source
         ? widget.engine?.sourceLanguages
         : widget.engine?.targetLanguages;
@@ -365,7 +389,7 @@ class _LanguageState extends State<MangaTranslationLanguageSheet> {
       key: const ValueKey('manga-ai-language-sheet'),
       title: widget.source ? s.mangaAiSource : s.mangaAiTarget,
       subtitle: s.mangaAiLanguageSubtitle,
-      height: widget.source ? 536 : 484,
+      height: widget.source ? (sample == null ? 536 : 328) : 484,
       body: _body([
         _note(
           s.mangaAiSourceValue(
@@ -386,7 +410,11 @@ class _LanguageState extends State<MangaTranslationLanguageSheet> {
                   key: ValueKey('manga-ai-language-${language.name}'),
                   onTap: () => setState(() => _selected = language),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 52),
+                    constraints: BoxConstraints(
+                      minHeight: sample != null && !widget.source
+                          ? 260 / choices.length
+                          : 52,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -395,14 +423,23 @@ class _LanguageState extends State<MangaTranslationLanguageSheet> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              mangaLanguageLabel(context, language),
-                              style: mangaText(
-                                14,
-                                color: _selected == language
-                                    ? const Color(0xff2f6bff)
-                                    : const Color(0xff17181a),
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  mangaLanguageLabel(context, language),
+                                  style: mangaText(
+                                    14,
+                                    color: _selected == language
+                                        ? const Color(0xff2f6bff)
+                                        : const Color(0xff17181a),
+                                  ),
+                                ),
+                                if (sample != null && !widget.source) ...[
+                                  const SizedBox(height: 4),
+                                  _note(sample.preview(language)),
+                                ],
+                              ],
                             ),
                           ),
                           Icon(
@@ -600,12 +637,21 @@ class MangaTranslationResultSheet extends StatelessWidget {
               ),
               _gap,
             ],
-            MangaAiButton(
-              s.mangaAiReadOriginal,
-              primary: false,
-              key: const ValueKey('manga-ai-read-original'),
-              onPressed: () => action(MangaAiActionKind.original),
-            ),
+            if (controller.engine is MangaSampleEngine &&
+                controller.translated > 0)
+              MangaAiButton(
+                s.mangaDemoContinue,
+                primary: false,
+                key: const ValueKey('manga-ai-continue'),
+                onPressed: () => action(MangaAiActionKind.translated),
+              )
+            else
+              MangaAiButton(
+                s.mangaAiReadOriginal,
+                primary: false,
+                key: const ValueKey('manga-ai-read-original'),
+                onPressed: () => action(MangaAiActionKind.original),
+              ),
             _gap,
             _note(s.mangaAiPreserve),
           ],

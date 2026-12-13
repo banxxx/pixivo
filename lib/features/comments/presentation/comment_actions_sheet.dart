@@ -2,15 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../content_control/application/demo_social.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../../content_control/domain/content_controls.dart';
 import '../application/comment_view_providers.dart';
+import '../application/novel_comment_tools.dart';
 import '../domain/comment.dart';
 import 'comment_sheet.dart';
 
-enum CommentMenuAction { copy, visibility, reloadRules }
+enum CommentMenuAction { copy, visibility, reloadRules, delete, report }
 
 class CommentActionsSheet extends ConsumerWidget {
   const CommentActionsSheet({required this.comment, this.query, super.key});
@@ -22,6 +24,18 @@ class CommentActionsSheet extends ConsumerWidget {
     final controls = ref.watch(contentControlsProvider);
     final id = comment.author.id;
     final own = id != null && id == ref.watch(currentUserIdProvider);
+    final demo =
+        own &&
+        !comment.isUnavailable &&
+        query?.resource == CommentResource.novel &&
+        ref.watch(novelCommentToolsProvider) != null;
+    final report =
+        ref.watch(demoSocialOwnerProvider) != null &&
+        query != null &&
+        !comment.isUnavailable;
+    final pending =
+        demo &&
+        ref.watch(commentRemovalProvider(query!.root))?.unresolved == true;
     final hidden =
         id != null &&
         controls.value.rules.contains(
@@ -111,16 +125,20 @@ class CommentActionsSheet extends ConsumerWidget {
               'comment-menu-delete',
               const Icon(Icons.delete_outline, size: 16),
               l.naDelete,
-              null,
-              hint: l.naDeleteUnavailable,
+              demo && !pending ? CommentMenuAction.delete : null,
+              hint: !demo
+                  ? l.naDeleteUnavailable
+                  : pending
+                  ? l.ncDemoPending
+                  : l.ncDemoRemoveHint,
             )
           else ...[
             row(
               'comment-menu-report',
               const Icon(Icons.outlined_flag, size: 16),
               l.commentReport,
-              null,
-              hint: l.commentReportUnavailable,
+              report ? CommentMenuAction.report : null,
+              hint: report ? l.sampleReportHint : l.commentReportUnavailable,
             ),
             row(
               'comment-menu-hide',

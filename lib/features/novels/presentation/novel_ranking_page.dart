@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+import '../../../core/config/demo_ranking.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/rate_limit_state.dart';
 import '../../../shared/widgets/connection_empty_state.dart';
@@ -123,6 +125,7 @@ class _RankingViewState extends ConsumerState<_RankingView> {
     final large =
         MediaQuery.textScalerOf(context).scale(14) > 21 ||
         MediaQuery.sizeOf(context).width < 350;
+    final sample = ref.watch(demoInteractionsProvider);
     final date = _date == null ? null : parseRankingDate(_date!);
     final actionable =
         state.canLoadMore || state.isLoadingMore || state.cursorLoopDetected;
@@ -198,7 +201,7 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                           ),
                         )
                       : Text(
-                          l.novelRankSourceOrder,
+                          sample ? l.sampleRanking : l.novelRankSourceOrder,
                           style: const TextStyle(
                             fontSize: 9,
                             color: Color(0xFF656D78),
@@ -288,9 +291,15 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      date == null
+                      sample
+                          ? '${l.samplePeriod} · ${demoPeriod(_ranking.name, _date)}'
+                          : date == null
                           ? l.novelRankLatest
-                          : '${date.year}年${date.month}月${date.day}日',
+                          : l.novelRankDateHeading(
+                              date.year,
+                              date.month,
+                              date.day,
+                            ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12, height: 1.2),
@@ -449,7 +458,7 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                       NovelRankingRow(
                         novel: visible[i].novel,
                         order: visible[i].order,
-                        hero: i == 0,
+                        hero: i == 0 && (!sample || visible[i].order == 1),
                         large: large,
                       ),
                       if (i > 0 && i < visible.length - 1)

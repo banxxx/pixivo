@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../application/demo_search_order.dart';
 import '../../artists/application/artist_list_controller.dart';
 import '../../artists/domain/artist_query.dart';
 import '../../artists/presentation/artist_avatar.dart';
@@ -42,6 +43,7 @@ class SearchResults extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final source = ref.watch(artworkFeedProvider(query));
     final state = projectSearchFeed(source, filters, manga: manga);
+    final order = ref.watch(demoSearchOrderProvider(query));
     final controller = ref.read(artworkFeedProvider(query).notifier);
     final artists = ref.watch(
       artistListProvider(ArtistQuery.search(query.word)),
@@ -66,6 +68,7 @@ class SearchResults extends ConsumerWidget {
         filters.ai,
         filters.minBookmarks,
         filters.maxBookmarks,
+        order,
       ),
       slivers: [
         SliverToBoxAdapter(
@@ -89,7 +92,11 @@ class SearchResults extends ConsumerWidget {
                       style: const TextStyle(fontSize: 10),
                     ),
                   )
-                : SearchSortButton(value: filters.sort, onChanged: onSort),
+                : SearchSortButton(
+                    query: query,
+                    value: filters.sort,
+                    onChanged: onSort,
+                  ),
           ),
         ),
         if (tags.isNotEmpty)
@@ -267,7 +274,11 @@ class SearchResults extends ConsumerWidget {
             onTag: onTag,
           ),
           artworkSliver: ArtworkGrid(
-            artworks: state.items,
+            artworks: orderSamples(
+              state.items,
+              order,
+              (item) => item.bookmarkCount,
+            ),
             cardBuilder: (art) => ArtworkCard(artwork: art, showAiBadge: true),
           ),
         ),

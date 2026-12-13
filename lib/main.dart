@@ -20,9 +20,13 @@ void main() {
         ...tagPlatformOverrides,
         ...commentPlatformOverrides,
         ...artworkActionPlatformOverrides,
-        if (mode == 'online')
-          ...onlineAppOverrides
-        else ...[
+        if (mode == 'online') ...[
+          ...onlineSettingsOverrides,
+          platformFeedbackEnvironmentOverride,
+          ...onlineAppOverrides,
+        ] else ...[
+          ...demoInteractionOverrides,
+          ...demoSettingsOverrides,
           artworkRepositoryOverride,
           discoveryRepositoryOverride,
           artistRepositoryOverride,

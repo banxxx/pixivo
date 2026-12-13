@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
@@ -95,7 +96,11 @@ class NovelRankingRow extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          l.novelRankOrder(order.toString().padLeft(2, '0')),
+                          ref.watch(demoInteractionsProvider)
+                              ? 'TOP $order'
+                              : l.novelRankOrder(
+                                  order.toString().padLeft(2, '0'),
+                                ),
                           style: const TextStyle(
                             fontSize: 9,
                             color: Colors.white,

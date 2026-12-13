@@ -3,17 +3,26 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../artists/presentation/artist_avatar.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../../content_control/domain/content_controls.dart';
 import '../application/comment_providers.dart';
+import '../application/novel_comment_tools.dart';
 import '../domain/comment.dart';
 import '../domain/comment_display.dart';
+import 'novel_comment_translation.dart';
 
 class CommentWorkHeader extends StatelessWidget {
-  const CommentWorkHeader({required this.query, required this.work, super.key});
+  const CommentWorkHeader({
+    required this.query,
+    required this.work,
+    this.compact = false,
+    super.key,
+  });
+  final bool compact;
   final CommentQuery query;
   final CommentWorkContext? work;
   @override
@@ -21,8 +30,8 @@ class CommentWorkHeader extends StatelessWidget {
     final l = context.l10n;
     return Container(
       key: const ValueKey('comment-work'),
-      constraints: const BoxConstraints(minHeight: 54),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+      constraints: BoxConstraints(minHeight: compact ? 50 : 54),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, compact ? 2 : 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -41,29 +50,32 @@ class CommentWorkHeader extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  work?.title ?? l.commentWorkUnavailable,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, height: 19 / 13),
-                ),
-                if (work != null)
+            child: Padding(
+              padding: EdgeInsets.only(top: compact ? 5 : 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    work!.textLength == null
-                        ? work!.author.name
-                        : '${work!.author.name} · ${l.novelDetailPageChildren2(work!.textLength.toString())}',
-                    maxLines: 1,
+                    work?.title ?? l.commentWorkUnavailable,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      height: 1.4,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    style: const TextStyle(fontSize: 13, height: 19 / 13),
                   ),
-              ],
+                  if (work != null)
+                    Text(
+                      work!.textLength == null
+                          ? work!.author.name
+                          : '${work!.author.name} · ${l.novelDetailPageChildren2(work!.textLength.toString())}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        height: 1.4,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -79,7 +91,14 @@ class CommentWorkHeader extends StatelessWidget {
                 fontSize: 11,
               ),
             ),
-            child: Text(l.commentViewWork),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l.commentViewWork),
+                const SizedBox(width: 4),
+                const AppGlyphIcon(AppGlyph.chevronRight, size: 11),
+              ],
+            ),
           ),
         ],
       ),
@@ -101,7 +120,8 @@ class CommentListRow extends ConsumerStatefulWidget {
   final CommentQuery query;
   final String? authorId;
   final bool expandReplies;
-  final VoidCallback onReply, onMore;
+  final VoidCallback? onReply;
+  final VoidCallback onMore;
   @override
   ConsumerState<CommentListRow> createState() => _CommentListRowState();
 }
@@ -162,10 +182,38 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
     final replyQuery = CommentQuery(
       query.artworkId,
       resource: query.resource,
-      parentId: comment.id,
+      parentId: comment.parentId ?? comment.id,
     );
+    final tools = query.resource == CommentResource.novel
+        ? ref.watch(novelCommentToolsProvider)
+        : null;
+    final canTranslate = tools?.canTranslate(comment) == true;
+    final translation = canTranslate
+        ? ref.watch(commentTranslationProvider(replyQuery))
+        : null;
+    final showReplies = query.parentId == null && comment.hasReplies;
+    final sample = ref.watch(demoInteractionsProvider);
+    final openPreview =
+        (tools != null || sample) && showReplies && widget.expandReplies;
+    void openReplies() => GoRouter.maybeOf(context)?.push(
+      '/${query.resourcePath}/${Uri.encodeComponent(query.artworkId)}/comments/${Uri.encodeComponent(comment.id)}/replies',
+    );
+    final actions = translation != null && comment.parentId == null
+        ? NovelCommentTranslation(
+            thread: replyQuery,
+            translation: translation,
+            onReply: widget.onReply,
+            onReadReplies: showReplies && !openPreview ? openReplies : null,
+          )
+        : null;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      // The action target already includes space below the visible label.
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        actions != null && !openPreview ? 0 : 12,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -175,96 +223,46 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            name,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              height: 17 / 12,
-                            ),
-                          ),
-                          if (widget.authorId != null &&
-                              comment.author.id == widget.authorId)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.primaryContainer,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                              child: Text(
-                                l.commentAuthorBadge,
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  height: 13 / 9,
-                                  color: colors.primary,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (comment.createdAt != null)
-                      Text(
-                        _date(comment.createdAt!),
-                        style: TextStyle(
-                          fontSize: 9,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: IconButton(
-                        key: ValueKey('comment-more-${comment.id}'),
-                        tooltip: l.commentMore,
-                        padding: EdgeInsets.zero,
-                        onPressed: widget.onMore,
-                        icon: const AppGlyphIcon(AppGlyph.more, size: 14),
-                      ),
-                    ),
-                  ],
+                _CommentHeader(
+                  comment: comment,
+                  name: name,
+                  actions: actions,
+                  translatedText: translation?.text[comment.id],
+                  isAuthor:
+                      widget.authorId != null &&
+                      comment.author.id == widget.authorId,
+                  onMore: widget.onMore,
                 ),
-                const SizedBox(height: 4),
-                _CommentBody(comment: comment),
-                if (!comment.isUnavailable)
+                if (actions == null &&
+                    (!comment.isUnavailable || (showReplies && !openPreview)))
                   Wrap(
                     spacing: 8,
                     children: [
-                      TextButton.icon(
-                        key: ValueKey('comment-reply-${comment.id}'),
-                        onPressed: widget.onReply,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 36),
-                          padding: EdgeInsets.zero,
-                          foregroundColor: colors.onSurfaceVariant,
-                          textStyle: const TextStyle(
-                            fontFamily: 'Noto Sans SC',
-                            fontSize: 10,
+                      if (!comment.isUnavailable)
+                        TextButton.icon(
+                          key: ValueKey('comment-reply-${comment.id}'),
+                          onPressed: widget.onReply,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            padding: EdgeInsets.zero,
+                            foregroundColor: colors.onSurfaceVariant,
+                            textStyle: const TextStyle(
+                              fontFamily: 'Noto Sans SC',
+                              fontSize: 10,
+                            ),
                           ),
+                          icon: const Icon(
+                            Icons.subdirectory_arrow_right,
+                            size: 13,
+                          ),
+                          label: Text(l.commentReply),
                         ),
-                        icon: const Icon(
-                          Icons.subdirectory_arrow_right,
-                          size: 13,
-                        ),
-                        label: Text(l.commentReply),
-                      ),
-                      if (query.parentId == null && comment.hasReplies)
+                      if (showReplies && !openPreview)
                         TextButton(
                           key: ValueKey('comment-replies-${comment.id}'),
-                          onPressed: () => GoRouter.maybeOf(context)?.push(
-                            '/${query.resourcePath}/${Uri.encodeComponent(query.artworkId)}/comments/${Uri.encodeComponent(comment.id)}/replies',
-                          ),
+                          onPressed: openReplies,
                           style: TextButton.styleFrom(
-                            minimumSize: const Size(48, 36),
+                            minimumSize: const Size(48, 48),
                             padding: EdgeInsets.zero,
                             textStyle: const TextStyle(
                               fontFamily: 'Noto Sans SC',
@@ -275,15 +273,125 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
                         ),
                     ],
                   ),
-                if (query.parentId == null &&
-                    comment.hasReplies &&
-                    widget.expandReplies)
-                  _ReplyPreview(query: replyQuery),
+                if (showReplies && widget.expandReplies)
+                  _ReplyPreview(
+                    query: replyQuery,
+                    authorId: sample ? widget.authorId : null,
+                    translations: translation?.text ?? const {},
+                    onOpen: openPreview ? openReplies : null,
+                  ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CommentHeader extends StatelessWidget {
+  const _CommentHeader({
+    required this.comment,
+    required this.name,
+    required this.isAuthor,
+    required this.actions,
+    required this.translatedText,
+    required this.onMore,
+  });
+  final Comment comment;
+  final String name;
+  final String? translatedText;
+  final bool isAuthor;
+  final Widget? actions;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final metadata = Row(
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(name, style: const TextStyle(fontSize: 12, height: 17 / 12)),
+              if (isAuthor)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Text(
+                    l.commentAuthorBadge,
+                    style: TextStyle(
+                      fontSize: 9,
+                      height: 13 / 9,
+                      color: colors.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (comment.createdAt != null)
+          Text(
+            _date(comment.createdAt!),
+            style: TextStyle(fontSize: 9, color: colors.onSurfaceVariant),
+          ),
+      ],
+    );
+    final more = SizedBox.square(
+      dimension: 48,
+      child: IconButton(
+        key: ValueKey('comment-more-${comment.id}'),
+        tooltip: l.commentMore,
+        alignment: Alignment.topRight,
+        padding: const EdgeInsets.only(top: 2),
+        color: colors.onSurfaceVariant,
+        onPressed: onMore,
+        icon: const AppGlyphIcon(AppGlyph.more, size: 14),
+      ),
+    );
+    final body = _CommentBody(comment: comment, translatedText: translatedText);
+    if (MediaQuery.textScalerOf(context).scale(12) > 15 ||
+        MediaQuery.sizeOf(context).width < 360) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: metadata),
+              more,
+            ],
+          ),
+          const SizedBox(height: 4),
+          body,
+          ?actions,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              metadata,
+              SizedBox(height: actions != null ? 5 : 4),
+              body,
+              ?actions,
+            ],
+          ),
+        ),
+        more,
+      ],
     );
   }
 }
@@ -294,7 +402,12 @@ String _date(DateTime date) {
 }
 
 class _CommentBody extends StatelessWidget {
-  const _CommentBody({required this.comment, this.preview = false});
+  const _CommentBody({
+    required this.comment,
+    this.translatedText,
+    this.preview = false,
+  });
+  final String? translatedText;
   final Comment comment;
   final bool preview;
   @override
@@ -321,7 +434,8 @@ class _CommentBody extends StatelessWidget {
     }
     if (preview) {
       return Text(
-        comment.text,
+        translatedText ?? comment.text,
+        key: ValueKey('comment-preview-body-${comment.id}'),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
@@ -332,14 +446,23 @@ class _CommentBody extends StatelessWidget {
       );
     }
     return SelectableText(
-      comment.text,
+      translatedText ?? comment.text,
+      key: ValueKey('comment-body-${comment.id}'),
       style: const TextStyle(fontSize: 12, height: 1.5),
     );
   }
 }
 
 class _ReplyPreview extends ConsumerWidget {
-  const _ReplyPreview({required this.query});
+  const _ReplyPreview({
+    required this.query,
+    required this.translations,
+    required this.authorId,
+    this.onOpen,
+  });
+  final String? authorId;
+  final Map<String, String> translations;
+  final VoidCallback? onOpen;
   final CommentQuery query;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -355,13 +478,16 @@ class _ReplyPreview extends ConsumerWidget {
           ),
         );
     final l = context.l10n;
-    return Container(
+    final colors = Theme.of(context).colorScheme;
+    final card = Container(
       key: ValueKey('comment-preview-${query.parentId}'),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
+        color: onOpen != null && colors.brightness == Brightness.light
+            ? const Color(0xfff6f7f9)
+            : colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(onOpen != null ? 10 : 8),
       ),
       child: state.initialError != null
           ? TextButton(
@@ -386,16 +512,36 @@ class _ReplyPreview extends ConsumerWidget {
                       Text(
                         reply.author.name.isEmpty
                             ? l.commentsPageBuild
+                            : authorId != null && authorId == reply.author.id
+                            ? '${reply.author.name} · ${l.commentAuthorBadge}'
                             : reply.author.name,
                         style: const TextStyle(fontSize: 10, height: 1.4),
                       ),
                       const SizedBox(height: 2),
-                      _CommentBody(comment: reply, preview: true),
+                      _CommentBody(
+                        comment: reply,
+                        translatedText: translations[reply.id],
+                        preview: true,
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
+    );
+    if (onOpen == null) return card;
+    return Semantics(
+      label: l.commentReadReplies,
+      button: true,
+      child: InkWell(
+        key: ValueKey('comment-replies-${query.parentId}'),
+        borderRadius: BorderRadius.circular(10),
+        onTap: onOpen,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(alignment: Alignment.topLeft, child: card),
+        ),
+      ),
     );
   }
 }

@@ -10,11 +10,13 @@ import '../../../shared/widgets/app_surface.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../application/bookmark_tags_controller.dart';
 import '../application/favorites_scope.dart';
+import '../application/global_tag_actions.dart';
 import '../domain/bookmark_tags_query.dart';
 import '../domain/bookmark_visibility.dart';
 import 'widgets/artwork_login_message.dart';
 import 'widgets/bookmark_tag_components.dart';
 import 'widgets/favorites_components.dart';
+import 'widgets/global_tag_dialog.dart';
 
 class BookmarkTagsPage extends ConsumerStatefulWidget {
   const BookmarkTagsPage({
@@ -161,7 +163,14 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    s.tagsSync,
+                                    ref.watch(
+                                              globalTagActionsProvider(
+                                                TagCollection.artworks,
+                                              ),
+                                            ) ==
+                                            null
+                                        ? s.tagsSync
+                                        : s.tagDemoScope,
                                     style: favoritesText(context, 11),
                                   ),
                                   Text(
@@ -188,6 +197,12 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
                       _visibility = v;
                       _search.clear();
                     }),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: PendingTagCheck(
+                    collection: TagCollection.artworks,
+                    visibility: _visibility,
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -304,12 +319,20 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
                                 },
                               ).toString(),
                             ),
-                            onLongPress: () => showBookmarkTagActions(
-                              context,
-                              scope,
-                              tag,
-                              _visibility,
-                            ),
+                            onLongPress: () async {
+                              final saved = await showBookmarkTagActions(
+                                context,
+                                ref,
+                                scope,
+                                tag,
+                                _visibility,
+                              );
+                              if (mounted &&
+                                  saved &&
+                                  scope == ref.read(favoritesScopeProvider)) {
+                                setState(_search.clear);
+                              }
+                            },
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(minHeight: 58),
                               child: Padding(

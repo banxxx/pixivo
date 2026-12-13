@@ -79,6 +79,7 @@ class ArtistListView extends ConsumerWidget {
     this.emptyBuilder,
     this.itemBuilder,
     this.localFilter = '',
+    this.restrictIds,
     this.footer,
     super.key,
   });
@@ -88,6 +89,7 @@ class ArtistListView extends ConsumerWidget {
   final Widget Function(bool hasMore)? emptyBuilder;
   final Widget Function(BuildContext, ArtistPreview)? itemBuilder;
   final String localFilter;
+  final Set<String>? restrictIds;
   final Widget? footer;
 
   @override
@@ -107,13 +109,15 @@ class ArtistListView extends ConsumerWidget {
     final scope = ref.watch(artworkAccountScopeProvider);
     final source = ref.watch(artistListProvider(query));
     final word = localFilter.trim().toLowerCase();
-    final state = word.isEmpty
+    final state = word.isEmpty && restrictIds == null
         ? source
         : projectArtistItems(
             source,
             (item) =>
-                item.artist.name.toLowerCase().contains(word) ||
-                (item.accountName?.toLowerCase().contains(word) ?? false),
+                (restrictIds == null ||
+                    restrictIds!.contains(item.artist.id)) &&
+                (item.artist.name.toLowerCase().contains(word) ||
+                    (item.accountName?.toLowerCase().contains(word) ?? false)),
           );
     final controller = ref.read(artistListProvider(query).notifier);
     final recommended = query is RecommendedArtistsQuery;

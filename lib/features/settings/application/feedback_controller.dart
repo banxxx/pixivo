@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../core/network/cancellation_signal.dart';
 import '../domain/feedback.dart';
 
@@ -11,6 +12,8 @@ final feedbackRepositoryProvider = Provider<FeedbackRepository?>((ref) => null);
 final feedbackAttachmentPickerProvider = Provider<FeedbackAttachmentPicker?>(
   (ref) => null,
 );
+final feedbackSamplePickersProvider =
+    Provider<Map<String, FeedbackAttachmentPicker>>((ref) => const {});
 final feedbackEnvironmentReaderProvider = Provider<FeedbackEnvironmentReader?>(
   (ref) => null,
 );
@@ -51,6 +54,8 @@ class FeedbackController extends Notifier<FeedbackState> {
     _operation = null;
     _sent = false;
     _session = Object();
+    ref.watch(demoInteractionsProvider);
+    ref.listen(feedbackSamplePickersProvider, (_, _) => _dependenciesChanged());
     ref.listen(feedbackRepositoryProvider, (_, _) => _dependenciesChanged());
     ref.listen(
       feedbackAttachmentPickerProvider,
@@ -118,14 +123,18 @@ class FeedbackController extends Notifier<FeedbackState> {
     );
   }
 
-  Future<void> pickAttachments() async {
+  Future<void> pickAttachments({String? sample}) async {
     if (!ref.mounted ||
         !state.editable ||
         state.draft.attachments.length >= 3) {
       return;
     }
     final draft = state.draft;
-    final picker = ref.read(feedbackAttachmentPickerProvider);
+    final picker = ref.read(demoInteractionsProvider)
+        ? ref.read(feedbackSamplePickersProvider)[sample]
+        : sample == null
+        ? ref.read(feedbackAttachmentPickerProvider)
+        : null;
     if (picker == null) {
       state = FeedbackState(
         draft: draft,
@@ -196,7 +205,7 @@ class FeedbackController extends Notifier<FeedbackState> {
         }
         if (!_current(token)) return;
       }
-      _sent = true;
+      _sent = !ref.read(demoInteractionsProvider);
       final receipt = await repository
           .submit(
             FeedbackSubmission(draft: draft, environment: environment),
