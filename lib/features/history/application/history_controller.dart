@@ -82,6 +82,7 @@ final class HistoryController extends Notifier<HistoryState> {
   final Set<Completer<void>> _pending = {};
   int _generation = 0;
   int _recordingGeneration = 0;
+  int get generation => _generation;
 
   @override
   HistoryState build() {
@@ -240,15 +241,21 @@ final class HistoryController extends Notifier<HistoryState> {
   Future<void> clearSearches() =>
       _enqueue((repository) => repository.clearSearches());
 
-  Future<void> clearSnapshots() {
+  Future<void> clearSnapshots() async {
+    await clearSnapshotsWithResult();
+  }
+
+  Future<bool> clearSnapshotsWithResult() async {
     final generation = _generation;
     final scope = _scope;
-    return _enqueue((repository) async {
+    var success = false;
+    await _enqueue((repository) async {
       await repository.clearSnapshots();
       if (!_isCurrent(generation, scope)) return;
       ref.invalidate(artworkProvider);
       ref.invalidate(artworkFeedProvider);
-    });
+    }, onOutcome: (value) => success = value);
+    return success && _isCurrent(generation, scope);
   }
 
   Future<void> setRecording({bool? browsing, bool? search}) {

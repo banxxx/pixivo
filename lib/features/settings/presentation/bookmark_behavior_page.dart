@@ -17,38 +17,84 @@ class BookmarkBehaviorPage extends ConsumerStatefulWidget {
       _BookmarkBehaviorPageState();
 }
 
-class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage> {
-  InteractionPreferences Function(InteractionPreferences)? _retry;
-  Future<void> _save(
-    InteractionPreferences Function(InteractionPreferences) change,
-  ) async {
-    final state = ref.read(appPreferencesProvider),
-        repository = ref.read(appPreferencesRepositoryProvider);
+typedef _Change = InteractionPreferences Function(InteractionPreferences);
+
+class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
+    with WidgetsBindingObserver {
+  _Change? _retry;
+  int _generation = 0, _version = 0;
+  ModalRoute<dynamic>? _route;
+  bool get _active =>
+      mounted &&
+      _route?.isCurrent == true &&
+      (WidgetsBinding.instance.lifecycleState == null ||
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _invalidate() {
+    _generation++;
+    _retry = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(_invalidate);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _save(_Change change) async {
+    final state = ref.read(appPreferencesProvider);
     if (state.busy || state.restoreFailed) return;
-    setState(() => _retry = null);
-    final saved = await ref
-        .read(appPreferencesProvider.notifier)
-        .update(
-          state.value.copyWith(interaction: change(state.value.interaction)),
-        );
-    if (mounted &&
-        repository == ref.read(appPreferencesRepositoryProvider) &&
-        !saved) {
+    final repository = ref.read(appPreferencesRepositoryProvider);
+    final controller = ref.read(appPreferencesProvider.notifier);
+    setState(_invalidate);
+    final generation = _generation;
+    final saved = await controller.update(
+      state.value.copyWith(interaction: change(state.value.interaction)),
+    );
+    if (!saved &&
+        _active &&
+        generation == _generation &&
+        identical(controller, ref.read(appPreferencesProvider.notifier)) &&
+        identical(repository, ref.read(appPreferencesRepositoryProvider))) {
       setState(() => _retry = change);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    _route = ModalRoute.of(context);
+    if (!_active) _invalidate();
+    ref.listen(
+      appPreferencesRepositoryProvider,
+      (_, _) => setState(_invalidate),
+    );
     final state = ref.watch(appPreferencesProvider),
         l = context.l10n,
         c = Theme.of(context).colorScheme;
     final p = state.value.interaction,
-        enabled = !state.busy && !state.restoreFailed;
-    ref.listen(
-      appPreferencesRepositoryProvider,
-      (_, _) => setState(() => _retry = null),
-    );
+        enabled = _active && !state.busy && !state.restoreFailed;
+    final version = ++_version, generation = _generation, retry = _retry;
+    final repository = ref.read(appPreferencesRepositoryProvider);
+    bool current() =>
+        _active &&
+        version == _version &&
+        generation == _generation &&
+        identical(repository, ref.read(appPreferencesRepositoryProvider));
+    void save(_Change change) {
+      if (current()) _save(change);
+    }
+
     Widget row(
       String key,
       String title,
@@ -123,6 +169,8 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage> {
         leading: IconButton(
           tooltip: l.back,
           onPressed: () {
+            if (!current()) return;
+            _invalidate();
             if (context.canPop()) {
               context.pop();
             } else {
@@ -196,7 +244,13 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage> {
               AppNotice(
                 message: l.settingsReadFailed,
                 action: l.reload,
-                onAction: () => ref.invalidate(appPreferencesProvider),
+                onAction: () {
+                  if (!current() ||
+                      !ref.read(appPreferencesProvider).restoreFailed)
+                    return;
+                  _invalidate();
+                  ref.invalidate(appPreferencesProvider);
+                },
               ),
             section(
               l.detailDefaultVisibility,
@@ -241,7 +295,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage> {
                       selected: p.bookmarkRange == item.$1,
                       tap: enabled
                           ? () =>
-                                _save((p) => p.copyWith(bookmarkRange: item.$1))
+                                save((p) => p.copyWith(bookmarkRange: item.$1))
                           : null,
                     ),
                   ],
@@ -260,7 +314,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage> {
                     AppSwitch(
                       value: p.directBookmark,
                       onChanged: enabled
-                          ? (v) => _save((p) => p.copyWith(directBookmark: v))
+                          ? (v) => save((p) => p.copyWith(directBookmark: v))
                           : null,
                     ),
                   ),
@@ -284,7 +338,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage> {
                     AppSwitch(
                       value: p.bookmarkNotice,
                       onChanged: enabled
-                          ? (v) => _save((p) => p.copyWith(bookmarkNotice: v))
+                          ? (v) => save((p) => p.copyWith(bookmarkNotice: v))
                           : null,
                     ),
                   ),
@@ -302,12 +356,12 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage> {
                 ),
               ),
             ),
-            if (_retry != null)
+            if (retry != null)
               AppNotice(
                 key: const ValueKey('bookmark-behavior-save-error'),
                 message: l.interactionSaveFailed,
                 action: l.retry,
-                onAction: enabled ? () => _save(_retry!) : null,
+                onAction: enabled ? () => save(retry) : null,
               ),
           ],
         ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,9 @@ import '../../../shared/widgets/app_action_feedback.dart';
 
 import '../../artworks/domain/artwork_detail.dart';
 import '../../artworks/domain/artwork_page.dart';
+import '../../artworks/application/artwork_account_scope.dart';
+import '../../artworks/application/artwork_providers.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../artworks/presentation/widgets/artwork_share_sheet.dart';
 import '../application/download_controller.dart';
 import '../application/download_action_scope.dart';
@@ -36,16 +41,107 @@ class ArtworkSaveButton extends ConsumerStatefulWidget {
   ConsumerState<ArtworkSaveButton> createState() => _ArtworkSaveButtonState();
 }
 
-class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
+class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
+    with WidgetsBindingObserver {
   bool _submitting = false;
   bool _choosing = false;
+  bool _resumed = true;
   int _operation = 0;
+  DownloadController? _viewController;
+  int? _viewGeneration;
+  Object? _viewScope;
+  VoidCallback? _dismissFeedback;
+  final _validity = ValueNotifier<int>(0);
+
+  bool get _active =>
+      mounted && _resumed && ModalRoute.of(context)?.isCurrent == true;
+
+  @override
+  void initState() {
+    super.initState();
+    _resumed =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _clearFeedback() {
+    final dismiss = _dismissFeedback;
+    _dismissFeedback = null;
+    if (dismiss != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => dismiss());
+    }
+  }
+
+  void _invalidate() {
+    _operation++;
+    _submitting = false;
+    _choosing = false;
+    _clearFeedback();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _validity.value++;
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _clearFeedback();
+    _validity.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant ArtworkSaveButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.detail, widget.detail) ||
+        oldWidget.currentPage != widget.currentPage) {
+      _invalidate();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(() {
+      _resumed = state == AppLifecycleState.resumed;
+      if (!_resumed) _invalidate();
+    });
+  }
+
+  bool _current(
+    Object scope,
+    DownloadController controller,
+    int generation,
+    int operation, {
+    bool requirePage = true,
+  }) =>
+      mounted &&
+      _resumed &&
+      operation == _operation &&
+      scope == ref.read(downloadActionScopeProvider) &&
+      identical(controller, ref.read(downloadControllerProvider.notifier)) &&
+      generation == controller.generation &&
+      (!requirePage || _active);
+
+  void _feedback(SnackBar feedback) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..clearSnackBars()
+      ..removeCurrentSnackBar();
+    final handle = messenger.showSnackBar(feedback);
+    var closed = false;
+    unawaited(handle.closed.then((_) => closed = true));
+    _dismissFeedback = () {
+      if (!closed && messenger.mounted) handle.close();
+    };
+  }
 
   Future<void> _save({bool options = false}) async {
-    if (_submitting || _choosing) return;
+    if (!_active || _submitting || _choosing) return;
     final scope = ref.read(downloadActionScopeProvider);
     final manager = ref.read(downloadManagerProvider);
     final operation = ++_operation;
+    _clearFeedback();
     final detail = widget.detail;
     final currentPage = widget.currentPage;
     setState(() {
@@ -53,13 +149,22 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
       _submitting = !options;
     });
     final controller = ref.read(downloadControllerProvider.notifier);
+    final generation = controller.generation;
     try {
       DownloadOptions? selection;
       if (options) {
         selection = await showDownloadOptions(
           context,
-          detail: widget.detail,
-          currentPage: widget.currentPage,
+          detail: detail,
+          currentPage: currentPage,
+          isValid: () => _current(
+            scope,
+            controller,
+            generation,
+            operation,
+            requirePage: false,
+          ),
+          validityChanges: _validity,
           initialQuality: ref
               .read(downloadControllerProvider)
               .preferences
@@ -67,8 +172,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
         );
         if (!mounted ||
             selection == null ||
-            operation != _operation ||
-            scope != ref.read(downloadActionScopeProvider)) {
+            !_current(scope, controller, generation, operation)) {
           return;
         }
       }
@@ -86,9 +190,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
               fromPage: selection.fromPage,
               toPage: selection.toPage,
             );
-      if (!mounted ||
-          operation != _operation ||
-          scope != ref.read(downloadActionScopeProvider)) {
+      if (!mounted || !_current(scope, controller, generation, operation)) {
         return;
       }
       // The manager publishes on an asynchronous stream. Read the captured
@@ -105,8 +207,8 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
             (job) =>
                 job.id == id && job.pages.length == currentJob.pages.length,
           );
-      presentAppActionFeedback(
-        ScaffoldMessenger.of(context),
+      var navigated = false;
+      _feedback(
         appActionFeedback(
           message: succeeded
               ? alreadyListed
@@ -125,8 +227,12 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
               : SnackBarAction(
                   label: context.l10n.artworkDownloadActionsLabel,
                   onPressed: () {
-                    if (mounted &&
-                        scope == ref.read(downloadActionScopeProvider)) {
+                    if (!navigated &&
+                        mounted &&
+                        _current(scope, controller, generation, operation) &&
+                        manager?.state.jobs.any((job) => job.id == id) ==
+                            true) {
+                      navigated = true;
                       context.push('/downloads');
                     }
                   },
@@ -145,14 +251,22 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(downloadActionScopeProvider, (_, _) {
-      _operation++;
-      setState(() {
-        _submitting = false;
-        _choosing = false;
-      });
-    });
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    if (!onTop && !_choosing) _invalidate();
+    final scope = ref.watch(downloadActionScopeProvider);
     final state = ref.watch(downloadControllerProvider);
+    final controller = ref.read(downloadControllerProvider.notifier);
+    final generation = controller.generation;
+    if (_viewController != null &&
+        (!identical(controller, _viewController) ||
+            generation != _viewGeneration ||
+            scope != _viewScope)) {
+      _invalidate();
+    }
+    _viewController = controller;
+    _viewGeneration = generation;
+    _viewScope = scope;
+    final operation = _operation;
     final pages = widget.detail.pages;
     final page =
         pages.where((page) => page.index == widget.currentPage).firstOrNull ??
@@ -160,10 +274,34 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
             ? ArtworkPage(index: 0, images: widget.detail.artwork.images)
             : null);
     final ready =
+        _active &&
+        state.isReady &&
+        !state.isBusy &&
         ref.watch(downloadManagerProvider) != null &&
         !state.isLoading &&
         !_submitting &&
         !_choosing;
+    bool canStart() =>
+        _current(scope, controller, generation, operation) &&
+        !_submitting &&
+        !_choosing &&
+        ref.read(downloadControllerProvider).isReady &&
+        !ref.read(downloadControllerProvider).isBusy;
+    void press() {
+      if (!canStart()) return;
+      if (page?.images.original == null) {
+        _feedback(
+          SnackBar(content: Text(context.l10n.artworkDownloadActionsContent3)),
+        );
+        return;
+      }
+      unawaited(_save());
+    }
+
+    void choose() {
+      if (canStart()) unawaited(_save(options: true));
+    }
+
     if (widget.viewerStyle) {
       return AppImageAction(
         key: ValueKey('save-original-${widget.detail.artwork.id}'),
@@ -176,48 +314,20 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
                 size: 20,
                 color: Colors.white,
               ),
-        onPressed: !ready
-            ? null
-            : () {
-                if (page?.images.original == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        context.l10n.artworkDownloadActionsContent3,
-                      ),
-                    ),
-                  );
-                  return;
-                }
-                _save();
-              },
-        onLongPress: ready ? () => _save(options: true) : null,
+        onPressed: ready ? press : null,
+        onLongPress: ready ? choose : null,
       );
     }
     if (widget.detailStyle) {
       return Semantics(
         button: true,
         label: context.l10n.artworkDownloadActionsTooltip,
-        onLongPress: ready ? () => _save(options: true) : null,
+        onLongPress: ready ? choose : null,
         child: GestureDetector(
-          onLongPress: ready ? () => _save(options: true) : null,
+          onLongPress: ready ? choose : null,
           child: TextButton(
             key: ValueKey('save-original-${widget.detail.artwork.id}'),
-            onPressed: !ready
-                ? null
-                : () {
-                    if (page?.images.original == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            context.l10n.artworkDownloadActionsContent3,
-                          ),
-                        ),
-                      );
-                    } else {
-                      _save();
-                    }
-                  },
+            onPressed: ready ? press : null,
             style: TextButton.styleFrom(
               minimumSize: const Size(76, 48),
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -247,20 +357,8 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton> {
     return IconButton(
       key: ValueKey('save-original-${widget.detail.artwork.id}'),
       tooltip: context.l10n.artworkDownloadActionsTooltip,
-      onLongPress: ready ? () => _save(options: true) : null,
-      onPressed: !ready
-          ? null
-          : () {
-              if (page?.images.original == null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(context.l10n.artworkDownloadActionsContent3),
-                  ),
-                );
-                return;
-              }
-              _save();
-            },
+      onLongPress: ready ? choose : null,
+      onPressed: ready ? press : null,
       style: widget.overlay
           ? IconButton.styleFrom(
               backgroundColor: const Color(0x88000000),
@@ -293,43 +391,123 @@ class ArtworkShareButton extends ConsumerStatefulWidget {
   ConsumerState<ArtworkShareButton> createState() => _ArtworkShareButtonState();
 }
 
-class _ArtworkShareButtonState extends ConsumerState<ArtworkShareButton> {
+class _ArtworkShareButtonState extends ConsumerState<ArtworkShareButton>
+    with WidgetsBindingObserver {
   bool _sharing = false;
+  bool _resumed = true;
+  int _operation = 0;
+  final _validity = ValueNotifier(0);
+  Object? _source;
+  bool get _active =>
+      mounted && _resumed && ModalRoute.of(context)?.isCurrent == true;
 
-  Future<void> _share() async {
-    if (_sharing) return;
-    setState(() => _sharing = true);
-    await showArtworkShareSheet(context, widget.detail);
-    if (!mounted) return;
-    setState(() => _sharing = false);
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _invalidate() {
+    _operation++;
+    _sharing = false;
+    _validity.value++;
   }
 
   @override
-  Widget build(BuildContext context) => widget.viewerStyle
-      ? AppImageAction(
-          key: ValueKey('share-artwork-${widget.detail.artwork.id}'),
-          label: context.l10n.share,
-          tooltip: _sharing
-              ? context.l10n.artworkDownloadActionsLabel2
-              : context.l10n.share,
-          icon: const AppGlyphIcon(
-            AppGlyph.shareOutline,
-            size: 20,
-            color: Colors.white,
-          ),
-          onPressed: _sharing ? null : _share,
-        )
-      : TextButton.icon(
-          key: ValueKey('share-artwork-${widget.detail.artwork.id}'),
-          onPressed: _sharing ? null : _share,
-          style: widget.light
-              ? TextButton.styleFrom(foregroundColor: Colors.white)
-              : null,
-          icon: const Icon(Icons.share_outlined, size: 20),
-          label: Text(
-            _sharing
+  void didUpdateWidget(covariant ArtworkShareButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.detail, widget.detail)) _invalidate();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(() {
+      _resumed = state == AppLifecycleState.resumed;
+      // The active session owns external-share lifecycle exceptions.
+      if (!_resumed && !_sharing) _invalidate();
+    });
+  }
+
+  @override
+  void dispose() {
+    _invalidate();
+    _validity.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _share() async {
+    if (!_active || _sharing) return;
+    final operation = ++_operation;
+    final detail = widget.detail;
+    setState(() => _sharing = true);
+    try {
+      await showArtworkShareSheet(
+        context,
+        detail,
+        isValid: () =>
+            mounted &&
+            operation == _operation &&
+            identical(detail, widget.detail),
+        validityChanges: _validity,
+      );
+    } finally {
+      if (mounted && operation == _operation) {
+        setState(() => _sharing = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final source = (
+      ref.watch(artworkAccountScopeProvider),
+      ref.watch(currentUserIdProvider),
+      ref.watch(artworkRepositoryProvider),
+    );
+    if (_source != null && _source != source) _invalidate();
+    _source = source;
+    final onTop = ModalRoute.isCurrentOf(context) ?? false;
+    if (!onTop && !_sharing) _invalidate();
+    final operation = _operation;
+    void share() {
+      if (operation == _operation &&
+          source ==
+              (
+                ref.read(artworkAccountScopeProvider),
+                ref.read(currentUserIdProvider),
+                ref.read(artworkRepositoryProvider),
+              )) {
+        unawaited(_share());
+      }
+    }
+
+    return widget.viewerStyle
+        ? AppImageAction(
+            key: ValueKey('share-artwork-${widget.detail.artwork.id}'),
+            label: context.l10n.share,
+            tooltip: _sharing
                 ? context.l10n.artworkDownloadActionsLabel2
                 : context.l10n.share,
-          ),
-        );
+            icon: const AppGlyphIcon(
+              AppGlyph.shareOutline,
+              size: 20,
+              color: Colors.white,
+            ),
+            onPressed: !_active || _sharing ? null : share,
+          )
+        : TextButton.icon(
+            key: ValueKey('share-artwork-${widget.detail.artwork.id}'),
+            onPressed: !_active || _sharing ? null : share,
+            style: widget.light
+                ? TextButton.styleFrom(foregroundColor: Colors.white)
+                : null,
+            icon: const Icon(Icons.share_outlined, size: 20),
+            label: Text(
+              _sharing
+                  ? context.l10n.artworkDownloadActionsLabel2
+                  : context.l10n.share,
+            ),
+          );
+  }
 }

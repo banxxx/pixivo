@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/images/image_cache_service_provider.dart';
@@ -31,29 +33,92 @@ final cacheCleanupProvider =
 class CacheCleanupController extends Notifier<CacheCleanupState> {
   late ArtworkAccountScope _scope;
   Object? _repository;
+  Object _session = Object();
+  Object get session => _session;
+  Object? _operation, _cacheService;
+  ImageCacheReset? _reset;
+  late Future<void> Function() _clearCache;
+  late HistoryController _history;
+  late int _historyGeneration;
   @override
   CacheCleanupState build() {
+    _session = Object();
+    _operation = null;
     _scope = ref.read(artworkAccountScopeProvider);
     _repository = ref.read(historyRepositoryProvider);
-    void expire() => state = CacheCleanupState(
+    _history = ref.read(historyControllerProvider.notifier);
+    _historyGeneration = _history.generation;
+    _cacheService = ref.read(imageCacheServiceProvider);
+    _clearCache = ref.read(clearImageCacheProvider);
+    _reset = ref.read(imageCacheResetProvider);
+    ref.listen(artworkAccountScopeProvider, (_, _) => _expire());
+    ref.listen(historyRepositoryProvider, (_, _) => _expire());
+    ref.listen(historyControllerProvider, (_, _) {
+      if (!_historyCurrent) _expire();
+    });
+    final session = _session;
+    void verifyCache() => scheduleMicrotask(() {
+      if (ref.mounted && identical(session, _session) && !_cacheCurrent) {
+        _expire();
+      }
+    });
+    ref.listen(clearImageCacheProvider, (_, _) => verifyCache());
+    ref.listen(imageCacheServiceProvider, (_, _) => verifyCache());
+    ref.onDispose(() {
+      _session = Object();
+      _operation = null;
+    });
+    return const CacheCleanupState();
+  }
+
+  void _expire() {
+    if (!ref.mounted || state.error == CacheCleanupError.expired) return;
+    _session = Object();
+    _operation = null;
+    state = CacheCleanupState(
       started: state.started,
       includeHistory: state.includeHistory,
       cacheDone: state.cacheDone,
       historyDone: state.historyDone,
       error: CacheCleanupError.expired,
     );
-    ref.listen(artworkAccountScopeProvider, (_, _) => expire());
-    ref.listen(historyRepositoryProvider, (_, _) => expire());
-    return const CacheCleanupState();
+  }
+
+  bool get _historyCurrent =>
+      identical(_history, ref.read(historyControllerProvider.notifier)) &&
+      _historyGeneration == _history.generation;
+
+  bool get _cacheCurrent {
+    final service = ref.read(imageCacheServiceProvider);
+    final clear = ref.read(clearImageCacheProvider);
+    if (identical(service, _cacheService) && identical(clear, _clearCache)) {
+      return true;
+    }
+    final reset = ref.read(imageCacheResetProvider);
+    if (_operation != null &&
+        !identical(reset, _reset) &&
+        identical(reset?.action, _clearCache)) {
+      _cacheService = service;
+      _clearCache = clear;
+      _reset = reset;
+      return true;
+    }
+    return false;
   }
 
   bool get _current =>
       ref.mounted &&
       _scope == ref.read(artworkAccountScopeProvider) &&
-      identical(_repository, ref.read(historyRepositoryProvider));
+      identical(_repository, ref.read(historyRepositoryProvider)) &&
+      _historyCurrent &&
+      _cacheCurrent;
 
   void includeHistory(bool value) {
-    if (state.started || state.error == CacheCleanupError.expired) return;
+    if (!_current ||
+        state.started ||
+        state.error == CacheCleanupError.expired) {
+      return;
+    }
     state = CacheCleanupState(includeHistory: value);
   }
 
@@ -67,6 +132,12 @@ class CacheCleanupController extends Notifier<CacheCleanupState> {
     final include = state.includeHistory;
     final history = ref.read(historyControllerProvider);
     if (include && (history.isLoading || history.isSaving)) return;
+    final operation = _operation = Object(), session = _session;
+    bool current() =>
+        ref.mounted &&
+        identical(session, _session) &&
+        identical(operation, _operation) &&
+        _current;
     var cacheDone = state.cacheDone;
     state = CacheCleanupState(
       busy: true,
@@ -76,18 +147,21 @@ class CacheCleanupController extends Notifier<CacheCleanupState> {
     );
     try {
       if (!cacheDone) {
-        final clearCache = ref.read(clearImageCacheProvider);
-        await clearCache();
-        if (!_current) return;
+        await _clearCache();
+        if (!current()) return;
         cacheDone = true;
+        state = CacheCleanupState(
+          busy: true,
+          started: true,
+          includeHistory: include,
+          cacheDone: true,
+        );
         ref.invalidate(imageCacheUsageProvider);
       }
       if (include) {
-        if (!_current) return;
-        final success = await ref
-            .read(historyControllerProvider.notifier)
-            .clearBrowsingWithResult();
-        if (!_current) return;
+        if (!current()) return;
+        final success = await _history.clearBrowsingWithResult();
+        if (!current()) return;
         if (!success) {
           state = CacheCleanupState(
             started: true,
@@ -105,13 +179,15 @@ class CacheCleanupController extends Notifier<CacheCleanupState> {
         historyDone: include,
       );
     } catch (_) {
-      if (!_current) return;
+      if (!current()) return;
       state = CacheCleanupState(
         started: true,
         includeHistory: include,
         cacheDone: cacheDone,
         error: cacheDone ? CacheCleanupError.history : CacheCleanupError.cache,
       );
+    } finally {
+      if (identical(operation, _operation)) _operation = null;
     }
   }
 }

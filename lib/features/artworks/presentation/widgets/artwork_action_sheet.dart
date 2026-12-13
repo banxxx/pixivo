@@ -50,12 +50,14 @@ class ArtworkActionSheet extends StatelessWidget {
     required this.sheetKey,
     this.subtitle,
     this.busy = false,
+    this.onClose,
     super.key,
   });
   final String title, sheetKey;
   final String? subtitle;
   final Widget child, footer;
   final bool busy;
+  final VoidCallback? onClose;
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
@@ -125,7 +127,7 @@ class ArtworkActionSheet extends StatelessWidget {
                                 tooltip: context.l10n.close,
                                 onPressed: busy
                                     ? null
-                                    : () => Navigator.pop(context),
+                                    : onClose ?? () => Navigator.pop(context),
                                 icon: const AppGlyphIcon(
                                   AppGlyph.close,
                                   size: 18,

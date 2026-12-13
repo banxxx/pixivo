@@ -23,7 +23,10 @@ class NetworkSettingsPage extends ConsumerStatefulWidget {
 
 class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
     with WidgetsBindingObserver {
-  AppPreferences Function(AppPreferences)? _retry;
+  _NetworkSaveRetry? _retry;
+  int _saveGeneration = 0;
+  final _noticeKey = GlobalKey();
+  double _noticeHeight = 48;
   late ImageProbeController _probe;
   bool _resumed = true, _routeCurrent = true;
 
@@ -40,6 +43,7 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _resumed = state == AppLifecycleState.resumed;
+    if (!_resumed) setState(_invalidateSaveFeedback);
     _probe.setForeground(_resumed && _routeCurrent);
   }
 
@@ -50,24 +54,77 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
     super.dispose();
   }
 
-  Future<void> _save(AppPreferences Function(AppPreferences) patch) async {
+  void _invalidateSaveFeedback() {
+    _saveGeneration++;
+    _retry = null;
+  }
+
+  void _measureNotice() {
+    if (!mounted || _retry == null) return;
+    final box = _noticeKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.hasSize && box.size.height != _noticeHeight) {
+      setState(() => _noticeHeight = box.size.height);
+    }
+  }
+
+  Future<void> _save(
+    AppPreferences Function(AppPreferences) patch, {
+    _NetworkSaveRetry? retry,
+  }) async {
+    if (!mounted || !_resumed || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     final state = ref.read(appPreferencesProvider);
     if (state.busy || state.restoreFailed) return;
+    final repository = ref.read(appPreferencesRepositoryProvider);
+    final controller = ref.read(appPreferencesProvider.notifier);
+    if (retry != null &&
+        (!identical(retry, _retry) ||
+            retry.generation != _saveGeneration ||
+            !identical(retry.repository, repository) ||
+            !identical(retry.controller, controller))) {
+      return;
+    }
+    final generation = ++_saveGeneration;
     setState(() => _retry = null);
-    final ok = await ref
-        .read(appPreferencesProvider.notifier)
-        .update(patch(state.value));
-    if (mounted && !ok) setState(() => _retry = patch);
+    final ok = await controller.update(patch(state.value));
+    if (!mounted ||
+        !identical(repository, ref.read(appPreferencesRepositoryProvider)) ||
+        !identical(controller, ref.read(appPreferencesProvider.notifier)) ||
+        generation != _saveGeneration ||
+        !_resumed ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    if (!ok) {
+      setState(() {
+        _retry = _NetworkSaveRetry(patch, generation, repository, controller);
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
-    _routeCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    if (_routeCurrent && !current) _invalidateSaveFeedback();
+    _routeCurrent = current;
+    ref.listen(appPreferencesRepositoryProvider, (previous, next) {
+      if (!identical(previous, next)) setState(_invalidateSaveFeedback);
+    });
+    ref.listen(appPreferencesProvider, (previous, next) {
+      // Reloading the same repository also starts a new feedback scope.
+      if (next.restoring || previous?.restoring == true) {
+        setState(_invalidateSaveFeedback);
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _probe.setForeground(_resumed && _routeCurrent);
+      if (!mounted) return;
+      _probe.setForeground(_resumed && _routeCurrent);
+      _measureNotice();
     });
     final state = ref.watch(appPreferencesProvider), p = state.value;
+    final retry = _retry;
     final enabled = !state.busy && !state.restoreFailed;
     final colors = Theme.of(context).colorScheme;
     return Stack(
@@ -207,24 +264,50 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
                     ),
                   if (state.restoreFailed) const PreferenceStatus(),
                   if (state.busy) const LinearProgressIndicator(),
-                  if (_retry != null) const SizedBox(height: 80),
+                  if (retry != null) SizedBox(height: _noticeHeight + 16),
                 ],
               ),
             ),
           ],
         ),
-        if (_retry != null)
+        if (retry != null)
           Positioned(
             left: 16,
             right: 16,
             bottom: MediaQuery.paddingOf(context).bottom + 16,
-            child: AppNotice(
-              message: s.appearancePreferenceSaveFailed,
-              action: s.retry,
-              onAction: enabled ? () => _save(_retry!) : null,
+            child: NotificationListener<SizeChangedLayoutNotification>(
+              onNotification: (_) {
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => _measureNotice(),
+                );
+                return false;
+              },
+              child: SizeChangedLayoutNotifier(
+                child: AppNotice(
+                  key: _noticeKey,
+                  message: s.appearancePreferenceSaveFailed,
+                  action: s.retry,
+                  onAction: enabled
+                      ? () => _save(retry.patch, retry: retry)
+                      : null,
+                ),
+              ),
             ),
           ),
       ],
     );
   }
+}
+
+class _NetworkSaveRetry {
+  const _NetworkSaveRetry(
+    this.patch,
+    this.generation,
+    this.repository,
+    this.controller,
+  );
+  final AppPreferences Function(AppPreferences) patch;
+  final int generation;
+  final AppPreferencesRepository? repository;
+  final AppPreferencesController controller;
 }

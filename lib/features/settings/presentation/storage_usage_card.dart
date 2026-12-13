@@ -72,9 +72,11 @@ class StorageUsageCard extends StatelessWidget {
                           ),
                         ],
                       )
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    : Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 12,
+                        runSpacing: 4,
                         children: [
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

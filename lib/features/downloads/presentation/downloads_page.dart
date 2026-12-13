@@ -6,6 +6,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../core/images/image_cache_service_provider.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../application/download_action_scope.dart';
 import '../application/download_controller.dart';
@@ -28,18 +29,95 @@ class DownloadsPage extends ConsumerStatefulWidget {
   ConsumerState<DownloadsPage> createState() => _DownloadsPageState();
 }
 
-class _DownloadsPageState extends ConsumerState<DownloadsPage> {
+class _DownloadsPageState extends ConsumerState<DownloadsPage>
+    with WidgetsBindingObserver {
   DownloadTab? _tab;
   final _selected = <String>{};
+  final _failureDetailsTargetKey = GlobalKey();
+  String? _failureDetailsJobId;
+  Object? _failureDetailsScope;
   Set<String> _deleteFailures = {};
-  bool _editing = false, _acting = false, _cacheCleanupFailed = false;
+  bool _editing = false, _acting = false;
+  _DownloadCacheBinding? _cacheRetry;
   int _operation = 0;
+  int? _modalOperation, _exportOperation;
+  DownloadController? _operationController, _viewController;
+  int? _operationGeneration, _viewGeneration;
+  Object _session = Object();
+  bool _resumed = true;
+  String? _exportMessage;
+
+  bool get _active =>
+      mounted && _resumed && ModalRoute.of(context)?.isCurrent == true;
+
+  @override
+  void initState() {
+    super.initState();
+    _resumed =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(() {
+      _resumed = state == AppLifecycleState.resumed;
+      if (!_resumed) _invalidateOperation();
+    });
+  }
+
+  void _invalidateOperation() {
+    _operation++;
+    _session = Object();
+    _acting = false;
+    _modalOperation = null;
+    _exportOperation = null;
+    _operationController = null;
+    _exportMessage = null;
+  }
+
+  int _begin() {
+    final controller = ref.read(downloadControllerProvider.notifier);
+    setState(() {
+      _operation++;
+      _session = Object();
+      _operationController = controller;
+      _operationGeneration = controller.generation;
+      _acting = true;
+      _exportMessage = null;
+    });
+    return _operation;
+  }
+
+  void _finish(int operation) {
+    if (!mounted || operation != _operation) return;
+    setState(() {
+      _acting = false;
+      _exportOperation = null;
+      if (_modalOperation == operation) _modalOperation = null;
+    });
+  }
+
+  void _changeSelection(VoidCallback change) {
+    setState(() {
+      _session = Object();
+      _exportMessage = null;
+      change();
+    });
+  }
 
   @override
   void didUpdateWidget(covariant DownloadsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.localOnly != widget.localOnly) {
-      _operation++;
+      _invalidateOperation();
       _finishEditing();
       _acting = false;
       _tab = null;
@@ -49,17 +127,50 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   String _viewerLocation(String id) =>
       '/downloads/${Uri.encodeComponent(id)}/view${widget.localOnly ? '?offline=true' : ''}';
 
-  bool _current(Object scope, int operation) =>
+  bool _current(Object scope, int operation, {bool requirePage = true}) =>
       mounted &&
+      _resumed &&
       operation == _operation &&
-      scope == ref.read(downloadActionScopeProvider);
+      scope == ref.read(downloadActionScopeProvider) &&
+      identical(
+        _operationController,
+        ref.read(downloadControllerProvider.notifier),
+      ) &&
+      _operationGeneration == _operationController?.generation &&
+      (!requirePage || _active);
 
   void _finishEditing() {
+    _session = Object();
     _editing = false;
     _selected.clear();
+    _failureDetailsJobId = null;
+    _failureDetailsScope = null;
+  }
+
+  void _toggleFailureDetails(String jobId, Object scope) {
+    final collapse =
+        _failureDetailsJobId == jobId && _failureDetailsScope == scope;
+    setState(() {
+      _failureDetailsJobId = collapse ? null : jobId;
+      _failureDetailsScope = collapse ? null : scope;
+    });
+    if (collapse) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = _failureDetailsTargetKey.currentContext;
+      if (target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0.42,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   void _back() {
+    if (!_active) return;
+    _invalidateOperation();
     if (_editing) {
       setState(_finishEditing);
     } else if (context.canPop()) {
@@ -71,64 +182,111 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
 
   bool get _enabled {
     final state = ref.read(downloadControllerProvider);
-    return state.isReady && !state.isLoading && !state.isBusy && !_acting;
+    return _active &&
+        state.isReady &&
+        !state.isLoading &&
+        !state.isBusy &&
+        !_acting;
   }
 
   Future<bool> _confirm({
     required Object scope,
+    required int operation,
     required String title,
     required String message,
     required String confirm,
     bool destructive = false,
     bool guardCache = false,
     Object? cache,
+    bool Function()? cacheCurrent,
     bool export = false,
     String? summary,
-  }) async =>
-      await showAppDialog<bool>(
-        context: context,
-        builder: (context) => DownloadScopeGuard(
-          scope: scope,
-          guardCache: guardCache,
-          cacheIdentity: cache,
-          child: DownloadConfirmationDialog(
-            key: ValueKey(
-              export ? 'download-export-dialog' : 'download-delete-dialog',
-            ),
-            icon: export ? AppGlyph.imagePlus : AppGlyph.trash,
-            danger: destructive,
-            minHeight: export ? 356 : 290,
-            summary: summary,
-            note: export
-                ? context.l10n.downloadExportPermissionNote
-                : context.l10n.downloadDeleteNote,
-            title: title,
-            message: message,
-            actions: [
-              DownloadDialogAction(
-                onPressed: () => Navigator.pop(context, false),
-                label: context.l10n.cancel,
-              ),
-              DownloadDialogAction(
-                key: const ValueKey('download-dialog-confirm'),
-                onPressed: () => Navigator.pop(context, true),
-                primary: true,
-                danger: destructive,
-                label: confirm,
-              ),
-            ],
-          ),
-        ),
-      ) ??
-      false;
+  }) async {
+    var submitted = false;
+    _modalOperation = operation;
+    try {
+      return await showAppDialog<bool>(
+            context: context,
+            builder: (context) => DownloadScopeGuard(
+              scope: scope,
+              guardCache: guardCache,
+              cacheIdentity: cache,
+              expireOnCover: true,
+              isValid: () =>
+                  _current(scope, operation, requirePage: false) &&
+                  (cacheCurrent?.call() ?? true),
+              child: Builder(
+                builder: (dialogContext) {
+                  void close(bool accepted) {
+                    if (submitted ||
+                        !dialogContext.mounted ||
+                        ModalRoute.of(dialogContext)?.isCurrent != true ||
+                        !_current(scope, operation, requirePage: false) ||
+                        !(cacheCurrent?.call() ?? true)) {
+                      return;
+                    }
+                    final state = ref.read(downloadControllerProvider);
+                    if (accepted &&
+                        (!state.isReady || state.isLoading || state.isBusy)) {
+                      return;
+                    }
+                    submitted = true;
+                    Navigator.pop(dialogContext, accepted);
+                  }
 
-  Future<void> _delete(Set<String> ids, {bool clearImages = false}) async {
+                  return DownloadConfirmationDialog(
+                    key: ValueKey(
+                      export
+                          ? 'download-export-dialog'
+                          : 'download-delete-dialog',
+                    ),
+                    icon: export ? AppGlyph.imagePlus : AppGlyph.trash,
+                    danger: destructive,
+                    minHeight: export ? 356 : 290,
+                    summary: summary,
+                    note: export
+                        ? context.l10n.downloadExportPermissionNote
+                        : context.l10n.downloadDeleteNote,
+                    title: title,
+                    message: message,
+                    actions: [
+                      DownloadDialogAction(
+                        key: const ValueKey('download-dialog-cancel'),
+                        onPressed: () => close(false),
+                        label: context.l10n.cancel,
+                      ),
+                      DownloadDialogAction(
+                        key: const ValueKey('download-dialog-confirm'),
+                        onPressed: () => close(true),
+                        primary: true,
+                        danger: destructive,
+                        label: confirm,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ) ??
+          false;
+    } finally {
+      if (_modalOperation == operation) _modalOperation = null;
+    }
+  }
+
+  Future<void> _delete(
+    Set<String> ids, {
+    bool clearImages = false,
+    _DownloadCacheBinding? retryCache,
+  }) async {
     if (!_enabled) return;
+    if (retryCache != null &&
+        (!identical(retryCache, _cacheRetry) || !retryCache.matches(ref))) {
+      return;
+    }
     final scope = ref.read(downloadActionScopeProvider);
-    final operation = ++_operation;
-    final cache = ref.read(imageCacheServiceProvider);
-    final clearCache = ref.read(clearImageCacheProvider);
-    setState(() => _acting = true);
+    final operation = _begin();
+    final cache = retryCache ?? _DownloadCacheBinding(ref);
     try {
       await _performDelete(
         ids,
@@ -136,10 +294,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         operation: operation,
         clearImages: clearImages,
         cache: cache,
-        clearCache: clearCache,
       );
     } finally {
-      if (_current(scope, operation)) setState(() => _acting = false);
+      _finish(operation);
     }
   }
 
@@ -148,8 +305,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     required Object scope,
     required int operation,
     required bool clearImages,
-    required Object? cache,
-    required Future<void> Function() clearCache,
+    required _DownloadCacheBinding cache,
     DownloadCleanupSelection? cleanup,
   }) async {
     final jobs = ref
@@ -161,6 +317,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final s = context.l10n;
     final confirmed = await _confirm(
       scope: scope,
+      operation: operation,
       title: clearImages ? s.downloadsPageTitle : s.downloadsPageTitle2,
       message: s.downloadsPageContent3(
         jobs.isEmpty
@@ -174,12 +331,12 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       confirm: clearImages ? s.downloadsPageChild : s.downloadsPageChild2,
       destructive: true,
       guardCache: clearImages,
-      cache: cache,
+      cache: cache.service,
+      cacheCurrent: clearImages ? () => cache.matches(ref) : null,
     );
     if (!_current(scope, operation) ||
         !confirmed ||
-        (clearImages &&
-            !identical(cache, ref.read(imageCacheServiceProvider)))) {
+        (clearImages && !cache.matches(ref))) {
       return;
     }
     final acceptedIds = ref
@@ -192,20 +349,20 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         )
         .map((j) => j.id)
         .toSet();
-    final result = await ref
-        .read(downloadControllerProvider.notifier)
-        .deleteJobs(acceptedIds);
+    final result = await _operationController!.deleteJobs(acceptedIds);
     if (!_current(scope, operation)) return;
     var cacheFailed = false;
     if (clearImages) {
-      if (!identical(cache, ref.read(imageCacheServiceProvider))) {
+      if (!cache.matches(ref)) {
         cacheFailed = true;
       } else {
         try {
-          await clearCache();
+          await cache.clear();
         } catch (_) {
           cacheFailed = true;
         }
+        if (!_current(scope, operation)) return;
+        if (!cache.matches(ref, allowOwnReset: true)) cacheFailed = true;
       }
     }
     if (!_current(scope, operation)) return;
@@ -213,7 +370,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final failed = acceptedIds.difference(result.succeeded)
       ..retainAll(remaining.map((j) => j.id));
     setState(() {
-      if (clearImages) _cacheCleanupFailed = cacheFailed;
+      if (clearImages) _cacheRetry = cacheFailed ? cache : null;
       _deleteFailures = _deleteFailures.difference(ids)..addAll(failed);
       _selected.removeAll(result.succeeded);
       if (failed.isNotEmpty) {
@@ -233,16 +390,23 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     });
   }
 
-  Future<void> _export() async {
-    if (!_enabled || _selected.isEmpty) return;
+  Future<void> _export(Set<String> selection) async {
+    if (!_enabled || selection.isEmpty) return;
     final scope = ref.read(downloadActionScopeProvider);
-    final operation = ++_operation;
-    final ids = Set<String>.of(_selected);
+    final ids = ref
+        .read(downloadControllerProvider)
+        .jobs
+        .where((job) => selection.contains(job.id) && job.isCompleted)
+        .map((job) => job.id)
+        .toSet();
+    if (ids.isEmpty) return;
+    final operation = _begin();
+    final controller = _operationController!;
     final s = context.l10n;
-    setState(() => _acting = true);
     try {
       final confirmed = await _confirm(
         scope: scope,
+        operation: operation,
         title: s.downloadExportTitle,
         message: s.downloadExportBody('${ids.length}'),
         confirm: s.downloadsPageChild3,
@@ -259,40 +423,36 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         ),
       );
       if (!_current(scope, operation) || !confirmed) return;
-      final result = await ref
-          .read(downloadControllerProvider.notifier)
-          .exportJobs(ids);
+      final accepted = ref
+          .read(downloadControllerProvider)
+          .jobs
+          .where((job) => ids.contains(job.id) && job.isCompleted)
+          .map((job) => job.id)
+          .toSet();
+      if (accepted.isEmpty) return;
+      setState(() => _exportOperation = operation);
+      final result = await controller.exportJobs(accepted);
       if (!_current(scope, operation)) return;
       setState(() {
         _selected.removeAll(result.succeeded);
         if (_selected.isEmpty) _finishEditing();
+        _exportMessage = result.succeeded.containsAll(accepted)
+            ? s.downloadsPageContent5
+            : s.downloadsPageContent6;
       });
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              result.succeeded.containsAll(ids)
-                  ? s.downloadsPageContent5
-                  : s.downloadsPageContent6,
-            ),
-          ),
-        );
     } finally {
-      if (_current(scope, operation)) setState(() => _acting = false);
+      _finish(operation);
     }
   }
 
   Future<void> _cleanup() async {
     if (!_enabled) return;
     final scope = ref.read(downloadActionScopeProvider);
-    final operation = ++_operation;
-    final cache = ref.read(imageCacheServiceProvider);
-    final clearCache = ref.read(clearImageCacheProvider);
+    final operation = _begin();
+    final cache = _DownloadCacheBinding(ref);
     final jobs = ref.read(downloadControllerProvider).jobs;
-    setState(() => _acting = true);
     try {
+      _modalOperation = operation;
       final selection = await showAppBottomSheet<DownloadCleanupSelection>(
         context: context,
         backgroundColor: Colors.transparent,
@@ -300,13 +460,18 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         builder: (_) => DownloadScopeGuard(
           scope: scope,
           guardCache: true,
-          cacheIdentity: cache,
+          expireOnCover: true,
+          cacheIdentity: cache.service,
+          isValid: () =>
+              _current(scope, operation, requirePage: false) &&
+              cache.matches(ref),
           child: DownloadCleanupSheet(jobs: jobs),
         ),
       );
+      if (_modalOperation == operation) _modalOperation = null;
       if (!_current(scope, operation) ||
           selection == null ||
-          !identical(cache, ref.read(imageCacheServiceProvider))) {
+          !cache.matches(ref)) {
         return;
       }
       await _performDelete(
@@ -315,18 +480,17 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         operation: operation,
         clearImages: selection.clearImages,
         cache: cache,
-        clearCache: clearCache,
         cleanup: selection,
       );
     } finally {
-      if (_current(scope, operation)) setState(() => _acting = false);
+      _finish(operation);
     }
   }
 
   Future<void> _all({required bool retry}) async {
     if (!_enabled || (retry && widget.localOnly)) return;
     final scope = ref.read(downloadActionScopeProvider);
-    final operation = ++_operation;
+    final operation = _begin();
     final controller = ref.read(downloadControllerProvider.notifier);
     final jobs = ref
         .read(downloadControllerProvider)
@@ -339,7 +503,6 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   : j.hasActivePages),
         )
         .toList();
-    setState(() => _acting = true);
     try {
       for (final job in jobs) {
         if (!_current(scope, operation)) return;
@@ -350,17 +513,16 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         }
       }
     } finally {
-      if (_current(scope, operation)) setState(() => _acting = false);
+      _finish(operation);
     }
   }
 
   Future<void> _open(DownloadJob snapshot) async {
     if (!_enabled) return;
     final scope = ref.read(downloadActionScopeProvider);
-    final operation = ++_operation;
+    final operation = _begin();
     final controller = ref.read(downloadControllerProvider.notifier);
     final manager = ref.read(downloadManagerProvider);
-    setState(() => _acting = true);
     try {
       final pages = await controller.openJob(snapshot.id);
       if (!mounted || !_current(scope, operation)) return;
@@ -370,18 +532,53 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           .firstOrNull;
       if (job == null) return;
       if (job.pages.any((p) => p.status == DownloadPageStatus.missing)) {
+        var submitted = false;
+        // Jobs are immutable. A changed page, file reference or task invalidates
+        // the choices offered by this particular preflight. Read the manager
+        // directly so a queued stream repaint cannot admit an old callback.
+        bool validMissing({bool accepting = false}) {
+          if (!_current(scope, operation, requirePage: false)) return false;
+          final state = manager?.state;
+          return manager?.isActive == true &&
+              state != null &&
+              identical(
+                state.jobs.where((j) => j.id == job.id).firstOrNull,
+                job,
+              ) &&
+              (!accepting ||
+                  (state.isReady && !state.isLoading && !state.isBusy));
+        }
+
+        _modalOperation = operation;
         final action = await showAppDialog<MissingDownloadAction>(
           context: context,
-          builder: (_) => DownloadScopeGuard(
+          builder: (dialogContext) => DownloadScopeGuard(
             scope: scope,
+            expireOnCover: true,
+            isValid: validMissing,
             child: DownloadMissingDialog(
               job: job,
               availablePages: pages.length,
               allowNetworkActions: !widget.localOnly,
+              onSelected: (action) {
+                if (submitted ||
+                    !dialogContext.mounted ||
+                    ModalRoute.of(dialogContext)?.isCurrent != true ||
+                    !validMissing(accepting: action != null)) {
+                  return;
+                }
+                submitted = true;
+                Navigator.pop(dialogContext, action);
+              },
             ),
           ),
         );
-        if (!mounted || !_current(scope, operation)) return;
+        if (_modalOperation == operation) _modalOperation = null;
+        if (!mounted ||
+            !_current(scope, operation) ||
+            !validMissing(accepting: true)) {
+          return;
+        }
         switch (action) {
           case MissingDownloadAction.remove:
             final removed = await controller.removeMissingRecord(job.id);
@@ -409,26 +606,60 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         context.push(_viewerLocation(job.id));
       }
     } finally {
-      if (_current(scope, operation)) setState(() => _acting = false);
+      _finish(operation);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    if (!current && _modalOperation != _operation) _invalidateOperation();
     ref.listen(downloadActionScopeProvider, (_, _) {
-      _operation++;
       setState(() {
+        _invalidateOperation();
         _finishEditing();
-        _acting = false;
-        _cacheCleanupFailed = false;
+        _cacheRetry = null;
         _deleteFailures = {};
         _tab = null;
       });
     });
+    ref.listen(downloadControllerProvider, (_, _) {
+      final controller = ref.read(downloadControllerProvider.notifier);
+      if (_viewController != null &&
+          (!identical(controller, _viewController) ||
+              _viewGeneration != controller.generation)) {
+        setState(() {
+          _invalidateOperation();
+          _finishEditing();
+          _cacheRetry = null;
+          _deleteFailures = {};
+        });
+      }
+    });
+    ref.watch(imageCacheServiceProvider);
+    ref.watch(clearImageCacheProvider);
     final s = context.l10n;
     final state = ref.watch(downloadControllerProvider);
     final controller = ref.read(downloadControllerProvider.notifier);
+    _viewController = controller;
+    _viewGeneration = controller.generation;
     final scope = ref.watch(downloadActionScopeProvider);
+    final session = _session, generation = controller.generation;
+    bool valid({bool busyAllowed = false}) =>
+        mounted &&
+        _active &&
+        identical(session, _session) &&
+        scope == ref.read(downloadActionScopeProvider) &&
+        identical(controller, ref.read(downloadControllerProvider.notifier)) &&
+        generation == controller.generation &&
+        (busyAllowed || _enabled);
+    VoidCallback guarded(VoidCallback action, {bool busyAllowed = false}) =>
+        () {
+          if (valid(busyAllowed: busyAllowed)) action();
+        };
+    final selectedIds = Set<String>.of(_selected);
+    final retryIds = Set<String>.of(_deleteFailures);
+    final cacheRetry = _cacheRetry;
     final tab =
         _tab ??
         (!widget.localOnly &&
@@ -437,6 +668,15 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             : DownloadTab.completed);
     if (!state.isLoading) _tab = tab;
     final visible = state.jobs.where((j) => downloadTabFor(j) == tab).toList();
+    final selectedFailureJob =
+        !widget.localOnly &&
+            !_editing &&
+            tab == DownloadTab.failed &&
+            _failureDetailsScope == scope
+        ? visible
+              .where((job) => job.id == _failureDetailsJobId && job.hasFailures)
+              .firstOrNull
+        : null;
     final offlineEmpty =
         widget.localOnly &&
         state.isReady &&
@@ -480,13 +720,20 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             job: job,
             editing: _editing,
             selected: _selected.contains(job.id),
-            onOpen: () => _open(job),
+            onOpen: guarded(() => _open(job)),
             enabled: !busy,
             localOnly: widget.localOnly,
-            onSelect: () => setState(() {
-              if (!_selected.remove(job.id)) _selected.add(job.id);
-            }),
-            onDelete: () => _delete({job.id}),
+            failureDetailsSelected:
+                _failureDetailsJobId == job.id && _failureDetailsScope == scope,
+            onFailureDetails: guarded(
+              () => _toggleFailureDetails(job.id, scope),
+            ),
+            onSelect: guarded(
+              () => _changeSelection(() {
+                if (!_selected.remove(job.id)) _selected.add(job.id);
+              }),
+            ),
+            onDelete: guarded(() => _delete({job.id})),
           ),
         );
       }
@@ -494,7 +741,12 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     return PopScope(
       canPop: !_editing,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(_finishEditing);
+        if (!didPop && _active) {
+          setState(() {
+            _invalidateOperation();
+            _finishEditing();
+          });
+        }
       },
       child: Scaffold(
         appBar: AppBar(
@@ -505,11 +757,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           leading: _editing
               ? DownloadTextAction(
                   label: s.cancel,
-                  onPressed: busy ? null : () => setState(_finishEditing),
+                  onPressed: busy
+                      ? null
+                      : guarded(() => _changeSelection(_finishEditing)),
                 )
               : IconButton(
                   tooltip: s.back,
-                  onPressed: _back,
+                  onPressed: guarded(_back, busyAllowed: true),
                   icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
                 ),
           centerTitle: _editing,
@@ -529,12 +783,18 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 label: s.bookmarksPageChild2,
                 onPressed: busy
                     ? null
-                    : () => setState(() => _selected.addAll(visibleIds)),
+                    : guarded(
+                        () => _changeSelection(
+                          () => _selected.addAll(visibleIds),
+                        ),
+                      ),
               )
             else if (!offlineEmpty)
               IconButton(
                 tooltip: s.downloadSettingsPageTitle,
-                onPressed: busy ? null : () => showDownloadSettings(context),
+                onPressed: busy
+                    ? null
+                    : guarded(() => showDownloadSettings(context)),
                 icon: const AppGlyphIcon(AppGlyph.sliders, size: 20),
               ),
           ],
@@ -543,7 +803,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           top: false,
           child: RefreshIndicator(
             onRefresh: () async {
-              if (!_acting) await controller.refresh();
+              if (valid()) await controller.refresh();
             },
             child: CustomScrollView(
               key: PageStorageKey(('downloads', scope, tab)),
@@ -561,7 +821,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                     SliverToBoxAdapter(
                       child: DownloadStorageCard(
                         state: state,
-                        onCleanup: busy ? null : _cleanup,
+                        onCleanup: busy ? null : guarded(_cleanup),
                       ),
                     ),
                   SliverToBoxAdapter(
@@ -570,10 +830,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                       jobs: state.jobs,
                       onChanged: _acting
                           ? null
-                          : (value) => setState(() {
-                              _tab = value;
-                              _finishEditing();
-                            }),
+                          : (value) {
+                              if (!valid()) return;
+                              _changeSelection(() {
+                                _tab = value;
+                                _finishEditing();
+                              });
+                            },
                     ),
                   ),
                   if (state.isLoading || state.isBusy)
@@ -587,12 +850,15 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                         ),
                         trailing: IconButton(
                           tooltip: s.downloadsPageTooltip,
-                          onPressed: controller.dismissError,
+                          onPressed: guarded(
+                            controller.dismissError,
+                            busyAllowed: true,
+                          ),
                           icon: const Icon(Icons.close),
                         ),
                       ),
                     ),
-                  if (state.exportTotal > 0)
+                  if (_exportOperation == _operation && state.exportTotal > 0)
                     SliverToBoxAdapter(
                       child: DownloadGroupLabel(
                         s.downloadsPageChild5(
@@ -601,11 +867,21 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                         ),
                       ),
                     ),
+                  if (_exportMessage != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        child: AppNotice(
+                          key: const ValueKey('downloads-export-result'),
+                          message: _exportMessage!,
+                        ),
+                      ),
+                    ),
                   if (_deleteFailures.isNotEmpty)
                     SliverToBoxAdapter(
                       child: ListTile(
                         title: Text(
-                          s.storageCleanFailed,
+                          s.downloadBatchDeleteFailed,
                           style: downloadText(context, 11),
                         ),
                         trailing: DownloadTextAction(
@@ -613,23 +889,31 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                           label: s.retry,
                           onPressed: busy
                               ? null
-                              : () => _delete(Set.of(_deleteFailures)),
+                              : guarded(() => _delete(retryIds)),
                         ),
                       ),
                     ),
-                  if (_cacheCleanupFailed)
+                  if (cacheRetry != null)
                     SliverToBoxAdapter(
                       child: ListTile(
                         title: Text(
-                          s.downloadsPageChild8,
+                          cacheRetry.matches(ref)
+                              ? s.storageCacheCleanupFailed
+                              : s.cacheScopeExpired,
                           style: downloadText(context, 11),
                         ),
                         trailing: DownloadTextAction(
                           key: const ValueKey('downloads-retry-cache'),
                           label: s.retry,
-                          onPressed: busy
+                          onPressed: busy || !cacheRetry.matches(ref)
                               ? null
-                              : () => _delete({}, clearImages: true),
+                              : guarded(
+                                  () => _delete(
+                                    {},
+                                    clearImages: true,
+                                    retryCache: cacheRetry,
+                                  ),
+                                ),
                         ),
                       ),
                     ),
@@ -680,8 +964,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                                                     : j.hasFailures),
                                           )
                                       ? null
-                                      : () => _all(
-                                          retry: tab == DownloadTab.failed,
+                                      : guarded(
+                                          () => _all(
+                                            retry: tab == DownloadTab.failed,
+                                          ),
                                         ),
                                 ),
                               DownloadTextAction(
@@ -689,7 +975,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                                 label: s.downloadsPageChild7,
                                 onPressed: busy || visible.isEmpty
                                     ? null
-                                    : () => setState(() => _editing = true),
+                                    : guarded(
+                                        () => _changeSelection(
+                                          () => _editing = true,
+                                        ),
+                                      ),
                               ),
                             ] else
                               const SizedBox(height: 48),
@@ -716,22 +1006,36 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                         ),
                       ),
                     ),
-                  if (visible.isEmpty && !state.isLoading)
+                  if (visible.isEmpty &&
+                      !state.isLoading &&
+                      state.jobs.isEmpty &&
+                      state.isReady)
+                    const SliverToBoxAdapter(child: DownloadEmptyState())
+                  else if (visible.isEmpty && !state.isLoading)
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: state.jobs.isEmpty && state.isReady
-                          ? const DownloadEmptyState()
-                          : PageMessage(
-                              title: switch (tab) {
-                                DownloadTab.active => s.downloadsPageTitle4,
-                                DownloadTab.completed => s.downloadsPageTitle5,
-                                DownloadTab.failed => s.downloadsPageTitle6,
-                              },
-                              icon: Icons.download_outlined,
-                            ),
+                      child: PageMessage(
+                        title: switch (tab) {
+                          DownloadTab.active => s.downloadsPageTitle4,
+                          DownloadTab.completed => s.downloadsPageTitle5,
+                          DownloadTab.failed => s.downloadsPageTitle6,
+                        },
+                        icon: Icons.download_outlined,
+                      ),
                     )
                   else
                     SliverList.list(children: rows),
+                  if (selectedFailureJob != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        key: _failureDetailsTargetKey,
+                        padding: const EdgeInsets.only(top: 4),
+                        child: DownloadFailureSummary(
+                          key: ValueKey((scope, selectedFailureJob.id)),
+                          job: selectedFailureJob,
+                        ),
+                      ),
+                    ),
                   if (tab == DownloadTab.active && state.preferences.wifiOnly)
                     SliverToBoxAdapter(
                       child: Padding(
@@ -751,7 +1055,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                               label: s.downloadSettingsPageTitle,
                               onPressed: busy
                                   ? null
-                                  : () => showDownloadSettings(context),
+                                  : guarded(
+                                      () => showDownloadSettings(context),
+                                    ),
                             ),
                           ),
                         ),
@@ -772,14 +1078,250 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
                   child: DownloadEditActions(
                     selectedCount: _selected.length,
-                    onExport: busy || !canExport ? null : _export,
+                    onExport: busy || !canExport
+                        ? null
+                        : guarded(() => _export(selectedIds)),
                     onDelete: busy || _selected.isEmpty
                         ? null
-                        : () => _delete(Set.of(_selected)),
+                        : guarded(() => _delete(selectedIds)),
                   ),
                 ),
               ),
       ),
+    );
+  }
+}
+
+class _DownloadCacheBinding {
+  _DownloadCacheBinding(WidgetRef ref)
+    : service = ref.read(imageCacheServiceProvider),
+      clear = ref.read(clearImageCacheProvider),
+      reset = ref.read(imageCacheResetProvider);
+  Object? service;
+  Future<void> Function() clear;
+  ImageCacheReset? reset;
+  bool matches(WidgetRef ref, {bool allowOwnReset = false}) {
+    final current = ref.read(imageCacheServiceProvider);
+    final action = ref.read(clearImageCacheProvider);
+    if (identical(current, service) && identical(action, clear)) return true;
+    final next = ref.read(imageCacheResetProvider);
+    if (allowOwnReset &&
+        !identical(next, reset) &&
+        identical(next?.action, clear)) {
+      service = current;
+      clear = action;
+      reset = next;
+      return true;
+    }
+    return false;
+  }
+}
+
+class DownloadFailureSummary extends StatefulWidget {
+  const DownloadFailureSummary({required this.job, super.key});
+
+  final DownloadJob job;
+
+  @override
+  State<DownloadFailureSummary> createState() => _DownloadFailureSummaryState();
+}
+
+class _DownloadFailureSummaryState extends State<DownloadFailureSummary> {
+  bool _showAllPages = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.l10n;
+    final failed = widget.job.pages.where((page) => page.isRetryable).toList()
+      ..sort((a, b) => a.index.compareTo(b.index));
+    final visiblePages = _showAllPages ? failed : failed.take(3).toList();
+    final failuresByKind = <DownloadFailureKind, DownloadFailure>{};
+    for (final page in failed) {
+      final failure = page.failure;
+      if (failure != null) {
+        failuresByKind.putIfAbsent(failure.kind, () => failure);
+      }
+    }
+    final title = widget.job.title.isEmpty
+        ? strings.untitledArtwork
+        : widget.job.title;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DownloadGroupLabel(
+          '$title · ${failed.length} 张${strings.downloadsPageChild16}',
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: DownloadInsetPanel(
+            key: ValueKey('download-failure-detail-card-${widget.job.id}'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final page in visiblePages)
+                    _DownloadFailurePageSummaryRow(
+                      jobId: widget.job.id,
+                      page: page,
+                    ),
+                  if (failed.length > 3)
+                    Align(
+                      child: TextButton(
+                        key: ValueKey('download-failure-more-${widget.job.id}'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          textStyle: downloadText(context, 10),
+                        ),
+                        onPressed: () => setState(() {
+                          _showAllPages = !_showAllPages;
+                        }),
+                        child: Text(
+                          _showAllPages
+                              ? strings.downloadFailureCollapseMorePages
+                              : strings.downloadFailureMorePages(
+                                  (failed.length - visiblePages.length)
+                                      .toString(),
+                                ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (failuresByKind.isNotEmpty) ...[
+          DownloadGroupLabel(strings.downloadFailurePossibleCauses),
+          Padding(
+            key: ValueKey('download-failure-causes-${widget.job.id}'),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: DownloadInsetPanel(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final failure in failuresByKind.values)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(
+                          '· ${strings.downloadFailurePossibleCause(downloadFailureLabel(failure))}',
+                          style: downloadText(context, 9, secondary: true),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+class _DownloadFailurePageSummaryRow extends StatelessWidget {
+  const _DownloadFailurePageSummaryRow({
+    required this.jobId,
+    required this.page,
+  });
+
+  final String jobId;
+  final DownloadPage page;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.l10n;
+    final size = page.totalBytes == null
+        ? '—'
+        : downloadBytes(page.totalBytes!);
+    final pageNumber = strings.downloadsPageTitle7('${page.index + 1}');
+    final pageLabel = '$pageNumber · $size';
+    final reason = page.failure == null
+        ? downloadStatusLabel(page.status)
+        : downloadFailureLabel(page.failure!);
+    final compact =
+        MediaQuery.sizeOf(context).width >= 360 &&
+        MediaQuery.textScalerOf(context).scale(12) <= 15;
+
+    Widget badge() => Container(
+      constraints: const BoxConstraints(minWidth: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        'P${page.index + 1}',
+        textAlign: TextAlign.center,
+        style: downloadText(
+          context,
+          9,
+          color: Theme.of(context).colorScheme.error,
+        ),
+      ),
+    );
+
+    return Padding(
+      key: ValueKey('download-failure-detail-$jobId-${page.index}'),
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: compact
+          ? Row(
+              children: [
+                badge(),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(pageLabel, style: downloadText(context, 10)),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    reason,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: downloadText(
+                      context,
+                      9,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    badge(),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(pageLabel, style: downloadText(context, 10)),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 36, top: 4),
+                  child: Text(
+                    reason,
+                    style: downloadText(
+                      context,
+                      9,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

@@ -187,6 +187,7 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
     bool bookmarked, {
     BookmarkVisibility visibility = BookmarkVisibility.public,
     List<String>? tags,
+    bool Function()? allowAdditionFeedback,
   }) {
     if (!ref.mounted || !_canWrite(id)) return Future.value();
     final desiredTags = tags == null
@@ -197,11 +198,13 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
       existing.desired = bookmarked;
       existing.desiredVisibility = visibility;
       existing.desiredTags = desiredTags;
+      existing.allowAdditionFeedback = allowAdditionFeedback;
       existing.revision = ++_revision;
       _publish(existing);
       return existing.completion.future;
     }
-    final operation = _create(id, bookmarked, visibility, desiredTags);
+    final operation = _create(id, bookmarked, visibility, desiredTags)
+      ..allowAdditionFeedback = allowAdditionFeedback;
     _publish(operation);
     unawaited(_runWrites(operation));
     return operation.completion.future;
@@ -536,7 +539,8 @@ final class BookmarkController extends Notifier<Map<String, BookmarkState>> {
         operation.added &&
         !operation.uncertain &&
         operation.confirmed == true &&
-        operation.desired) {
+        operation.desired &&
+        (operation.allowAdditionFeedback?.call() ?? true)) {
       ref
           .read(bookmarkFeedbackProvider.notifier)
           .confirmedAddition(visibility: operation.confirmedVisibility);
@@ -631,6 +635,8 @@ final class _BookmarkOperation {
   BookmarkVisibility desiredVisibility;
   List<String>? desiredTags;
   int revision;
+  // An expired editor still commits the write, but no longer owns feedback.
+  bool Function()? allowAdditionFeedback;
   bool added = false;
   bool uncertain = false;
 

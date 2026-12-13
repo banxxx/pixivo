@@ -39,11 +39,29 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
     super.dispose();
   }
 
+  bool get _active => mounted && ModalRoute.of(context)?.isCurrent == true;
+
+  bool _matches(FeedbackController controller, Object session) =>
+      mounted &&
+      identical(controller, ref.read(feedbackControllerProvider.notifier)) &&
+      identical(session, controller.session);
+
+  void _syncText(TextEditingController controller, String text) {
+    if (controller.text == text) return;
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
   Future<void> _leave({bool settings = false}) async {
-    if (_asking || _leaving) return;
+    if (!_active || _asking || _leaving) return;
+    final controller = ref.read(feedbackControllerProvider.notifier);
+    final session = controller.session;
     final state = ref.read(feedbackControllerProvider);
     if (state.receipt == null && (state.draft.dirty || state.busy)) {
       _asking = true;
+      FocusScope.of(context).unfocus();
       final s = context.l10n;
       final discard = await showAppDialog<bool>(
         context: context,
@@ -57,23 +75,42 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () {
+                if (ModalRoute.of(context)?.isCurrent == true) {
+                  Navigator.pop(context, false);
+                }
+              },
               child: Text(s.feedbackKeep),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () {
+                if (ModalRoute.of(context)?.isCurrent == true) {
+                  Navigator.pop(context, true);
+                }
+              },
               child: Text(s.feedbackDiscard),
             ),
           ],
         ),
       );
       _asking = false;
-      if (!mounted || discard != true) return;
+      if (!_active ||
+          !_matches(controller, session) ||
+          discard != true ||
+          !identical(state, ref.read(feedbackControllerProvider))) {
+        return;
+      }
     }
-    ref.read(feedbackControllerProvider.notifier).discard();
     setState(() => _leaving = true);
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
+    if (!_active ||
+        !_matches(controller, session) ||
+        !identical(state, ref.read(feedbackControllerProvider))) {
+      setState(() => _leaving = false);
+      return;
+    }
+    controller.discard();
     final router = GoRouter.maybeOf(context);
     if (settings && router != null) {
       router.go('/settings');
@@ -90,8 +127,19 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(feedbackControllerProvider, (_, next) {
+      _syncText(_description, next.draft.description);
+      _syncText(_contact, next.draft.contact);
+    });
     final state = ref.watch(feedbackControllerProvider);
     final controller = ref.read(feedbackControllerProvider.notifier);
+    final session = controller.session;
+    void apply(void Function() action) {
+      if (_active && !_asking && !_leaving && _matches(controller, session)) {
+        action();
+      }
+    }
+
     final draft = state.draft, s = context.l10n;
     final failed = state.failure != null;
     final gap = failed ? 12.0 : 16.0;
@@ -99,13 +147,17 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
       canPop:
           _leaving || (!draft.dirty && !state.busy) || state.receipt != null,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) _leave();
+        if (popped) {
+          if (_matches(controller, session)) controller.discard();
+        } else {
+          _leave();
+        }
       },
       child: InformationScaffold(
         title: s.feedbackTitle,
         subtitle: state.receipt == null ? s.feedbackSubtitle : null,
         gap: state.receipt != null ? 28 : gap,
-        onBack: () => _leave(),
+        onBack: () => apply(_leave),
         children: state.receipt != null
             ? [
                 FeedbackSuccessCard(draft: draft),
@@ -119,7 +171,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  onPressed: () => _leave(settings: true),
+                  onPressed: () => apply(() => _leave(settings: true)),
                   child: Text(s.feedbackDone),
                 ),
               ]
@@ -127,8 +179,11 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                 FeedbackCategoryControl(
                   value: draft.category,
                   onChanged: state.editable
-                      ? (value) =>
-                            controller.update(draft.copyWith(category: value))
+                      ? (value) => apply(
+                          () => controller.update(
+                            draft.copyWith(category: value),
+                          ),
+                        )
                       : null,
                 ),
                 Column(
@@ -161,8 +216,10 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                                     fontSize: 13,
                                     height: 22 / 13,
                                   ),
-                                  onChanged: (v) => controller.update(
-                                    draft.copyWith(description: v),
+                                  onChanged: (v) => apply(
+                                    () => controller.update(
+                                      draft.copyWith(description: v),
+                                    ),
                                   ),
                                   decoration: feedbackInputDecoration(
                                     context,
@@ -229,14 +286,15 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                           ],
                         ),
                         onTap: state.editable && draft.attachments.length < 3
-                            ? controller.pickAttachments
+                            ? () => apply(controller.pickAttachments)
                             : null,
                       ),
                       if (draft.attachments.isNotEmpty)
                         FeedbackAttachments(
                           draft: draft,
                           onRemove: state.editable
-                              ? controller.removeAttachment
+                              ? (id) =>
+                                    apply(() => controller.removeAttachment(id))
                               : null,
                         ),
                     ],
@@ -265,8 +323,10 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                               fontSize: 13,
                               height: 20 / 13,
                             ),
-                            onChanged: (v) =>
-                                controller.update(draft.copyWith(contact: v)),
+                            onChanged: (v) => apply(
+                              () =>
+                                  controller.update(draft.copyWith(contact: v)),
+                            ),
                             decoration: feedbackInputDecoration(
                               context,
                               s.feedbackContact,
@@ -290,8 +350,10 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                     ),
                     value: draft.includeEnvironment,
                     onChanged: state.editable
-                        ? (v) => controller.update(
-                            draft.copyWith(includeEnvironment: v),
+                        ? (v) => apply(
+                            () => controller.update(
+                              draft.copyWith(includeEnvironment: v),
+                            ),
                           )
                         : null,
                   ),
@@ -308,10 +370,10 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                     ),
                   ),
                   onPressed: state.canSubmit
-                      ? () {
+                      ? () => apply(() {
                           FocusScope.of(context).unfocus();
                           controller.submit();
-                        }
+                        })
                       : null,
                   child: Text(
                     state.submitting
@@ -323,7 +385,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                 ),
                 if (state.busy)
                   TextButton(
-                    onPressed: controller.cancel,
+                    onPressed: () => apply(controller.cancel),
                     child: Text(
                       state.picking ? s.feedbackPicking : s.feedbackCancel,
                     ),
@@ -334,12 +396,14 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   OutlinedButton(
-                    onPressed: () => openSettingsLink(
-                      context,
-                      ref,
-                      Uri.https(
-                        'github.com',
-                        '/$projectOwner/$projectName/issues/new',
+                    onPressed: () => apply(
+                      () => openSettingsLink(
+                        context,
+                        ref,
+                        Uri.https(
+                          'github.com',
+                          '/$projectOwner/$projectName/issues/new',
+                        ),
                       ),
                     ),
                     child: Text(s.feedbackManual),

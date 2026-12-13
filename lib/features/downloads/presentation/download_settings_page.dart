@@ -14,45 +14,53 @@ import 'download_labels.dart';
 import 'download_management_components.dart';
 import 'download_scope_guard.dart';
 
-Future<void> showDownloadSettings(BuildContext context) {
-  final scope = ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(downloadActionScopeProvider);
-  return showAppBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    showDragHandle: false,
-    builder: (_) => DownloadScopeGuard(
-      scope: scope,
-      child: const DownloadSettingsContent(),
-    ),
-  );
+final _openDownloadSettings = Expando<Object>('download-settings-modal');
+
+Future<void> showDownloadSettings(BuildContext context) async {
+  final lifecycle = WidgetsBinding.instance.lifecycleState;
+  if (!context.mounted ||
+      ModalRoute.of(context)?.isCurrent != true ||
+      (lifecycle != null && lifecycle != AppLifecycleState.resumed)) {
+    return;
+  }
+  final navigator = Navigator.of(context, rootNavigator: true);
+  if (_openDownloadSettings[navigator] != null) return;
+  final token = Object();
+  _openDownloadSettings[navigator] = token;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final scope = container.read(downloadActionScopeProvider);
+  final controller = container.read(downloadControllerProvider.notifier);
+  final generation = controller.generation;
+  try {
+    await showAppBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      showDragHandle: false,
+      builder: (_) => DownloadScopeGuard(
+        scope: scope,
+        expireOnCover: true,
+        isValid: () =>
+            context.mounted &&
+            identical(
+              controller,
+              container.read(downloadControllerProvider.notifier),
+            ) &&
+            generation == controller.generation,
+        child: const DownloadSettingsContent(),
+      ),
+    );
+  } finally {
+    if (identical(_openDownloadSettings[navigator], token)) {
+      _openDownloadSettings[navigator] = null;
+    }
+  }
 }
 
 class DownloadSettingsPage extends StatelessWidget {
   const DownloadSettingsPage({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(context.l10n.downloadSettingsPageTitle),
-      leading: BackButton(
-        onPressed: () {
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go('/settings');
-          }
-        },
-      ),
-    ),
-    body: const SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        child: DownloadSettingsContent(showTitle: false),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      const DownloadSettingsContent(showTitle: false);
 }
 
 class DownloadSettingsContent extends ConsumerStatefulWidget {
@@ -62,74 +70,186 @@ class DownloadSettingsContent extends ConsumerStatefulWidget {
   ConsumerState<DownloadSettingsContent> createState() => _SettingsState();
 }
 
-class _SettingsState extends ConsumerState<DownloadSettingsContent> {
-  DownloadPreferences Function(DownloadPreferences)? _retry;
-  bool _saving = false;
-  int _generation = 0;
+class _SettingsState extends ConsumerState<DownloadSettingsContent>
+    with WidgetsBindingObserver {
+  _DownloadSettingsRetry? _retry;
+  _DownloadSettingsBinding? _view, _operation;
+  final _feedbackKey = GlobalKey();
+  Object _session = Object();
+  bool _saving = false, _resumed = true, _closing = false;
+
+  bool get _active =>
+      mounted &&
+      _resumed &&
+      !_closing &&
+      ModalRoute.of(context)?.isCurrent == true;
+
+  @override
+  void initState() {
+    super.initState();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _resumed = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _invalidate() {
+    _session = Object();
+    _operation = null;
+    _retry = null;
+    _saving = false;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    setState(() {
+      if (!_resumed) _invalidate();
+    });
+  }
+
+  bool _valid(Object session, _DownloadSettingsBinding binding) =>
+      _active && identical(session, _session) && binding.matches(ref);
+
+  bool get _enabled {
+    if (!_active) return false;
+    final state = ref.read(downloadControllerProvider);
+    return !_saving &&
+        state.isReady &&
+        !state.isBusy &&
+        !state.isLoading &&
+        ref.read(downloadManagerProvider) != null;
+  }
+
+  void _close(Object session, _DownloadSettingsBinding binding) {
+    if (!_valid(session, binding)) return;
+    _closing = true;
+    _invalidate();
+    if (widget.showTitle) {
+      Navigator.pop(context);
+    } else if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/settings');
+    }
+  }
+
   Future<void> _save(
     DownloadPreferences Function(DownloadPreferences) change,
-  ) async {
+    Object session,
+    _DownloadSettingsBinding binding, {
+    _DownloadSettingsRetry? retry,
+  }) async {
+    if (!_enabled ||
+        !_valid(session, binding) ||
+        (retry != null && !identical(retry, _retry))) {
+      return;
+    }
     final state = ref.read(downloadControllerProvider);
-    if (_saving || !state.isReady || state.isBusy || state.isLoading) return;
-    final scope = ref.read(downloadActionScopeProvider);
-    final generation = ++_generation;
     setState(() {
+      _session = Object();
+      _operation = binding;
       _saving = true;
       _retry = null;
     });
-    final saved = await ref
-        .read(downloadControllerProvider.notifier)
-        .setPreferences(change(state.preferences));
-    if (!mounted ||
-        generation != _generation ||
-        scope != ref.read(downloadActionScopeProvider)) {
-      return;
+    try {
+      final saved = await binding.controller.setPreferences(
+        change(state.preferences),
+      );
+      if (!_active ||
+          !identical(binding, _operation) ||
+          !binding.matches(ref)) {
+        return;
+      }
+      if (!saved) {
+        setState(
+          () => _retry = _DownloadSettingsRetry(
+            change,
+            ref.read(downloadControllerProvider).error ??
+                const DownloadFailure(DownloadFailureKind.storage),
+          ),
+        );
+        final failure = _retry;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_active ||
+              !identical(failure, _retry) ||
+              !binding.matches(ref)) {
+            return;
+          }
+          final target = _feedbackKey.currentContext;
+          if (target != null) {
+            Scrollable.ensureVisible(
+              target,
+              alignment: .1,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+            );
+          }
+        });
+      }
+    } finally {
+      if (mounted && identical(binding, _operation)) {
+        setState(() {
+          _operation = null;
+          _saving = false;
+        });
+      }
     }
-    setState(() {
-      _saving = false;
-      if (!saved) _retry = change;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(downloadActionScopeProvider, (_, _) {
-      _generation++;
-      setState(() {
-        _retry = null;
-        _saving = false;
-      });
-    });
+    final current = ModalRoute.isCurrentOf(context) ?? false;
+    ref.watch(downloadActionScopeProvider);
     final state = ref.watch(downloadControllerProvider);
+    if (!current || (_view != null && !_view!.matches(ref))) _invalidate();
+    final binding = _DownloadSettingsBinding(ref);
+    _view = binding;
+    final session = _session, retry = _retry;
+    final error = retry?.error ?? (!state.isReady ? state.error : null);
     final p = state.preferences;
     final s = context.l10n;
-    final enabled =
-        state.isReady && !state.isLoading && !state.isBusy && !_saving;
+    final enabled = _enabled;
     final large =
         MediaQuery.sizeOf(context).width < 360 ||
         MediaQuery.textScalerOf(context).scale(12) > 15;
     final children = <Widget>[
       if (state.isLoading || _saving) const LinearProgressIndicator(),
-      if (state.error case final error?)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            downloadFailureLabel(error),
-            style: downloadText(
-              context,
-              11,
-              color: Theme.of(context).colorScheme.error,
+      if (error != null)
+        Column(
+          key: _feedbackKey,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              key: const ValueKey('downloads-settings-error'),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                downloadFailureLabel(error),
+                style: downloadText(
+                  context,
+                  11,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
             ),
-          ),
-        ),
-      if (_retry != null)
-        Align(
-          alignment: Alignment.centerRight,
-          child: DownloadTextAction(
-            key: const ValueKey('downloads-settings-retry'),
-            label: s.retry,
-            onPressed: enabled ? () => _save(_retry!) : null,
-          ),
+            if (retry != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: DownloadTextAction(
+                  key: const ValueKey('downloads-settings-retry'),
+                  label: s.retry,
+                  onPressed: enabled
+                      ? () =>
+                            _save(retry.change, session, binding, retry: retry)
+                      : null,
+                ),
+              ),
+          ],
         ),
       DownloadInsetPanel(
         key: const ValueKey('downloads-settings-panel'),
@@ -147,7 +267,11 @@ class _SettingsState extends ConsumerState<DownloadSettingsContent> {
                   semanticLabel: s.downloadSettingsPageTitle2,
                   value: p.wifiOnly,
                   onChanged: enabled
-                      ? (v) => _save((current) => current.copyWith(wifiOnly: v))
+                      ? (v) => _save(
+                          (current) => current.copyWith(wifiOnly: v),
+                          session,
+                          binding,
+                        )
                       : null,
                 ),
               ),
@@ -158,22 +282,24 @@ class _SettingsState extends ConsumerState<DownloadSettingsContent> {
                 s.downloadSettingsPageChildren,
                 s.downloadManageQueueHint,
                 SizedBox(
-                  width: large ? double.infinity : 142,
+                  width: double.infinity,
                   child: AppSegmentedControl<int>(
                     key: const ValueKey('downloads-concurrent'),
                     compact: true,
-                    compactMinimumOptionWidth: 32,
+                    compactMinimumOptionWidth: 48,
                     compactTrackHeight: 28,
                     options: const {1: '1', 2: '2', 3: '3', 4: '4'},
                     value: p.maxConcurrent,
                     onChanged: enabled
                         ? (v) => _save(
                             (current) => current.copyWith(maxConcurrent: v),
+                            session,
+                            binding,
                           )
                         : null,
                   ),
                 ),
-                stacked: large,
+                stacked: true,
               ),
               const Divider(height: 1),
               _row(
@@ -194,8 +320,11 @@ class _SettingsState extends ConsumerState<DownloadSettingsContent> {
                     },
                     value: p.quality,
                     onChanged: enabled
-                        ? (v) =>
-                              _save((current) => current.copyWith(quality: v))
+                        ? (v) => _save(
+                            (current) => current.copyWith(quality: v),
+                            session,
+                            binding,
+                          )
                         : null,
                   ),
                 ),
@@ -219,19 +348,42 @@ class _SettingsState extends ConsumerState<DownloadSettingsContent> {
           ),
         ),
     ];
+    final Widget content;
     if (widget.showTitle) {
-      return DownloadSheetFrame(
+      content = DownloadSheetFrame(
         key: const ValueKey('downloads-settings-sheet'),
         title: s.downloadSettingsPageTitle,
+        onClose: () => _close(session, binding),
         children: children,
       );
+    } else {
+      content = Scaffold(
+        appBar: AppBar(
+          title: Text(s.downloadSettingsPageTitle),
+          leading: BackButton(onPressed: () => _close(session, binding)),
+        ),
+        body: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ),
+        ),
+      );
     }
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          _closing = true;
+          _invalidate();
+        }
+      },
+      child: content,
     );
   }
 
@@ -278,4 +430,24 @@ class _SettingsState extends ConsumerState<DownloadSettingsContent> {
       ),
     );
   }
+}
+
+class _DownloadSettingsBinding {
+  _DownloadSettingsBinding(WidgetRef ref)
+    : scope = ref.read(downloadActionScopeProvider),
+      controller = ref.read(downloadControllerProvider.notifier),
+      generation = ref.read(downloadControllerProvider.notifier).generation;
+  final Object scope;
+  final DownloadController controller;
+  final int generation;
+  bool matches(WidgetRef ref) =>
+      scope == ref.read(downloadActionScopeProvider) &&
+      identical(controller, ref.read(downloadControllerProvider.notifier)) &&
+      generation == controller.generation;
+}
+
+class _DownloadSettingsRetry {
+  const _DownloadSettingsRetry(this.change, this.error);
+  final DownloadPreferences Function(DownloadPreferences) change;
+  final DownloadFailure error;
 }

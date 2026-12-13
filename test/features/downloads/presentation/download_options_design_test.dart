@@ -376,6 +376,18 @@ void main() {
     await downloadTap(t, 'downloads-delete-selected');
     await downloadTap(t, 'download-dialog-confirm');
     expect(f.store.jobs, isEmpty);
+    await t.ensureVisible(downloadKey('downloads-empty-discover'));
+    await settleImageWidgets(t);
+    expect(
+      downloadKey('downloads-empty-discover').hitTestable(),
+      findsOneWidget,
+    );
+    await t.ensureVisible(downloadKey('downloads-empty-settings'));
+    await settleImageWidgets(t);
+    expect(
+      downloadKey('downloads-empty-settings').hitTestable(),
+      findsOneWidget,
+    );
     expect(t.takeException(), isNull);
   });
 }

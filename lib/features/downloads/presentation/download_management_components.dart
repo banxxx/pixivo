@@ -242,10 +242,12 @@ class DownloadSheetFrame extends StatelessWidget {
   const DownloadSheetFrame({
     required this.title,
     required this.children,
+    this.onClose,
     super.key,
   });
   final String title;
   final List<Widget> children;
+  final VoidCallback? onClose;
   @override
   Widget build(BuildContext context) => AppFrostedModalSurface(
     sheet: true,
@@ -282,7 +284,7 @@ class DownloadSheetFrame extends StatelessWidget {
               ),
               IconButton(
                 tooltip: context.l10n.close,
-                onPressed: () => Navigator.pop(context),
+                onPressed: onClose ?? () => Navigator.pop(context),
                 icon: const AppGlyphIcon(AppGlyph.close, size: 18),
               ),
             ],

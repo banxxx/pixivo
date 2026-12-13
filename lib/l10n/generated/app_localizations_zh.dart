@@ -2359,6 +2359,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsOverviewDescription => '账号、内容与使用体验';
 
   @override
+  String get settingsEnabled => '后台遮罩开';
+
+  @override
+  String get settingsDisabled => '后台遮罩关';
+
+  @override
   String get appearanceOverviewDescription => '主题、阅读体验与显示语言';
 
   @override
@@ -5327,6 +5333,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsPageTitle2 => '内容';
+
+  @override
+  String get settingsGroupAccountPrivacy => '账号与隐私';
+
+  @override
+  String get settingsGroupBrowsingContent => '浏览与内容';
+
+  @override
+  String get settingsGroupApplication => '应用';
 
   @override
   String get settingsPageChildren => '下载与存储';
@@ -9121,4 +9136,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get serviceBookmarkLater => '稍后核对';
+
+  @override
+  String get downloadBatchDeleteFailed => '部分下载未清理，可重试剩余任务。';
+
+  @override
+  String get storageCacheCleanupFailed => '图片缓存未清理，可单独重试。';
+
+  @override
+  String get storageCleanupDone => '所选本机内容已清理';
 }

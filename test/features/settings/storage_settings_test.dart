@@ -257,8 +257,7 @@ void main() {
     await tester.pumpAndSettle();
     c.read(_account.notifier).change();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('清除'));
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('downloads-cleanup-sheet')), findsNothing);
     expect(f.files.deleted, isEmpty);
     expect(f.manager.state.jobs, hasLength(1));
   });
@@ -269,6 +268,7 @@ void main() {
     final f = SyntheticStorageFixture();
     await f.manager.initialize();
     await f.manager.enqueue(_detail('cleanup'));
+    await f.manager.pause(f.manager.state.jobs.single.id);
     f.files.usedBytes = 100;
     await f.manager.refresh();
     await mount(tester, f);
@@ -278,12 +278,19 @@ void main() {
     f.files.failDelete = true;
     await tester.tap(row);
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cleanup-confirm')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('清除'));
     await tester.pumpAndSettle();
-    expect(find.text('部分下载未清理，请到下载管理重试'), findsOneWidget);
+    expect(find.text('部分下载未清理，可重试剩余任务。'), findsOneWidget);
     expect(f.manager.state.jobs, hasLength(1));
     f.files.failDelete = false;
-    await tester.tap(row);
+    final retry = find.descendant(
+      of: find.byKey(const ValueKey('storage-download-failure')),
+      matching: find.byType(TextButton),
+    );
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
     await tester.pumpAndSettle();
     await tester.tap(find.text('清除'));
     await tester.pumpAndSettle();

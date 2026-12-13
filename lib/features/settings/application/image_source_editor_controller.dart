@@ -106,6 +106,18 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
   ImageRequestDraft _requestDraft = ImageRequestDraft();
   ImageRequestConfig? _originalRequest;
   int _requestEpoch = 0;
+  Object _session = Object();
+  Object get session => _session;
+
+  bool _currentOperation(
+    Object session,
+    ImageSourceSelectionRepository? repository,
+    ImageSourceController routing,
+  ) =>
+      ref.mounted &&
+      identical(repository, ref.read(imageSourceSelectionRepositoryProvider)) &&
+      identical(routing, ref.read(imageSourceControllerProvider.notifier)) &&
+      identical(session, _session);
   // Deliberately outside provider state, restored only while this route is open.
   ImageRequestDraft get requestDraft => _requestDraft;
   Map<String, ImageRequestIssue> get requestIssues =>
@@ -183,11 +195,22 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
 
   @override
   ImageSourceEditorState build() {
+    ref.watch(imageSourceSelectionRepositoryProvider);
+    ref.watch(imageSourceScopeProvider);
+    ref.watch(imageSourceControllerProvider.select((value) => value.ready));
+    _session = Object();
+    _requestEpoch++;
+    _requestDraft = ImageRequestDraft();
+    _originalRequest = null;
+    _test?.cancel();
+    _test = null;
+    _expiry?.cancel();
     final current = ref.read(imageSourceControllerProvider);
     final original = id == null
         ? null
         : ref.read(imageSourceRegistryProvider).source(id!);
     ref.onDispose(() {
+      _session = Object();
       _requestEpoch++;
       _requestDraft = ImageRequestDraft();
       _originalRequest = null;
@@ -251,7 +274,7 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
     _foreground = value;
     if (!value) cancel();
     if (state.receipt != null && !verified) invalidateTest();
-    state = state.copyWith();
+    state = state.copyWith(failure: state.failure);
   }
 
   void update(ImageSourceDraft draft) {
@@ -369,6 +392,9 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
       return false;
     }
     final draft = state.draft, original = state.original;
+    final session = _session;
+    final repository = ref.read(imageSourceSelectionRepositoryProvider);
+    final routing = ref.read(imageSourceControllerProvider.notifier);
     final sourceId = original?.id ?? ref.read(customImageIdProvider)();
     final revision = state.savedConnection
         ? original!.revision
@@ -390,20 +416,28 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
     );
     state = state.copyWith(saving: true);
     try {
-      await ref
-          .read(imageSourceControllerProvider.notifier)
-          .saveCustom(
-            source,
-            isNew: original == null,
-            expectedRevision: state.expectedRevision,
-            request: _requestDraft.protected
-                ? _requestDraft.compile(draft.mapping!)
-                : null,
-          );
-      if (ref.mounted) state = state.copyWith(saving: false);
+      await routing.saveCustom(
+        source,
+        isNew: original == null,
+        expectedRevision: state.expectedRevision,
+        request: _requestDraft.protected
+            ? _requestDraft.compile(draft.mapping!)
+            : null,
+      );
+      if (!_currentOperation(session, repository, routing)) return false;
+      final committed = ref.read(imageSourceControllerProvider);
+      _originalRequest = _requestDraft.protected
+          ? _requestDraft.compile(draft.mapping!)
+          : null;
+      state = ImageSourceEditorState(
+        draft: ImageSourceDraft.fromSource(source),
+        original: source,
+        expectedRevision: committed.configuration!.revision,
+        requestVersion: state.requestVersion,
+      );
       return true;
     } on ImageSourceWriteException catch (error) {
-      if (ref.mounted) {
+      if (_currentOperation(session, repository, routing)) {
         state = state.copyWith(saving: false, failure: error.kind);
       }
       return false;
@@ -423,13 +457,14 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
 
   Future<bool> reload() async {
     if (state.saving) return false;
+    final session = _session;
+    final repository = ref.read(imageSourceSelectionRepositoryProvider);
+    final routing = ref.read(imageSourceControllerProvider.notifier);
     cancel();
     _expiry?.cancel();
     state = state.copyWith(saving: true);
-    final ok = await ref
-        .read(imageSourceControllerProvider.notifier)
-        .refreshConfiguration();
-    if (!ref.mounted) return false;
+    final ok = await routing.refreshConfiguration();
+    if (!_currentOperation(session, repository, routing)) return false;
     final current = ref.read(imageSourceControllerProvider);
     final source = id == null ? null : current.registry.source(id!);
     if (!ok || id != null && source == null) {
@@ -439,6 +474,10 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
       );
       return false;
     }
+    _session = Object();
+    _requestEpoch++;
+    _requestDraft = ImageRequestDraft();
+    _originalRequest = null;
     state = ImageSourceEditorState(
       draft: source == null
           ? const ImageSourceDraft()
@@ -448,21 +487,23 @@ class ImageSourceEditorController extends Notifier<ImageSourceEditorState> {
       requestReady: source?.requestId == null,
       requestValid: source?.requestId == null,
     );
-    _requestDraft = ImageRequestDraft();
-    _originalRequest = null;
     await initializeRequest();
     return true;
   }
 
   Future<bool> remove(ImageSourceRemoval plan) async {
     if (state.saving || state.running) return false;
+    final session = _session;
+    final repository = ref.read(imageSourceSelectionRepositoryProvider);
+    final routing = ref.read(imageSourceControllerProvider.notifier);
     state = state.copyWith(saving: true);
     try {
-      await ref.read(imageSourceControllerProvider.notifier).removeCustom(plan);
-      if (ref.mounted) state = state.copyWith(saving: false);
+      await routing.removeCustom(plan);
+      if (!_currentOperation(session, repository, routing)) return false;
+      state = state.copyWith(saving: false);
       return true;
     } on ImageSourceWriteException catch (error) {
-      if (ref.mounted) {
+      if (_currentOperation(session, repository, routing)) {
         state = state.copyWith(saving: false, failure: error.kind);
       }
       return false;

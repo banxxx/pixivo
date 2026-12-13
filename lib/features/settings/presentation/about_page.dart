@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -165,16 +167,80 @@ class UpdatePage extends ConsumerStatefulWidget {
   ConsumerState<UpdatePage> createState() => _UpdatePageState();
 }
 
-class _UpdatePageState extends ConsumerState<UpdatePage> {
+class _UpdatePageState extends ConsumerState<UpdatePage>
+    with WidgetsBindingObserver {
   bool _dialogOpen = false;
+  bool _current = true, _resumed = true;
+  Object? _pendingCheck, _pendingSession;
+  ReleaseCheckController? _pendingController;
+
+  bool get _active =>
+      mounted && _resumed && ModalRoute.of(context)?.isCurrent == true;
+
+  @override
+  void initState() {
+    super.initState();
+    _resumed =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _cancelCheck({bool deferred = false}) {
+    final controller = _pendingController, session = _pendingSession;
+    _pendingCheck = null;
+    _pendingController = null;
+    _pendingSession = null;
+    void cancel() {
+      if (controller != null && identical(session, controller.session)) {
+        controller.cancel();
+      }
+    }
+
+    if (deferred) {
+      scheduleMicrotask(cancel);
+    } else {
+      cancel();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    if (!_resumed) _cancelCheck();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cancelCheck(deferred: true);
+    super.dispose();
+  }
+
   Future<void> _check() async {
-    if (_dialogOpen) return;
-    await ref.read(releaseCheckProvider.notifier).check();
+    if (!_active || _dialogOpen || _pendingCheck != null) return;
+    final controller = ref.read(releaseCheckProvider.notifier);
+    final session = controller.session;
+    final installation = ref.read(appBuildInfoProvider);
+    final installed = installation.asData?.value;
+    final operation = _pendingCheck = Object();
+    _pendingController = controller;
+    _pendingSession = session;
+    final release = await controller.check();
     if (!mounted) return;
-    final release = ref.read(releaseCheckProvider).release;
-    final current = ReleaseVersion.parse(
-      ref.read(appBuildInfoProvider).asData?.value.version ?? '',
-    );
+    final valid =
+        _active &&
+        identical(operation, _pendingCheck) &&
+        identical(session, controller.session) &&
+        identical(controller, ref.read(releaseCheckProvider.notifier)) &&
+        identical(installation, ref.read(appBuildInfoProvider));
+    if (identical(operation, _pendingCheck)) {
+      _pendingCheck = null;
+      _pendingController = null;
+      _pendingSession = null;
+    }
+    if (!valid) return;
+    final current = ReleaseVersion.parse(installed?.version ?? '');
     if (release == null ||
         current == null ||
         release.version.compareTo(current) <= 0 ||
@@ -195,9 +261,22 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
 
   @override
   Widget build(BuildContext context) {
+    final currentRoute = ModalRoute.isCurrentOf(context) ?? true;
+    if (_current && !currentRoute) _cancelCheck(deferred: true);
+    _current = currentRoute;
     final build = ref.watch(appBuildInfoProvider);
     final state = ref.watch(releaseCheckProvider),
         controller = ref.read(releaseCheckProvider.notifier);
+    final session = controller.session;
+    final pending = _pendingCheck;
+    void apply(void Function() action) {
+      if (_active &&
+          identical(session, controller.session) &&
+          identical(controller, ref.read(releaseCheckProvider.notifier))) {
+        action();
+      }
+    }
+
     final current = ReleaseVersion.parse(build.asData?.value.version ?? '');
     final release = state.release;
     return Scaffold(
@@ -222,12 +301,14 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
           if (state.busy) ...[
             const LinearProgressIndicator(),
             TextButton(
-              onPressed: controller.cancel,
+              onPressed: () => apply(() {
+                if (identical(pending, _pendingCheck)) _cancelCheck();
+              }),
               child: Text(context.l10n.aboutPageChild3),
             ),
           ] else
             FilledButton(
-              onPressed: _check,
+              onPressed: () => apply(_check),
               child: Text(context.l10n.aboutPageChildren),
             ),
           if (state.error != null)
@@ -254,7 +335,8 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
             Text(release.notes),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: () => openSettingsLink(context, ref, release.url),
+              onPressed: () =>
+                  apply(() => openSettingsLink(context, ref, release.url)),
               icon: const Icon(Icons.open_in_new),
               label: Text(context.l10n.aboutPageLabel),
             ),

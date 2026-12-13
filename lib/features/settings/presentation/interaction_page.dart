@@ -47,8 +47,9 @@ class InteractionPage extends ConsumerStatefulWidget {
 class _InteractionPageState extends ConsumerState<InteractionPage> {
   InteractionPreferences Function(InteractionPreferences)? _retry;
   Future<bool> _save(
-    InteractionPreferences Function(InteractionPreferences) change,
-  ) async {
+    InteractionPreferences Function(InteractionPreferences) change, {
+    bool showPageFailure = true,
+  }) async {
     final state = ref.read(appPreferencesProvider);
     if (state.busy || state.restoreFailed) return false;
     setState(() => _retry = null);
@@ -57,20 +58,17 @@ class _InteractionPageState extends ConsumerState<InteractionPage> {
         .update(
           state.value.copyWith(interaction: change(state.value.interaction)),
         );
-    if (mounted && !saved) setState(() => _retry = change);
+    if (mounted && !saved && showPageFailure) setState(() => _retry = change);
     return saved;
   }
 
   Future<void> _chooseStartup() => showAppBottomSheet<void>(
     context: context,
     showDragHandle: false,
+    enableDrag: false,
     backgroundColor: Colors.transparent,
     builder: (context) => StartupChoiceSheet(
-      save: (v) async {
-        final saved = await _save((p) => p.copyWith(startup: v));
-        if (context.mounted) Navigator.pop(context);
-        return saved;
-      },
+      save: (v) => _save((p) => p.copyWith(startup: v), showPageFailure: false),
     ),
   );
 
@@ -284,235 +282,307 @@ class _InteractionPageState extends ConsumerState<InteractionPage> {
   }
 }
 
-class StartupChoiceSheet extends ConsumerWidget {
+class StartupChoiceSheet extends ConsumerStatefulWidget {
   const StartupChoiceSheet({required this.save, super.key});
   final Future<bool> Function(StartupDestination) save;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StartupChoiceSheet> createState() => _StartupChoiceSheetState();
+}
+
+class _StartupChoiceSheetState extends ConsumerState<StartupChoiceSheet> {
+  StartupDestination? _retry;
+  bool _saving = false;
+  int _attempt = 0;
+
+  Future<void> _choose(StartupDestination value) async {
+    final state = ref.read(appPreferencesProvider);
+    if (_saving || state.busy || state.restoreFailed) return;
+    final attempt = ++_attempt;
+    final repository = ref.read(appPreferencesRepositoryProvider);
+    final route = ModalRoute.of(context);
+    setState(() {
+      _saving = true;
+      _retry = null;
+    });
+    final saved = await widget.save(value);
+    if (!mounted || attempt != _attempt) return;
+    if (!identical(repository, ref.read(appPreferencesRepositoryProvider))) {
+      setState(() => _saving = false);
+      return;
+    }
+    setState(() {
+      _saving = false;
+      if (!saved) _retry = value;
+    });
+    if (saved && route?.isCurrent == true) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(appPreferencesRepositoryProvider, (_, _) {
+      _attempt++;
+      _retry = null;
+      _saving = false;
+    });
     final s = context.l10n;
     final state = ref.watch(appPreferencesProvider);
     final colors = Theme.of(context).colorScheme;
     final light = colors.brightness == Brightness.light;
+    final busy = _saving || state.busy;
     final height = math.min(
       700.0,
       MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).top,
     );
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Material(
-          color: light ? const Color(0xEBFFFFFF) : colors.surface,
-          child: Container(
-            key: const ValueKey('startup-sheet'),
-            height: height,
-            decoration: BoxDecoration(
-              gradient: light
-                  ? const LinearGradient(
-                      begin: Alignment(-.57, -.82),
-                      end: Alignment(.57, .82),
-                      colors: [
-                        Color(0x99FFFFFF),
-                        Color(0x26FFFFFF),
-                        Color(0x28D5DCE5),
-                      ],
-                      stops: [0, .5, 1],
-                    )
-                  : null,
-            ),
-            child: Column(
-              children: [
-                SizedBox(
-                  height: 24,
-                  child: Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(2),
+    return PopScope(
+      canPop: !busy,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Material(
+            color: light ? const Color(0xEBFFFFFF) : colors.surface,
+            child: Container(
+              key: const ValueKey('startup-sheet'),
+              height: height,
+              decoration: BoxDecoration(
+                gradient: light
+                    ? const LinearGradient(
+                        begin: Alignment(-.57, -.82),
+                        end: Alignment(.57, .82),
+                        colors: [
+                          Color(0x99FFFFFF),
+                          Color(0x26FFFFFF),
+                          Color(0x28D5DCE5),
+                        ],
+                        stops: [0, .5, 1],
+                      )
+                    : null,
+              ),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 24,
+                    child: Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                SizedBox(
-                  height: 52,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            s.startupTitle,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              height: 1.45,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: s.close,
-                          onPressed: state.busy
-                              ? null
-                              : () => Navigator.pop(context),
-                          padding: const EdgeInsets.all(6),
-                          icon: Container(
-                            width: 36,
-                            height: 36,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: light
-                                  ? const LinearGradient(
-                                      colors: [
-                                        Color(0xADFFFFFF),
-                                        Color(0x61F8FAFD),
-                                      ],
-                                      begin: Alignment(-.57, -.82),
-                                      end: Alignment(.57, .82),
-                                    )
-                                  : null,
-                              border: Border.all(
-                                color: light
-                                    ? const Color(0xE6FFFFFF)
-                                    : colors.outlineVariant,
-                                width: .75,
+                  ConstrainedBox(
+                    key: const ValueKey('startup-sheet-header'),
+                    constraints: const BoxConstraints(minHeight: 52),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                s.startupTitle,
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  height: 1.45,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x17232D41),
-                                  offset: Offset(0, 2),
-                                  blurRadius: 6,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: s.close,
+                            onPressed: busy
+                                ? null
+                                : () => Navigator.pop(context),
+                            padding: const EdgeInsets.all(6),
+                            icon: Container(
+                              width: 36,
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: light
+                                    ? const LinearGradient(
+                                        colors: [
+                                          Color(0xADFFFFFF),
+                                          Color(0x61F8FAFD),
+                                        ],
+                                        begin: Alignment(-.57, -.82),
+                                        end: Alignment(.57, .82),
+                                      )
+                                    : null,
+                                border: Border.all(
+                                  color: light
+                                      ? const Color(0xE6FFFFFF)
+                                      : colors.outlineVariant,
+                                  width: .75,
                                 ),
-                              ],
-                            ),
-                            child: AppGlyphIcon(
-                              AppGlyph.close,
-                              size: 18,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 4,
-                          ),
-                          child: Column(
-                            children: [
-                              for (final d in StartupDestination.values)
-                                Semantics(
-                                  checked: state.value.interaction.startup == d,
-                                  inMutuallyExclusiveGroup: true,
-                                  child: InkWell(
-                                    key: ValueKey('startup-${d.name}'),
-                                    onTap: state.busy || state.restoreFailed
-                                        ? null
-                                        : () => save(d),
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        minHeight: 64,
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 20,
-                                          vertical: 8,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    startupLabel(s, d),
-                                                    style: const TextStyle(
-                                                      fontSize: 15,
-                                                      height: 22 / 15,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    _startupHelp(s, d),
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      height: 17 / 12,
-                                                      color: colors
-                                                          .onSurfaceVariant,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(width: 12),
-                                            SizedBox.square(
-                                              dimension: 44,
-                                              child: Center(
-                                                child: AppGlyphIcon(
-                                                  state
-                                                              .value
-                                                              .interaction
-                                                              .startup ==
-                                                          d
-                                                      ? AppGlyph.radioChecked
-                                                      : AppGlyph.radioEmpty,
-                                                  size: 22,
-                                                  color:
-                                                      state
-                                                              .value
-                                                              .interaction
-                                                              .startup ==
-                                                          d
-                                                      ? colors.primary
-                                                      : light
-                                                      ? const Color(0xFFA7ADB7)
-                                                      : colors.outline,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x17232D41),
+                                    offset: Offset(0, 2),
+                                    blurRadius: 6,
                                   ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            20,
-                            20,
-                            20,
-                            math.max(34, MediaQuery.paddingOf(context).bottom),
-                          ),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              s.startupExplanation,
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 17 / 12,
+                                ],
+                              ),
+                              child: AppGlyphIcon(
+                                AppGlyph.close,
+                                size: 18,
                                 color: colors.onSurfaceVariant,
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 4,
+                            ),
+                            child: Column(
+                              children: [
+                                for (final d in StartupDestination.values)
+                                  MergeSemantics(
+                                    child: Semantics(
+                                      checked:
+                                          state.value.interaction.startup == d,
+                                      inMutuallyExclusiveGroup: true,
+                                      child: InkWell(
+                                        key: ValueKey('startup-${d.name}'),
+                                        onTap: busy || state.restoreFailed
+                                            ? null
+                                            : () => _choose(d),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            minHeight: 64,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 20,
+                                              vertical: 8,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        startupLabel(s, d),
+                                                        style: const TextStyle(
+                                                          fontSize: 15,
+                                                          height: 22 / 15,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        _startupHelp(s, d),
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          height: 17 / 12,
+                                                          color: colors
+                                                              .onSurfaceVariant,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                SizedBox.square(
+                                                  dimension: 44,
+                                                  child: Center(
+                                                    child: AppGlyphIcon(
+                                                      state
+                                                                  .value
+                                                                  .interaction
+                                                                  .startup ==
+                                                              d
+                                                          ? AppGlyph
+                                                                .radioChecked
+                                                          : AppGlyph.radioEmpty,
+                                                      size: 22,
+                                                      color:
+                                                          state
+                                                                  .value
+                                                                  .interaction
+                                                                  .startup ==
+                                                              d
+                                                          ? colors.primary
+                                                          : light
+                                                          ? const Color(
+                                                              0xFFA7ADB7,
+                                                            )
+                                                          : colors.outline,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              20,
+                              20,
+                              20,
+                              math.max(
+                                34,
+                                MediaQuery.paddingOf(context).bottom,
+                              ),
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                s.startupExplanation,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 17 / 12,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_retry != null)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        8,
+                        16,
+                        MediaQuery.paddingOf(context).bottom + 16,
+                      ),
+                      child: AppNotice(
+                        key: const ValueKey('startup-save-error'),
+                        message: s.interactionSaveFailed,
+                        action: s.retry,
+                        onAction: busy || state.restoreFailed
+                            ? null
+                            : () => _choose(_retry!),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

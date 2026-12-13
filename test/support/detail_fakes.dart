@@ -33,6 +33,8 @@ import 'package:pixivo/features/content_control/domain/official_content_actions.
 import 'package:pixivo/features/downloads/application/download_controller.dart';
 import 'package:pixivo/features/downloads/application/download_manager.dart';
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
+import 'package:pixivo/features/settings/application/bookmark_preferences.dart';
+import 'package:pixivo/features/settings/domain/bookmark_preferences_repository.dart';
 import 'package:pixivo/features/settings/application/viewing_preferences.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
 
@@ -227,6 +229,8 @@ class DetailFixture {
     ArtworkDetail? detail,
     bool related = false,
     DownloadManager? Function()? downloadManager,
+    BookmarkPreferencesRepository? Function()? bookmarkPreferences,
+    AppPreferencesRepository? Function()? appPreferences,
   }) {
     work = detail ?? detailWork();
     repository = DetailRepository(
@@ -263,7 +267,14 @@ class DetailFixture {
         artworkLinkActionsProvider.overrideWith((ref) => activeLinks),
         artworkShareImageActionsProvider.overrideWith((ref) => imageShares),
         officialContentActionsProvider.overrideWithValue(reports),
-        appPreferencesRepositoryProvider.overrideWithValue(preferences),
+        if (bookmarkPreferences != null)
+          bookmarkPreferencesRepositoryProvider.overrideWith(
+            (_) => bookmarkPreferences(),
+          ),
+        if (appPreferences != null)
+          appPreferencesRepositoryProvider.overrideWith((_) => appPreferences())
+        else
+          appPreferencesRepositoryProvider.overrideWithValue(preferences),
         networkAccessProvider.overrideWith(
           (ref) => Stream.value(NetworkAccess.wifi),
         ),

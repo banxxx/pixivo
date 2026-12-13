@@ -17,9 +17,12 @@ final downloadControllerProvider =
 
 final class DownloadController extends Notifier<DownloadState> {
   DownloadManager? _manager;
+  int _generation = 0;
+  int get generation => _generation;
 
   @override
   DownloadState build() {
+    _generation++;
     ref.watch(artworkAccountScopeProvider);
     final manager = ref.watch(downloadManagerProvider);
     _manager = manager;

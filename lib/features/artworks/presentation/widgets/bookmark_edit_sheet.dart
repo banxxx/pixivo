@@ -5,6 +5,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/app_modal.dart';
+import '../../../../shared/widgets/modal_action_session.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import 'artwork_action_sheet.dart';
 import '../../application/artwork_providers.dart';
@@ -22,29 +23,56 @@ Future<void> showBookmarkEditor(
   required Artwork artwork,
   required bool editing,
   BookmarkVisibility? initialVisibility,
-}) => showAppBottomSheet<void>(
-  context: context,
-  showDragHandle: false,
-  backgroundColor: Colors.transparent,
-  builder: (context) => ArtworkActionScopeGuard(
-    child: BookmarkEditSheet(
-      artwork: artwork,
-      editing: editing,
-      initialVisibility: initialVisibility,
-    ),
-  ),
-);
+}) async {
+  if (!context.mounted) return;
+  final origin = ModalRoute.of(context);
+  final lifecycle = WidgetsBinding.instance.lifecycleState;
+  if (origin?.isCurrent == false ||
+      lifecycle != null && lifecycle != AppLifecycleState.resumed)
+    return;
+  final container = ProviderScope.containerOf(context, listen: false);
+  Object identity() => (
+    container.read(artworkAccountScopeProvider),
+    container.read(currentUserIdProvider),
+    container.read(artworkRepositoryProvider),
+    container.read(bookmarkPreferencesRepositoryProvider),
+  );
+  final owner = identity();
+  final session = ModalActionSession(
+    sourceIsValid: () =>
+        context.mounted && (origin?.isActive ?? true) && owner == identity(),
+  );
+  try {
+    await showAppBottomSheet<void>(
+      context: context,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ArtworkActionScopeGuard(
+        child: BookmarkEditSheet(
+          artwork: artwork,
+          editing: editing,
+          initialVisibility: initialVisibility,
+          session: session,
+        ),
+      ),
+    );
+  } finally {
+    session.dispose();
+  }
+}
 
 class BookmarkEditSheet extends ConsumerStatefulWidget {
   const BookmarkEditSheet({
     required this.artwork,
     required this.editing,
+    required this.session,
     this.initialVisibility,
     super.key,
   });
 
   final Artwork artwork;
   final bool editing;
+  final ModalActionSession session;
   final BookmarkVisibility? initialVisibility;
 
   @override
@@ -52,29 +80,25 @@ class BookmarkEditSheet extends ConsumerStatefulWidget {
 }
 
 class _BookmarkEditSheetState extends ConsumerState<BookmarkEditSheet> {
-  late final _scope = ref.read(artworkAccountScopeProvider);
-  late final _userId = ref.read(currentUserIdProvider);
-  late final _repository = ref.read(artworkRepositoryProvider);
+  int _version = 0;
 
   @override
   Widget build(BuildContext context) {
-    final accountChanged =
-        ref.watch(artworkAccountScopeProvider) != _scope ||
-        ref.watch(currentUserIdProvider) != _userId ||
-        ref.watch(artworkRepositoryProvider) != _repository;
-    if (accountChanged) {
-      return PageMessage(
-        title: context.l10n.bookmarkEditSheetTitle,
-        action: TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.close),
-        ),
-      );
-    }
+    final route = ModalRoute.of(context);
+    final session = widget.session;
+    session.attach(route);
+    ref.watch(artworkAccountScopeProvider);
+    ref.watch(currentUserIdProvider);
+    ref.watch(artworkRepositoryProvider);
+    ref.watch(bookmarkPreferencesRepositoryProvider);
+    session.check();
+    if (!session.valid) return const SizedBox.shrink();
+    final version = ++_version;
     Widget editor(BookmarkDetail? detail) => _BookmarkEditor(
       key: ValueKey('bookmark-sheet-${widget.artwork.id}'),
       artwork: widget.artwork,
       detail: detail,
+      session: session,
       initialVisibility: widget.initialVisibility,
     );
     if (!widget.editing) return editor(null);
@@ -95,7 +119,12 @@ class _BookmarkEditSheetState extends ConsumerState<BookmarkEditSheet> {
             title: context.l10n.bookmarkEditSheetTitle2,
             message: bookmarkFailureText(error),
             action: TextButton(
-              onPressed: () => ref.invalidate(provider),
+              onPressed: () {
+                if (!mounted || version != _version || !session.current(route))
+                  return;
+                _version++;
+                ref.invalidate(provider);
+              },
               child: Text(context.l10n.retryRead),
             ),
           ),
@@ -107,12 +136,14 @@ class _BookmarkEditor extends ConsumerStatefulWidget {
   const _BookmarkEditor({
     required this.artwork,
     required this.detail,
+    required this.session,
     required this.initialVisibility,
     super.key,
   });
 
   final Artwork artwork;
   final BookmarkDetail? detail;
+  final ModalActionSession session;
   final BookmarkVisibility? initialVisibility;
 
   @override
@@ -127,23 +158,15 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
   String? _inputError;
   bool _saving = false;
   bool _submitted = false;
-  Object get _identity => (
-    ref.read(artworkAccountScopeProvider),
-    ref.read(currentUserIdProvider),
-    ref.read(artworkRepositoryProvider),
-  );
+  int _operation = 0, _buildVersion = 0;
+  ModalRoute<dynamic>? _route;
 
-  Future<void> _rememberAndClose() async {
-    final owner = _identity;
-    await ref
-        .read(bookmarkPreferencesProvider.notifier)
-        .setVisibility(_visibility!);
-    if (!mounted || owner != _identity) return;
-    final failed = ref.read(bookmarkPreferencesProvider).failure != null;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final message = context.l10n.bookmarkEditSheetContent;
-    Navigator.pop(context);
-    if (failed) messenger?.showSnackBar(SnackBar(content: Text(message)));
+  bool get _active => mounted && widget.session.current(_route);
+
+  void _close() {
+    if (!_active || _saving) return;
+    _operation++;
+    widget.session.close(_route);
   }
 
   @override
@@ -172,71 +195,81 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
     return true;
   }
 
-  Future<void> _save() async {
-    if (_saving || !_addTag()) return;
-    if (_visibility == null) {
-      setState(() => _inputError = context.l10n.bookmarkEditSheetSave);
+  Future<void> _submit({required bool reconcile}) async {
+    if (!_active || _saving) return;
+    final id = widget.artwork.id;
+    final provider = bookmarkProvider(id);
+    final current = ref.read(provider);
+    if (current.isSaving ||
+        current.isReconciling ||
+        current.needsConfirmation != reconcile)
       return;
+    if (!reconcile) {
+      if (!_addTag()) return;
+      if (_visibility == null) {
+        setState(() => _inputError = context.l10n.bookmarkEditSheetSave);
+        return;
+      }
+      if (_tags.any((tag) => RegExp(r'\s').hasMatch(tag))) {
+        setState(() => _inputError = context.l10n.bookmarkEditSheetSave2);
+        return;
+      }
     }
-    if (_tags.any((tag) => RegExp(r'\s').hasMatch(tag))) {
-      setState(() => _inputError = context.l10n.bookmarkEditSheetSave2);
-      return;
-    }
-    final scope = ref.read(artworkAccountScopeProvider);
-    final repository = ref.read(artworkRepositoryProvider);
-    final userId = ref.read(currentUserIdProvider);
+    final operation = ++_operation;
+    final visibility = _visibility;
+    final tags = List.of(_tags);
+    final controller = ref.read(bookmarkControllerProvider.notifier);
+    bool ownsAction() => _active && operation == _operation;
     setState(() {
       _saving = true;
       _submitted = true;
       _inputError = null;
     });
-    final controller = ref.read(bookmarkControllerProvider.notifier);
-    controller.seed(widget.artwork);
-    await controller.setBookmarked(
-      widget.artwork.id,
-      true,
-      visibility: _visibility!,
-      tags: List.of(_tags),
-    );
-    if (!mounted ||
-        scope != ref.read(artworkAccountScopeProvider) ||
-        repository != ref.read(artworkRepositoryProvider) ||
-        userId != ref.read(currentUserIdProvider)) {
-      return;
-    }
-    final state = ref.read(bookmarkProvider(widget.artwork.id));
-    if (state.confirmedBookmarked == true &&
-        !state.needsConfirmation &&
-        state.error == null) {
-      await _rememberAndClose();
-      return;
-    }
-    setState(() => _saving = false);
-  }
-
-  Future<void> _reconcile() async {
-    if (_saving) return;
-    final owner = _identity;
-    setState(() => _saving = true);
-    await ref
-        .read(bookmarkControllerProvider.notifier)
-        .reconcile(widget.artwork.id);
-    if (!mounted || owner != _identity) return;
-    final result = ref.read(bookmarkProvider(widget.artwork.id));
-    if (result.confirmedBookmarked == true &&
-        !result.needsConfirmation &&
-        result.error == null &&
-        result.visibility == _visibility &&
-        result.tags?.toSet().containsAll(_tags) == true &&
-        result.tags?.length == _tags.length) {
-      await _rememberAndClose();
-    } else {
-      setState(() => _saving = false);
+    try {
+      if (reconcile) {
+        await controller.reconcile(id);
+      } else {
+        controller.seed(widget.artwork);
+        await controller.setBookmarked(
+          id,
+          true,
+          visibility: visibility!,
+          tags: tags,
+          allowAdditionFeedback: ownsAction,
+        );
+      }
+      if (!mounted || !ownsAction()) return;
+      final result = ref.read(provider);
+      if (visibility == null ||
+          result.confirmedBookmarked != true ||
+          result.needsConfirmation ||
+          result.error != null ||
+          result.isSaving ||
+          result.isReconciling ||
+          result.visibility != visibility ||
+          result.tags?.length != tags.length ||
+          result.tags?.toSet().containsAll(tags) != true)
+        return;
+      await ref
+          .read(bookmarkPreferencesProvider.notifier)
+          .setVisibility(visibility);
+      if (!mounted ||
+          !ownsAction() ||
+          ref.read(provider).revision != result.revision)
+        return;
+      final failed = ref.read(bookmarkPreferencesProvider).failure != null;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      final message = context.l10n.bookmarkEditSheetContent;
+      widget.session.close(_route);
+      if (failed) messenger?.showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (ownsAction()) setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    _route = ModalRoute.of(context);
     final state = ref.watch(bookmarkProvider(widget.artwork.id)),
         l = context.l10n,
         c = Theme.of(context).colorScheme;
@@ -244,13 +277,20 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
         widget.detail?.suggestedTags ??
         widget.artwork.tags.map((t) => t.name).toList();
     final unknown = state.needsConfirmation;
-    final locked = _saving || unknown;
+    final busy = _saving || state.isSaving || state.isReconciling;
+    final locked = busy || unknown;
+    final version = ++_buildVersion;
+    VoidCallback guard(VoidCallback action) => () {
+      if (version == _buildVersion && _active && !_saving) action();
+    };
     Widget visibility(BookmarkVisibility value) => Expanded(
       child: Semantics(
         selected: _visibility == value,
         child: TextButton(
           key: ValueKey('bookmark-visibility-${value.name}'),
-          onPressed: locked ? null : () => setState(() => _visibility = value),
+          onPressed: locked
+              ? null
+              : guard(() => setState(() => _visibility = value)),
           style: TextButton.styleFrom(
             minimumSize: const Size(48, 48),
             padding: const EdgeInsets.all(3),
@@ -295,46 +335,48 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
         ),
       ),
     );
+    final stackActions =
+        MediaQuery.sizeOf(context).width < 360 &&
+        MediaQuery.textScalerOf(context).scale(12) > 18;
+    final cancel = TextButton(
+      key: const ValueKey('bookmark-cancel'),
+      style: artworkSheetButtonStyle(context, secondary: true),
+      onPressed: busy ? null : guard(_close),
+      child: Text(l.cancel),
+    );
+    final save = FilledButton(
+      key: const ValueKey('bookmark-save'),
+      style: artworkSheetButtonStyle(context),
+      onPressed: busy ? null : guard(() => _submit(reconcile: unknown)),
+      child: Text(
+        busy
+            ? l.artistFollowButtonBuild
+            : unknown
+            ? l.confirmBookmark
+            : _visibility == BookmarkVisibility.private
+            ? l.detailBookmarkPrivate
+            : l.detailBookmarkPublic,
+        textAlign: TextAlign.center,
+      ),
+    );
     return ArtworkActionSheet(
       title: l.detailCustomBookmark,
       subtitle: '${widget.artwork.title} · ${widget.artwork.artist.name}',
       sheetKey: 'bookmark-editor-sheet',
-      busy: _saving,
-      footer: Row(
-        children: [
-          SizedBox(
-            width: 92,
-            child: TextButton(
-              key: const ValueKey('bookmark-cancel'),
-              style: artworkSheetButtonStyle(context, secondary: true),
-              onPressed: _saving ? null : () => Navigator.pop(context),
-              child: Text(l.cancel),
+      busy: busy,
+      onClose: guard(_close),
+      footer: stackActions
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [save, const SizedBox(height: 8), cancel],
+            )
+          : Row(
+              children: [
+                SizedBox(width: 92, child: cancel),
+                const SizedBox(width: 10),
+                Expanded(child: save),
+              ],
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton(
-              key: const ValueKey('bookmark-save'),
-              style: artworkSheetButtonStyle(context),
-              onPressed: _saving
-                  ? null
-                  : unknown
-                  ? _reconcile
-                  : _save,
-              child: Text(
-                _saving
-                    ? l.artistFollowButtonBuild
-                    : unknown
-                    ? l.confirmBookmark
-                    : _visibility == BookmarkVisibility.private
-                    ? l.detailBookmarkPrivate
-                    : l.detailBookmarkPublic,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-        ],
-      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Column(
@@ -395,7 +437,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                 suffixIcon: IconButton(
                   key: const ValueKey('bookmark-add-tag'),
                   tooltip: l.bookmarkEditSheetLabel,
-                  onPressed: locked ? null : _addTag,
+                  onPressed: locked ? null : guard(_addTag),
                   icon: const AppGlyphIcon(AppGlyph.plus, size: 14),
                 ),
                 errorText: _inputError,
@@ -406,7 +448,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
               ),
               style: const TextStyle(fontSize: 11, height: 16 / 11),
               textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _addTag(),
+              onSubmitted: locked ? null : (_) => guard(_addTag)(),
             ),
             const SizedBox(height: 10),
             if (_tags.isEmpty)
@@ -451,7 +493,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                       ),
                       onDeleted: locked
                           ? null
-                          : () => setState(() => _tags.remove(tag)),
+                          : guard(() => setState(() => _tags.remove(tag))),
                     ),
                 ],
               ),
@@ -477,10 +519,10 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                       ),
                       onPressed: locked
                           ? null
-                          : () {
+                          : guard(() {
                               _input.text = tag;
                               _addTag();
-                            },
+                            }),
                     ),
                 ],
               ),

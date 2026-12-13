@@ -3,15 +3,19 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/images/image_cache_service_provider.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_segmented_control.dart';
 import '../../../shared/widgets/app_surface.dart';
-import '../../artworks/application/artwork_account_scope.dart';
+import '../../downloads/application/download_action_scope.dart';
 import '../../downloads/application/download_controller.dart';
 import '../../downloads/domain/download_models.dart';
+import '../../downloads/presentation/download_cleanup_sheet.dart';
+import '../../downloads/presentation/download_confirmation_dialog.dart';
 import '../../downloads/presentation/download_labels.dart';
+import '../../downloads/presentation/download_scope_guard.dart';
 import '../application/storage_usage_provider.dart';
 import 'privacy_settings_components.dart';
 import 'settings_row.dart';
@@ -26,118 +30,389 @@ class StorageSettingsPage extends ConsumerStatefulWidget {
   ConsumerState<StorageSettingsPage> createState() => _StorageState();
 }
 
-class _StorageState extends ConsumerState<StorageSettingsPage> {
-  DownloadPreferences Function(DownloadPreferences)? _retry;
+class _StorageState extends ConsumerState<StorageSettingsPage>
+    with WidgetsBindingObserver {
+  _StorageSaveRetry? _retry;
+  _StorageCleanupRetry? _cleanupRetry;
+  _StorageBinding? _operation;
+  Object _session = Object();
   bool _working = false;
+  bool _cacheOpen = false;
+  bool _resumed = true;
+  _StorageBinding? _modal;
+  bool get _modalOpen => _modal != null && identical(_modal, _operation);
   String? _message;
+  final _noticeKey = GlobalKey();
+  double _noticeHeight = 48;
+
+  bool get _active =>
+      mounted && _resumed && ModalRoute.of(context)?.isCurrent == true;
+  bool get _enabled {
+    final state = ref.read(downloadControllerProvider);
+    return _active &&
+        !_working &&
+        state.isReady &&
+        !state.isLoading &&
+        !state.isBusy &&
+        ref.read(downloadManagerProvider) != null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _resumed =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _invalidate() {
+    _session = Object();
+    _operation = null;
+    _working = false;
+    _retry = null;
+    _cleanupRetry = null;
+    _message = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    if (!_resumed) setState(_invalidate);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  _StorageBinding _begin({bool keepCleanup = false}) {
+    final binding = _StorageBinding(ref);
+    setState(() {
+      _session = Object();
+      _operation = binding;
+      _working = true;
+      _retry = null;
+      if (!keepCleanup) _cleanupRetry = null;
+      _message = null;
+    });
+    return binding;
+  }
+
+  bool _current(_StorageBinding binding, {bool requirePage = true}) =>
+      mounted &&
+      _resumed &&
+      identical(_operation, binding) &&
+      binding.matches(ref) &&
+      (!requirePage || _active);
+
+  void _finish(_StorageBinding binding) {
+    if (mounted && identical(_operation, binding)) {
+      setState(() {
+        _operation = null;
+        _working = false;
+      });
+    }
+  }
+
+  void _measureNotice() {
+    if (!mounted || _retry == null) return;
+    final box = _noticeKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.hasSize && box.size.height != _noticeHeight) {
+      setState(() => _noticeHeight = box.size.height);
+    }
+  }
 
   Future<void> _save(
     DownloadPreferences Function(DownloadPreferences) change,
-  ) async {
+    Object session, {
+    _StorageSaveRetry? retry,
+  }) async {
+    if (!_enabled ||
+        !identical(session, _session) ||
+        (retry != null &&
+            (!identical(retry, _retry) || !retry.binding.matches(ref)))) {
+      return;
+    }
     final state = ref.read(downloadControllerProvider);
-    final scope = ref.read(artworkAccountScopeProvider);
-    final manager = ref.read(downloadManagerProvider);
-    if (!state.isReady ||
-        state.isLoading ||
-        state.isBusy ||
+    final binding = _begin();
+    try {
+      final saved = await binding.controller.setPreferences(
+        change(state.preferences),
+      );
+      if (_current(binding) && !saved) {
+        setState(() => _retry = _StorageSaveRetry(change, binding));
+      }
+    } finally {
+      _finish(binding);
+    }
+  }
+
+  Future<void> _refresh(Object session) async {
+    final state = ref.read(downloadControllerProvider);
+    if (!_active ||
+        !identical(session, _session) ||
         _working ||
-        manager == null) {
+        state.isBusy ||
+        state.isLoading) {
       return;
     }
-    setState(() {
-      _retry = null;
-      _message = null;
-    });
-    final saved = await ref
-        .read(downloadControllerProvider.notifier)
-        .setPreferences(change(state.preferences));
-    if (!mounted ||
-        scope != ref.read(artworkAccountScopeProvider) ||
-        !identical(manager, ref.read(downloadManagerProvider))) {
+    final binding = _begin();
+    try {
+      ref.invalidate(imageCacheUsageProvider);
+      await binding.controller.refresh();
+    } finally {
+      _finish(binding);
+    }
+  }
+
+  Future<void> _cache({bool metadata = false}) async {
+    if (!_active || _working || _cacheOpen) {
       return;
     }
-    if (!saved) {
-      setState(() => _retry = change);
+    _cacheOpen = true;
+    try {
+      if (metadata) {
+        await showAppBottomSheet<void>(
+          context: context,
+          builder: (_) => const StorageCacheSheet(),
+        );
+      } else {
+        await showAppDialog<void>(
+          context: context,
+          useSafeArea: false,
+          barrierDismissible: false,
+          builder: (_) => const CacheCleanupDialog(),
+        );
+      }
+    } finally {
+      _cacheOpen = false;
     }
   }
 
-  Future<void> _refresh() async {
-    final scope = ref.read(artworkAccountScopeProvider);
-    setState(() => _working = true);
-    ref.invalidate(imageCacheUsageProvider);
-    await ref.read(downloadControllerProvider.notifier).refresh();
-    if (mounted && scope == ref.read(artworkAccountScopeProvider)) {
-      setState(() => _working = false);
+  Future<void> _cleanDownloads(
+    Object session, {
+    _StorageCleanupRetry? retry,
+    bool filesOnly = false,
+    bool cacheOnly = false,
+  }) async {
+    if (!_enabled ||
+        !identical(session, _session) ||
+        (retry != null &&
+            (!identical(retry, _cleanupRetry) ||
+                !retry.binding.matches(ref)))) {
+      return;
+    }
+    final binding = _begin(keepCleanup: retry != null);
+    final cache = retry?.cache ?? _StorageCacheBinding(ref);
+    var selection = retry?.selection;
+    try {
+      if (selection == null) {
+        _modal = binding;
+        selection = await showAppBottomSheet<DownloadCleanupSelection>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          showDragHandle: false,
+          builder: (_) => DownloadScopeGuard(
+            scope: binding.scope,
+            guardCache: true,
+            cacheIdentity: cache.service,
+            expireOnCover: true,
+            isValid: () =>
+                _current(binding, requirePage: false) && cache.matches(ref),
+            child: DownloadCleanupSheet(
+              jobs: ref.read(downloadControllerProvider).jobs,
+            ),
+          ),
+        );
+        if (identical(_modal, binding)) _modal = null;
+        if (!_current(binding) || selection == null || !cache.matches(ref)) {
+          return;
+        }
+      }
+      final chosen = selection;
+      bool accepts(DownloadJob job) =>
+          retry == null ? chosen.accepts(job) : retry.accepts(job);
+      final candidates = cacheOnly
+          ? <DownloadJob>[]
+          : ref.read(downloadControllerProvider).jobs.where(accepts).toList();
+      final clearImages =
+          !filesOnly && (retry?.cachePending ?? chosen.clearImages);
+      if (candidates.isEmpty && !clearImages) {
+        if (retry != null && _current(binding)) {
+          setState(
+            () => _cleanupRetry = retry.withPending({}, retry.cachePending),
+          );
+        }
+        return;
+      }
+      if (clearImages && !cache.matches(ref)) return;
+      final confirmed = await _confirmCleanup(
+        binding,
+        cache,
+        candidates,
+        clearImages,
+      );
+      if (!_current(binding) ||
+          !confirmed ||
+          (clearImages && !cache.matches(ref))) {
+        return;
+      }
+      final acceptedIds = ref
+          .read(downloadControllerProvider)
+          .jobs
+          .where((j) => candidates.any((c) => c.id == j.id) && accepts(j))
+          .map((j) => j.id)
+          .toSet();
+      final result = acceptedIds.isEmpty
+          ? DownloadBatchResult()
+          : await binding.controller.deleteJobs(acceptedIds);
+      if (!_current(binding)) return;
+      final failed = acceptedIds.difference(result.succeeded)
+        ..retainAll(ref.read(downloadControllerProvider).jobs.map((j) => j.id));
+      var cacheFailed = retry?.cachePending ?? false;
+      if (clearImages) {
+        cacheFailed = true;
+        if (cache.matches(ref)) {
+          try {
+            await cache.clear();
+            cacheFailed = false;
+          } catch (_) {
+            cacheFailed = true;
+          }
+          if (!_current(binding)) return;
+          // A normal clear rebuilds its service, including after a partial failure.
+          if (!cache.matches(ref, allowOwnReset: true)) cacheFailed = true;
+          ref.invalidate(imageCacheUsageProvider);
+        }
+      }
+      final remaining = cacheOnly ? retry!.ids : failed;
+      if (!_current(binding)) return;
+      setState(() {
+        _cleanupRetry = remaining.isEmpty && !cacheFailed
+            ? null
+            : _StorageCleanupRetry(
+                chosen,
+                remaining,
+                cacheFailed,
+                cache,
+                binding,
+              );
+        _message =
+            _cleanupRetry == null && (acceptedIds.isNotEmpty || clearImages)
+            ? clearImages
+                  ? acceptedIds.isEmpty
+                        ? context.l10n.storageSettingsPageClear
+                        : context.l10n.storageCleanupDone
+                  : context.l10n.storageCleanDone
+            : null;
+      });
+    } finally {
+      if (identical(_modal, binding)) _modal = null;
+      _finish(binding);
     }
   }
 
-  Future<void> _cache() async {
-    await showAppDialog<void>(
-      context: context,
-      useSafeArea: false,
-      barrierDismissible: false,
-      builder: (_) => const CacheCleanupDialog(),
-    );
-    if (mounted) ref.invalidate(imageCacheUsageProvider);
-  }
-
-  Future<void> _cleanDownloads() async {
-    final state = ref.read(downloadControllerProvider);
-    if (!state.isReady || state.isLoading || state.isBusy || _working) return;
-    final scope = ref.read(artworkAccountScopeProvider);
-    final manager = ref.read(downloadManagerProvider);
-    final ids = state.jobs.map((j) => j.id).toSet();
-    if (ids.isEmpty || manager == null) return;
+  Future<bool> _confirmCleanup(
+    _StorageBinding binding,
+    _StorageCacheBinding cache,
+    List<DownloadJob> jobs,
+    bool clearImages,
+  ) async {
     final s = context.l10n;
-    final confirmed = await showAppConfirmation(
-      context: context,
-      title: s.storageCleanConfirm(ids.length),
-      message: s.storageCleanMessage,
-      confirmLabel: s.clear,
-      cancelLabel: s.cancel,
-      destructive: true,
-    );
-    if (!mounted ||
-        confirmed != true ||
-        scope != ref.read(artworkAccountScopeProvider) ||
-        !identical(manager, ref.read(downloadManagerProvider))) {
-      return;
+    var submitted = false;
+    _modal = binding;
+    try {
+      return await showAppDialog<bool>(
+            context: context,
+            builder: (dialogContext) => DownloadScopeGuard(
+              scope: binding.scope,
+              guardCache: clearImages,
+              cacheIdentity: cache.service,
+              expireOnCover: true,
+              isValid: () =>
+                  _current(binding, requirePage: false) &&
+                  (!clearImages || cache.matches(ref)),
+              child: Builder(
+                builder: (context) {
+                  void close(bool accepted) {
+                    if (submitted ||
+                        !dialogContext.mounted ||
+                        ModalRoute.of(dialogContext)?.isCurrent != true ||
+                        !_current(binding, requirePage: false) ||
+                        (clearImages && !cache.matches(ref))) {
+                      return;
+                    }
+                    final state = ref.read(downloadControllerProvider);
+                    if (accepted &&
+                        (!state.isReady || state.isLoading || state.isBusy)) {
+                      return;
+                    }
+                    submitted = true;
+                    Navigator.pop(dialogContext, accepted);
+                  }
+
+                  return DownloadConfirmationDialog(
+                    key: const ValueKey('storage-download-confirmation'),
+                    title: clearImages
+                        ? s.downloadsPageTitle
+                        : s.downloadsPageTitle2,
+                    icon: AppGlyph.trash,
+                    danger: true,
+                    note: s.downloadDeleteNote,
+                    message: s.downloadsPageContent3(
+                      jobs.isEmpty
+                          ? ''
+                          : s.downloadsPageContent(
+                              '${jobs.length}',
+                              downloadBytes(
+                                jobs.fold(0, (sum, j) => sum + j.byteCount),
+                              ),
+                            ),
+                      clearImages ? s.downloadsPageContent2 : '',
+                    ),
+                    actions: [
+                      DownloadDialogAction(
+                        label: s.cancel,
+                        onPressed: () => close(false),
+                      ),
+                      DownloadDialogAction(
+                        key: const ValueKey('storage-download-confirm'),
+                        label: s.clear,
+                        primary: true,
+                        danger: true,
+                        onPressed: () => close(true),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ) ??
+          false;
+    } finally {
+      if (identical(_modal, binding)) _modal = null;
     }
-    setState(() {
-      _working = true;
-      _message = null;
-      _retry = null;
-    });
-    final result = await ref
-        .read(downloadControllerProvider.notifier)
-        .deleteJobs(ids);
-    if (!mounted || scope != ref.read(artworkAccountScopeProvider)) return;
-    setState(() {
-      _working = false;
-      _message =
-          result.failures.isEmpty &&
-              result.succeeded.containsAll(ids) &&
-              ref.read(downloadControllerProvider).error == null
-          ? s.storageCleanDone
-          : s.storageCleanFailed;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(artworkAccountScopeProvider, (_, _) {
-      if (mounted) {
-        setState(() {
-          _retry = null;
-          _message = null;
-          _working = false;
-        });
-      }
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    if (!current && !_modalOpen) _invalidate();
+    ref.listen(downloadActionScopeProvider, (_, _) => setState(_invalidate));
+    ref.listen(downloadControllerProvider, (_, _) {
+      final binding = _operation ?? _retry?.binding ?? _cleanupRetry?.binding;
+      if (binding != null && !binding.matches(ref)) setState(_invalidate);
     });
+    ref.watch(imageCacheServiceProvider);
+    ref.watch(clearImageCacheProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureNotice());
     final s = context.l10n;
     final state = ref.watch(downloadControllerProvider);
     final cache = ref.watch(imageCacheUsageProvider);
     final manager = ref.watch(downloadManagerProvider);
+    final session = _session, retry = _retry, cleanupRetry = _cleanupRetry;
     final colors = Theme.of(context).colorScheme;
     final p = state.preferences;
     final enabled =
@@ -151,21 +426,17 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
         : null;
     final cacheBytes = cache.asData?.value;
     String bytes(int? value) => value == null ? '—' : downloadBytes(value);
-    final large =
-        MediaQuery.textScalerOf(context).scale(12) > 15 ||
-        MediaQuery.sizeOf(context).width < 360;
     final controls = AppSegmentedControl<int>(
       key: const ValueKey('storage-concurrent-control'),
       compact: true,
-      compactMinimumOptionWidth: large ? 48 : 30,
       options: const {1: '1', 2: '2', 3: '3', 4: '4'},
       value: p.maxConcurrent,
       onChanged: enabled
-          ? (v) => _save((p) => p.copyWith(maxConcurrent: v))
+          ? (v) => _save((p) => p.copyWith(maxConcurrent: v), session)
           : null,
     );
-    Widget label(String text) => SizedBox(
-      height: 20,
+    Widget label(String text) => ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 20),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
@@ -206,11 +477,13 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(s.storageUsageUnavailable),
                       trailing: TextButton(
-                        onPressed: _working || state.isBusy ? null : _refresh,
+                        onPressed: _working || state.isBusy
+                            ? null
+                            : () => _refresh(session),
                         child: Text(s.retry),
                       ),
                     ),
-                  if (state.isLoading || _working)
+                  if (state.isLoading || (_working && !_modalOpen))
                     const LinearProgressIndicator(),
                   if (manager == null || (!state.isReady && !state.isLoading))
                     ListTile(
@@ -223,7 +496,9 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
                       trailing: manager == null
                           ? null
                           : TextButton(
-                              onPressed: _working ? null : _refresh,
+                              onPressed: _working
+                                  ? null
+                                  : () => _refresh(session),
                               child: Text(s.reload),
                             ),
                     ),
@@ -254,8 +529,10 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
                                 },
                                 value: p.quality,
                                 onChanged: enabled
-                                    ? (v) =>
-                                          _save((p) => p.copyWith(quality: v))
+                                    ? (v) => _save(
+                                        (p) => p.copyWith(quality: v),
+                                        session,
+                                      )
                                     : null,
                               ),
                               const SizedBox(height: 4),
@@ -279,33 +556,33 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
                           tone: AppIconTone.green,
                           value: p.wifiOnly,
                           onChanged: enabled
-                              ? (v) => _save((p) => p.copyWith(wifiOnly: v))
+                              ? (v) => _save(
+                                  (p) => p.copyWith(wifiOnly: v),
+                                  session,
+                                )
                               : null,
                         ),
                         const SizedBox(height: 1),
-                        if (large) ...[
-                          PrivacySettingsRow(
-                            title: s.downloadSettingsPageChildren,
-                            subtitle: s.storageConcurrentHelp,
-                            glyph: AppGlyph.layers,
-                            tone: AppIconTone.green,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                            child: controls,
-                          ),
-                        ] else
-                          SizedBox(
-                            height: 68,
-                            child: PrivacySettingsRow(
-                              key: const ValueKey('storage-concurrent-row'),
+                        Column(
+                          key: const ValueKey('storage-concurrent-row'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            PrivacySettingsRow(
                               title: s.downloadSettingsPageChildren,
                               subtitle: s.storageConcurrentHelp,
                               glyph: AppGlyph.layers,
                               tone: AppIconTone.green,
-                              trailing: SizedBox(width: 132, child: controls),
                             ),
-                          ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                              child: Semantics(
+                                container: true,
+                                label: s.downloadSettingsPageChildren,
+                                child: controls,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -351,8 +628,8 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
                           danger: true,
                           chevron: true,
                           value: bytes(used),
-                          onTap: enabled && state.jobs.isNotEmpty
-                              ? _cleanDownloads
+                          onTap: enabled
+                              ? () => _cleanDownloads(session)
                               : null,
                         ),
                       ],
@@ -366,7 +643,32 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
                         child: Text(_message!),
                       ),
                     ),
-                  if (_retry != null) const SizedBox(height: 72),
+                  if (cleanupRetry != null && cleanupRetry.ids.isNotEmpty)
+                    _CleanupFeedback(
+                      key: const ValueKey('storage-download-failure'),
+                      message: s.downloadBatchDeleteFailed,
+                      onRetry: enabled
+                          ? () => _cleanDownloads(
+                              session,
+                              retry: cleanupRetry,
+                              filesOnly: true,
+                            )
+                          : null,
+                    ),
+                  if (cleanupRetry != null && cleanupRetry.cachePending)
+                    _CleanupFeedback(
+                      key: const ValueKey('storage-cache-failure'),
+                      message: cleanupRetry.cache.matches(ref)
+                          ? s.storageCacheCleanupFailed
+                          : s.cacheScopeExpired,
+                      onRetry: enabled && cleanupRetry.cache.matches(ref)
+                          ? () => _cleanDownloads(
+                              session,
+                              retry: cleanupRetry,
+                              cacheOnly: true,
+                            )
+                          : null,
+                    ),
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
@@ -383,7 +685,7 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
                     child: TextButton.icon(
                       onPressed: _working || state.isBusy || state.isLoading
                           ? null
-                          : _refresh,
+                          : () => _refresh(session),
                       icon: const Icon(Icons.refresh, size: 16),
                       label: Text(s.storageRefresh),
                     ),
@@ -391,33 +693,129 @@ class _StorageState extends ConsumerState<StorageSettingsPage> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton(
-                      onPressed: () => showAppBottomSheet<void>(
-                        context: context,
-                        builder: (_) => const StorageCacheSheet(),
-                      ),
+                      onPressed: () => _cache(metadata: true),
                       child: Text(s.historySettingsPageTitle9),
                     ),
                   ),
+                  if (retry != null) SizedBox(height: _noticeHeight + 32),
                 ],
               ),
             ),
           ],
         ),
-        if (_retry != null)
+        if (retry != null)
           Positioned(
             left: 16,
             right: 16,
             bottom: MediaQuery.paddingOf(context).bottom + 16,
-            child: AppNotice(
-              key: const ValueKey('storage-save-error'),
-              message: s.interactionSaveFailed,
-              action: s.retry,
-              onAction: enabled ? () => _save(_retry!) : null,
+            child: SizedBox(
+              key: _noticeKey,
+              child: AppNotice(
+                key: const ValueKey('storage-save-error'),
+                message: s.interactionSaveFailed,
+                action: s.retry,
+                onAction: enabled
+                    ? () => _save(retry.change, session, retry: retry)
+                    : null,
+              ),
             ),
           ),
       ],
     );
   }
+}
+
+class _StorageBinding {
+  _StorageBinding(WidgetRef ref)
+    : scope = ref.read(downloadActionScopeProvider),
+      controller = ref.read(downloadControllerProvider.notifier),
+      generation = ref.read(downloadControllerProvider.notifier).generation;
+  final Object scope;
+  final DownloadController controller;
+  final int generation;
+  bool matches(WidgetRef ref) =>
+      scope == ref.read(downloadActionScopeProvider) &&
+      identical(controller, ref.read(downloadControllerProvider.notifier)) &&
+      generation == controller.generation;
+}
+
+class _StorageSaveRetry {
+  const _StorageSaveRetry(this.change, this.binding);
+  final DownloadPreferences Function(DownloadPreferences) change;
+  final _StorageBinding binding;
+}
+
+class _StorageCacheBinding {
+  _StorageCacheBinding(WidgetRef ref)
+    : service = ref.read(imageCacheServiceProvider),
+      clear = ref.read(clearImageCacheProvider),
+      reset = ref.read(imageCacheResetProvider);
+  Object? service;
+  Future<void> Function() clear;
+  ImageCacheReset? reset;
+  bool matches(WidgetRef ref, {bool allowOwnReset = false}) {
+    final current = ref.read(imageCacheServiceProvider);
+    final action = ref.read(clearImageCacheProvider);
+    if (identical(current, service) && identical(action, clear)) return true;
+    final nextReset = ref.read(imageCacheResetProvider);
+    if (allowOwnReset &&
+        !identical(nextReset, reset) &&
+        identical(nextReset?.action, clear)) {
+      service = current;
+      clear = action;
+      reset = nextReset;
+      return true;
+    }
+    return false;
+  }
+}
+
+class _StorageCleanupRetry {
+  const _StorageCleanupRetry(
+    this.selection,
+    this.ids,
+    this.cachePending,
+    this.cache,
+    this.binding,
+  );
+  final DownloadCleanupSelection selection;
+  final Set<String> ids;
+  final bool cachePending;
+  final _StorageCacheBinding cache;
+  final _StorageBinding binding;
+  // A failed deletion persists canceled intent. Resumed or newly completed jobs
+  // must be selected afresh; only the original IDs remain eligible for retry.
+  bool accepts(DownloadJob job) =>
+      ids.contains(job.id) &&
+      !job.hasActivePages &&
+      (selection.accepts(job) ||
+          job.pages.every((p) => p.status == DownloadPageStatus.canceled));
+  _StorageCleanupRetry withPending(Set<String> ids, bool cachePending) =>
+      _StorageCleanupRetry(selection, ids, cachePending, cache, binding);
+}
+
+class _CleanupFeedback extends StatelessWidget {
+  const _CleanupFeedback({
+    required this.message,
+    required this.onRetry,
+    super.key,
+  });
+  final String message;
+  final VoidCallback? onRetry;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Semantics(
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message),
+          TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
+        ],
+      ),
+    ),
+  );
 }
 
 class _StorageLink extends StatelessWidget {

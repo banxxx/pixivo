@@ -5,6 +5,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../application/app_preferences_provider.dart';
 import '../../translation/application/translation_controller.dart';
 import '../domain/app_preferences.dart';
+import '../domain/interaction_preferences.dart';
 import 'settings_row.dart';
 import 'settings_scaffold.dart';
 import 'settings_sections.dart';
@@ -20,6 +21,7 @@ class SettingsPage extends ConsumerWidget {
         ref.read(translationControllerProvider.notifier).load();
       }
     });
+    final preferencesReady = !state.busy && !state.restoreFailed;
     final appearance = state.busy || state.restoreFailed
         ? null
         : switch (state.value.appearance) {
@@ -27,12 +29,34 @@ class SettingsPage extends ConsumerWidget {
             AppAppearance.light => context.l10n.lightAppearance,
             AppAppearance.dark => context.l10n.darkAppearance,
           };
+    final backgroundPrivacy = preferencesReady
+        ? state.value.backgroundPrivacy
+              ? context.l10n.settingsEnabled
+              : context.l10n.settingsDisabled
+        : null;
+    final display = state.value.artworkDisplay;
+    final displaySummary = !preferencesReady
+        ? null
+        : display.pureImages
+        ? context.l10n.displayPure
+        : [
+            context.l10n.displayColumnCount(
+              display.preferredColumns(MediaQuery.sizeOf(context).width),
+            ),
+            if (display.showTitle) context.l10n.displayArtworkTitle,
+            if (!display.showTitle && display.showAuthor)
+              context.l10n.displayAuthor,
+          ].join(' · ');
+    final interaction = state.value.interaction;
+    final interactionSummary = preferencesReady
+        ? '${_startupLabel(context, interaction.startup)} · ${_bookmarkRangeLabel(context, interaction.bookmarkRange)}'
+        : null;
     return SettingsScaffold(
       title: context.l10n.settings,
       subtitle: context.l10n.settingsOverviewDescription,
       children: [
         SettingsSection(
-          title: context.l10n.settingsPageTitle,
+          title: context.l10n.settingsGroupAccountPrivacy,
           children: [
             SettingsLink(
               context.l10n.accountPageChildren,
@@ -45,6 +69,7 @@ class SettingsPage extends ConsumerWidget {
             SettingsLink(
               context.l10n.privacyTitle,
               '/settings/history',
+              value: backgroundPrivacy,
               leading: const SettingsIcon(
                 glyph: AppGlyph.eyeOff,
                 tone: AppIconTone.sky,
@@ -53,7 +78,7 @@ class SettingsPage extends ConsumerWidget {
           ],
         ),
         SettingsSection(
-          title: context.l10n.settingsPageTitle2,
+          title: context.l10n.settingsGroupBrowsingContent,
           children: [
             SettingsLink(
               context.l10n.contentPreferencesPageTitle,
@@ -66,6 +91,7 @@ class SettingsPage extends ConsumerWidget {
             SettingsLink(
               context.l10n.displayTitle,
               '/settings/display',
+              value: displaySummary,
               leading: const SettingsIcon(
                 glyph: AppGlyph.images,
                 tone: AppIconTone.sky,
@@ -74,15 +100,30 @@ class SettingsPage extends ConsumerWidget {
             SettingsLink(
               context.l10n.interactionTitle,
               '/settings/interaction',
+              value: interactionSummary,
               leading: const SettingsIcon(
                 glyph: AppGlyph.pointerClick,
                 tone: AppIconTone.sky,
               ),
             ),
+            SettingsLink(
+              context.l10n.translationTitle,
+              '/settings/translation',
+              value: translation.loading || translation.mustReload
+                  ? null
+                  : translation.directory.active?.selectedModel ??
+                        (translation.directory.vendors.isEmpty
+                            ? context.l10n.translationUnconfigured
+                            : context.l10n.translationPending),
+              leading: const SettingsIcon(
+                glyph: AppGlyph.sparkles,
+                tone: AppIconTone.violet,
+              ),
+            ),
           ],
         ),
         SettingsSection(
-          title: context.l10n.aboutPageTitle2,
+          title: context.l10n.settingsGroupApplication,
           children: [
             SettingsLink(
               context.l10n.settingsPageChildren,
@@ -110,20 +151,6 @@ class SettingsPage extends ConsumerWidget {
               ),
             ),
             SettingsLink(
-              context.l10n.translationTitle,
-              '/settings/translation',
-              value: translation.loading || translation.mustReload
-                  ? null
-                  : translation.directory.active?.selectedModel ??
-                        (translation.directory.vendors.isEmpty
-                            ? context.l10n.translationUnconfigured
-                            : context.l10n.translationPending),
-              leading: const SettingsIcon(
-                glyph: AppGlyph.sparkles,
-                tone: AppIconTone.violet,
-              ),
-            ),
-            SettingsLink(
               context.l10n.feedbackTitle,
               '/settings/feedback',
               leading: const SettingsIcon(
@@ -145,3 +172,22 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 }
+
+String _startupLabel(BuildContext context, StartupDestination destination) =>
+    switch (destination) {
+      StartupDestination.recommended => context.l10n.startupRecommended,
+      StartupDestination.lastHome => context.l10n.startupLast,
+      StartupDestination.illustration => context.l10n.startupIllustration,
+      StartupDestination.manga => context.l10n.startupManga,
+      StartupDestination.animation => context.l10n.startupAnimation,
+      StartupDestination.novel => context.l10n.startupNovel,
+      StartupDestination.discover => context.l10n.startupDiscover,
+      StartupDestination.profile => context.l10n.startupProfile,
+    };
+
+String _bookmarkRangeLabel(BuildContext context, DefaultBookmarkRange range) =>
+    switch (range) {
+      DefaultBookmarkRange.public => context.l10n.publicVisibility,
+      DefaultBookmarkRange.private => context.l10n.privateVisibility,
+      DefaultBookmarkRange.lastUsed => context.l10n.interactionLastRange,
+    };

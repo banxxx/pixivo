@@ -3179,6 +3179,14 @@
   "@settingsOverviewDescription": {
     "description": "Settings overview introduction"
   },
+  "settingsEnabled": "后台遮罩开",
+  "@settingsEnabled": {
+    "description": "Confirmed enabled preference summary on settings overview"
+  },
+  "settingsDisabled": "后台遮罩关",
+  "@settingsDisabled": {
+    "description": "Confirmed disabled preference summary on settings overview"
+  },
   "appearanceOverviewDescription": "主题、阅读体验与显示语言",
   "@appearanceOverviewDescription": {
     "description": "Appearance settings introduction"
@@ -7358,6 +7366,18 @@
   "settingsPageTitle2": "内容",
   "@settingsPageTitle2": {
     "description": "UI copy from lib/features/settings/presentation/settings_page.dart"
+  },
+  "settingsGroupAccountPrivacy": "账号与隐私",
+  "@settingsGroupAccountPrivacy": {
+    "description": "O1 settings overview section heading"
+  },
+  "settingsGroupBrowsingContent": "浏览与内容",
+  "@settingsGroupBrowsingContent": {
+    "description": "O1 settings overview section heading"
+  },
+  "settingsGroupApplication": "应用",
+  "@settingsGroupApplication": {
+    "description": "O1 settings overview section heading"
   },
   "settingsPageChildren": "下载与存储",
   "@settingsPageChildren": {
@@ -12638,5 +12658,11 @@
   "ugoiraLoadingCanceled": "加载已取消，可重新加载。",
   "@ugoiraLoadingCanceled": { "description": "Canceled preparation with no clip to export" },
   "serviceBookmarkLater": "稍后核对",
-  "@serviceBookmarkLater": { "description": "Z3 close sheet while retaining unknown-write lock" }
+  "@serviceBookmarkLater": { "description": "Z3 close sheet while retaining unknown-write lock" },
+  "downloadBatchDeleteFailed": "部分下载未清理，可重试剩余任务。",
+  "@downloadBatchDeleteFailed": { "description": "Download cleanup failure with retry limited to remaining jobs" },
+  "storageCacheCleanupFailed": "图片缓存未清理，可单独重试。",
+  "@storageCacheCleanupFailed": { "description": "Retry only the failed image cache cleanup stage" },
+  "storageCleanupDone": "所选本机内容已清理",
+  "@storageCleanupDone": { "description": "Completed cleanup of selected downloads and image cache" }
 }

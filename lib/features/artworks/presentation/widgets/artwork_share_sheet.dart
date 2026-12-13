@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../core/images/image_cache_service_provider.dart';
+
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../../../shared/widgets/app_action_feedback.dart';
 import '../../../../shared/widgets/app_modal.dart';
@@ -15,28 +17,71 @@ import '../../application/artwork_providers.dart';
 import '../../domain/artwork_detail.dart';
 import 'artwork_action_sheet.dart';
 import 'artwork_share_image_preview.dart';
+import 'artwork_share_session.dart';
 
 Future<void> showArtworkShareSheet(
   BuildContext context,
   ArtworkDetail detail, {
   ScaffoldMessengerState? feedbackMessenger,
-}) => showAppBottomSheet<void>(
-  context: context,
-  showDragHandle: false,
-  backgroundColor: Colors.transparent,
-  builder: (_) =>
-      ArtworkShareSheet(detail: detail, feedbackMessenger: feedbackMessenger),
-);
+  bool Function()? isValid,
+  Listenable? validityChanges,
+}) async {
+  final origin = ModalRoute.of(context);
+  final lifecycle = WidgetsBinding.instance.lifecycleState;
+  if (origin?.isCurrent == false ||
+      !(isValid?.call() ?? true) ||
+      lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+    return;
+  }
+  final container = ProviderScope.containerOf(context, listen: false);
+  Object identity() => (
+    container.read(artworkAccountScopeProvider),
+    container.read(currentUserIdProvider),
+    container.read(artworkRepositoryProvider),
+    container.read(artworkLinkActionsProvider),
+    container.read(artworkShareImageActionsProvider),
+    container.read(downloadManagerProvider),
+    container.read(officialContentActionsProvider),
+    container.read(imageCacheServiceProvider),
+    container.read(downloadControllerProvider.notifier),
+    container.read(downloadControllerProvider.notifier).generation,
+  );
+  final owner = identity();
+  final session = ArtworkShareSession(
+    sourceChanges: validityChanges,
+    sourceIsValid: () =>
+        context.mounted &&
+        (origin?.isActive ?? true) &&
+        (isValid?.call() ?? true) &&
+        owner == identity(),
+  );
+  try {
+    await showAppBottomSheet<void>(
+      context: context,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ArtworkShareSheet(
+        detail: detail,
+        session: session,
+        feedbackMessenger: feedbackMessenger,
+      ),
+    );
+  } finally {
+    session.dispose();
+  }
+}
 
 enum _ShareAction { system, copy, poster, qr, browser, report }
 
 class ArtworkShareSheet extends ConsumerStatefulWidget {
   const ArtworkShareSheet({
     required this.detail,
+    required this.session,
     this.feedbackMessenger,
     super.key,
   });
   final ArtworkDetail detail;
+  final ArtworkShareSession session;
   final ScaffoldMessengerState? feedbackMessenger;
   @override
   ConsumerState<ArtworkShareSheet> createState() => _ArtworkShareSheetState();
@@ -46,6 +91,44 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
   bool _busy = false, _confirmReport = false, _previewOpen = false;
   String? _message;
   final _shareAnchor = GlobalKey();
+  int _operation = 0;
+  int _buildVersion = 0;
+  ModalRoute<dynamic>? _route;
+  bool get _active => mounted && widget.session.current(_route);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_sessionChanged);
+  }
+
+  void _sessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_sessionChanged);
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant ArtworkShareSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.detail, widget.detail)) {
+      widget.session.invalidate();
+    }
+  }
+
+  bool _current(Object owner, int operation) =>
+      _active && owner == _identity && operation == _operation;
+
+  void _close() {
+    if (!_active || _busy || _previewOpen) return;
+    _operation++;
+    widget.session.close(_route);
+  }
+
   Object get _identity => (
     ref.read(artworkAccountScopeProvider),
     ref.read(currentUserIdProvider),
@@ -57,25 +140,29 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
   );
 
   Future<void> _act(_ShareAction action) async {
-    if (_busy || _previewOpen) return;
+    if (!_active || _busy || _previewOpen) return;
+    final operation = ++_operation;
     final owner = _identity, l = context.l10n, id = widget.detail.artwork.id;
     if (action == _ShareAction.poster || action == _ShareAction.qr) {
       setState(() => _previewOpen = true);
+      widget.session.beginPreview();
       try {
         await showArtworkShareImagePreview(
           context,
           widget.detail,
+          session: widget.session,
           kind: action == _ShareAction.poster
               ? ArtworkShareImageKind.poster
               : ArtworkShareImageKind.qr,
           feedbackMessenger: widget.feedbackMessenger,
         );
       } catch (_) {
-        if (mounted && owner == _identity) {
+        if (_current(owner, operation)) {
           setState(() => _message = l.detailActionFailed);
         }
       } finally {
-        if (mounted && owner == _identity) {
+        widget.session.endPreview();
+        if (_current(owner, operation)) {
           setState(() => _previewOpen = false);
         }
       }
@@ -95,17 +182,18 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
               _shareAnchor.currentContext?.findRenderObject() as RenderBox?;
           if (box == null || !box.hasSize) return;
           final rect = box.localToGlobal(Offset.zero) & box.size;
-          final outcome = await ref
-              .read(downloadControllerProvider.notifier)
-              .shareArtwork(
-                widget.detail,
-                origin: ShareOrigin(
-                  left: rect.left,
-                  top: rect.top,
-                  width: rect.width,
-                  height: rect.height,
-                ),
-              );
+          final controller = ref.read(downloadControllerProvider.notifier);
+          final outcome = await widget.session.external(
+            () => controller.shareArtwork(
+              widget.detail,
+              origin: ShareOrigin(
+                left: rect.left,
+                top: rect.top,
+                width: rect.width,
+                height: rect.height,
+              ),
+            ),
+          );
           if (outcome == DownloadShareOutcome.unavailable) {
             result = l.detailActionFailed;
           }
@@ -118,21 +206,24 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
           return;
         case _ShareAction.browser:
           if (links == null) return;
-          if (!await links.open(id)) result = l.detailActionFailed;
+          if (!await widget.session.external(() => links.open(id))) {
+            result = l.detailActionFailed;
+          }
         case _ShareAction.report:
-          final opened = await ref
-              .read(officialContentActionsProvider)
-              .openArtworkForReport(id);
+          final reports = ref.read(officialContentActionsProvider);
+          final opened = await widget.session.external(
+            () => reports.openArtworkForReport(id),
+          );
           result = opened ? l.artworkContentMenuSelect : l.detailActionFailed;
       }
     } catch (_) {
       result = l.detailActionFailed;
     } finally {
-      if (mounted && owner == _identity) {
+      if (mounted && _current(owner, operation)) {
         if (copied) {
           final messenger =
               widget.feedbackMessenger ?? ScaffoldMessenger.maybeOf(context);
-          Navigator.pop(context);
+          widget.session.close(_route);
           presentAppActionFeedback(
             messenger,
             appActionFeedback(message: l.detailLinkCopied),
@@ -150,6 +241,23 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
 
   @override
   Widget build(BuildContext context) {
+    ModalRoute.isCurrentOf(context);
+    _route = ModalRoute.of(context);
+    widget.session.attach(_route);
+    ref.watch(artworkAccountScopeProvider);
+    ref.watch(currentUserIdProvider);
+    ref.watch(artworkRepositoryProvider);
+    ref.watch(artworkShareImageActionsProvider);
+    ref.watch(officialContentActionsProvider);
+    ref.watch(imageCacheServiceProvider);
+    widget.session.check();
+    final version = ++_buildVersion;
+    VoidCallback guard(VoidCallback action) => () {
+      if (version == _buildVersion && _active && !_busy && !_previewOpen) {
+        widget.session.beginLocalAction();
+        action();
+      }
+    };
     final l = context.l10n,
         colors = Theme.of(context).colorScheme,
         work = widget.detail.artwork;
@@ -167,7 +275,9 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
         message: hint ?? label,
         child: TextButton(
           key: ValueKey(key),
-          onPressed: _busy || _previewOpen ? null : onTap,
+          onPressed: !_active || _busy || _previewOpen || onTap == null
+              ? null
+              : guard(onTap),
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 4),
             foregroundColor: colors.onSurface,
@@ -203,7 +313,9 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       VoidCallback? action,
     ) => TextButton(
       key: ValueKey(key),
-      onPressed: _busy ? null : action,
+      onPressed: !_active || _busy || _previewOpen || action == null
+          ? null
+          : guard(action),
       style: TextButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 8),
         minimumSize: const Size(48, 48),
@@ -240,12 +352,13 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       title: l.detailShareTitle,
       sheetKey: 'artwork-share-sheet',
       busy: _busy,
+      onClose: guard(_close),
       footer: SizedBox(
         width: double.infinity,
         child: TextButton(
           key: const ValueKey('artwork-share-cancel'),
           style: artworkSheetButtonStyle(context, secondary: true),
-          onPressed: _busy ? null : () => Navigator.pop(context),
+          onPressed: !_active || _busy || _previewOpen ? null : guard(_close),
           child: Text(l.cancel),
         ),
       ),
@@ -311,7 +424,13 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
               l.artworkContentMenuChild4,
               l.detailReportHint,
               AppGlyph.shieldBan,
-              valid ? () => setState(() => _confirmReport = true) : null,
+              valid
+                  ? () {
+                      if (_active && !_busy && !_previewOpen) {
+                        setState(() => _confirmReport = true);
+                      }
+                    }
+                  : null,
             ),
             if (_confirmReport) ...[
               Text(l.artworkContentMenuContent),
@@ -319,16 +438,22 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                 children: [
                   Expanded(
                     child: TextButton(
-                      onPressed: _busy
+                      onPressed: !_active || _busy || _previewOpen
                           ? null
-                          : () => setState(() => _confirmReport = false),
+                          : guard(() {
+                              if (_active && !_busy && !_previewOpen) {
+                                setState(() => _confirmReport = false);
+                              }
+                            }),
                       child: Text(l.cancel),
                     ),
                   ),
                   Expanded(
                     child: FilledButton(
                       key: const ValueKey('artwork-report-confirm'),
-                      onPressed: _busy ? null : () => _act(_ShareAction.report),
+                      onPressed: !_active || _busy || _previewOpen
+                          ? null
+                          : guard(() => _act(_ShareAction.report)),
                       child: Text(l.artworkContentMenuChild5),
                     ),
                   ),

@@ -43,24 +43,55 @@ final class FeedbackState {
 class FeedbackController extends Notifier<FeedbackState> {
   CancellationSignal? _operation;
   bool _sent = false;
+  Object _session = Object();
+  Object get session => _session;
   @override
   FeedbackState build() {
+    _operation?.cancel();
+    _operation = null;
+    _sent = false;
+    _session = Object();
+    ref.listen(feedbackRepositoryProvider, (_, _) => _dependenciesChanged());
+    ref.listen(
+      feedbackAttachmentPickerProvider,
+      (_, _) => _dependenciesChanged(),
+    );
+    ref.listen(
+      feedbackEnvironmentReaderProvider,
+      (_, _) => _dependenciesChanged(),
+    );
     ref.onDispose(() {
       _operation?.cancel();
       _operation = null;
+      _session = Object();
     });
     return FeedbackState();
   }
 
+  void _dependenciesChanged() {
+    final previous = state;
+    _operation?.cancel();
+    _operation = null;
+    _session = Object();
+    state = FeedbackState(
+      draft: previous.draft,
+      receipt: previous.receipt,
+      failure: previous.busy
+          ? (_sent ? FeedbackFailure.unknown : FeedbackFailure.canceled)
+          : previous.failure,
+    );
+    _sent = false;
+  }
+
   void update(FeedbackDraft draft) {
-    if (state.editable) state = FeedbackState(draft: draft);
+    if (ref.mounted && state.editable) state = FeedbackState(draft: draft);
   }
 
   bool _current(CancellationSignal token) =>
       ref.mounted && identical(_operation, token) && !token.isCancelled;
 
   void cancel() {
-    if (!state.busy) return;
+    if (!ref.mounted || !state.busy) return;
     _operation?.cancel();
     _operation = null;
     state = FeedbackState(
@@ -70,13 +101,16 @@ class FeedbackController extends Notifier<FeedbackState> {
   }
 
   void discard() {
+    if (!ref.mounted) return;
     _operation?.cancel();
     _operation = null;
     _sent = false;
+    _session = Object();
     state = FeedbackState();
   }
 
   void removeAttachment(String id) {
+    if (!ref.mounted) return;
     update(
       state.draft.copyWith(
         attachments: state.draft.attachments.where((a) => a.id != id),
@@ -85,7 +119,11 @@ class FeedbackController extends Notifier<FeedbackState> {
   }
 
   Future<void> pickAttachments() async {
-    if (!state.editable || state.draft.attachments.length >= 3) return;
+    if (!ref.mounted ||
+        !state.editable ||
+        state.draft.attachments.length >= 3) {
+      return;
+    }
     final draft = state.draft;
     final picker = ref.read(feedbackAttachmentPickerProvider);
     if (picker == null) {
@@ -129,7 +167,7 @@ class FeedbackController extends Notifier<FeedbackState> {
   }
 
   Future<void> submit() async {
-    if (!state.editable) return;
+    if (!ref.mounted || !state.editable) return;
     final draft = state.draft;
     if (!draft.valid) {
       state = FeedbackState(draft: draft, failure: FeedbackFailure.invalid);

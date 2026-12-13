@@ -32,8 +32,24 @@ class DownloadCleanupSheet extends ConsumerStatefulWidget {
 
 class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
   bool _completed = false, _failed = true, _images = false;
+  bool _closed = false;
+  int _revision = 0;
+  bool _current(int revision) =>
+      mounted &&
+      !_closed &&
+      revision == _revision &&
+      ModalRoute.of(context)?.isCurrent == true &&
+      (WidgetsBinding.instance.lifecycleState == null ||
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed);
+  void _close(int revision, [DownloadCleanupSelection? selection]) {
+    if (!_current(revision)) return;
+    _closed = true;
+    Navigator.pop(context, selection);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final revision = _revision;
     final s = context.l10n;
     final cacheBytes = ref.watch(imageCacheUsageProvider).asData?.value;
     final completed = widget.jobs.where((j) => j.isCompleted).toList();
@@ -47,6 +63,7 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
     return DownloadSheetFrame(
       key: const ValueKey('downloads-cleanup-sheet'),
       title: s.downloadsPageChildren11,
+      onClose: () => _close(revision),
       children: [
         DownloadInsetPanel(
           child: Padding(
@@ -80,7 +97,14 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
                 title: s.downloadsPageTitle8,
                 amount: downloadBytes(knownBytes(completed)),
                 value: _completed,
-                change: (v) => setState(() => _completed = v),
+                change: (v) {
+                  if (_current(revision)) {
+                    setState(() {
+                      _completed = v;
+                      _revision++;
+                    });
+                  }
+                },
               ),
               const Divider(height: 1, indent: 12, endIndent: 12),
               _option(
@@ -90,7 +114,14 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
                   downloadBytes(knownBytes(failed)),
                 ),
                 value: _failed,
-                change: (v) => setState(() => _failed = v),
+                change: (v) {
+                  if (_current(revision)) {
+                    setState(() {
+                      _failed = v;
+                      _revision++;
+                    });
+                  }
+                },
               ),
               const Divider(height: 1, indent: 12, endIndent: 12),
               _option(
@@ -98,7 +129,14 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
                 title: s.downloadsPageTitle10,
                 amount: cacheBytes == null ? '—' : downloadBytes(cacheBytes),
                 value: _images,
-                change: (v) => setState(() => _images = v),
+                change: (v) {
+                  if (_current(revision)) {
+                    setState(() {
+                      _images = v;
+                      _revision++;
+                    });
+                  }
+                },
               ),
             ],
           ),
@@ -117,8 +155,8 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
           ),
           onPressed: jobs.isEmpty && !_images
               ? null
-              : () => Navigator.pop(
-                  context,
+              : () => _close(
+                  revision,
                   DownloadCleanupSelection(
                     ids: jobs.map((j) => j.id).toSet(),
                     clearImages: _images,
@@ -135,10 +173,7 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
           ),
         ),
         const SizedBox(height: 12),
-        DownloadTextAction(
-          label: s.cancel,
-          onPressed: () => Navigator.pop(context),
-        ),
+        DownloadTextAction(label: s.cancel, onPressed: () => _close(revision)),
       ],
     );
   }

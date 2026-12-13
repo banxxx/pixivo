@@ -22,6 +22,7 @@ import '../../domain/artwork_link_actions.dart';
 import '../../domain/artwork_share_image_actions.dart';
 import 'artwork_action_sheet.dart';
 import 'artwork_image.dart';
+import 'artwork_share_session.dart';
 
 enum ArtworkShareImageKind { poster, qr }
 
@@ -29,6 +30,7 @@ Future<void> showArtworkShareImagePreview(
   BuildContext context,
   ArtworkDetail detail, {
   required ArtworkShareImageKind kind,
+  required ArtworkShareSession session,
   ScaffoldMessengerState? feedbackMessenger,
 }) => showAppBottomSheet<void>(
   context: context,
@@ -37,6 +39,7 @@ Future<void> showArtworkShareImagePreview(
   builder: (_) => ArtworkShareImagePreview(
     detail: detail,
     kind: kind,
+    session: session,
     feedbackMessenger: feedbackMessenger,
   ),
 );
@@ -45,12 +48,14 @@ class ArtworkShareImagePreview extends ConsumerStatefulWidget {
   const ArtworkShareImagePreview({
     required this.detail,
     required this.kind,
+    required this.session,
     this.feedbackMessenger,
     super.key,
   });
 
   final ArtworkDetail detail;
   final ArtworkShareImageKind kind;
+  final ArtworkShareSession session;
   final ScaffoldMessengerState? feedbackMessenger;
 
   @override
@@ -67,6 +72,41 @@ class _ArtworkShareImagePreviewState
   int _coverPhaseVersion = 0;
   AppImagePhase? _lastCoverPhase;
   String? _message;
+  int _operation = 0;
+  int _buildVersion = 0;
+  ModalRoute<dynamic>? _route;
+  bool get _active => mounted && widget.session.current(_route);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_sessionChanged);
+  }
+
+  void _sessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_sessionChanged);
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant ArtworkShareImagePreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.detail, widget.detail) ||
+        oldWidget.kind != widget.kind) {
+      widget.session.invalidate();
+    }
+  }
+
+  void _close() {
+    if (!_active || _busy) return;
+    _operation++;
+    widget.session.close(_route);
+  }
 
   Object get _identity => (
     ref.read(artworkAccountScopeProvider),
@@ -78,7 +118,8 @@ class _ArtworkShareImagePreviewState
     widget.detail.artwork.id,
   );
 
-  bool _isCurrent(Object identity) => mounted && identity == _identity;
+  bool _isCurrent(Object identity, int operation) =>
+      _active && identity == _identity && operation == _operation;
 
   void _observeCover(AppImagePhase phase) {
     if (_lastCoverPhase == phase) return;
@@ -87,7 +128,10 @@ class _ArtworkShareImagePreviewState
     final version = ++_coverPhaseVersion;
     if (ready == _coverReady) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && version == _coverPhaseVersion && _coverReady != ready) {
+      if (mounted &&
+          widget.session.valid &&
+          version == _coverPhaseVersion &&
+          _coverReady != ready) {
         setState(() => _coverReady = ready);
       }
     });
@@ -109,8 +153,9 @@ class _ArtworkShareImagePreviewState
   }
 
   Future<void> _share() async {
-    if (_busy) return;
+    if (!_active || _busy) return;
     final owner = _identity;
+    final operation = ++_operation;
     final l = context.l10n;
     final actions = ref.read(artworkShareImageActionsProvider);
     if (actions == null ||
@@ -123,21 +168,26 @@ class _ArtworkShareImagePreviewState
     });
     try {
       final bytes = await _capturePng();
-      if (!_isCurrent(owner)) return;
-      final result = await actions.sharePng(
-        artworkId: widget.detail.artwork.id,
-        title: widget.detail.artwork.title,
-        bytes: bytes,
-        origin: _shareRect(),
+      if (!_isCurrent(owner, operation)) return;
+      final origin = _shareRect();
+      final result = await widget.session.external(
+        () => actions.sharePng(
+          artworkId: widget.detail.artwork.id,
+          title: widget.detail.artwork.title,
+          bytes: bytes,
+          origin: origin,
+        ),
       );
-      if (!_isCurrent(owner)) return;
+      if (!_isCurrent(owner, operation)) return;
       if (result == ArtworkImageShareResult.unavailable) {
         setState(() => _message = l.detailActionFailed);
       }
     } catch (_) {
-      if (_isCurrent(owner)) setState(() => _message = l.detailActionFailed);
+      if (_isCurrent(owner, operation)) {
+        setState(() => _message = l.detailActionFailed);
+      }
     } finally {
-      if (_isCurrent(owner)) setState(() => _busy = false);
+      if (_isCurrent(owner, operation)) setState(() => _busy = false);
     }
   }
 
@@ -154,10 +204,11 @@ class _ArtworkShareImagePreviewState
   }
 
   Future<void> _copyLink() async {
-    if (_busy) return;
+    if (!_active || _busy) return;
     final links = ref.read(artworkLinkActionsProvider);
     if (links == null) return;
     final owner = _identity, l = context.l10n;
+    final operation = ++_operation;
     final messenger =
         widget.feedbackMessenger ?? ScaffoldMessenger.maybeOf(context);
     setState(() {
@@ -169,12 +220,14 @@ class _ArtworkShareImagePreviewState
       await links.copyLink(widget.detail.artwork.id);
       copied = true;
     } catch (_) {
-      if (_isCurrent(owner)) setState(() => _message = l.detailActionFailed);
+      if (_isCurrent(owner, operation)) {
+        setState(() => _message = l.detailActionFailed);
+      }
     } finally {
-      if (mounted && _isCurrent(owner)) {
+      if (_isCurrent(owner, operation)) {
         setState(() => _busy = false);
         if (copied) {
-          Navigator.pop(context);
+          widget.session.close(_route);
           presentAppActionFeedback(
             messenger,
             appActionFeedback(message: l.detailLinkCopied),
@@ -186,6 +239,17 @@ class _ArtworkShareImagePreviewState
 
   @override
   Widget build(BuildContext context) {
+    ModalRoute.isCurrentOf(context);
+    _route = ModalRoute.of(context);
+    widget.session.attach(_route);
+    widget.session.check();
+    final version = ++_buildVersion;
+    VoidCallback guard(VoidCallback action) => () {
+      if (version == _buildVersion && _active && !_busy) {
+        widget.session.beginLocalAction();
+        action();
+      }
+    };
     ref.listen(imageCacheServiceProvider, (_, _) {
       final route = ModalRoute.of(context), navigator = Navigator.of(context);
       _coverReady = false;
@@ -215,7 +279,9 @@ class _ArtworkShareImagePreviewState
         MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final copyButton = OutlinedButton.icon(
       key: const ValueKey('artwork-share-image-copy'),
-      onPressed: _busy || !validId || links == null ? null : _copyLink,
+      onPressed: !_active || _busy || !validId || links == null
+          ? null
+          : guard(_copyLink),
       icon: const AppGlyphIcon(AppGlyph.copy, size: 16),
       label: Text(l.detailCopyLink),
     );
@@ -223,7 +289,7 @@ class _ArtworkShareImagePreviewState
       key: _shareAnchor,
       child: FilledButton.icon(
         key: const ValueKey('artwork-share-image-send'),
-        onPressed: _busy || !canShare ? null : _share,
+        onPressed: !_active || _busy || !canShare ? null : guard(_share),
         icon: const AppGlyphIcon(AppGlyph.shareOutline, size: 16),
         label: Text(l.share),
       ),
@@ -233,6 +299,7 @@ class _ArtworkShareImagePreviewState
       title: title,
       sheetKey: 'artwork-share-image-${widget.kind.name}',
       busy: _busy,
+      onClose: guard(_close),
       footer: stackedActions
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

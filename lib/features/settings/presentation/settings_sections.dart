@@ -218,13 +218,23 @@ Future<bool> openSettingsLink(
   WidgetRef ref,
   Uri uri,
 ) async {
+  if (!context.mounted) return false;
+  final route = ModalRoute.of(context);
+  if (route != null && !route.isCurrent) return false;
+  Future<bool> Function(Uri)? launcher;
   bool ok;
   try {
-    ok = await ref.read(externalLinkLauncherProvider)(uri);
+    final currentLauncher = ref.read(externalLinkLauncherProvider);
+    launcher = currentLauncher;
+    ok = await currentLauncher(uri);
   } catch (_) {
     ok = false;
   }
-  if (context.mounted && !ok) {
+  if (context.mounted &&
+      !ok &&
+      (route == null || route.isCurrent) &&
+      launcher != null &&
+      identical(launcher, ref.read(externalLinkLauncherProvider))) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.settingsSectionsContent)),
     );

@@ -16,6 +16,17 @@ class CacheCleanupDialog extends ConsumerWidget {
     final s = context.l10n, colors = Theme.of(context).colorScheme;
     final state = ref.watch(cacheCleanupProvider);
     final controller = ref.read(cacheCleanupProvider.notifier);
+    final session = controller.session;
+    void apply(void Function() action) {
+      if (context.mounted &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          identical(controller, ref.read(cacheCleanupProvider.notifier)) &&
+          identical(session, controller.session) &&
+          identical(state, ref.read(cacheCleanupProvider))) {
+        action();
+      }
+    }
+
     final history = ref.watch(historyControllerProvider);
     final usage = ref.watch(imageCacheUsageProvider);
     final bytes = usage.asData?.value;
@@ -87,7 +98,9 @@ class CacheCleanupDialog extends ConsumerWidget {
                 key: const ValueKey('cache-history-option'),
                 onTap: state.started || scopeExpired
                     ? null
-                    : () => controller.includeHistory(!state.includeHistory),
+                    : () => apply(
+                        () => controller.includeHistory(!state.includeHistory),
+                      ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Row(
@@ -107,7 +120,9 @@ class CacheCleanupDialog extends ConsumerWidget {
                           ),
                           onChanged: state.started || scopeExpired
                               ? null
-                              : (value) => controller.includeHistory(value!),
+                              : (value) => apply(
+                                  () => controller.includeHistory(value!),
+                                ),
                         ),
                       ),
                       Flexible(
@@ -147,7 +162,9 @@ class CacheCleanupDialog extends ConsumerWidget {
               confirmLabel: state.error != null && !scopeExpired
                   ? s.retry
                   : s.cacheConfirm,
-              onCancel: state.busy ? null : () => Navigator.pop(context),
+              onCancel: state.busy
+                  ? null
+                  : () => apply(() => Navigator.pop(context)),
               onConfirm:
                   state.busy ||
                       state.complete ||
@@ -155,7 +172,7 @@ class CacheCleanupDialog extends ConsumerWidget {
                       (state.includeHistory &&
                           (history.isLoading || history.isSaving))
                   ? null
-                  : controller.clear,
+                  : () => apply(controller.clear),
             ),
           ],
         ),

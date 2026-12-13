@@ -18,24 +18,54 @@ class ReleaseUpdateDialog extends ConsumerStatefulWidget {
 
 class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
   bool _opening = false, _failed = false;
+  Object _operation = Object();
+  bool get _active => mounted && ModalRoute.of(context)?.isCurrent == true;
+
+  @override
+  void didUpdateWidget(covariant ReleaseUpdateDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.release, widget.release)) _reset();
+  }
+
+  void _reset() {
+    _operation = Object();
+    _opening = false;
+    _failed = false;
+  }
+
   Future<void> _open() async {
-    if (_opening) return;
+    if (!_active || _opening) return;
+    final route = ModalRoute.of(context)!;
+    final release = widget.release;
+    final launcher = ref.read(externalLinkLauncherProvider);
+    final operation = _operation = Object();
     setState(() {
       _opening = true;
       _failed = false;
     });
     var opened = false;
     try {
-      final url = trustedReleaseUri(widget.release.url.toString());
-      if (url != null && url.pathSegments.last == widget.release.tag) {
-        opened = await ref.read(externalLinkLauncherProvider)(url);
+      final url = trustedReleaseUri(release.url.toString());
+      if (url != null && url.pathSegments.last == release.tag) {
+        opened = await launcher(url);
       }
     } catch (_) {
       /* The inline action owns retry feedback. */
     }
-    if (!mounted) return;
+    if (!mounted ||
+        !identical(operation, _operation) ||
+        !identical(release, widget.release) ||
+        !identical(launcher, ref.read(externalLinkLauncherProvider)) ||
+        !route.isActive) {
+      return;
+    }
     if (opened) {
-      Navigator.pop(context);
+      final navigator = Navigator.of(context);
+      if (route.isCurrent) {
+        navigator.pop();
+      } else {
+        navigator.removeRoute(route);
+      }
       return;
     }
     setState(() {
@@ -44,45 +74,62 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
     });
   }
 
-  void _notes() => showAppBottomSheet<void>(
-    context: context,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.releaseFullNotes,
-                    style: Theme.of(context).textTheme.titleLarge,
+  void _notes() {
+    if (!_active) return;
+    showAppBottomSheet<void>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.l10n.releaseFullNotes,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: context.l10n.close,
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SelectableText(
-              widget.release.notes.trim().isEmpty
-                  ? context.l10n.releaseNoNotes
-                  : widget.release.notes,
-            ),
-          ],
+                  IconButton(
+                    tooltip: context.l10n.close,
+                    onPressed: () {
+                      if (ModalRoute.of(context)?.isCurrent == true) {
+                        Navigator.pop(context);
+                      }
+                    },
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SelectableText(
+                widget.release.notes.trim().isEmpty
+                    ? context.l10n.releaseNoNotes
+                    : widget.release.notes,
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(externalLinkLauncherProvider, (_, _) => setState(_reset));
     final s = context.l10n, colors = Theme.of(context).colorScheme;
     final release = widget.release, date = release.publishedAt;
+    final operation = _operation;
+    void apply(void Function() action) {
+      if (_active &&
+          identical(operation, _operation) &&
+          identical(release, widget.release)) {
+        action();
+      }
+    }
+
     final size = Theme.of(context).platform == TargetPlatform.android
         ? release.androidPackageBytes
         : null;
@@ -149,7 +196,7 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
             label: s.releaseFullNotes,
             child: InkWell(
               key: const ValueKey('release-notes-action'),
-              onTap: _notes,
+              onTap: () => apply(_notes),
               child: Column(
                 children: [
                   Container(
@@ -252,8 +299,8 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
               size: 14,
               color: colors.onPrimary,
             ),
-            onCancel: () => Navigator.pop(context),
-            onConfirm: _opening ? null : _open,
+            onCancel: () => apply(() => Navigator.pop(context)),
+            onConfirm: _opening ? null : () => apply(_open),
           ),
         ],
       ),

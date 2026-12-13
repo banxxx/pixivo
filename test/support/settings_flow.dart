@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/app.dart';
+import 'package:pixivo/app/providers.dart';
 import 'package:pixivo/app/router.dart';
 import 'package:pixivo/core/images/image_cache_service_provider.dart';
 import 'package:pixivo/features/artworks/application/artwork_providers.dart';
@@ -41,6 +42,7 @@ Future<ProviderContainer> mountSettingsApp(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final c = ProviderContainer(
     overrides: [
+      discoveryRepositoryOverride,
       artworkRepositoryProvider.overrideWithValue(DemoArtworkRepository()),
       artistRepositoryProvider.overrideWithValue(
         DemoArtistRepository(accountScope: 'demo-viewer'),

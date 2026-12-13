@@ -53,45 +53,47 @@ class AppSegmentedControl<T> extends StatelessWidget {
         final vertical = minimum * options.length > constraints.maxWidth;
         final buttons = [
           for (final entry in options.entries)
-            Semantics(
-              checked: value == entry.key,
-              inMutuallyExclusiveGroup: true,
-              child: TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.all(6),
-                  foregroundColor: value == entry.key
-                      ? colors.primary
-                      : colors.onSurfaceVariant,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+            MergeSemantics(
+              child: Semantics(
+                checked: value == entry.key,
+                inMutuallyExclusiveGroup: true,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.all(6),
+                    foregroundColor: value == entry.key
+                        ? colors.primary
+                        : colors.onSurfaceVariant,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                ),
-                onPressed: onChanged == null
-                    ? null
-                    : () => onChanged!(entry.key),
-                child: Container(
-                  width: double.infinity,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: value == entry.key
-                        ? colors.primaryContainer
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    entry.value,
-                    textAlign: TextAlign.center,
-                    style: style.copyWith(
-                      color: onChanged == null
-                          ? colors.onSurface.withValues(alpha: .38)
-                          : value == entry.key
-                          ? colors.onPrimaryContainer
-                          : colors.onSurfaceVariant,
+                  onPressed: onChanged == null
+                      ? null
+                      : () => onChanged!(entry.key),
+                  child: Container(
+                    width: double.infinity,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: value == entry.key
+                          ? colors.primaryContainer
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      entry.value,
+                      textAlign: TextAlign.center,
+                      style: style.copyWith(
+                        color: onChanged == null
+                            ? colors.onSurface.withValues(alpha: .38)
+                            : value == entry.key
+                            ? colors.onPrimaryContainer
+                            : colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
@@ -177,39 +179,41 @@ class _CompactSegments<T> extends StatelessWidget {
             : colors.primaryContainer;
         final buttons = [
           for (final entry in options.entries)
-            Semantics(
-              checked: entry.key == value,
-              inMutuallyExclusiveGroup: true,
-              child: SizedBox(
-                height: hitHeight,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size(minimumOptionWidth, hitHeight),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+            MergeSemantics(
+              child: Semantics(
+                checked: entry.key == value,
+                inMutuallyExclusiveGroup: true,
+                child: SizedBox(
+                  height: hitHeight,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size(minimumOptionWidth, hitHeight),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-                  ),
-                  onPressed: enabled ? () => onChanged!(entry.key) : null,
-                  child: Container(
-                    width: double.infinity,
-                    height: visualHeight - 4,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: entry.key == value ? selected : null,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      entry.value,
-                      textAlign: TextAlign.center,
-                      style: style.copyWith(
-                        fontWeight: entry.key == value
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                        color: entry.key == value
-                            ? colors.primary
-                            : colors.onSurfaceVariant,
+                    onPressed: enabled ? () => onChanged!(entry.key) : null,
+                    child: Container(
+                      width: double.infinity,
+                      height: visualHeight - 4,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: entry.key == value ? selected : null,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        entry.value,
+                        textAlign: TextAlign.center,
+                        style: style.copyWith(
+                          fontWeight: entry.key == value
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: entry.key == value
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),

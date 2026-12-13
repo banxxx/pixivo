@@ -46,7 +46,12 @@ class ImageSourceEditorPage extends ConsumerWidget {
         ),
       );
     }
-    return _EditorForm(key: ValueKey(sourceId), sourceId: sourceId);
+    ref.watch(imageSourceEditorProvider(sourceId));
+    final editor = ref.read(imageSourceEditorProvider(sourceId).notifier);
+    return _EditorForm(
+      key: ValueKey((sourceId, editor.session)),
+      sourceId: sourceId,
+    );
   }
 }
 
@@ -60,12 +65,15 @@ class _EditorForm extends ConsumerStatefulWidget {
 class _EditorFormState extends ConsumerState<_EditorForm>
     with WidgetsBindingObserver {
   late final ImageSourceEditorController _controller;
+  late final Object _session;
   late final TextEditingController _name, _address;
+  bool _confirming = false;
   bool _resumed = true, _current = true;
   @override
   void initState() {
     super.initState();
     _controller = ref.read(imageSourceEditorProvider(widget.sourceId).notifier);
+    _session = _controller.session;
     final draft = ref.read(imageSourceEditorProvider(widget.sourceId)).draft;
     _name = TextEditingController(text: draft.name);
     _address = TextEditingController(text: draft.address);
@@ -73,7 +81,11 @@ class _EditorFormState extends ConsumerState<_EditorForm>
         WidgetsBinding.instance.lifecycleState == null ||
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
-    scheduleMicrotask(_controller.initializeRequest);
+    scheduleMicrotask(() {
+      if (mounted && identical(_session, _controller.session)) {
+        _controller.initializeRequest();
+      }
+    });
   }
 
   @override
@@ -87,25 +99,52 @@ class _EditorFormState extends ConsumerState<_EditorForm>
     WidgetsBinding.instance.removeObserver(this);
     _name.dispose();
     _address.dispose();
-    scheduleMicrotask(_controller.releaseSensitive);
+    scheduleMicrotask(() {
+      if (identical(_session, _controller.session)) {
+        _controller.releaseSensitive();
+      }
+    });
     super.dispose();
   }
 
-  void _finish() {
-    if (!mounted) return;
+  bool get _active =>
+      mounted &&
+      _resumed &&
+      identical(_session, _controller.session) &&
+      ModalRoute.of(context)?.isCurrent == true;
+
+  void _finish(ModalRoute<dynamic> route) {
+    if (!mounted ||
+        !identical(_session, _controller.session) ||
+        !route.isActive) {
+      return;
+    }
+    final navigator = Navigator.of(context);
+    // Complete this editor even if another page now covers it.
+    // Never pop whichever route happens to be at the top of the stack.
+    if (route.isCurrent) {
+      navigator.pop();
+    } else {
+      navigator.removeRoute(route);
+    }
     ref.invalidate(imageSourceEditorProvider(widget.sourceId));
-    Navigator.of(context).pop();
   }
 
   Future<void> _save() async {
-    if (await _controller.save()) _finish();
+    if (!_active || _confirming) return;
+    final route = ModalRoute.of(context)!;
+    if (await _controller.save()) _finish(route);
   }
 
   Future<void> _remove() async {
+    if (!_active || _confirming) return;
     final plan = _controller.removal();
     if (plan == null) return;
+    final repository = ref.read(imageSourceSelectionRepositoryProvider);
+    final route = ModalRoute.of(context)!;
     final s = context.l10n;
     final state = ref.read(imageSourceEditorProvider(widget.sourceId));
+    _confirming = true;
     final accepted = await showAppDialog<bool>(
       context: context,
       useSafeArea: false,
@@ -119,8 +158,20 @@ class _EditorFormState extends ConsumerState<_EditorForm>
         switching: plan.inUse,
       ),
     );
-    if (!mounted || accepted != true) return;
-    if (await _controller.remove(plan)) _finish();
+    _confirming = false;
+    if (!_active ||
+        accepted != true ||
+        !identical(
+          repository,
+          ref.read(imageSourceSelectionRepositoryProvider),
+        )) {
+      return;
+    }
+    if (await _controller.remove(plan)) _finish(route);
+  }
+
+  Future<void> _reload() async {
+    if (_active && !_confirming) await _controller.reload();
   }
 
   @override
@@ -517,21 +568,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                     if (state.failure == ImageSourceWriteFailure.conflict ||
                         state.failure == ImageSourceWriteFailure.uncertain)
                       TextButton(
-                        onPressed: state.saving
-                            ? null
-                            : () async {
-                                if (await _controller.reload() && mounted) {
-                                  final fresh = ref
-                                      .read(
-                                        imageSourceEditorProvider(
-                                          widget.sourceId,
-                                        ),
-                                      )
-                                      .draft;
-                                  _name.text = fresh.name;
-                                  _address.text = fresh.address;
-                                }
-                              },
+                        onPressed: state.saving ? null : _reload,
                         child: Text(s.mirrorReload),
                       ),
                   ],

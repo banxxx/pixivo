@@ -43,34 +43,55 @@ class ReleaseCheckState {
 
 class ReleaseCheckController extends Notifier<ReleaseCheckState> {
   CancellationSignal? _cancel;
+  Object _session = Object();
+  Object get session => _session;
   @override
   ReleaseCheckState build() {
-    ref.onDispose(() => _cancel?.cancel());
+    _cancel?.cancel();
+    _cancel = null;
+    _session = Object();
+    ref.watch(releaseRepositoryProvider);
+    ref.onDispose(() {
+      _cancel?.cancel();
+      _cancel = null;
+      _session = Object();
+    });
     return const ReleaseCheckState();
   }
 
   void cancel() {
+    if (!ref.mounted) return;
     _cancel?.cancel();
     _cancel = null;
+    _session = Object();
     state = const ReleaseCheckState(error: ReleaseCheckError.canceled);
   }
 
-  Future<void> check() async {
-    if (state.busy) return;
+  Future<AppRelease?> check() async {
+    if (!ref.mounted || state.busy) return null;
+    final repository = ref.read(releaseRepositoryProvider);
+    final session = _session;
+    bool current(CancellationSignal signal) =>
+        ref.mounted &&
+        identical(repository, ref.read(releaseRepositoryProvider)) &&
+        identical(session, _session) &&
+        identical(signal, _cancel) &&
+        !signal.isCancelled;
     final cancel = _cancel = CancellationSignal();
     final canceled = Completer<AppRelease?>();
     final detach = cancel.onCancel(() => canceled.complete(null));
     state = const ReleaseCheckState(busy: true);
     try {
       final release = await Future.any([
-        ref.read(releaseRepositoryProvider).latest(cancel),
+        repository.latest(cancel),
         canceled.future,
       ]).timeout(ref.read(releaseCheckTimeoutProvider));
-      if (ref.mounted && identical(cancel, _cancel) && !cancel.isCancelled) {
+      if (current(cancel)) {
         state = ReleaseCheckState(checked: true, release: release);
+        return release;
       }
     } catch (_) {
-      if (ref.mounted && identical(cancel, _cancel) && !cancel.isCancelled) {
+      if (current(cancel)) {
         state = const ReleaseCheckState(error: ReleaseCheckError.failed);
         cancel.cancel();
       }
@@ -78,5 +99,6 @@ class ReleaseCheckController extends Notifier<ReleaseCheckState> {
       detach();
       if (identical(cancel, _cancel)) _cancel = null;
     }
+    return null;
   }
 }

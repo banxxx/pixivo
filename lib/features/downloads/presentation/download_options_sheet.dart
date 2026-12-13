@@ -35,23 +35,45 @@ Future<DownloadOptions?> showDownloadOptions(
   required ArtworkDetail detail,
   int currentPage = 0,
   DownloadQuality initialQuality = DownloadQuality.original,
+  bool Function()? isValid,
+  Listenable? validityChanges,
 }) {
-  final scope = ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(downloadActionScopeProvider);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final scope = container.read(downloadActionScopeProvider);
+  final controller = container.read(downloadControllerProvider.notifier);
+  final generation = controller.generation;
+  final origin = ModalRoute.of(context);
+  bool current() =>
+      context.mounted &&
+      (origin?.isActive ?? true) &&
+      scope == container.read(downloadActionScopeProvider) &&
+      identical(
+        controller,
+        container.read(downloadControllerProvider.notifier),
+      ) &&
+      generation == controller.generation &&
+      (isValid?.call() ?? true);
+  Widget content() => DownloadScopeGuard(
+    scope: scope,
+    expireOnCover: true,
+    isValid: current,
+    child: DownloadOptionsSheet(
+      detail: detail,
+      currentPage: currentPage,
+      initialQuality: initialQuality,
+      isValid: current,
+    ),
+  );
   return showAppBottomSheet<DownloadOptions>(
     context: context,
     backgroundColor: Colors.transparent,
     showDragHandle: false,
-    builder: (_) => DownloadScopeGuard(
-      scope: scope,
-      child: DownloadOptionsSheet(
-        detail: detail,
-        currentPage: currentPage,
-        initialQuality: initialQuality,
-      ),
-    ),
+    builder: (_) => validityChanges == null
+        ? content()
+        : ListenableBuilder(
+            listenable: validityChanges,
+            builder: (_, _) => content(),
+          ),
   );
 }
 
@@ -62,25 +84,69 @@ class DownloadOptionsSheet extends StatefulWidget {
     required this.detail,
     this.currentPage = 0,
     this.initialQuality = DownloadQuality.original,
+    this.isValid,
     super.key,
   });
   final ArtworkDetail detail;
   final int currentPage;
   final DownloadQuality initialQuality;
+  final bool Function()? isValid;
   @override
   State<DownloadOptionsSheet> createState() => _DownloadOptionsSheetState();
 }
 
-class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
+class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
+    with WidgetsBindingObserver {
   late final Map<int, ArtworkPage> _pages;
   late final int _count;
   late final TextEditingController _from, _to;
   late DownloadQuality _quality;
   DownloadFormat _format = DownloadFormat.jpeg;
   _PageRange _range = _PageRange.all;
+  bool _closed = false, _expired = false;
+  int _revision = 0;
+  int _buildGeneration = 0;
+  bool get _active =>
+      mounted &&
+      !_closed &&
+      !_expired &&
+      ModalRoute.of(context)?.isCurrent == true &&
+      (widget.isValid?.call() ?? true);
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _expired = true;
+  }
+
+  void _change(int buildGeneration, VoidCallback action) {
+    if (!_active || buildGeneration != _buildGeneration) return;
+    setState(() {
+      action();
+      _revision++;
+    });
+  }
+
+  void _close({int? revision}) {
+    if (!_active || (revision != null && revision != _revision)) return;
+    DownloadOptions? result;
+    if (revision != null) {
+      if (!_validRange || !_qualities.contains(_quality)) return;
+      result = DownloadOptions(
+        quality: _quality,
+        format: _format,
+        fromPage: _first,
+        toPage: _last,
+      );
+    }
+    _closed = true;
+    FocusScope.of(context).unfocus();
+    Navigator.pop(context, result);
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pages = {for (final p in widget.detail.pages) p.index: p};
     if (_pages.isEmpty) {
       _pages[0] = ArtworkPage(index: 0, images: widget.detail.artwork.images);
@@ -118,29 +184,33 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _from.dispose();
     _to.dispose();
     super.dispose();
   }
 
-  Widget _choice(String label, bool selected, VoidCallback action) =>
-      ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        showCheckmark: false,
-        labelStyle: downloadText(
-          context,
-          11,
-          color: selected ? Theme.of(context).colorScheme.primary : null,
-        ),
-        side: BorderSide.none,
-        shape: const StadiumBorder(),
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-        selectedColor: Theme.of(context).colorScheme.primary
-            .withValues(alpha: .08),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        onSelected: (_) => setState(action),
-      );
+  Widget _choice(String label, bool selected, VoidCallback action) {
+    final buildGeneration = _buildGeneration;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      labelStyle: downloadText(
+        context,
+        11,
+        color: selected ? Theme.of(context).colorScheme.primary : null,
+      ),
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+      selectedColor: Theme.of(context).colorScheme.primary
+          .withValues(alpha: .08),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      onSelected: (_) => _change(buildGeneration, action),
+    );
+  }
+
   Widget _section(String label, List<Widget> children) => Padding(
     padding: const EdgeInsets.only(top: 8),
     child: Column(
@@ -158,9 +228,13 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
   );
   @override
   Widget build(BuildContext context) {
+    // Choices remain usable until repaint, including consecutive taps in one
+    // frame. Submit still requires the exact draft revision it displayed.
+    _buildGeneration++;
     final s = context.l10n, a = widget.detail.artwork;
     final qualities = _qualities;
     final valid = _validRange && qualities.contains(_quality);
+    final revision = _revision;
     final large =
         MediaQuery.sizeOf(context).width < 360 ||
         MediaQuery.textScalerOf(context).scale(12) > 15;
@@ -174,7 +248,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
     final actions = <Widget>[
       TextButton(
         key: const ValueKey('download-options-cancel'),
-        onPressed: () => Navigator.pop(context),
+        onPressed: _close,
         style: TextButton.styleFrom(minimumSize: const Size(88, 48)),
         child: Text(s.cancel),
       ),
@@ -184,20 +258,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
           minimumSize: const Size(48, 48),
           textStyle: downloadText(context, 12),
         ),
-        onPressed: !valid
-            ? null
-            : () {
-                FocusScope.of(context).unfocus();
-                Navigator.pop(
-                  context,
-                  DownloadOptions(
-                    quality: _quality,
-                    format: _format,
-                    fromPage: _first,
-                    toPage: _last,
-                  ),
-                );
-              },
+        onPressed: !valid ? null : () => _close(revision: revision),
         icon: const AppGlyphIcon(AppGlyph.downloadOutline, size: 16),
         label: Text(
           _range == _PageRange.custom && _validRange
@@ -256,7 +317,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
                 IconButton(
                   key: const ValueKey('download-options-close'),
                   tooltip: s.close,
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: _close,
                   icon: const AppGlyphIcon(AppGlyph.close),
                 ),
               ],
@@ -448,32 +509,34 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet> {
     );
   }
 
-  Widget _field(TextEditingController controller, String name, String label) =>
-      TextField(
-        key: ValueKey(name),
-        controller: controller,
-        keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: downloadText(context, 14),
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: '1–$_count',
-          isDense: true,
-          filled: true,
-          fillColor: Theme.of(context).colorScheme.surface,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 12,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none,
-          ),
+  Widget _field(TextEditingController controller, String name, String label) {
+    final buildGeneration = _buildGeneration;
+    return TextField(
+      key: ValueKey(name),
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      style: downloadText(context, 14),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: '1–$_count',
+        isDense: true,
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 12,
         ),
-        onChanged: (_) => setState(() {}),
-      );
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      onChanged: (_) => _change(buildGeneration, () {}),
+    );
+  }
 }

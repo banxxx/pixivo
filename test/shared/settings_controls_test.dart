@@ -30,6 +30,56 @@ Widget host(
 );
 
 void main() {
+  testWidgets('segmented choices expose one checked action per option', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      for (final compact in [false, true]) {
+        var selected = 1;
+        await tester.pumpWidget(
+          host(
+            SizedBox(
+              width: 240,
+              child: StatefulBuilder(
+                builder: (context, update) => AppSegmentedControl<int>(
+                  compact: compact,
+                  options: const {1: 'One', 2: 'Two'},
+                  value: selected,
+                  onChanged: (value) => update(() => selected = value),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final label in ['One', 'Two']) {
+          final button = find.widgetWithText(TextButton, label);
+          final merge = find
+              .ancestor(of: button, matching: find.byType(MergeSemantics))
+              .first;
+          final data = tester.getSemantics(merge).getSemanticsData();
+          expect(data.label, label);
+          expect(data.flagsCollection.isButton, isTrue);
+          expect(data.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+          expect(
+            data.flagsCollection.isChecked,
+            label == 'One' ? ui.CheckedState.isTrue : ui.CheckedState.isFalse,
+          );
+          expect(data.hasAction(ui.SemanticsAction.tap), isTrue);
+        }
+        await tester.tap(find.text('Two'));
+        await tester.pumpAndSettle();
+        expect(selected, 2);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    } finally {
+      semantics.dispose();
+    }
+  });
+
   testWidgets(
     'switch has one labeled semantic action, 48px target and keyboard control',
     (tester) async {

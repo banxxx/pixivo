@@ -11,11 +11,13 @@ class DownloadMissingDialog extends StatelessWidget {
   const DownloadMissingDialog({
     required this.job,
     required this.availablePages,
+    required this.onSelected,
     this.allowNetworkActions = true,
     super.key,
   });
   final DownloadJob job;
   final int availablePages;
+  final ValueChanged<MissingDownloadAction?> onSelected;
   final bool allowNetworkActions;
   @override
   Widget build(BuildContext context) {
@@ -42,22 +44,21 @@ class DownloadMissingDialog extends StatelessWidget {
       minHeight: 330,
       actions: [
         DownloadDialogAction(
+          key: const ValueKey('download-missing-cancel'),
           label: s.cancel,
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => onSelected(null),
         ),
         if (canForget)
           DownloadDialogAction(
             key: const ValueKey('download-missing-remove'),
             label: s.downloadMissingRemove,
-            onPressed: () =>
-                Navigator.pop(context, MissingDownloadAction.remove),
+            onPressed: () => onSelected(MissingDownloadAction.remove),
           ),
         if (availablePages > 0)
           DownloadDialogAction(
             key: const ValueKey('download-missing-available'),
             label: s.downloadMissingOpen,
-            onPressed: () =>
-                Navigator.pop(context, MissingDownloadAction.openAvailable),
+            onPressed: () => onSelected(MissingDownloadAction.openAvailable),
           ),
         if (allowNetworkActions)
           DownloadDialogAction(
@@ -66,8 +67,7 @@ class DownloadMissingDialog extends StatelessWidget {
                 ? s.downloadsPageChild14
                 : s.downloadMissingRetry,
             primary: true,
-            onPressed: () =>
-                Navigator.pop(context, MissingDownloadAction.retry),
+            onPressed: () => onSelected(MissingDownloadAction.retry),
           ),
       ],
     );

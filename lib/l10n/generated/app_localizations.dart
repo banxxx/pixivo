@@ -4601,6 +4601,18 @@ abstract class AppLocalizations {
   /// **'账号、内容与使用体验'**
   String get settingsOverviewDescription;
 
+  /// Confirmed enabled preference summary on settings overview
+  ///
+  /// In zh, this message translates to:
+  /// **'后台遮罩开'**
+  String get settingsEnabled;
+
+  /// Confirmed disabled preference summary on settings overview
+  ///
+  /// In zh, this message translates to:
+  /// **'后台遮罩关'**
+  String get settingsDisabled;
+
   /// Appearance settings introduction
   ///
   /// In zh, this message translates to:
@@ -10160,6 +10172,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'内容'**
   String get settingsPageTitle2;
+
+  /// O1 settings overview section heading
+  ///
+  /// In zh, this message translates to:
+  /// **'账号与隐私'**
+  String get settingsGroupAccountPrivacy;
+
+  /// O1 settings overview section heading
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览与内容'**
+  String get settingsGroupBrowsingContent;
+
+  /// O1 settings overview section heading
+  ///
+  /// In zh, this message translates to:
+  /// **'应用'**
+  String get settingsGroupApplication;
 
   /// UI copy from lib/features/settings/presentation/settings_page.dart
   ///
@@ -17144,6 +17174,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'稍后核对'**
   String get serviceBookmarkLater;
+
+  /// Download cleanup failure with retry limited to remaining jobs
+  ///
+  /// In zh, this message translates to:
+  /// **'部分下载未清理，可重试剩余任务。'**
+  String get downloadBatchDeleteFailed;
+
+  /// Retry only the failed image cache cleanup stage
+  ///
+  /// In zh, this message translates to:
+  /// **'图片缓存未清理，可单独重试。'**
+  String get storageCacheCleanupFailed;
+
+  /// Completed cleanup of selected downloads and image cache
+  ///
+  /// In zh, this message translates to:
+  /// **'所选本机内容已清理'**
+  String get storageCleanupDone;
 }
 
 class _AppLocalizationsDelegate
