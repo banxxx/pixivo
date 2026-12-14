@@ -13,6 +13,7 @@ import '../../content_control/application/demo_blocks.dart';
 import '../../content_control/presentation/artist_block_banner.dart';
 import '../../content_control/presentation/artwork_content_menu.dart';
 import '../../downloads/presentation/artwork_download_actions.dart';
+import '../../settings/application/interaction_preferences_provider.dart';
 import '../../settings/application/viewing_preferences.dart';
 import '../../tags/domain/tag_actions.dart';
 import '../application/artwork_account_scope.dart';
@@ -492,7 +493,15 @@ class _DetailInformation extends ConsumerWidget {
                     : l.sampleLike,
                 tap: sample == null
                     ? null
-                    : () => ref.read(demoSocialProvider.notifier).toggle(like),
+                    : () {
+                        final wasLiked =
+                            ref.read(sampleChoiceProvider(like)) != null;
+                        ref.read(demoSocialProvider.notifier).toggle(like);
+                        if (!wasLiked &&
+                            ref.read(sampleChoiceProvider(like)) != null) {
+                          notifyLikeAdded(ref);
+                        }
+                      },
               ),
               stat(
                 'artwork-comments-${w.id}',

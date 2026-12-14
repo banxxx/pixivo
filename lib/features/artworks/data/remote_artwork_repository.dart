@@ -90,7 +90,11 @@ final class RemoteArtworkRepository implements ArtworkRepository {
       cancellation: cancellation,
     );
     _ensureActive(session, cancellation);
-    return _mapper.mapDetailResponse(response);
+    final detail = _mapper.mapDetailResponse(response);
+    if (detail.artwork.id != artworkId) {
+      throw const AppFailure(AppFailureKind.invalidData);
+    }
+    return detail;
   }
 
   @override

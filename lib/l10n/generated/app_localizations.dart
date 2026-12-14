@@ -17997,6 +17997,36 @@ abstract class AppLocalizations {
   /// **'模拟发送'**
   String get sampleSend;
 
+  /// Accessible names for inline symbols
+  ///
+  /// In zh, this message translates to:
+  /// **'{symbol, select, s0{空心爱心} s1{实心五角星} s2{音符} s3{太阳} s4{云朵} s5{花朵} s6{空心五角星} s7{双音符} s8{实心爱心} s9{雨伞} s10{雪人} s11{空心花朵} other{绘文字}}'**
+  String sampleSymbolName(String symbol);
+
+  /// Original is selected, decoding has not completed
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载原图…'**
+  String get sampleOriginalLoading;
+
+  /// Sum of known chapter lengths in a complete, visible directory
+  ///
+  /// In zh, this message translates to:
+  /// **'章节合计（字）'**
+  String get novelSeriesChapterSum;
+
+  /// Most recent chapter publication, not last edit time
+  ///
+  /// In zh, this message translates to:
+  /// **'最近投稿'**
+  String get novelSeriesLatestPost;
+
+  /// All accessible chapters loaded with verified series count
+  ///
+  /// In zh, this message translates to:
+  /// **'完整目录'**
+  String get novelSeriesFullDirectory;
+
   /// Local demonstration only
   ///
   /// In zh, this message translates to:
@@ -18020,6 +18050,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'互关'**
   String get sampleMutual;
+
+  /// Local sort behavior in the demo filter sheets
+  ///
+  /// In zh, this message translates to:
+  /// **'应用筛选后按所选时间排序。综合和热门可在结果页体验。'**
+  String get sampleFilterOrderHint;
 
   /// Local demonstration only
   ///

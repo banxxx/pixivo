@@ -21,7 +21,10 @@ final class DemoArtistRepository implements ArtistRepository {
     this.publicBookmarkCount,
     this.sampleRelations = false,
   }) : _artworks = List.unmodifiable(
-         artworks ?? DemoArtworkRepository.artworks,
+         artworks ??
+             (sampleRelations
+                 ? DemoArtworkRepository.interactiveArtworks
+                 : DemoArtworkRepository.artworks),
        ) {
     if (pageSize < 1) {
       throw ArgumentError.value(pageSize, 'pageSize', 'Must be positive.');

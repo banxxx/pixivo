@@ -31,6 +31,7 @@ class NovelRankingRow extends ConsumerWidget {
     }
 
     final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
     final author = novel.author.name.isEmpty
         ? l.novelDetailPageChild
         : novel.author.name;
@@ -47,14 +48,18 @@ class NovelRankingRow extends ConsumerWidget {
           Icon(
             Icons.favorite_border,
             size: 12,
-            color: white ? Colors.white : const Color(0xFFA7ADB7),
+            color: white ? Colors.white : colors.outline,
           ),
           if (count != null)
-            Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 10,
-                color: white ? Colors.white : const Color(0xFF656D78),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$count',
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: white ? Colors.white : colors.onSurfaceVariant,
+                ),
               ),
             ),
         ],
@@ -176,9 +181,7 @@ class NovelRankingRow extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: order <= 3
-                      ? const Color(0xFF2F6BFF)
-                      : const Color(0xFF656D78),
+                  color: order <= 3 ? colors.primary : colors.onSurfaceVariant,
                 ),
               ),
             ),
@@ -206,18 +209,20 @@ class NovelRankingRow extends ConsumerWidget {
                     author,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      color: Color(0xFF656D78),
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                   if (textLength != null) ...[
                     const SizedBox(height: 3),
                     Text(
                       l.novelRankLength(textLength.toString()),
-                      style: const TextStyle(
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
                         fontSize: 9,
-                        color: Color(0xFF656D78),
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],

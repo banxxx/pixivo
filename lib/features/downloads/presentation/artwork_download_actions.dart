@@ -203,7 +203,14 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
                     label: context.l10n.sampleQueue,
                     onPressed: () {
                       if (_current(scope, controller, generation, operation)) {
-                        openSampleQueue(context, initial: SampleTab.active);
+                        final job = ref
+                            .read(demoQueueProvider)
+                            .jobs
+                            .where((job) => job.id == detail.artwork.id)
+                            .firstOrNull;
+                        if (job != null) {
+                          openSampleQueue(context, initial: job.tab);
+                        }
                       }
                     },
                   )

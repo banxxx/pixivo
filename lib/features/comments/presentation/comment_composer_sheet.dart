@@ -49,8 +49,10 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     _query = widget.query;
     _owner = _identity;
     _text = TextEditingController(
-      text: ref.read(commentSubmissionProvider(_query)).draft.text,
+      text: ref.read(commentSubmissionProvider(_query).notifier).textDraft,
     );
+    _stampTab =
+        ref.read(commentSubmissionProvider(_query)).draft.stampId != null;
   }
 
   @override
@@ -66,7 +68,9 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     if (!ref.read(commentSubmissionProvider(_query)).canEdit) return;
     _focus.unfocus();
     controller.selectStamp(stamp.id);
-    _text.clear();
+    // The stamp has a separate submission draft. Keep the text and its
+    // selection in the detached field, without an active IME composing range.
+    _text.clearComposing();
     setState(() => _stampsOpen = false);
   }
 
@@ -77,7 +81,12 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     _focus.unfocus();
     setState(() {
       _query = _query.root;
-      _text.text = ref.read(commentSubmissionProvider(_query)).draft.text;
+      _text.text = ref
+          .read(commentSubmissionProvider(_query).notifier)
+          .textDraft;
+      _stampTab =
+          ref.read(commentSubmissionProvider(_query)).draft.stampId != null;
+      _stampsOpen = false;
       _confirmUnknown = false;
     });
   }
@@ -91,7 +100,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     ref.listen(provider, (previous, next) {
       if (next.phase == CommentSubmissionPhase.sent &&
           previous?.phase != next.phase) {
-        _text.text = next.draft.text;
+        if (_text.text != next.draft.text) _text.text = next.draft.text;
       }
     });
     void close() {
@@ -105,7 +114,11 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
       sheetKey: 'comment-composer-sheet',
       footer: CommentSheetFooter(
         submitKey: const ValueKey('comment-submit'),
-        label: reply ? l.commentsPageChild15 : l.commentsPageChild14,
+        label: state.draft.stampId != null
+            ? l.ncSendStamp
+            : reply
+            ? l.commentsPageChild15
+            : l.commentsPageChild14,
         sendIcon: true,
         onCancel: close,
         onSubmit: state.canEdit && state.draft.isValid
@@ -258,7 +271,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                                         ? () {
                                             if (_current) {
                                               controller.useTextDraft();
-                                              _text.text = controller.textDraft;
+                                              setState(() => _stampTab = false);
                                             }
                                           }
                                         : null,
@@ -320,7 +333,9 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                                       Expanded(
                                         flex: 2,
                                         child: Text(
-                                          l.commentInputHint,
+                                          demo
+                                              ? l.ncExpressionHint
+                                              : l.commentInputHint,
                                           style: TextStyle(
                                             fontSize: 9,
                                             height: 13 / 9,
@@ -381,7 +396,6 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                               }
                               if (!stamp && state.draft.stampId != null) {
                                 controller.useTextDraft();
-                                _text.text = controller.textDraft;
                               }
                               setState(() => _stampTab = stamp);
                             }
@@ -433,6 +447,9 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                                     children: [
                                       for (final stamp in items)
                                         _StampTile(
+                                          key: ValueKey(
+                                            'comment-stamp-${stamp.id}',
+                                          ),
                                           stamp: stamp,
                                           selected:
                                               state.draft.stampId == stamp.id,
@@ -479,6 +496,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
 
 class _StampTile extends StatelessWidget {
   const _StampTile({
+    super.key,
     required this.stamp,
     required this.selected,
     required this.onTap,

@@ -7,9 +7,16 @@ import '../../artworks/domain/bookmark_visibility.dart';
 import 'novel.dart';
 
 final class NovelSeriesResult {
-  const NovelSeriesResult(this.series, this.chapters);
+  const NovelSeriesResult(
+    this.series,
+    this.chapters, {
+    this.skippedChapters = false,
+  });
   final NovelSeries series;
   final PageResult<Novel> chapters;
+
+  /// A malformed or repeated row was omitted when mapping the response.
+  final bool skippedChapters;
 }
 
 abstract interface class NovelRepository {

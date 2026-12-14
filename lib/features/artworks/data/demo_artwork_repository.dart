@@ -55,6 +55,15 @@ class DemoArtworkRepository implements ArtworkRepository {
     demoArtworkDetails.map((detail) => detail.artwork),
   );
 
+  static final _readerSamples = <String, ArtworkDetail>{
+    for (final detail in [...demoMangaDetails, demoUgoiraDetail])
+      detail.artwork.id: detail,
+  };
+  static final interactiveArtworks = List<Artwork>.unmodifiable([
+    ...artworks,
+    for (final detail in _readerSamples.values) detail.artwork,
+  ]);
+
   final bool sampleTags;
   final int pageSize;
   final String accountScope;
@@ -244,12 +253,7 @@ class DemoArtworkRepository implements ArtworkRepository {
   }
 
   ArtworkDetail _findDetail(String id) {
-    final detail =
-        _byId[id] ??
-        [
-          ...demoMangaDetails,
-          demoUgoiraDetail,
-        ].where((detail) => detail.artwork.id == id).firstOrNull;
+    final detail = _byId[id] ?? _readerSamples[id];
     if (detail == null) {
       throw const AppFailure(AppFailureKind.notFound, endpoint: 'demoDetail');
     }
@@ -269,24 +273,34 @@ class DemoArtworkRepository implements ArtworkRepository {
 
   List<Artwork> _select(FeedQuery query) {
     final all = _details.map((detail) => detail.artwork);
+    // Keep the curated recommendation order separate from the full catalogue.
+    final catalogue = sampleTags
+        ? all.followedBy(
+            _readerSamples.entries
+                .where((entry) => !_byId.containsKey(entry.key))
+                .map((entry) => entry.value.artwork),
+          )
+        : all;
     final Iterable<Artwork> selected = switch (query) {
+      RecommendedFeedQuery(contentType: ArtworkContentType.manga) =>
+        catalogue.where((a) => a.kind == ArtworkKind.manga),
       RecommendedFeedQuery(:final contentType) => all.where(
         (artwork) => _matchesContent(artwork, contentType),
       ),
-      LatestFeedQuery(:final contentType) => all.where(
+      LatestFeedQuery(:final contentType) => catalogue.where(
         (artwork) => _matchesContent(artwork, contentType),
       ),
       RankingFeedQuery(mode: RankingMode.dayAi) => all.where(
         (artwork) => artwork.isAiGenerated,
       ),
-      RankingFeedQuery(mode: RankingMode.dayManga) => all.where(
+      RankingFeedQuery(mode: RankingMode.dayManga) => catalogue.where(
         (artwork) => artwork.kind == ArtworkKind.manga,
       ),
       RankingFeedQuery() => all,
-      SearchFeedQuery() => all.where(
+      SearchFeedQuery() => catalogue.where(
         (artwork) => _matchesSearch(artwork, query),
       ),
-      FollowingFeedQuery(:final visibility) => all.where((artwork) {
+      FollowingFeedQuery(:final visibility) => catalogue.where((artwork) {
         final id = artwork.artist.id;
         return follows == null
             ? artwork.artist.isFollowed == true
@@ -297,7 +311,7 @@ class DemoArtworkRepository implements ArtworkRepository {
             ? _bookmarks.keys
                   .toList()
                   .reversed
-                  .map((id) => _byId[id]!.artwork)
+                  .map((id) => _findDetail(id).artwork)
                   .where((artwork) {
                     final bookmark = _bookmarks[artwork.id];
                     return bookmark != null &&
@@ -305,11 +319,12 @@ class DemoArtworkRepository implements ArtworkRepository {
                         (tag == null || bookmark.tags.contains(tag));
                   })
             : const [],
-      ArtistWorksFeedQuery(:final artistId, :final contentType) => all.where(
-        (artwork) =>
-            artwork.artist.id == artistId &&
-            _matchesContent(artwork, contentType),
-      ),
+      ArtistWorksFeedQuery(:final artistId, :final contentType) =>
+        catalogue.where(
+          (artwork) =>
+              artwork.artist.id == artistId &&
+              _matchesContent(artwork, contentType),
+        ),
       RelatedFeedQuery(:final artworkId) => all.where(
         (artwork) => artwork.id != artworkId,
       ),
@@ -357,7 +372,7 @@ class DemoArtworkRepository implements ArtworkRepository {
       ),
       SearchTarget.titleAndCaption =>
         artwork.title.contains(word) ||
-            _byId[artwork.id]!.caption.contains(word),
+            _findDetail(artwork.id).caption.contains(word),
     };
     if (!textMatches) return false;
     final createdAt = artwork.createdAt;

@@ -152,9 +152,11 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                               child: Text(
                                 day,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
-                                  color: Color(0xFF656D78),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -192,7 +194,7 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                                   : Colors.transparent,
                               foregroundColor: selected
                                   ? Colors.white
-                                  : const Color(0xFF17181A),
+                                  : Theme.of(context).colorScheme.onSurface,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -215,9 +217,11 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                           Expanded(
                             child: Text(
                               l.novelRankDateHint,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
-                                color: Color(0xFF656D78),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -259,8 +263,12 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                       onPressed: () => Navigator.pop(context),
                       style: TextButton.styleFrom(
                         minimumSize: Size.fromHeight(large ? 64 : 48),
-                        foregroundColor: const Color(0xFF17181A),
-                        backgroundColor: const Color(0xFFF6F7F9),
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .onSurface,
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHigh,
                       ),
                       child: Text(
                         l.cancel,

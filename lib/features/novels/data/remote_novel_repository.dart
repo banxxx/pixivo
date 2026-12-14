@@ -60,6 +60,12 @@ final class RemoteNovelRepository implements NovelRepository {
           uri.queryParametersAll.values.any((values) => values.length != 1)) {
         throw _invalid;
       }
+      // An unfiltered collection must not silently turn into a tagged one.
+      if (endpoint == PixivEndpoint.novelBookmarks &&
+          !query.containsKey('tag') &&
+          (uri.queryParameters['tag']?.isNotEmpty ?? false)) {
+        throw _invalid;
+      }
       for (final entry in query.entries) {
         if (entry.value != null &&
             {
@@ -237,6 +243,9 @@ final class RemoteNovelRepository implements NovelRepository {
     );
     final data = object(raw['novel_series_detail']);
     if (validId(data['id']) != id) throw _invalid;
+    final rows = raw['novels'];
+    if (rows is! List) throw _invalid;
+    final chapters = mapNovels(rows);
     return NovelSeriesResult(
       NovelSeries(
         id: id,
@@ -253,7 +262,8 @@ final class RemoteNovelRepository implements NovelRepository {
             ? validId((raw['novel_series_latest_novel'] as Map)['id'])
             : null,
       ),
-      PageResult(items: mapNovels(raw['novels']), nextCursor: next),
+      PageResult(items: chapters, nextCursor: next),
+      skippedChapters: chapters.length != rows.length,
     );
   }
 

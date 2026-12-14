@@ -261,17 +261,27 @@ class _SortPosition extends SingleChildLayoutDelegate {
   final double width;
   final double topOverlap;
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints(
-        maxWidth: math.min(width, constraints.maxWidth - 32),
-        minWidth: math.min(width, constraints.maxWidth - 32),
-        maxHeight: math.max(0, constraints.maxHeight - padding.vertical - 16),
-      );
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final available = math.max(
+      0.0,
+      constraints.maxWidth - padding.horizontal - 32,
+    );
+    final menuWidth = math.min(width, available);
+    return BoxConstraints(
+      maxWidth: menuWidth,
+      minWidth: menuWidth,
+      maxHeight: math.max(0, constraints.maxHeight - padding.vertical - 16),
+    );
+  }
+
   @override
   Offset getPositionForChild(Size size, Size childSize) => Offset(
     (anchor.right - childSize.width).clamp(
-      16,
-      math.max(16, size.width - childSize.width - 16),
+      padding.left + 16,
+      math.max(
+        padding.left + 16,
+        size.width - padding.right - childSize.width - 16,
+      ),
     ),
     (anchor.bottom + 2 - topOverlap).clamp(
       padding.top + 8,

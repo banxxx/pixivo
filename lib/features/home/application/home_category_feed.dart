@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../artworks/application/artwork_feed_state.dart';
 import '../../artworks/application/visible_artwork_feed_provider.dart';
 import '../../artworks/domain/artwork.dart';
@@ -12,10 +13,26 @@ FeedQuery homeFeedQuery(StartupDestination category) => FeedQuery.recommended(
       : ArtworkContentType.illustration,
 );
 
+// The demo has no animations in its curated recommendation list. Use the
+// local animation catalogue without changing the online illustration cursor.
+final homeCategoryQueryProvider = Provider.autoDispose
+    .family<FeedQuery, StartupDestination>((ref, category) {
+      if (category == StartupDestination.animation &&
+          ref.watch(demoInteractionsProvider)) {
+        return FeedQuery.search(
+          word: '动图',
+          target: SearchTarget.exactMatchForTags,
+        );
+      }
+      return homeFeedQuery(category);
+    });
+
 final homeCategoryFeedProvider = Provider.autoDispose
     .family<ArtworkFeedState, StartupDestination>((ref, category) {
       final feed = ref.watch(
-        visibleArtworkFeedProvider(homeFeedQuery(category)),
+        visibleArtworkFeedProvider(
+          ref.watch(homeCategoryQueryProvider(category)),
+        ),
       );
       if (category != StartupDestination.animation &&
           category != StartupDestination.illustration) {

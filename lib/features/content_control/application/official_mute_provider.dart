@@ -30,6 +30,13 @@ final class OfficialMuteState {
   final bool isSaving;
   final AppFailure? failure;
   final bool needsVerification;
+
+  bool get verified =>
+      value != null &&
+      !isLoading &&
+      !isSaving &&
+      failure == null &&
+      !needsVerification;
 }
 
 final class OfficialMuteController extends Notifier<OfficialMuteState> {

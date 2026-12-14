@@ -85,11 +85,19 @@ class _RankingViewState extends ConsumerState<_RankingView> {
 
   Future<void> _chooseDate() async {
     final scope = ref.read(novelRankingScopeProvider);
+    final initialDate =
+        _date ??
+        (ref.read(demoInteractionsProvider)
+            ? checkedNovelRankingDate(
+                demoIssueDate,
+                ref.read(rankingClockProvider)(),
+              )
+            : null);
     final result = await showAppBottomSheet<NovelRankingDateChoice>(
       context: context,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
-      builder: (_) => NovelRankingDateSheet(scope: scope, date: _date),
+      builder: (_) => NovelRankingDateSheet(scope: scope, date: initialDate),
     );
     if (!mounted ||
         scope != ref.read(novelRankingScopeProvider) ||
@@ -202,9 +210,11 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                         )
                       : Text(
                           sample ? l.sampleRanking : l.novelRankSourceOrder,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 9,
-                            color: Color(0xFF656D78),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                 ),
@@ -215,7 +225,7 @@ class _RankingViewState extends ConsumerState<_RankingView> {
           SizedBox(
             key: const ValueKey('nr-tabs'),
             width: double.infinity,
-            height: large ? 64 : 44,
+            height: large ? 64 : 48,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -229,11 +239,11 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                         _top();
                       },
                       style: TextButton.styleFrom(
-                        minimumSize: Size(48, large ? 64 : 44),
+                        minimumSize: Size(48, large ? 64 : 48),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         foregroundColor: rank == _ranking
-                            ? const Color(0xFF17181A)
-                            : const Color(0xFF656D78),
+                            ? Theme.of(context).colorScheme.onSurface
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -269,8 +279,8 @@ class _RankingViewState extends ConsumerState<_RankingView> {
           ),
           Container(
             key: const ValueKey('nr-date-wrap'),
-            height: large ? 80 : 43,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            height: large ? 80 : 48,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.centerLeft,
             child: TextButton(
               key: const ValueKey('nr-date'),
@@ -278,8 +288,10 @@ class _RankingViewState extends ConsumerState<_RankingView> {
               style: TextButton.styleFrom(
                 minimumSize: const Size(147, 33),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                backgroundColor: const Color(0xFFEDF0F5),
-                foregroundColor: const Color(0xFF17181A),
+                backgroundColor: Theme.of(context).brightness == Brightness.dark
+                    ? Theme.of(context).colorScheme.surfaceContainerHigh
+                    : const Color(0xFFEDF0F5),
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -421,9 +433,11 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                                       ? l.novelRankHiddenBody
                                       : l.novelRankEmptyBody,
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10,
-                                    color: Color(0xFF656D78),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                                 ),
                                 if (state.initialError != null)
@@ -462,7 +476,10 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                         large: large,
                       ),
                       if (i > 0 && i < visible.length - 1)
-                        const Divider(height: 1, color: Color(0xFFE6EAF0)),
+                        Divider(
+                          height: 1,
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                     ],
                     if (appendLimited) ...[
                       const SizedBox(height: 8),

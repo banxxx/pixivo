@@ -98,9 +98,11 @@ class NovelSeriesHero extends StatelessWidget {
 
 class NovelSeriesStats extends StatelessWidget {
   final String? total, updated;
+  final bool chapterSources;
   const NovelSeriesStats({
     this.total,
     this.updated,
+    this.chapterSources = false,
     required this.series,
     required this.large,
     super.key,
@@ -117,18 +119,30 @@ class NovelSeriesStats extends StatelessWidget {
         children: [
           for (final item in [
             (series.count?.toString() ?? '—', l.novelSeriesChapters),
-            (total ?? '—', l.novelSeriesTotalText),
-            (updated ?? '—', l.novelSeriesLastUpdate),
+            (
+              total ?? '—',
+              chapterSources ? l.novelSeriesChapterSum : l.novelSeriesTotalText,
+            ),
+            (
+              updated ?? '—',
+              chapterSources
+                  ? l.novelSeriesLatestPost
+                  : l.novelSeriesLastUpdate,
+            ),
           ])
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    item.$1,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: large && item.$1 == updated ? 10 : 14,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      item.$1,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: large && item.$1 == updated ? 10 : 14,
+                      ),
                     ),
                   ),
                   Text(

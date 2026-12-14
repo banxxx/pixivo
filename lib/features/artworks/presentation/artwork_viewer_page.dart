@@ -158,42 +158,55 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
 
   void _toggleControls() => setState(() => _showControls = !_showControls);
 
-  int? _sampleFrom;
+  int _warmGeneration = 0;
+  (int, int, Uri)? _warmRequest;
   int? _warmed;
+
+  void _resetWarm() {
+    _warmGeneration++;
+    _warmRequest = null;
+    _warmed = null;
+  }
+
   void _sampleAdjacent() {
-    if (widget.pageCount < 2 || _sampleFrom == _page) {
-      return;
-    }
     final from = _page;
     final next = from + 1 < widget.pageCount ? from + 1 : from - 1;
     final uri = widget.pages[next]?.images.original;
-    if (uri == null ||
+    if (widget.pageCount < 2 ||
+        uri == null ||
         uri.scheme != 'asset' ||
         uri.host.isNotEmpty ||
         !uri.path.startsWith('/assets/demo/') ||
         uri.hasQuery ||
         uri.hasFragment) {
+      _resetWarm();
       return;
     }
-    _sampleFrom = from;
+    final request = (from, next, uri);
+    if (_warmRequest == request) return;
+    _warmRequest = request;
+    _warmed = null;
+    final generation = ++_warmGeneration;
+    bool current() =>
+        mounted &&
+        generation == _warmGeneration &&
+        _page == from &&
+        widget.pages[next]?.images.original == uri &&
+        ref.read(demoInteractionsProvider) &&
+        ref.read(allowImagePreloadProvider) &&
+        ModalRoute.isCurrentOf(context) == true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted ||
-          _page != from ||
-          !ref.read(demoInteractionsProvider) ||
-          !ref.read(allowImagePreloadProvider) ||
-          ModalRoute.isCurrentOf(context) != true) {
-        return;
-      }
+      if (!current()) return;
       var failed = false;
       await precacheImage(
         AssetImage(uri.path.substring(1)),
         context,
         onError: (_, _) => failed = true,
       );
-      if (mounted &&
-          !failed &&
-          _page == from &&
-          widget.pages[next]?.images.original == uri) {
+      if (!current()) return;
+      if (failed) {
+        _resetWarm();
+      } else {
         setState(() => _warmed = next);
       }
     });
@@ -370,15 +383,19 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
     final service = ref.watch(imageCacheServiceProvider);
     final sample = ref.watch(demoInteractionsProvider);
     final preload = ref.watch(allowImagePreloadProvider);
-    if (preload) {
-      if (sample) {
-        _sampleAdjacent();
-      } else {
-        _prefetchAdjacent(service);
-      }
+    if (sample && preload && ModalRoute.isCurrentOf(context) == true) {
+      _sampleAdjacent();
+    } else {
+      if (_warmRequest != null) _resetWarm();
+      if (!sample && preload) _prefetchAdjacent(service);
     }
     final page = widget.pages[_page];
     final original = _originalPages.contains(_page);
+    final source = page?.images.original;
+    final selectedAsset =
+        sample && original && page != null && source?.scheme == 'asset'
+        ? _imageProvider(source!, page, service)
+        : null;
     final padding = MediaQuery.paddingOf(context);
     final actionHeight =
         35 + MediaQuery.textScalerOf(context).scale(9) * 13 / 9;
@@ -470,8 +487,11 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
               ),
               if (sample &&
                   _showControls &&
-                  (original ||
-                      (preload && _warmed != null && _warmed != _page)))
+                  (selectedAsset != null ||
+                      (!original &&
+                          preload &&
+                          _warmed != null &&
+                          _warmed != _page)))
                 Positioned(
                   top: padding.top + topHeight + 8,
                   right: 16,
@@ -489,15 +509,39 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                             horizontal: 10,
                             vertical: 5,
                           ),
-                          child: Text(
-                            original
-                                ? context.l10n.sampleOriginalReady
-                                : '${context.l10n.samplePrefetch} · ${_warmed! + 1}',
+                          child: DefaultTextStyle(
                             key: const ValueKey('sample-viewer-status'),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
                             ),
+                            child: selectedAsset == null
+                                ? Text(
+                                    '${context.l10n.samplePrefetch} · ${_warmed! + 1}',
+                                  )
+                                : Image(
+                                    // Observe the gallery's cached asset stream. Never request
+                                    // a second remote original just to display this status.
+                                    key: ValueKey((
+                                      _galleryVersion,
+                                      _page,
+                                      source,
+                                    )),
+                                    image: selectedAsset,
+                                    frameBuilder: (context, _, frame, _) =>
+                                        Text(
+                                          frame == null
+                                              ? context
+                                                    .l10n
+                                                    .sampleOriginalLoading
+                                              : context
+                                                    .l10n
+                                                    .sampleOriginalReady,
+                                        ),
+                                    errorBuilder: (context, _, _) => Text(
+                                      context.l10n.artworkViewerPageChildren,
+                                    ),
+                                  ),
                           ),
                         ),
                       ),
@@ -673,6 +717,8 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                                       : context.l10n.originalImage,
                                   tooltip: page?.images.original == null
                                       ? context.l10n.viewerNoOriginal
+                                      : sample && original
+                                      ? context.l10n.samplePreview
                                       : original
                                       ? context.l10n.viewerOriginalSelected
                                       : context.l10n.artworkViewerPageLabel,

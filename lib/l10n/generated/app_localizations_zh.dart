@@ -9573,6 +9573,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sampleSend => '模拟发送';
 
   @override
+  String sampleSymbolName(String symbol) {
+    String _temp0 = intl.Intl.selectLogic(symbol, {
+      's0': '空心爱心',
+      's1': '实心五角星',
+      's2': '音符',
+      's3': '太阳',
+      's4': '云朵',
+      's5': '花朵',
+      's6': '空心五角星',
+      's7': '双音符',
+      's8': '实心爱心',
+      's9': '雨伞',
+      's10': '雪人',
+      's11': '空心花朵',
+      'other': '绘文字',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get sampleOriginalLoading => '正在加载原图…';
+
+  @override
+  String get novelSeriesChapterSum => '章节合计（字）';
+
+  @override
+  String get novelSeriesLatestPost => '最近投稿';
+
+  @override
+  String get novelSeriesFullDirectory => '完整目录';
+
+  @override
   String get sampleEmojiHint => '点按绘文字插入光标处，随正文一起发送。';
 
   @override
@@ -9583,6 +9615,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sampleMutual => '互关';
+
+  @override
+  String get sampleFilterOrderHint => '应用筛选后按所选时间排序。综合和热门可在结果页体验。';
 
   @override
   String get samplePeriod => '演示';

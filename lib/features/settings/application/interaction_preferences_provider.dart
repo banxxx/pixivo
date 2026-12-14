@@ -23,6 +23,20 @@ final effectiveBookmarkVisibilityProvider = Provider<BookmarkVisibility?>(
 
 final interactionHapticsProvider = Provider<InteractionHaptics?>((ref) => null);
 
+Future<void> _impact(InteractionHaptics? adapter) async {
+  try {
+    await adapter?.lightImpact();
+  } catch (_) {
+    // A platform without haptics must not interrupt the confirmed action.
+  }
+}
+
+void notifyLikeAdded(WidgetRef ref) {
+  if (ref.read(interactionPreferencesProvider).likeHaptics) {
+    unawaited(_impact(ref.read(interactionHapticsProvider)));
+  }
+}
+
 final bookmarkFeedbackProvider = NotifierProvider<BookmarkFeedback, int>(
   BookmarkFeedback.new,
 );
@@ -38,18 +52,12 @@ class BookmarkFeedback extends Notifier<int> {
 
   void confirmedAddition({BookmarkVisibility? visibility}) {
     final p = ref.read(interactionPreferencesProvider);
-    if (p.bookmarkHaptics) unawaited(_impact());
+    if (p.bookmarkHaptics) {
+      unawaited(_impact(ref.read(interactionHapticsProvider)));
+    }
     if (p.bookmarkNotice) {
       lastVisibility = visibility;
       state++;
-    }
-  }
-
-  Future<void> _impact() async {
-    try {
-      await ref.read(interactionHapticsProvider)?.lightImpact();
-    } catch (_) {
-      /* Unsupported/disabled feedback is intentionally silent. */
     }
   }
 }

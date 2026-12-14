@@ -50,7 +50,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
           SliverToBoxAdapter(
             child: Padding(
               key: const ValueKey('discover-header'),
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 20, 12, 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -82,8 +82,9 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                     ),
                   ),
                   SizedBox.square(
-                    dimension: 40,
+                    dimension: 48,
                     child: IconButton(
+                      padding: const EdgeInsets.only(bottom: 8),
                       tooltip: context.l10n.discoverPageTooltip,
                       onPressed: () => context.push('/search'),
                       icon: const AppGlyphIcon(AppGlyph.search, size: 20),
@@ -98,7 +99,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
           SliverToBoxAdapter(
             child: Padding(
               key: const ValueKey('discover-following-header'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
               child: Row(
                 children: [
                   Expanded(
@@ -132,46 +133,43 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                     ),
                   ),
                   for (final restricted in [false, true])
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12),
-                      child: Semantics(
-                        button: true,
-                        selected: _restrictedOnly == restricted,
-                        child: InkWell(
-                          key: ValueKey('discover-filter-$restricted'),
-                          onTap: () =>
-                              setState(() => _restrictedOnly = restricted),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 32,
-                              minHeight: 44,
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  restricted ? 'R18' : context.l10n.all,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    height: 16 / 11,
-                                    fontWeight: _restrictedOnly == restricted
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: _restrictedOnly == restricted
-                                        ? colors.onSurface
-                                        : colors.onSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Container(
-                                  width: restricted ? 16 : 12,
-                                  height: 2,
+                    Semantics(
+                      button: true,
+                      selected: _restrictedOnly == restricted,
+                      child: InkWell(
+                        key: ValueKey('discover-filter-$restricted'),
+                        onTap: () =>
+                            setState(() => _restrictedOnly = restricted),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                restricted ? 'R18' : context.l10n.all,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 16 / 11,
+                                  fontWeight: _restrictedOnly == restricted
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
                                   color: _restrictedOnly == restricted
                                       ? colors.onSurface
-                                      : Colors.transparent,
+                                      : colors.onSurfaceVariant,
                                 ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: 2),
+                              Container(
+                                width: restricted ? 16 : 12,
+                                height: 2,
+                                color: _restrictedOnly == restricted
+                                    ? colors.onSurface
+                                    : Colors.transparent,
+                              ),
+                            ],
                           ),
                         ),
                       ),

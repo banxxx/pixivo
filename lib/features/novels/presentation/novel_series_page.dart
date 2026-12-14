@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/app_data_mode.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../content_control/application/content_control_providers.dart';
+import '../../content_control/application/official_mute_provider.dart';
 import '../application/novel_action_scope.dart';
 import '../application/novel_providers.dart';
 import '../application/novel_reading_providers.dart';
@@ -262,11 +264,13 @@ class _SeriesState extends ConsumerState<_Series> {
       for (final n in s.chapters)
         if (ref.watch(novelGateProvider(n)) == null) n,
     ];
-    final completeSample =
-        ref.watch(demoInteractionsProvider) &&
-        available.isNotEmpty &&
-        available.length == series?.count &&
-        available.every((n) => n.textLength != null && n.createdAt != null);
+    final online = ref.watch(appDataModeProvider) == AppDataMode.online;
+    final canSummarize =
+        !blocked && (!online || ref.watch(officialMuteProvider).verified);
+    final summary = canSummarize ? s.summary(available.length) : null;
+    final complete = summary != null;
+    final demo = ref.watch(demoInteractionsProvider);
+    final latest = summary?.lastPost;
     final progress = reading.library?.forSeries(widget.id);
     final resume =
         progress != null && ref.watch(novelGateProvider(progress.novel)) == null
@@ -345,23 +349,17 @@ class _SeriesState extends ConsumerState<_Series> {
                   NovelSeriesStats(
                     series: series,
                     large: large,
-                    total: completeSample
-                        ? available
-                              .fold<int>(0, (sum, n) => sum + n.textLength!)
-                              .toString()
-                        : null,
-                    updated: completeSample
-                        ? available.last.createdAt!.toIso8601String().substring(
-                            0,
-                            10,
-                          )
-                        : null,
+                    total: summary?.characters?.toString(),
+                    updated: (demo ? latest : latest?.toLocal())
+                        ?.toIso8601String()
+                        .substring(0, 10),
+                    chapterSources: online,
                   ),
                   Padding(
                     key: const ValueKey('ns-actions'),
                     padding: EdgeInsets.symmetric(
                       horizontal: 16,
-                      vertical: completeSample ? 1 : 7,
+                      vertical: complete ? 1 : 7,
                     ),
                     child: Row(
                       children: [
@@ -412,7 +410,7 @@ class _SeriesState extends ConsumerState<_Series> {
                     child: Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: completeSample ? 12 : 4,
+                        vertical: complete ? 12 : 4,
                       ),
                       child: Text(
                         series.caption.isEmpty
@@ -422,7 +420,7 @@ class _SeriesState extends ConsumerState<_Series> {
                         overflow: _expanded ? null : TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
-                          height: 1.4,
+                          height: 16 / 11,
                           color: colors.onSurfaceVariant,
                         ),
                       ),
@@ -436,8 +434,8 @@ class _SeriesState extends ConsumerState<_Series> {
                       children: [
                         Expanded(
                           child: Text(
-                            completeSample
-                                ? '${l.sampleFullDirectory} · ${l.novelSeriesCount(available.length.toString())}'
+                            complete
+                                ? '${l.novelSeriesFullDirectory} · ${l.novelSeriesCount(available.length.toString())}'
                                 : l.novelSeriesLoadedDirectory(
                                     s.chapters.length.toString(),
                                   ),
@@ -459,7 +457,7 @@ class _SeriesState extends ConsumerState<_Series> {
                       ],
                     ),
                   ),
-                  if (!completeSample)
+                  if (!complete)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -534,11 +532,12 @@ class _SeriesState extends ConsumerState<_Series> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       children: [
-                        for (final n
-                            in (_reverse ? s.chapters.reversed : s.chapters))
+                        for (final (i, n)
+                            in (_reverse ? s.chapters.reversed : s.chapters)
+                                .indexed)
                           NovelSeriesChapterRow(
                             novel: n,
-                            index: s.chapters.indexOf(n) + 1,
+                            index: _reverse ? s.chapters.length - i : i + 1,
                             large: large,
                             current:
                                 resume?.novel.id == n.id &&

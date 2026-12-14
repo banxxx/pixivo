@@ -1,5 +1,6 @@
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/pagination/page_cursor.dart';
+import '../../../../core/pagination/page_parameters.dart';
 import '../../domain/feed_query.dart';
 import '../pixiv_artwork_queries.dart';
 
@@ -31,6 +32,13 @@ final class PixivPageCursor implements PageCursor {
         accountEpoch < 0) {
       throw const AppFailure(AppFailureKind.invalidData);
     }
+    if (query is BookmarksFeedQuery &&
+        query.tag == null &&
+        ((uri.queryParametersAll['tag']?.length ?? 0) > 1 ||
+            (uri.queryParameters['tag']?.isNotEmpty ?? false))) {
+      throw const AppFailure(AppFailureKind.invalidData);
+    }
+    checkPageParameters(uri, parametersForFeed(query));
     return PixivPageCursor._(
       uri: uri,
       query: query,

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -292,7 +294,9 @@ class _SearchFiltersSheetState extends ConsumerState<SearchFiltersSheet> {
                           (v) => sort = v,
                         ),
                         Text(
-                          l.searchUnsupportedSort,
+                          ref.watch(demoInteractionsProvider)
+                              ? l.sampleFilterOrderHint
+                              : l.searchUnsupportedSort,
                           style: TextStyle(
                             fontSize: 10,
                             color: colors.onSurfaceVariant,

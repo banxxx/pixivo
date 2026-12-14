@@ -17,6 +17,7 @@ import '../../novels/application/novel_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../history/application/history_controller.dart';
 import '../../history/domain/history_entry.dart';
+import '../application/demo_search_order.dart';
 import '../application/search_filters.dart';
 import 'search_filters_sheet.dart';
 import 'search_landing.dart';
@@ -177,6 +178,21 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     unawaited(_recordSearch(value));
   }
 
+  NovelQuery get _novelQuery => NovelQuery(
+    kind: NovelFeedKind.search,
+    word: _word,
+    target: _novelTarget,
+    oldestFirst: _novelOldest,
+  );
+
+  // Applying the sheet explicitly selects its time order, even if the
+  // underlying query did not change (e.g. reset from a local popularity sort).
+  void _clearSampleOrder() {
+    if (_word.isEmpty || _searchArtists) return;
+    final query = _artworkKind ? _filters.queryFor(_word) : _novelQuery;
+    ref.invalidate(demoSearchOrderProvider(query));
+  }
+
   Future<void> _editFilters() async {
     FocusScope.of(context).unfocus();
     final scope = ref.read(artworkAccountScopeProvider);
@@ -194,6 +210,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       return;
     }
     _debounce?.cancel();
+    _clearSampleOrder();
     setState(() {
       _filters = result;
       if (!_wasComposing) _word = _input.text.trim();
@@ -283,6 +300,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               )) {
         return;
       }
+      _clearSampleOrder();
       setState(() {
         _novelTarget = result.target;
         _novelOldest = result.oldest;
@@ -510,16 +528,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   ? SearchArtistResults(word: _word, onEditWord: editWord)
                   : _kind == SearchHistoryKind.novels
                   ? SearchNovelResults(
-                      query: NovelQuery(
-                        kind: NovelFeedKind.search,
-                        word: _word,
-                        target: _novelTarget,
-                        oldestFirst: _novelOldest,
-                      ),
+                      query: _novelQuery,
                       onSort: (value) => setState(
                         () => _novelOldest = value == SearchSort.dateAscending,
                       ),
                       onReset: () => setState(() {
+                        _clearSampleOrder();
                         _novelTarget = NovelSearchTarget.partialMatchForTags;
                         _novelOldest = false;
                       }),
@@ -538,8 +552,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       onFilter: _editFilters,
                       onSort: (value) =>
                           setState(() => _filters = _filters.withSort(value)),
-                      onReset: () =>
-                          setState(() => _filters = const SearchFilters()),
+                      onReset: () => setState(() {
+                        _clearSampleOrder();
+                        _filters = const SearchFilters();
+                      }),
                       onEditWord: editWord,
                     ),
             ),

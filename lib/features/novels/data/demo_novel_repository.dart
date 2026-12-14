@@ -133,11 +133,23 @@ final class DemoNovelRepository implements NovelRepository {
     // No synthetic follows are registered by this standalone repository.
     if (query.kind == NovelFeedKind.following) values = [];
     if (query.kind == NovelFeedKind.search) {
+      final word = query.word.trim();
+      if (word.isEmpty || word.length > 1000) {
+        throw const AppFailure(AppFailureKind.invalidData);
+      }
       values = values
           .where(
-            (n) => '${n.title} ${n.caption} ${n.tags.join(' ')}'.contains(
-              query.word,
-            ),
+            (n) => switch (query.target) {
+              NovelSearchTarget.partialMatchForTags => n.tags.any(
+                (tag) => tag.contains(word),
+              ),
+              NovelSearchTarget.exactMatchForTags => n.tags.contains(word),
+              NovelSearchTarget.text => _bodyText(n).contains(word),
+              NovelSearchTarget.keyword =>
+                n.title.contains(word) ||
+                    n.caption.contains(word) ||
+                    n.tags.any((tag) => tag.contains(word)),
+            },
           )
           .toList();
     }
@@ -177,6 +189,25 @@ final class DemoNovelRepository implements NovelRepository {
     return _copy(n);
   }
 
+  static final _prose = List.generate(
+    22,
+    (i) =>
+        '第${i + 1}段。窗外的树影缓缓移动，远处传来列车轻轻驶过的声音。她把一路看见的风景写进本子，想在归来时讲给朋友听。每个平常的日子，都有值得记住的一束光。',
+  ).join('\n\n');
+  String _body(Novel n) =>
+      '[chapter:出发]\n${n.title}\n\n$_prose\n[newpage][chapter:途中]\n[[rb:旅人 > たびびと]]继续向前。\n[pixivimage:810300]\n[uploadedimage:1]\n[[jumpuri:Pixiv 帮助 > https://www.pixiv.help/]]\n[newpage][chapter:归来]\n终于回到了熟悉的街道。\n[jump:1]';
+
+  // Index the same visible text the reader renders, not parser markup or URLs.
+  final _textIndex = <String, String>{};
+  String _bodyText(Novel n) => _textIndex.putIfAbsent(
+    n.id,
+    () => NovelTextParser()
+        .parse(n.id, _body(n))
+        .blocks
+        .map((b) => b.text)
+        .join('\n'),
+  );
+
   @override
   Future<NovelDocument> document(
     String id, {
@@ -184,14 +215,9 @@ final class DemoNovelRepository implements NovelRepository {
   }) async {
     final n = await detail(id, cancellation: cancellation);
     final index = _novels.indexWhere((value) => value.id == id);
-    final prose = List.generate(
-      22,
-      (i) =>
-          '第${i + 1}段。窗外的树影缓缓移动，远处传来列车轻轻驶过的声音。她把一路看见的风景写进本子，想在归来时讲给朋友听。每个平常的日子，都有值得记住的一束光。',
-    ).join('\n\n');
     return NovelTextParser().parse(
       id,
-      '[chapter:出发]\n${n.title}\n\n$prose\n[newpage][chapter:途中]\n[[rb:旅人 > たびびと]]继续向前。\n[pixivimage:810300]\n[uploadedimage:1]\n[[jumpuri:Pixiv 帮助 > https://www.pixiv.help/]]\n[newpage][chapter:归来]\n终于回到了熟悉的街道。\n[jump:1]',
+      _body(n),
       previous: index == 0
           ? null
           : NovelNeighbor(

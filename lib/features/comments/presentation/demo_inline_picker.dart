@@ -42,6 +42,7 @@ class DemoInlinePicker extends StatelessWidget {
               onPressed: onDraft == null ? null : () => _insert(symbol),
               child: Text(
                 symbol,
+                semanticsLabel: context.l10n.sampleSymbolName('s$i'),
                 style: const TextStyle(
                   fontSize: 24,
                   fontFamily: 'Noto Sans SC',

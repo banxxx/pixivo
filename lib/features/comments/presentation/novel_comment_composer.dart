@@ -295,7 +295,18 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                                                   .notifier,
                                             )
                                             .textDraft;
-                                        _picker = _stamps = false;
+                                        _stamps =
+                                            ref
+                                                .read(
+                                                  commentSubmissionProvider(
+                                                    _query,
+                                                  ),
+                                                )
+                                                .draft
+                                                .stampId !=
+                                            null;
+                                        _picker = _stamps;
+                                        _unknown = false;
                                       });
                                     },
                               icon: const Icon(Icons.close, size: 13),
@@ -386,6 +397,7 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                                         ? null
                                         : () {
                                             _focus.unfocus();
+                                            _text.clearComposing();
                                             setState(() => _picker = !_picker);
                                             if (!_picker) {
                                               controller.useTextDraft();

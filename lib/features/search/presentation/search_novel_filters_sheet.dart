@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
+
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../auth/application/auth_providers.dart';
@@ -181,7 +183,9 @@ class _SearchNovelFiltersSheetState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      l.novelDiscoveryFilterHint,
+                      ref.watch(demoInteractionsProvider)
+                          ? l.sampleFilterOrderHint
+                          : l.novelDiscoveryFilterHint,
                       style: TextStyle(
                         fontSize: 10,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,

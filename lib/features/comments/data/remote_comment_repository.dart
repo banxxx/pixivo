@@ -3,6 +3,7 @@ import '../../../core/network/cancellation_signal.dart';
 import '../../../core/network/pixiv_api_client.dart';
 import '../../../core/network/pixiv_endpoint.dart';
 import '../../../core/pagination/page_cursor.dart';
+import '../../../core/pagination/page_parameters.dart';
 import '../../../core/pagination/page_result.dart';
 import '../domain/comment.dart';
 import '../domain/comment_repository.dart';
@@ -80,6 +81,13 @@ final class RemoteCommentRepository implements CommentRepository {
           uri.path != endpoint.path) {
         throw const AppFailure(AppFailureKind.invalidData);
       }
+      checkPageParameters(uri, {
+        if (query.resource == CommentResource.novel)
+          'novel_id': query.artworkId
+        else
+          'illust_id': query.artworkId,
+        if (query.parentId != null) 'comment_id': query.parentId,
+      });
       nextCursor = CommentCursor(
         uri,
         query,

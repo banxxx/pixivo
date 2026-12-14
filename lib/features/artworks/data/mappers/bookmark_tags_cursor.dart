@@ -1,6 +1,7 @@
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/network/pixiv_endpoint.dart';
 import '../../../../core/pagination/page_cursor.dart';
+import '../../../../core/pagination/page_parameters.dart';
 import '../../domain/bookmark_tags_query.dart';
 
 final class BookmarkTagsCursor implements PageCursor {
@@ -30,6 +31,10 @@ final class BookmarkTagsCursor implements PageCursor {
         accountEpoch < 0) {
       throw const AppFailure(AppFailureKind.invalidData);
     }
+    checkPageParameters(uri, {
+      'user_id': query.userId,
+      'restrict': query.visibility.name,
+    });
     return BookmarkTagsCursor._(
       uri: uri,
       query: query,

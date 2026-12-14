@@ -249,12 +249,14 @@ class NovelFeedList extends ConsumerWidget {
   const NovelFeedList({
     required this.query,
     this.header,
+    this.bottomPadding = 0,
     this.emptyBuilder,
     this.itemBuilder,
     super.key,
   });
   final NovelQuery query;
   final Widget? header;
+  final double bottomPadding;
   final Widget Function(bool hasMore)? emptyBuilder;
   final Widget Function(BuildContext, Novel)? itemBuilder;
   @override
@@ -285,7 +287,8 @@ class NovelFeedList extends ConsumerWidget {
       child: ListView.builder(
         key: PageStorageKey(('novels', query, scope, controller)),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.symmetric(horizontal: itemBuilder == null ? 16 : 0),
+        padding: EdgeInsets.symmetric(horizontal: itemBuilder == null ? 16 : 0)
+            .copyWith(bottom: bottomPadding),
         itemCount: state.items.length + 2,
         itemBuilder: (context, index) {
           if (index == 0) {

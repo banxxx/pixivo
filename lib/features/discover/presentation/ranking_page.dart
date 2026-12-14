@@ -36,17 +36,26 @@ class _RankingPageState extends ConsumerState<RankingPage> {
   String? get _date => _filters.date;
   ArtworkAccountScope? _scope;
 
+  String? _initialDate(DateTime today) {
+    if (_date != null || !ref.read(demoInteractionsProvider)) return _date;
+    return parseRankingDate(demoIssueDate)!.isAfter(today)
+        ? null
+        : demoIssueDate;
+  }
+
   Future<void> _chooseDate() async {
     final scope = ref.read(artworkAccountScopeProvider);
     final clock =
         widget.now ?? ref.read<DateTime Function()>(rankingClockProvider);
+    final today = rankingCalendarToday(clock());
+    final initialDate = _initialDate(today);
     final selected = await showAppBottomSheet<String>(
       context: context,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (_) => RankingDateSheet(
-        initialDate: _date,
-        today: rankingCalendarToday(clock()),
+        initialDate: initialDate,
+        today: today,
         mode: _ai ? RankingMode.day : _filters.period,
       ),
     );
@@ -63,13 +72,15 @@ class _RankingPageState extends ConsumerState<RankingPage> {
     final novelScope = ref.read(novelRankingScopeProvider);
     final clock =
         widget.now ?? ref.read<DateTime Function()>(rankingClockProvider);
+    final today = rankingCalendarToday(clock());
+    final initialDate = _initialDate(today);
     final selected = await showAppBottomSheet<RankingFilters>(
       context: context,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (_) => RankingFilterSheet(
-        initial: _filters,
-        today: rankingCalendarToday(clock()),
+        initial: _filters.copyWith(date: initialDate),
+        today: today,
       ),
     );
     if (mounted &&

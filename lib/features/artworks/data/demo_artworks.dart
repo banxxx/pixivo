@@ -119,7 +119,7 @@ final demoArtworkDetails = List<ArtworkDetail>.unmodifiable([
   ),
 ]);
 
-/// Reader-only samples reuse existing assets without changing the main feed.
+/// Reader and category samples reuse assets outside the main feed.
 final demoUgoiraDetail = ArtworkDetail(
   artwork: Artwork(
     id: 'demo-ugoira',
@@ -130,21 +130,31 @@ final demoUgoiraDetail = ArtworkDetail(
       large: Uri.parse('asset:///assets/demo/ugoira.png'),
     ),
     kind: ArtworkKind.ugoira,
+    tags: [ArtworkTag(name: '动图')],
+    createdAt: DateTime.utc(2026, 12, 1),
+    aiType: 1,
     pageCount: 1,
     size: ImageSize(width: 160, height: 160),
   ),
 );
 
-/// Reader-only samples reuse existing assets without changing the main feed.
+/// Reader and category samples reuse assets outside the main feed.
 final demoMangaDetails = [
   for (var chapter = 0; chapter < 2; chapter++)
     ArtworkDetail(
       artwork: Artwork(
         id: 'demo-chapter-${chapter + 1}',
         title: '第 ${chapter + 1} 章 · 阅读示例',
-        artist: const Artist(id: 'demo-artist-ann', name: '示例作者'),
+        artist: const Artist(id: 'demo-artist-ann', name: 'Ann'),
         images: demoArtworkDetails[chapter].artwork.images,
         kind: ArtworkKind.manga,
+        tags: [
+          ArtworkTag(name: '漫画'),
+          ArtworkTag(name: '窗与庭院'),
+        ],
+        createdAt: DateTime.utc(2026, 12, 1 + chapter),
+        aiType: 1,
+        size: demoArtworkDetails[chapter].artwork.size,
         pageCount: 4,
         isBookmarked: false,
         series: const ArtworkSeries(id: 'demo-manga', title: '窗与庭院 · 本地阅读示例'),

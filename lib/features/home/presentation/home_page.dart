@@ -72,7 +72,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     final feed = ref.read(homeCategoryFeedProvider(category));
     if (_refreshing || feed.isInitialLoading || feed.isRefreshing) return;
     if (ref
-        .read(artworkFeedProvider(homeFeedQuery(category)).notifier)
+        .read(
+          artworkFeedProvider(ref.read(homeCategoryQueryProvider(category)))
+              .notifier,
+        )
         .rateLimitBlocked) {
       return;
     }
@@ -102,7 +105,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     try {
       await Future.wait([
         ref
-            .read(artworkFeedProvider(homeFeedQuery(category)).notifier)
+            .read(
+              artworkFeedProvider(ref.read(homeCategoryQueryProvider(category)))
+                  .notifier,
+            )
             .refresh(),
         if (!_offlineRetry && !rateLimited && !serviceRetry)
           refreshTrendingTags(ref),
@@ -200,7 +206,12 @@ class _HomePageState extends ConsumerState<HomePage> {
               children: [
                 header,
                 const _TrendingStrip(),
-                Expanded(child: NovelFeedList(query: query)),
+                Expanded(
+                  child: NovelFeedList(
+                    query: query,
+                    bottomPadding: MediaQuery.paddingOf(context).bottom,
+                  ),
+                ),
               ],
             ),
             if (recovery && !_serviceUpdated)
@@ -212,7 +223,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       );
     }
-    final query = homeFeedQuery(category);
+    final query = ref.watch(homeCategoryQueryProvider(category));
     final scope = ref.watch(artworkAccountScopeProvider);
     final feed = ref.watch(homeCategoryFeedProvider(category));
     final controller = ref.read(artworkFeedProvider(query).notifier);
@@ -321,7 +332,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                   onLoadMore: controller.loadMore,
                   emptyTitle: context.l10n.artworkDetailPageEmptyTitle,
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 110)),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: MediaQuery.paddingOf(context).bottom
+                        .clamp(110.0, double.infinity),
+                  ),
+                ),
               ],
             ],
           ),
@@ -363,7 +379,7 @@ class _HomeHeader extends StatelessWidget {
       key: const ValueKey('home-header'),
       height: 48 * textScale.clamp(1, 2.5),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.only(left: 16, right: 12),
         child: Row(
           children: [
             Expanded(
@@ -430,17 +446,16 @@ class _HomeHeader extends StatelessWidget {
                 ),
               ),
             ),
-            SizedBox(
-              width: 40,
+            SizedBox.square(
+              dimension: 48,
               child: IconButton(
                 tooltip: context.l10n.discoverPageTooltip,
                 onPressed: () => context.push('/search'),
                 icon: const AppGlyphIcon(AppGlyph.search, size: 20),
               ),
             ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 40,
+            SizedBox.square(
+              dimension: 48,
               child: IconButton(
                 tooltip: context.l10n.browseRankingCalendar,
                 onPressed: () => context.push('/rankings'),

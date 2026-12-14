@@ -23,6 +23,7 @@ class NovelSeriesDetailState {
     this.loading = false,
     this.appending = false,
     this.loop = false,
+    this.skippedChapters = false,
     this.failure,
     this.appendFailure = false,
   });
@@ -30,7 +31,53 @@ class NovelSeriesDetailState {
   final List<Novel> chapters;
   final PageCursor? next;
   final bool loading, appending, loop, appendFailure;
+  final bool skippedChapters;
   final AppFailure? failure;
+
+  // Never infer directory completeness from an exhausted cursor alone.
+  // A masked, skipped, repeated or still-loading chapter invalidates totals.
+  ({int? characters, DateTime? lastPost})? summary(int visibleCount) {
+    final current = series;
+    if (current == null ||
+        current.masked ||
+        loading ||
+        appending ||
+        loop ||
+        skippedChapters ||
+        failure != null ||
+        next != null ||
+        chapters.isEmpty ||
+        visibleCount != chapters.length ||
+        current.count != chapters.length) {
+      return null;
+    }
+    final seen = <String>{};
+    int? characters = 0;
+    DateTime? latest;
+    var datesComplete = true;
+    for (final chapter in chapters) {
+      if (!chapter.visible ||
+          chapter.seriesId != current.id ||
+          !seen.add(chapter.id)) {
+        return null;
+      }
+      final length = chapter.textLength, created = chapter.createdAt;
+      characters = length == null || length < 0 || characters == null
+          ? null
+          : characters + length;
+      if (created == null) {
+        datesComplete = false;
+      } else if (latest == null || created.isAfter(latest)) {
+        latest = created;
+      }
+    }
+    if (current.firstNovelId != null && !seen.contains(current.firstNovelId) ||
+        current.latestNovelId != null &&
+            !seen.contains(current.latestNovelId)) {
+      return null;
+    }
+    return (characters: characters, lastPost: datesComplete ? latest : null);
+  }
 }
 
 class NovelSeriesDetailController extends Notifier<NovelSeriesDetailState> {
@@ -89,6 +136,7 @@ class NovelSeriesDetailController extends Notifier<NovelSeriesDetailState> {
       loading: !append,
       appending: append,
       loop: before.loop,
+      skippedChapters: before.skippedChapters,
     );
     try {
       final result = await scope.repository
@@ -108,6 +156,7 @@ class NovelSeriesDetailController extends Notifier<NovelSeriesDetailState> {
         if (append)
           for (final n in before.chapters) n.id: n,
       };
+      final expected = entries.length + result.chapters.items.length;
       for (final n in result.chapters.items) {
         entries.putIfAbsent(n.id, () => n);
       }
@@ -121,6 +170,10 @@ class NovelSeriesDetailController extends Notifier<NovelSeriesDetailState> {
             : List.unmodifiable(entries.values),
         next: result.series.masked || loop ? null : result.chapters.nextCursor,
         loop: loop,
+        skippedChapters:
+            result.skippedChapters ||
+            entries.length != expected ||
+            (append && before.skippedChapters),
       );
     } catch (error) {
       if (!current()) return;
@@ -137,6 +190,7 @@ class NovelSeriesDetailController extends Notifier<NovelSeriesDetailState> {
         chapters: revoked ? const [] : before.chapters,
         next: revoked ? null : before.next,
         loop: !revoked && before.loop,
+        skippedChapters: !revoked && before.skippedChapters,
         failure: failure,
         appendFailure: append && !revoked,
       );

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -59,6 +60,7 @@ Future<DownloadOptions?> showDownloadOptions(
     expireOnCover: true,
     isValid: current,
     child: DownloadOptionsSheet(
+      sample: container.read(demoInteractionsProvider),
       detail: detail,
       currentPage: currentPage,
       initialQuality: initialQuality,
@@ -83,12 +85,14 @@ enum _PageRange { all, current, custom }
 class DownloadOptionsSheet extends StatefulWidget {
   const DownloadOptionsSheet({
     required this.detail,
+    this.sample = false,
     this.currentPage = 0,
     this.initialQuality = DownloadQuality.original,
     this.isValid,
     super.key,
   });
   final ArtworkDetail detail;
+  final bool sample;
   final int currentPage;
   final DownloadQuality initialQuality;
   final bool Function()? isValid;
@@ -540,7 +544,9 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
                             ],
                           ),
                           Text(
-                            s.downloadOptionsSheetChildren11,
+                            widget.sample
+                                ? s.sampleQueueNote
+                                : s.downloadOptionsSheetChildren11,
                             style: downloadText(context, 9, secondary: true),
                           ),
                         ],

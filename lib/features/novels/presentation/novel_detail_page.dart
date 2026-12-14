@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../core/config/demo_interactions.dart';
 import '../../comments/presentation/sample_comment_preview.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../auth/application/auth_providers.dart';
@@ -595,9 +594,10 @@ class _DetailState extends ConsumerState<_Detail> {
             top: BorderSide(color: colors.outlineVariant.withValues(alpha: .4)),
           ),
         ),
+        // The one-pixel top border also contributes to Container padding.
         padding: EdgeInsets.fromLTRB(
           16,
-          4,
+          3,
           16,
           MediaQuery.paddingOf(context).bottom,
         ),
@@ -832,9 +832,7 @@ class _DetailState extends ConsumerState<_Detail> {
                 const SizedBox(height: 10),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  subtitle: ref.watch(demoInteractionsProvider)
-                      ? SampleCommentPreview(id: n.id)
-                      : null,
+                  subtitle: NovelCommentPreview(id: n.id),
                   title: Text(
                     l.artworkDetailPageLabel,
                     style: const TextStyle(

@@ -132,6 +132,7 @@ class DemoSpotlightRepository implements SpotlightRepository {
     SpotlightArticle(
       id: '910001',
       title: '从窗边望向远方',
+      thumbnail: Uri.parse('asset:///assets/demo/window.webp'),
       url: Uri.https('www.pixivision.net', '/zh/a/910001'),
       category: '本地演示',
       body:
@@ -141,6 +142,7 @@ class DemoSpotlightRepository implements SpotlightRepository {
     SpotlightArticle(
       id: '910002',
       title: '纸页之间的小故事',
+      thumbnail: Uri.parse('asset:///assets/demo/night.webp'),
       url: Uri.https('www.pixivision.net', '/zh/a/910002'),
       category: '本地演示',
       body: '漫画把一段时间放进连续画格。节奏可以由留白、视线和画面变化共同表达。本文仅供本地流程演示。',

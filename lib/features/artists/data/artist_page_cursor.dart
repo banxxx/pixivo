@@ -1,5 +1,6 @@
 import '../../../core/errors/app_failure.dart';
 import '../../../core/pagination/page_cursor.dart';
+import '../../../core/pagination/page_parameters.dart';
 import '../domain/artist_query.dart';
 import 'pixiv_artist_queries.dart';
 
@@ -30,6 +31,7 @@ final class ArtistPageCursor implements PageCursor {
         accountEpoch < 0) {
       throw const AppFailure(AppFailureKind.invalidData);
     }
+    checkPageParameters(uri, parametersForArtists(query));
     return ArtistPageCursor._(
       uri: uri,
       query: query,
