@@ -7,6 +7,7 @@ import 'package:pixivo/app/app.dart';
 import 'package:pixivo/app/providers.dart';
 import 'package:pixivo/app/router.dart';
 import 'package:pixivo/core/config/app_data_mode.dart';
+import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/core/images/image_cache_service_provider.dart';
 import 'package:pixivo/features/artists/application/artist_providers.dart';
 import 'package:pixivo/features/artists/domain/artist_detail.dart';
@@ -44,6 +45,97 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'guest keeps a timed-out authorization on the login page until explicit retry',
+    (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
+      final store = MemorySessionStore(
+        accounts: SessionCollection(guestSelected: true),
+      );
+      final repository = SyntheticAuthRepository(
+        onAuthorize: (_) async =>
+            throw const AppFailure.timeout(TimeoutStage.connect),
+      );
+      final session = await _mount(
+        tester,
+        store: store,
+        repository: repository,
+        mode: AppDataMode.online,
+      );
+      final primary = find.byKey(const ValueKey('welcome-sign-in'));
+      await tester.tap(primary);
+      await settleImageWidgets(tester);
+      expect(session.route, '/login');
+      expect(session.auth.state.isGuest, isTrue);
+      expect(store.writes, isEmpty);
+      final message = find.textContaining('连接 Pixiv 认证服务超时');
+      expect(message, findsOneWidget);
+      expect(find.text('重试'), findsOneWidget);
+      expect(
+        find.descendant(of: primary, matching: find.text('重试')),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(message).bottom,
+        lessThan(tester.getRect(primary).top),
+      );
+      expect(tester.getRect(primary).bottom, lessThanOrEqualTo(844 - 34));
+      expect(primary.hitTestable(), findsOneWidget);
+      expect(repository.authorizationCount, 1);
+      repository.onAuthorize = null;
+      await tester.tap(primary);
+      await settleImageWidgets(tester);
+      expect(session.route, '/home');
+      expect(session.auth.state.hasSession, isTrue);
+      expect(repository.authorizationCount, 2);
+    },
+  );
+
+  testWidgets(
+    'debug failure code stays visible with its retry on a narrow login page',
+    (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+      final repository = SyntheticAuthRepository(
+        onAuthorize: (_) async => throw const AppFailure(
+          AppFailureKind.invalidData,
+          authReason: AuthFailureReason.conflict,
+          httpStatus: 200,
+        ),
+      );
+      final session = await _mount(
+        tester,
+        repository: repository,
+        mode: AppDataMode.online,
+        size: const Size(320, 568),
+        scale: 2,
+      );
+      final primary = find.byKey(const ValueKey('welcome-sign-in'));
+      await tester.ensureVisible(primary);
+      await tester.pumpAndSettle();
+      await tester.tap(primary);
+      await settleImageWidgets(tester);
+      final message = find.textContaining('AUTH-CONFLICT · HTTP 200');
+      expect(message, findsOneWidget);
+      expect(tester.getRect(message).top, greaterThanOrEqualTo(24));
+      expect(
+        tester.getRect(message).bottom,
+        lessThan(tester.getRect(primary).top),
+      );
+      expect(tester.getRect(primary).bottom, lessThanOrEqualTo(544));
+      expect(find.text('重试').hitTestable(), findsOneWidget);
+      expect(repository.authorizationCount, 1);
+      repository.onAuthorize = null;
+      await tester.tap(primary);
+      await settleImageWidgets(tester);
+      expect(session.auth.state.hasSession, isTrue);
+      expect(session.auth.state.authFailureCode, isNull);
+      expect(message, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'welcome authorization cancellation stays on login and ignores late success',

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HandshakeException;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -141,6 +142,112 @@ void main() {
   );
 
   test(
+    'matching top-level and wrapped responses produce one validated session',
+    () async {
+      adapter.respond = (_) => _response(200, {
+        ..._payload(),
+        'response': {
+          ..._payload(),
+          'token_type': 'Bearer',
+          'user': {'id': 200000001},
+        },
+      });
+      final record = await exchange(client());
+      expect(record.accountId, '200000001');
+      expect(record.expiresAt, now.add(const Duration(hours: 1)));
+      expect(adapter.requests, hasLength(1));
+    },
+  );
+
+  test(
+    'conflicting duplicates never pick the preferred credential or identity',
+    () async {
+      final transport = client();
+      for (final replacement in [
+        {'access_token': 'synthetic-other-access'},
+        {'refresh_token': 'synthetic-other-refresh'},
+        {'token_type': 'mac'},
+        {'expires_in': 3599},
+        {'expires_in': 3600.0},
+        {
+          'user': {'id': '200000099'},
+        },
+        {'user': null},
+      ]) {
+        adapter.respond = (_) => _response(200, {
+          ..._payload(),
+          ...replacement,
+          'response': _payload(),
+        });
+        await expectLater(
+          exchange(transport),
+          _diagnostic(AuthFailureReason.conflict, 200),
+        );
+      }
+      expect(adapter.requests, hasLength(7));
+    },
+  );
+
+  test(
+    'never combine two incomplete responses or accept wrapped errors',
+    () async {
+      final transport = client();
+      adapter.respond = (_) => _response(200, {
+        ..._payload(),
+        'response': _payload()..remove('user'),
+      });
+      await expectLater(
+        exchange(transport),
+        _diagnostic(AuthFailureReason.conflict, 200),
+      );
+      for (final flags in [
+        {'has_error': true},
+        {
+          'errors': {'system': 'synthetic private detail'},
+        },
+        {
+          'errors': ['synthetic private detail'],
+        },
+      ]) {
+        adapter.respond = (_) => _response(200, {
+          ..._payload(),
+          'response': {..._payload(), ...flags},
+        });
+        await expectLater(
+          exchange(transport),
+          _diagnostic(AuthFailureReason.rejected, 200),
+        );
+      }
+    },
+  );
+
+  test(
+    'mirrored refresh keeps omitted fields and rejects an identity change',
+    () async {
+      final previous = _previous(now);
+      final transport = client();
+      final payload = _payload()
+        ..remove('user')
+        ..remove('refresh_token');
+      adapter.respond = (_) =>
+          _response(200, {...payload, 'response': payload});
+      final record = await transport.refresh(previous);
+      expect(record.accountId, previous.accountId);
+      expect(record.refreshToken, previous.refreshToken);
+      final rotated = {
+        ..._payload(),
+        'user': {'id': 200000099},
+      };
+      adapter.respond = (_) =>
+          _response(200, {...rotated, 'response': rotated});
+      await expectLater(
+        transport.refresh(previous),
+        _diagnostic(AuthFailureReason.account, 200),
+      );
+    },
+  );
+
+  test(
     'refresh sends the previous grant and returns a full rotation',
     () async {
       final previous = _previous(now);
@@ -267,7 +374,7 @@ void main() {
       };
       await expectLater(
         exchange(client(clock: () => clock)),
-        _failure(AppFailureKind.timeout),
+        _failure(AppFailureKind.timeout, stage: TimeoutStage.expired),
       );
       expect(adapter.requests, hasLength(1));
     },
@@ -374,7 +481,13 @@ void main() {
         adapter.respond = (_) =>
             ResponseBody.fromString('synthetic non-JSON body', entry.key);
         final count = adapter.requests.length;
-        await expectLater(exchange(transport), _failure(entry.value));
+        await expectLater(
+          exchange(transport),
+          _failure(
+            entry.value,
+            stage: entry.key == 408 ? TimeoutStage.server : null,
+          ),
+        );
         expect(adapter.requests, hasLength(count + 1));
       }
     },
@@ -405,12 +518,103 @@ void main() {
   });
 
   test(
+    'OAuth errors expose only a predefined reason and response status',
+    () async {
+      final transport = client();
+      for (final entry in [
+        (400, {'error': 'invalid_request'}, AuthFailureReason.request),
+        (400, {'error': 'invalid_client'}, AuthFailureReason.client),
+        (400, {'error': 'invalid_grant'}, AuthFailureReason.grant),
+        (400, {'error': 'synthetic-other'}, AuthFailureReason.http),
+        (407, null, AuthFailureReason.proxy),
+        (302, null, AuthFailureReason.redirect),
+        (200, {'has_error': true}, AuthFailureReason.rejected),
+        (
+          200,
+          {
+            'error': {'message': 'synthetic private detail'},
+          },
+          AuthFailureReason.rejected,
+        ),
+        (200, <String, Object?>{}, AuthFailureReason.fields),
+        (
+          200,
+          {..._payload(), 'expires_in': 'invalid'},
+          AuthFailureReason.lifetime,
+        ),
+        (200, _payload()..remove('user'), AuthFailureReason.account),
+      ]) {
+        adapter.respond = (_) => _response(entry.$1, entry.$2);
+        await expectLater(exchange(transport), _diagnostic(entry.$3, entry.$1));
+      }
+      adapter.respond = (_) =>
+          ResponseBody.fromString('<html>synthetic</html>', 200);
+      await expectLater(
+        exchange(transport),
+        _diagnostic(AuthFailureReason.json, 200),
+      );
+    },
+  );
+
+  test(
+    'unrecognized error objects do not mask an HTTP failure or revoke a grant',
+    () async {
+      final transport = client();
+      for (final entry in {
+        401: AppFailureKind.permissionDenied,
+        403: AppFailureKind.permissionDenied,
+        408: AppFailureKind.timeout,
+        429: AppFailureKind.rateLimited,
+        503: AppFailureKind.serviceUnavailable,
+      }.entries) {
+        adapter.respond = (_) => _response(entry.key, {
+          'error': {'message': 'synthetic private detail'},
+        });
+        await expectLater(
+          transport.refresh(_previous(now)),
+          _failure(
+            entry.value,
+            stage: entry.key == 408 ? TimeoutStage.server : null,
+          ),
+        );
+      }
+      expect(adapter.requests, hasLength(5));
+    },
+  );
+
+  test(
+    'TLS handshake and certificate errors are distinct from HTTP errors',
+    () async {
+      final transport = client();
+      for (final type in [
+        DioExceptionType.badCertificate,
+        DioExceptionType.unknown,
+        DioExceptionType.connectionError,
+      ]) {
+        adapter.respond = (request) => throw DioException(
+          requestOptions: request,
+          type: type,
+          error: type == DioExceptionType.badCertificate
+              ? null
+              : HandshakeException('synthetic private detail'),
+        );
+        await expectLater(
+          exchange(transport),
+          _diagnostic(AuthFailureReason.tls, null),
+        );
+      }
+      expect(adapter.requests, hasLength(3));
+    },
+  );
+
+  test(
     'transport failures expose a safe category with a single attempt',
     () async {
       final transport = client();
       for (final entry in {
         DioExceptionType.connectionError: AppFailureKind.network,
         DioExceptionType.connectionTimeout: AppFailureKind.timeout,
+        DioExceptionType.sendTimeout: AppFailureKind.timeout,
         DioExceptionType.receiveTimeout: AppFailureKind.timeout,
         DioExceptionType.badCertificate: AppFailureKind.unknown,
       }.entries) {
@@ -420,11 +624,37 @@ void main() {
           message: 'synthetic detail must not escape',
         );
         final count = adapter.requests.length;
-        await expectLater(exchange(transport), _failure(entry.value));
+        final stage = switch (entry.key) {
+          DioExceptionType.connectionTimeout => TimeoutStage.connect,
+          DioExceptionType.sendTimeout => TimeoutStage.send,
+          DioExceptionType.receiveTimeout => TimeoutStage.receive,
+          _ => null,
+        };
+        await expectLater(
+          exchange(transport),
+          _failure(entry.value, stage: stage),
+        );
         expect(adapter.requests, hasLength(count + 1));
       }
     },
   );
+
+  test('decode failure retains only the HTTP status and category', () async {
+    adapter.respond = (request) => throw DioException(
+      requestOptions: request,
+      response: Response<String>(
+        requestOptions: request,
+        statusCode: 200,
+        data: 'synthetic response detail',
+      ),
+      error: const FormatException('synthetic decode error'),
+    );
+    await expectLater(
+      exchange(client()),
+      _diagnostic(AuthFailureReason.json, 200),
+    );
+    expect(adapter.requests, hasLength(1));
+  });
 
   test('cancellation before sending does not reach the adapter', () async {
     final cancellation = CancellationSignal()..cancel();
@@ -505,9 +735,22 @@ ResponseBody _response(int status, Object? data) => ResponseBody.fromString(
   },
 );
 
-Matcher _failure(AppFailureKind kind) => throwsA(
+Matcher _diagnostic(AuthFailureReason reason, int? status) => throwsA(
+  isA<AppFailure>()
+      .having((failure) => failure.authReason, 'reason', reason)
+      .having((failure) => failure.httpStatus, 'status', status)
+      .having((failure) => failure.endpoint, 'no raw endpoint', isNull)
+      .having(
+        (failure) => failure.toString(),
+        'safe error',
+        isNot(contains('synthetic')),
+      ),
+);
+
+Matcher _failure(AppFailureKind kind, {TimeoutStage? stage}) => throwsA(
   isA<AppFailure>()
       .having((failure) => failure.kind, 'kind', kind)
+      .having((failure) => failure.timeoutStage, 'timeout stage', stage)
       .having(
         (failure) => failure.toString(),
         'safe message',

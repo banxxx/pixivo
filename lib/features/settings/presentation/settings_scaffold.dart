@@ -10,11 +10,13 @@ class SettingsScaffold extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.children,
+    this.overview = false,
     this.actions,
     super.key,
   });
   final String title, subtitle;
   final List<Widget> children;
+  final bool overview;
   final List<Widget>? actions;
 
   @override
@@ -23,6 +25,7 @@ class SettingsScaffold extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 52,
+        leadingWidth: overview ? 54 : null,
         leading: Navigator.of(context).canPop()
             ? IconButton(
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
@@ -35,7 +38,7 @@ class SettingsScaffold extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: overview ? 4 : 24),
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(
@@ -52,8 +55,10 @@ class SettingsScaffold extends StatelessWidget {
                     child: Text(
                       title,
                       style: theme.textTheme.headlineMedium!.copyWith(
-                        fontWeight: FontWeight.w500,
-                        height: 1.45,
+                        fontWeight: overview
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        height: overview ? 41 / 28 : 1.45,
                       ),
                     ),
                   ),
@@ -62,7 +67,7 @@ class SettingsScaffold extends StatelessWidget {
                     subtitle,
                     style: theme.textTheme.bodySmall!.copyWith(
                       fontSize: 13,
-                      height: 1.5,
+                      height: overview ? 19 / 13 : 1.5,
                     ),
                   ),
                 ],

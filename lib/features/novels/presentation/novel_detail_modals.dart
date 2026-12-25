@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
@@ -199,7 +200,7 @@ class NovelLoginDialog extends StatelessWidget {
           foregroundColor: confirm
               ? null
               : Theme.of(context).colorScheme.onSurface,
-        ),
+        ).withoutPressOverlay(),
         child: Text(confirm ? l.novelGoLogin : l.cancel),
       ),
     );

@@ -42,6 +42,7 @@ class StorageUsageCard extends StatelessWidget {
     );
     return Tooltip(
       message: s.storageUsageScope,
+      triggerMode: TooltipTriggerMode.longPress,
       child: AppSurface.frosted(
         emphasized: true,
         child: Padding(

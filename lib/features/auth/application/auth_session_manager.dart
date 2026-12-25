@@ -164,7 +164,7 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
         return;
       }
       if (!record.expiresAt.isAfter(_now().toUtc())) {
-        throw const AppFailure(AppFailureKind.invalidData);
+        throw const AppFailure.timeout(TimeoutStage.expired);
       }
       if (_expectedIdentity != null && record.accountId != _expectedIdentity) {
         issue = AuthIssue.identity;
@@ -391,7 +391,7 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
     }
     _checkSession(session);
     if (!_record!.expiresAt.isAfter(_now().toUtc())) {
-      const failure = AppFailure(AppFailureKind.timeout);
+      const failure = AppFailure.timeout(TimeoutStage.expired);
       _publish(AuthPhase.signedIn, issue: AuthIssue.refresh, failure: failure);
       throw failure;
     }
@@ -448,9 +448,14 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
         session.cancellation,
       );
       _checkSession(session);
-      if (record.accountId != _record!.accountId ||
-          !record.expiresAt.isAfter(_now().toUtc())) {
-        throw const AppFailure(AppFailureKind.invalidData);
+      if (record.accountId != _record!.accountId) {
+        throw const AppFailure(
+          AppFailureKind.invalidData,
+          authReason: AuthFailureReason.account,
+        );
+      }
+      if (!record.expiresAt.isAfter(_now().toUtc())) {
+        throw const AppFailure.timeout(TimeoutStage.expired);
       }
       _pendingRecord = record;
       _pendingRotations[record.accountId] = record;
@@ -461,7 +466,7 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
         // Keep the newest durable refresh credential if storage took longer
         // than the access lifetime. A later explicit retry can renew it.
         issue = AuthIssue.refresh;
-        throw const AppFailure(AppFailureKind.timeout);
+        throw const AppFailure.timeout(TimeoutStage.expired);
       }
       _publish(AuthPhase.signedIn);
     } catch (error) {
@@ -736,5 +741,11 @@ final class AuthSessionManager implements RefreshingApiSessionSource {
 }
 
 AppFailure _safeFailure(Object error) => error is AppFailure
-    ? AppFailure(error.kind, retryAfter: error.retryAfter)
+    ? AppFailure(
+        error.kind,
+        retryAfter: error.retryAfter,
+        timeoutStage: error.timeoutStage,
+        authReason: error.authReason,
+        httpStatus: error.httpStatus,
+      )
     : const AppFailure(AppFailureKind.unknown);

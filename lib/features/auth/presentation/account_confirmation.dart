@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import 'account_components.dart';
 
@@ -165,7 +166,7 @@ class _ConfirmationState extends State<AccountConfirmation> {
                               height: 20 / 14,
                               fontWeight: FontWeight.w400,
                             ),
-                          ),
+                          ).withoutPressOverlay(),
                           child: Text(
                             confirm
                                 ? clear

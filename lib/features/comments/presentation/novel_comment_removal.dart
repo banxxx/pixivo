@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -87,7 +88,7 @@ class NovelCommentRemovalFeedback extends ConsumerWidget {
                   foregroundColor: const Color(0xff7fa6ff),
                   textStyle: Theme.of(context).textTheme.labelLarge!
                       .copyWith(fontSize: 11, height: 16 / 11),
-                ),
+                ).withoutPressOverlay(),
                 onPressed: () {
                   if (ModalRoute.isCurrentOf(context) == true) {
                     controller.retry(task);

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../application/novel_action_scope.dart';
@@ -460,7 +461,7 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                           backgroundColor: c.surfaceContainerLow,
                           foregroundColor: c.onSurfaceVariant,
                           minimumSize: const Size(0, 32),
-                        ),
+                        ).withoutPressOverlay(),
                         icon: const Icon(Icons.sell_outlined, size: 12),
                         label: Text(
                           _tag ?? l.bookmarkTagsSheetTitle2,

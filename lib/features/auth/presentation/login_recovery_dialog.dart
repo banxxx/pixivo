@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../application/auth_providers.dart';
@@ -105,7 +106,7 @@ class LoginRecoveryDialog extends ConsumerWidget {
               height: 1.4,
               fontWeight: FontWeight.w600,
             ),
-          ),
+          ).withoutPressOverlay(),
           child: Text(
             primary
                 ? waiting
@@ -202,7 +203,7 @@ class LoginRecoveryDialog extends ConsumerWidget {
                         child: Text(
                           waiting
                               ? l.loginRecoveryWaitingBody
-                              : repair
+                              : repair || (failed && account.issue != null)
                               ? accountFailureMessage(account)
                               : failed
                               ? l.loginRecoveryFailedBody

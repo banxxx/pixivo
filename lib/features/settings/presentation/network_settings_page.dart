@@ -10,6 +10,8 @@ import '../../../shared/widgets/app_segmented_control.dart';
 import '../domain/app_preferences.dart';
 import '../application/app_preferences_provider.dart';
 import '../application/image_probe_controller.dart';
+import '../application/service_probe_providers.dart';
+import 'connection_diagnostics_dialog.dart';
 import 'demo_transfer_panel.dart';
 import 'network_source_panel.dart';
 import 'privacy_settings_components.dart';
@@ -134,6 +136,14 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
         SettingsScaffold(
           title: s.networkSettingsPageTitle,
           subtitle: s.networkOverviewDescription,
+          actions: [
+            if (ref.watch(serviceProbeProvider) != null)
+              TextButton(
+                onPressed: () => showConnectionDiagnostics(context),
+                child: Text(s.connectionDiagnosticsTitle),
+              ),
+            const BrowseHomeAction(),
+          ],
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),

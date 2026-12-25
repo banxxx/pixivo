@@ -10,6 +10,7 @@ import 'api_retry_policy.dart';
 import 'api_session.dart';
 import 'cancellation_signal.dart';
 import 'pixiv_endpoint.dart';
+import 'pixiv_hosts.dart';
 import 'rate_limit.dart';
 
 typedef ApiRetryWait = Future<void> Function(
@@ -28,7 +29,7 @@ final class PixivApiClient {
     ApiRetryWait? wait,
     DateTime Function()? now,
     this._diagnostics,
-  }) : baseUri = baseUri ?? Uri.https('app-api.pixiv.net'),
+  }) : baseUri = baseUri ?? Uri.https(PixivHosts.api),
        _retryPolicy = retryPolicy ?? ApiRetryPolicy(),
        _wait = wait ?? _waitWithCancellation,
        _now = now ?? DateTime.now {

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/presentation/demo_draft_action.dart';
@@ -417,7 +418,7 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                       ? Theme.of(context).textTheme.labelLarge!
                             .copyWith(fontSize: 12, fontWeight: FontWeight.w600)
                       : null,
-                ),
+                ).withoutPressOverlay(),
                 child: Text(
                   state.uncertain ? l.serviceBookmarkLater : l.cancel,
                 ),

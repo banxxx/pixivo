@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../application/novel_series_detail_providers.dart';
 import '../application/novel_action_scope.dart';
@@ -63,7 +64,7 @@ class NovelSeriesConfirmDialog extends StatelessWidget {
           foregroundColor: yes
               ? Colors.white
               : Theme.of(context).colorScheme.onSurface,
-        ),
+        ).withoutPressOverlay(),
         child: Text(
           yes
               ? login

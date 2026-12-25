@@ -9,6 +9,7 @@ import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../history/application/history_controller.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -362,7 +363,8 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
               style: TextStyle(color: Colors.white70),
             ),
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              style: TextButton.styleFrom(foregroundColor: Colors.white)
+                  .withoutPressOverlay(),
               onPressed: () => _retryImage(index, uri!, provider, service),
               child: Text(context.l10n.retryImage),
             ),
@@ -579,6 +581,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                       children: [
                         const SizedBox(width: 7),
                         IconButton(
+                          highlightColor: Colors.transparent,
                           tooltip: context.l10n.back,
                           color: Colors.white,
                           onPressed: () =>
@@ -916,6 +919,7 @@ class _ViewerStatus extends StatelessWidget {
       backgroundColor: Colors.black,
       foregroundColor: Colors.white,
       leading: IconButton(
+        highlightColor: Colors.transparent,
         tooltip: context.l10n.back,
         color: Colors.white,
         onPressed: () => _leaveViewer(context, artworkId),
@@ -933,7 +937,8 @@ class _ViewerStatus extends StatelessWidget {
                 Text(message!, style: const TextStyle(color: Colors.white70)),
                 if (onRetry != null)
                   TextButton(
-                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    style: TextButton.styleFrom(foregroundColor: Colors.white)
+                        .withoutPressOverlay(),
                     onPressed: onRetry,
                     child: Text(context.l10n.retry),
                   ),

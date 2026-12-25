@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_press.dart';
 import 'app_glyph.dart';
 
 /// Inline toast body; the host places it above its own bottom safe area.
@@ -55,7 +56,7 @@ class AppNotice extends StatelessWidget {
                       fontSize: 12,
                       fontFamily: 'Noto Sans SC',
                     ),
-                  ),
+                  ).withoutPressOverlay(),
                   onPressed: onAction,
                   child: Text(action!),
                 ),

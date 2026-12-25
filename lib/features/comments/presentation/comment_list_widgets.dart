@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -250,7 +251,7 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
                               fontFamily: 'Noto Sans SC',
                               fontSize: 10,
                             ),
-                          ),
+                          ).withoutPressOverlay(),
                           icon: const Icon(
                             Icons.subdirectory_arrow_right,
                             size: 13,
@@ -352,6 +353,7 @@ class _CommentHeader extends StatelessWidget {
         tooltip: l.commentMore,
         alignment: Alignment.topRight,
         padding: const EdgeInsets.only(top: 2),
+        highlightColor: Colors.transparent,
         color: colors.onSurfaceVariant,
         onPressed: onMore,
         icon: const AppGlyphIcon(AppGlyph.more, size: 14),

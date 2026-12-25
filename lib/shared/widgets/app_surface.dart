@@ -57,32 +57,16 @@ class AppSurface extends StatelessWidget {
             child: Material(
               color: surfaces.panel,
               animationDuration: motion.resolve(context, motion.feedback),
-              child: Ink(
-                padding: EdgeInsets.zero,
+              // A uniform tint keeps low-contrast diagonal bands off flat backdrops.
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
                   borderRadius: radius,
-                  gradient: LinearGradient(
-                    begin: const Alignment(-.57, -.82),
-                    end: const Alignment(.57, .82),
-                    colors: surfaces.panelHighlights,
-                    stops: const [0, .5, 1],
-                  ),
-                  image: DecorationImage(
-                    image: const AssetImage('assets/textures/frost-noise.png'),
-                    fit: BoxFit.cover,
-                    opacity: surfaces.panelNoise,
-                  ),
+                  border: showBorder
+                      ? Border.all(color: surfaces.panelEdge)
+                      : null,
                 ),
-                child: DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(
-                    borderRadius: radius,
-                    border: showBorder
-                        ? Border.all(color: surfaces.panelEdge)
-                        : null,
-                  ),
-                  child: child,
-                ),
+                child: child,
               ),
             ),
           ),
@@ -90,8 +74,8 @@ class AppSurface extends StatelessWidget {
       );
     }
     return Material(
-      color: AppSurfaces.of(context).panel,
-      borderRadius: BorderRadius.circular(AppLayout.of(context).panelRadius),
+      color: surfaces.panel,
+      borderRadius: radius,
       animationDuration: motion.resolve(context, motion.feedback),
       clipBehavior: Clip.antiAlias,
       child: child,

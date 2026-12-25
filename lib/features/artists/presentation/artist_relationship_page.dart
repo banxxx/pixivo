@@ -166,6 +166,7 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
                   else if (mutual == null)
                     Tooltip(
                       message: l.artistMutualUnavailable,
+                      triggerMode: TooltipTriggerMode.longPress,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         child: Text(

@@ -109,6 +109,50 @@ void main() {
   );
 
   testWidgets(
+    'Z1 authentication timeout names the failed stage and preserves the source',
+    (t) async {
+      final f = await mount(
+        t,
+        fixture: LoginRecoveryFixture(
+          authRepository: SyntheticAuthRepository(
+            onAuthorize: (_) async =>
+                throw const AppFailure.timeout(TimeoutStage.receive),
+          ),
+        ),
+      );
+      await start(t);
+      expect(find.textContaining('等待 Pixiv 认证服务响应超时'), findsOneWidget);
+      expect(f.route, '/novels/810001');
+      expect(f.authRepository.authorizationCount, 1);
+      expect(f.remote.writes, 0);
+      await recoveryTap(t, 'login-recovery-secondary');
+    },
+  );
+
+  testWidgets(
+    'Z1 shows a secure connection diagnostic without raw error details',
+    (t) async {
+      final f = await mount(
+        t,
+        fixture: LoginRecoveryFixture(
+          authRepository: SyntheticAuthRepository(
+            onAuthorize: (_) async => throw const AppFailure(
+              AppFailureKind.unknown,
+              authReason: AuthFailureReason.tls,
+            ),
+          ),
+        ),
+      );
+      await start(t);
+      expect(find.textContaining('无法与 Pixiv 建立安全连接'), findsOneWidget);
+      expect(find.textContaining('AUTH-TLS'), findsOneWidget);
+      expect(f.store.accountWrites, isEmpty);
+      await recoveryTap(t, 'login-recovery-secondary');
+      expect(f.route, '/novels/810001');
+    },
+  );
+
+  testWidgets(
     'Z1 failure retries explicit authorization without replaying bookmark',
     (t) async {
       final repo = SyntheticAuthRepository(

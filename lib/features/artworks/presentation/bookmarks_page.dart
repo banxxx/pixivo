@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../auth/application/auth_providers.dart';
@@ -358,7 +359,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                           : c.error,
                       foregroundColor: c.onError,
                       textStyle: favoritesText(context, 11),
-                    ),
+                    ).withoutPressOverlay(),
                     onPressed: _busy || _selected.isEmpty || unknown > 0
                         ? null
                         : () => _removeSelected(items),

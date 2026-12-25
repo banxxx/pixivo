@@ -78,12 +78,16 @@ class TrendingTagsPage extends ConsumerWidget {
                           ),
                       ],
                       Padding(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8.5,
+                        ),
                         child: Text(
                           context.l10n.browseTagCount(items.length),
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 9,
+                            height: 13 / 9,
                             color: Theme.of(context)
                                 .colorScheme
                                 .onSurfaceVariant,
@@ -115,8 +119,6 @@ class TrendingTagRow extends ConsumerWidget {
     );
     final colors = Theme.of(context).colorScheme;
     final rank = '${index + 1}'.padLeft(2, '0');
-    final rankWidth =
-        rank.length * 11 * MediaQuery.textScalerOf(context).scale(16) / 16;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: InkWell(
@@ -128,20 +130,16 @@ class TrendingTagRow extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                SizedBox(
-                  width: rankWidth,
-                  child: Text(
-                    rank,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: index < 3
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
-                    ),
+                Text(
+                  rank,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 16,
+                    height: 19 / 16,
+                    fontWeight: FontWeight.w700,
+                    color: index < 3 ? colors.primary : colors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -165,7 +163,7 @@ class TrendingTagRow extends ConsumerWidget {
                           tag.translatedName!,
                           style: TextStyle(
                             fontSize: 9,
-                            height: 14 / 9,
+                            height: 13 / 9,
                             color: colors.onSurfaceVariant,
                           ),
                         ),
@@ -190,7 +188,9 @@ class TrendingTagRow extends ConsumerWidget {
                 AppGlyphIcon(
                   AppGlyph.chevronRight,
                   size: 14,
-                  color: colors.onSurfaceVariant,
+                  color: colors.brightness == Brightness.light
+                      ? const Color(0xFFA7ADB7)
+                      : colors.onSurfaceVariant,
                 ),
               ],
             ),

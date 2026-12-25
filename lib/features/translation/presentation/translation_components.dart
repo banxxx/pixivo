@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../domain/translation_configuration.dart';
@@ -87,7 +88,7 @@ class TranslationButton extends StatelessWidget {
             : colors.surfaceContainer,
         textStyle: Theme.of(context).textTheme.bodyMedium!
             .copyWith(fontSize: 14, height: 20 / 14),
-      ),
+      ).withoutPressOverlay(),
       child: Text(label, textAlign: TextAlign.center),
     );
   }

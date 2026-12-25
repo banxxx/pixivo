@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io' show HttpException, SocketException;
+import 'dart:io' show HttpException, SocketException, TlsException;
 
 import 'package:dio/dio.dart';
 
@@ -48,7 +48,10 @@ final class PixivOAuthClient {
   }) async {
     if (!_validCredential(code) ||
         !RegExp(r'^[A-Za-z0-9._~-]{43,128}$').hasMatch(codeVerifier)) {
-      throw const AppFailure(AppFailureKind.invalidData);
+      throw const AppFailure(
+        AppFailureKind.invalidData,
+        authReason: AuthFailureReason.request,
+      );
     }
     return _request({
       'grant_type': 'authorization_code',
@@ -75,7 +78,10 @@ final class PixivOAuthClient {
     _closed.throwIfCancelled();
     cancellation?.throwIfCancelled();
     if (!_configuration.isConfigured) {
-      throw const AppFailure(AppFailureKind.permissionDenied);
+      throw const AppFailure(
+        AppFailureKind.permissionDenied,
+        authReason: AuthFailureReason.client,
+      );
     }
     final active = CancellationSignal();
     final detach = [
@@ -85,6 +91,7 @@ final class PixivOAuthClient {
     final cancelToken = CancelToken();
     final detachToken = active.onCancel(() => cancelToken.cancel());
     final requestedAt = _now().toUtc();
+    int? receivedStatus;
     try {
       final response = await _dio.postUri<String>(
         _configuration.tokenEndpoint,
@@ -97,6 +104,7 @@ final class PixivOAuthClient {
         cancelToken: cancelToken,
       );
       active.throwIfCancelled();
+      receivedStatus = response.statusCode;
       final data = _decode(response.data);
       final failure = _responseFailure(response.statusCode, data);
       if (failure != null) throw failure;
@@ -107,7 +115,7 @@ final class PixivOAuthClient {
           (error is DioException && error.type == DioExceptionType.cancel)) {
         throw const RequestCancelled();
       }
-      throw _safeFailure(error);
+      throw _safeFailure(error, receivedStatus);
     } finally {
       detachToken();
       for (final listener in detach) {
@@ -127,40 +135,98 @@ final class PixivOAuthClient {
 
   AppFailure? _responseFailure(int? status, Map<String, dynamic>? data) {
     if (status != null && status >= 300 && status < 400) {
-      return const AppFailure(AppFailureKind.invalidData);
+      return const AppFailure(
+        AppFailureKind.invalidData,
+        authReason: AuthFailureReason.redirect,
+      );
     }
-    final error = data?['error'];
-    if (error != null && error != false) {
-      final kind = switch (error) {
-        'invalid_grant' => AppFailureKind.authenticationRequired,
-        'invalid_client' ||
-        'unauthorized_client' ||
-        'invalid_scope' => AppFailureKind.permissionDenied,
-        'invalid_request' ||
-        'unsupported_grant_type' => AppFailureKind.invalidData,
-        'server_error' ||
-        'temporarily_unavailable' => AppFailureKind.serviceUnavailable,
-        _ => AppFailureKind.unknown,
-      };
-      return AppFailure(kind);
+    // Only an explicit OAuth invalid_grant revokes an existing grant. Unknown
+    // error objects must not hide a meaningful HTTP error (e.g. 429 or 503).
+    switch (data?['error']) {
+      case 'invalid_grant':
+        return const AppFailure(
+          AppFailureKind.authenticationRequired,
+          authReason: AuthFailureReason.grant,
+        );
+      case 'invalid_client' || 'unauthorized_client' || 'invalid_scope':
+        return const AppFailure(
+          AppFailureKind.permissionDenied,
+          authReason: AuthFailureReason.client,
+        );
+      case 'invalid_request' || 'unsupported_grant_type':
+        return const AppFailure(
+          AppFailureKind.invalidData,
+          authReason: AuthFailureReason.request,
+        );
+      case 'server_error' || 'temporarily_unavailable':
+        return const AppFailure(AppFailureKind.serviceUnavailable);
     }
     if (status != null && status >= 200 && status < 300) {
-      if (data?['has_error'] == true ||
-          (data?['errors'] is Map && (data!['errors'] as Map).isNotEmpty)) {
-        return const AppFailure(AppFailureKind.unknown);
-      }
-      return null;
+      return data != null && _hasError(data) ? _rejected : null;
     }
-    // A token endpoint's bare 401 may concern client authentication. Only an
-    // explicit invalid_grant confirms that the user's refresh grant is invalid.
+    if (status == 408) return const AppFailure.timeout(TimeoutStage.server);
+    if (status == 407) {
+      return const AppFailure(
+        AppFailureKind.network,
+        authReason: AuthFailureReason.proxy,
+      );
+    }
     return AppFailure(switch (status) {
       401 || 403 => AppFailureKind.permissionDenied,
       404 => AppFailureKind.notFound,
-      408 => AppFailureKind.timeout,
       429 => AppFailureKind.rateLimited,
       != null && >= 500 && <= 599 => AppFailureKind.serviceUnavailable,
       _ => AppFailureKind.unknown,
-    });
+    }, authReason: AuthFailureReason.http);
+  }
+
+  static const _rejected = AppFailure(
+    AppFailureKind.unknown,
+    authReason: AuthFailureReason.rejected,
+  );
+
+  bool _hasError(Map<String, dynamic> data) {
+    final errors = data['errors'];
+    return (data['error'] != null && data['error'] != false) ||
+        data['has_error'] == true ||
+        (errors is Map && errors.isNotEmpty) ||
+        (errors is List && errors.isNotEmpty);
+  }
+
+  // The wrapper must be valid on its own. Never assemble a session by taking
+  // missing fields from the outer object or silently choosing between users.
+  void _checkDuplicates(
+    Map<String, dynamic> outer,
+    Map<String, dynamic> inner,
+  ) {
+    for (final field in const [
+      'access_token',
+      'refresh_token',
+      'token_type',
+      'expires_in',
+      'user',
+    ]) {
+      if (!outer.containsKey(field)) continue;
+      final a = outer[field];
+      final b = inner[field];
+      final matches = switch (field) {
+        'user' =>
+          a is Map &&
+              b is Map &&
+              _accountId(a['id']) != null &&
+              _accountId(a['id']) == _accountId(b['id']),
+        'token_type' =>
+          a is String && b is String && a.toLowerCase() == b.toLowerCase(),
+        'expires_in' => a is int && b is int && a == b,
+        _ => a is String && a == b,
+      };
+      if (!matches) {
+        throw const AppFailure(
+          AppFailureKind.invalidData,
+          authReason: AuthFailureReason.conflict,
+        );
+      }
+    }
   }
 
   SessionRecord _sessionFrom(
@@ -168,19 +234,26 @@ final class PixivOAuthClient {
     SessionRecord? previous,
     DateTime requestedAt,
   ) {
-    if (data == null) throw const AppFailure(AppFailureKind.invalidData);
+    if (data == null) {
+      throw const AppFailure(
+        AppFailureKind.invalidData,
+        authReason: AuthFailureReason.json,
+      );
+    }
     final Map<String, dynamic> payload;
     if (data.containsKey('response')) {
-      if (data['response'] is! Map<String, dynamic> ||
-          data.containsKey('access_token')) {
-        throw const AppFailure(AppFailureKind.invalidData);
+      final wrapped = data['response'];
+      if (wrapped is! Map<String, dynamic>) {
+        throw const AppFailure(
+          AppFailureKind.invalidData,
+          authReason: AuthFailureReason.fields,
+        );
       }
-      payload = data['response'] as Map<String, dynamic>;
+      if (_hasError(wrapped)) throw _rejected;
+      _checkDuplicates(data, wrapped);
+      payload = wrapped;
     } else {
       payload = data;
-    }
-    if (payload['error'] != null && payload['error'] != false) {
-      throw const AppFailure(AppFailureKind.unknown);
     }
     final accessToken = payload['access_token'];
     final refreshToken = payload.containsKey('refresh_token')
@@ -193,11 +266,19 @@ final class PixivOAuthClient {
         refreshToken is! String ||
         !_validCredential(refreshToken) ||
         tokenType is! String ||
-        tokenType.toLowerCase() != 'bearer' ||
-        expiresIn is! int ||
+        tokenType.toLowerCase() != 'bearer') {
+      throw const AppFailure(
+        AppFailureKind.invalidData,
+        authReason: AuthFailureReason.fields,
+      );
+    }
+    if (expiresIn is! int ||
         expiresIn <= 0 ||
         expiresIn > 0x7fffffffffffffff ~/ Duration.microsecondsPerSecond) {
-      throw const AppFailure(AppFailureKind.invalidData);
+      throw const AppFailure(
+        AppFailureKind.invalidData,
+        authReason: AuthFailureReason.lifetime,
+      );
     }
     final String? accountId;
     if (payload.containsKey('user')) {
@@ -208,16 +289,22 @@ final class PixivOAuthClient {
     }
     if (accountId == null ||
         (previous != null && accountId != previous.accountId)) {
-      throw const AppFailure(AppFailureKind.invalidData);
+      throw const AppFailure(
+        AppFailureKind.invalidData,
+        authReason: AuthFailureReason.account,
+      );
     }
     final DateTime expiresAt;
     try {
       expiresAt = requestedAt.add(Duration(seconds: expiresIn));
     } on ArgumentError {
-      throw const AppFailure(AppFailureKind.invalidData);
+      throw const AppFailure(
+        AppFailureKind.invalidData,
+        authReason: AuthFailureReason.lifetime,
+      );
     }
     if (!expiresAt.isAfter(_now().toUtc())) {
-      throw const AppFailure(AppFailureKind.timeout);
+      throw const AppFailure.timeout(TimeoutStage.expired);
     }
     return SessionRecord(
       accountId: accountId,
@@ -242,21 +329,79 @@ String? _accountId(Object? value) => switch (value) {
 bool _validCredential(String value) =>
     value.trim().isNotEmpty && !RegExp(r'[\x00-\x1f\x7f]').hasMatch(value);
 
-AppFailure _safeFailure(Object error) {
-  if (error is AppFailure) return AppFailure(error.kind);
-  final kind = error is DioException
-      ? switch (error.type) {
-          DioExceptionType.connectionTimeout ||
-          DioExceptionType.sendTimeout ||
-          DioExceptionType.receiveTimeout => AppFailureKind.timeout,
-          DioExceptionType.connectionError => AppFailureKind.network,
-          DioExceptionType.transformTimeout => AppFailureKind.invalidData,
-          DioExceptionType.unknown
-              when error.error is SocketException ||
-                  error.error is HttpException =>
-            AppFailureKind.network,
-          _ => AppFailureKind.unknown,
-        }
-      : AppFailureKind.unknown;
-  return AppFailure(kind);
+AppFailure _safeFailure(Object error, int? receivedStatus) {
+  if (error is AppFailure) {
+    return AppFailure(
+      error.kind,
+      timeoutStage: error.timeoutStage,
+      authReason: error.authReason,
+      httpStatus: receivedStatus ?? error.httpStatus,
+    );
+  }
+  final status =
+      receivedStatus ??
+      (error is DioException ? error.response?.statusCode : null);
+  final cause = error is DioException ? error.error : error;
+  if (cause is TlsException ||
+      (error is DioException &&
+          error.type == DioExceptionType.badCertificate)) {
+    return AppFailure(
+      AppFailureKind.unknown,
+      authReason: AuthFailureReason.tls,
+      httpStatus: status,
+    );
+  }
+  if (cause is FormatException) {
+    return AppFailure(
+      AppFailureKind.invalidData,
+      authReason: AuthFailureReason.json,
+      httpStatus: status,
+    );
+  }
+  if (error is! DioException) {
+    return AppFailure(
+      AppFailureKind.unknown,
+      authReason: AuthFailureReason.transport,
+      httpStatus: status,
+    );
+  }
+  return switch (error.type) {
+    DioExceptionType.connectionTimeout => AppFailure(
+      AppFailureKind.timeout,
+      timeoutStage: TimeoutStage.connect,
+      httpStatus: status,
+    ),
+    DioExceptionType.sendTimeout => AppFailure(
+      AppFailureKind.timeout,
+      timeoutStage: TimeoutStage.send,
+      httpStatus: status,
+    ),
+    DioExceptionType.receiveTimeout => AppFailure(
+      AppFailureKind.timeout,
+      timeoutStage: TimeoutStage.receive,
+      httpStatus: status,
+    ),
+    DioExceptionType.connectionError => AppFailure(
+      AppFailureKind.network,
+      authReason: AuthFailureReason.transport,
+      httpStatus: status,
+    ),
+    DioExceptionType.transformTimeout => AppFailure(
+      AppFailureKind.invalidData,
+      authReason: AuthFailureReason.json,
+      httpStatus: status,
+    ),
+    DioExceptionType.unknown
+        when error.error is SocketException || error.error is HttpException =>
+      AppFailure(
+        AppFailureKind.network,
+        authReason: AuthFailureReason.transport,
+        httpStatus: status,
+      ),
+    _ => AppFailure(
+      AppFailureKind.unknown,
+      authReason: AuthFailureReason.transport,
+      httpStatus: status,
+    ),
+  };
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import 'demo_inline_picker.dart';
 import 'novel_comment_expressions.dart';
@@ -164,7 +165,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                           fontSize: 11,
                           height: 16 / 11,
                         ),
-                      ),
+                      ).withoutPressOverlay(),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         spacing: 5,

@@ -41,6 +41,82 @@ const _signedIn = AuthState(
 const _artist = Artist(id: _userId, name: '合成个人资料', isFollowed: false);
 
 void main() {
+  testWidgets('profile editor matches Q4 panels and official action styling', (
+    tester,
+  ) async {
+    final container = await _mount(
+      tester,
+      artists: _Artists(
+        detail: const ArtistDetail(
+          artist: _artist,
+          accountName: 'synthetic_profile',
+          description: '仅用于布局核对。',
+        ),
+      ),
+    );
+    container.read(appRouterProvider).push('/profile/edit');
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byKey(const ValueKey('profile-edit-preview'))),
+      const Rect.fromLTWH(20, 117, 350, 167),
+    );
+    final official = tester.getRect(
+      find.byKey(const ValueKey('profile-edit-official-panel')),
+    );
+    expect(official.topLeft, const Offset(20, 308));
+    expect(official.width, 350);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('profile-edit-open-official'))),
+      const Size(310, 48),
+    );
+    expect(
+      tester.widget<Text>(find.text('编辑资料')).style!.fontWeight,
+      FontWeight.w600,
+    );
+    expect(
+      tester.widget<Text>(find.text('在 Pixiv 修改资料')).style!.fontWeight,
+      FontWeight.w600,
+    );
+    expect(
+      tester.widget<Text>(find.text('前往 Pixiv 编辑')).style!.fontWeight,
+      FontWeight.w500,
+    );
+    expect(find.byType(TextField), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('profile editor expands for long data and double text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final container = await _mount(
+      tester,
+      size: const Size(320, 640),
+      artists: _Artists(
+        detail: ArtistDetail(
+          artist: _artist,
+          accountName: 'synthetic_profile',
+          description: List.filled(8, '合成简介只用于检查换行。').join(),
+        ),
+      ),
+    );
+    container.read(appRouterProvider).push('/profile/edit');
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byKey(const ValueKey('profile-edit-preview'))).height,
+      greaterThan(167),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('profile-edit-open-official')),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('前往 Pixiv 编辑').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'signed out profile keeps account data absent and links to login',
     (tester) async {

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import 'demo_export_sheet.dart';
 import '../../../app/theme/app_theme.dart';
@@ -280,7 +281,7 @@ class _UgoiraSessionState extends ConsumerState<_UgoiraSession>
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
-              ),
+              ).withoutPressOverlay(),
               onPressed: value.isBusy
                   ? null
                   : () => _sheet(

@@ -513,6 +513,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                 prefixIcon: const Icon(Icons.tag, size: 14),
                 suffixIcon: IconButton(
                   key: const ValueKey('bookmark-add-tag'),
+                  highlightColor: Colors.transparent,
                   tooltip: l.bookmarkEditSheetLabel,
                   onPressed: locked ? null : guard(_addTag),
                   color: c.primary,

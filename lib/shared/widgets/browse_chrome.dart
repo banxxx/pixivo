@@ -103,11 +103,15 @@ class BrowseRefreshRow extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const AppGlyphIcon(AppGlyph.refresh, size: 13),
+                const AppGlyphIcon(AppGlyph.refresh, size: 12),
                 const SizedBox(width: 4),
                 Text(
                   context.l10n.browseRefresh,
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 16 / 11,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),

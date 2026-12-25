@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../application/novel_action_scope.dart';
@@ -62,7 +63,7 @@ class NovelFavoriteConfirm extends StatelessWidget {
               ? const Color(0xFFFF4F5D)
               : c.surfaceContainerLow,
           foregroundColor: yes ? Colors.white : c.onSurface,
-        ),
+        ).withoutPressOverlay(),
         child: Text(yes ? l.removeBookmark : l.cancel),
       ),
     );

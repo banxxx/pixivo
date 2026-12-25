@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../application/shelf_providers.dart';
 import '../domain/shelf_entry.dart';
@@ -62,7 +63,7 @@ class ShelfConfirmDialog extends StatelessWidget {
               ? const Color(0xFFFF4F5D)
               : c.surfaceContainerLow,
           foregroundColor: yes ? Colors.white : c.onSurface,
-        ),
+        ).withoutPressOverlay(),
         child: Text(
           yes ? (local ? l.shelfConfirmLocal : l.shelfConfirmWatch) : l.cancel,
         ),

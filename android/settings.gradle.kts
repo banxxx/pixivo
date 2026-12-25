@@ -1,4 +1,12 @@
 pluginManagement {
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "org.jetbrains.kotlin.plugin.serialization") {
+                useModule("org.jetbrains.kotlin:kotlin-serialization:2.3.20")
+            }
+        }
+    }
+
     val flutterSdkPath =
         run {
             val properties = java.util.Properties()

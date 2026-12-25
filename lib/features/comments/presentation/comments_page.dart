@@ -4,6 +4,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../content_control/application/demo_social.dart';
 import '../../content_control/presentation/demo_social_sheet.dart';
@@ -417,7 +418,7 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
                                 height: 17 / 12,
                                 fontFamily: 'Noto Sans SC',
                               ),
-                            ),
+                            ).withoutPressOverlay(),
                             onPressed: () => _compose(focus: true),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -609,7 +610,7 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
                                   foregroundColor: display.filter == entry.$1
                                       ? colors.onSurface
                                       : colors.onSurfaceVariant,
-                                ),
+                                ).withoutPressOverlay(),
                                 onPressed:
                                     entry.$1 == CommentFilter.author &&
                                         work?.author.id == null

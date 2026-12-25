@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_press.dart';
+
 /// Y1 empty states share layout and retain scrolling at large text sizes.
 class ConnectionEmptyState extends StatelessWidget {
   const ConnectionEmptyState({
@@ -122,7 +124,7 @@ class ConnectionEmptyState extends StatelessWidget {
                     ),
                     textStyle: Theme.of(context).textTheme.labelLarge!
                         .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
+                  ).withoutPressOverlay(),
                   onPressed: onSecondary,
                   child: Text(secondaryLabel, textAlign: TextAlign.center),
                 ),

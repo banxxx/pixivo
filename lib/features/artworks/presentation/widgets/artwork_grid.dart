@@ -418,7 +418,7 @@ class ArtworkCard extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      height: 14 / 11,
+                      height: 16 / 11,
                       color: overlay
                           ? const Color(0xE6FFFFFF)
                           : colors.onSurfaceVariant,
@@ -532,7 +532,7 @@ class ArtworkCard extends ConsumerWidget {
           ),
         if (pages)
           Positioned(
-            right: 4,
+            right: 6,
             top: 6,
             child: IgnorePointer(
               child: _PageBadge(
@@ -693,7 +693,7 @@ class _PageBadge extends StatelessWidget {
     label: context.l10n.displayPageCount(count),
     child: ExcludeSemantics(
       child: Container(
-        constraints: const BoxConstraints(minWidth: 28),
+        constraints: const BoxConstraints(minWidth: 28, minHeight: 16),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
         decoration: BoxDecoration(
           color: const Color(0x3D000000),
@@ -709,7 +709,8 @@ class _PageBadge extends StatelessWidget {
               '$count',
               style: const TextStyle(
                 fontSize: 9,
-                height: 14 / 9,
+                height: 11 / 9,
+                fontWeight: FontWeight.w500,
                 color: Colors.white,
               ),
             ),

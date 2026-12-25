@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../application/demo_queue.dart';
 import 'demo_queue_page.dart';
@@ -389,7 +390,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
                     ? Colors.white
                     : Theme.of(context).colorScheme.onPrimaryContainer,
                 disabledForegroundColor: widget.overlay ? Colors.white60 : null,
-              ),
+              ).withoutPressOverlay(),
               child: ExcludeSemantics(
                 child: Text(
                   _submitting
@@ -417,7 +418,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
               backgroundColor: const Color(0x88000000),
               foregroundColor: Colors.white,
               disabledForegroundColor: Colors.white54,
-            )
+            ).withoutPressOverlay()
           : null,
       icon: _submitting
           ? const SizedBox.square(
@@ -560,7 +561,7 @@ class _ArtworkShareButtonState extends ConsumerState<ArtworkShareButton>
                 minimumSize: const Size(48, 48),
                 padding: EdgeInsets.zero,
                 foregroundColor: widget.light ? Colors.white : null,
-              ),
+              ).withoutPressOverlay(),
               child: const AppGlyphIcon(AppGlyph.shareOutline, size: 17),
             ),
           );

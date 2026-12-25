@@ -9,29 +9,16 @@ import '../../artworks/presentation/widgets/artwork_login_message.dart';
 import '../../spotlights/application/spotlight_providers.dart';
 import '../../spotlights/domain/spotlight.dart';
 
-class DiscoverySpotlightBanner extends ConsumerStatefulWidget {
+class DiscoverySpotlightBanner extends ConsumerWidget {
   const DiscoverySpotlightBanner({super.key});
-  @override
-  ConsumerState<DiscoverySpotlightBanner> createState() =>
-      _DiscoverySpotlightBannerState();
-}
 
-class _DiscoverySpotlightBannerState
-    extends ConsumerState<DiscoverySpotlightBanner> {
-  int _index = 0;
-  Object? _pageIdentity;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(spotlightFeedProvider(SpotlightCategory.all));
     final controller = ref.read(
       spotlightFeedProvider(SpotlightCategory.all).notifier,
     );
     final articles = state.items.take(5).toList(growable: false);
-    final identity = (controller, articles.map((a) => a.id).join(','));
-    if (_pageIdentity != identity) {
-      _index = 0;
-      _pageIdentity = identity;
-    }
     final height =
         180.0 * (MediaQuery.textScalerOf(context).scale(18) / 18).clamp(1, 2);
     return Padding(
@@ -81,10 +68,18 @@ class _DiscoverySpotlightBannerState
                             articles.map((a) => a.id).join(','),
                           )),
                           itemCount: articles.length,
-                          onPageChanged: (value) =>
-                              setState(() => _index = value),
                           itemBuilder: (context, index) {
                             final article = articles[index];
+                            final metadata = [
+                              if (article.category.trim().isNotEmpty)
+                                article.category.trim(),
+                              if (article.publishedAt case final date?)
+                                MaterialLocalizations.of(context)
+                                    .formatTimeOfDay(
+                                      TimeOfDay.fromDateTime(date.toLocal()),
+                                      alwaysUse24HourFormat: true,
+                                    ),
+                            ].join(' · ');
                             return Semantics(
                               button: true,
                               label: article.title,
@@ -133,16 +128,13 @@ class _DiscoverySpotlightBannerState
                                               color: Colors.white,
                                             ),
                                           ),
-                                          if (article.category.isNotEmpty) ...[
+                                          if (metadata.isNotEmpty ||
+                                              articles.length > 1) ...[
                                             const SizedBox(height: 6),
-                                            Text(
-                                              article.category,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                color: Color(0xCCFFFFFF),
-                                              ),
+                                            _SpotlightMeta(
+                                              text: metadata,
+                                              count: articles.length,
+                                              index: index,
                                             ),
                                           ],
                                         ],
@@ -155,58 +147,41 @@ class _DiscoverySpotlightBannerState
                           },
                         ),
                         Positioned(
-                          right: 14,
-                          top: 14,
+                          right: 0,
+                          top: 0,
                           child: TextButton(
                             onPressed: () => context.push('/spotlights'),
                             style: TextButton.styleFrom(
-                              backgroundColor: const Color(0xFFFF4D4F),
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(36, 22),
+                              padding: const EdgeInsets.fromLTRB(0, 14, 14, 12),
+                              minimumSize: const Size(48, 48),
+                            ),
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 22,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFF4D4F),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
                                 vertical: 3,
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(6),
+                              child: Text(
+                                context.l10n.discoverPageLabel,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  height: 14 / 10,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0,
+                                  color: Colors.white,
+                                ),
                               ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: Text(
-                              context.l10n.discoverPageLabel,
-                              style: const TextStyle(fontSize: 10),
                             ),
                           ),
                         ),
-                        if (articles.length > 1)
-                          Align(
-                            alignment: const Alignment(-0.098, 0.777),
-                            child: IgnorePointer(
-                              child: Row(
-                                key: const ValueKey('discover-feature-dots'),
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  for (var i = 0; i < articles.length; i++)
-                                    Container(
-                                      margin: const EdgeInsets.only(left: 4),
-                                      width: 5,
-                                      height: 5,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color:
-                                            i ==
-                                                _index.clamp(
-                                                  0,
-                                                  articles.length - 1,
-                                                )
-                                            ? Colors.white
-                                            : const Color(0x66FFFFFF),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
                       ],
                     ),
             ),
@@ -216,6 +191,70 @@ class _DiscoverySpotlightBannerState
               onPressed: controller.refresh,
               child: Text(context.l10n.spotlightPageChild4),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpotlightMeta extends StatelessWidget {
+  const _SpotlightMeta({
+    required this.text,
+    required this.count,
+    required this.index,
+  });
+  final String text;
+  final int count, index;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        fontSize: 11,
+        height: 16 / 11,
+        color: Color(0xCCFFFFFF),
+      ),
+    );
+    if (count == 1) return label;
+    // The five-dot track keeps its center when the feed has fewer stories.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 16),
+      child: Row(
+        children: [
+          if (text.isNotEmpty) ...[
+            Flexible(
+              child: SizedBox(
+                width: MediaQuery.textScalerOf(context).scale(11) * 121 / 11,
+                child: label,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          SizedBox(
+            key: const ValueKey('discover-feature-dots'),
+            width: 41,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < count; i++) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i == index
+                          ? Colors.white
+                          : const Color(0x66FFFFFF),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

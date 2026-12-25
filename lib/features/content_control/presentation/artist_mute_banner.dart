@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../application/official_mute_provider.dart';
 import '../application/blocking_scope.dart';
@@ -89,7 +90,7 @@ class ArtistMuteBanner extends ConsumerWidget {
                 minimumSize: const Size(48, 48),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 foregroundColor: colors.error,
-              ),
+              ).withoutPressOverlay(),
               onPressed: busy
                   ? null
                   : () {

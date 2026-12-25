@@ -109,6 +109,18 @@ void main() {
     },
   );
 
+  testWidgets('page count sits six pixels inside the artwork corner', (
+    tester,
+  ) async {
+    final c = _container();
+    addTearDown(c.dispose);
+    await _mount(tester, c, ArtworkGrid(artworks: [syntheticArtwork(0)]));
+    final image = tester.getRect(find.byKey(const ValueKey('artwork-open-0')));
+    final badge = tester.getRect(find.byKey(const ValueKey('artwork-pages-0')));
+    expect(badge.size, const Size(28, 16));
+    expect(badge.topRight, image.topRight + const Offset(-6, 6));
+  });
+
   testWidgets(
     'title, artist and bookmark retain distinct targets and full labels',
     (tester) async {

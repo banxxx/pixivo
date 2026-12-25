@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -259,7 +260,7 @@ class _DemoQueuePageState extends ConsumerState<DemoQueuePage> {
                           foregroundColor: t == tab
                               ? c.primary
                               : c.onSurfaceVariant,
-                        ),
+                        ).withoutPressOverlay(),
                         onPressed: () => setState(() => tab = t),
                         child: Text(
                           '${label(t)}  ${visible.where((job) => job.tab == t).length}',

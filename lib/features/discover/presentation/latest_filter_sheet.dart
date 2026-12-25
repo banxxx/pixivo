@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -138,7 +139,7 @@ class _LatestFilterSheetState extends ConsumerState<LatestFilterSheet> {
                       foregroundColor: colors.onSurfaceVariant,
                       textStyle: Theme.of(context).textTheme.labelSmall!
                           .copyWith(fontSize: 12),
-                    ),
+                    ).withoutPressOverlay(),
                     onPressed: () =>
                         setState(() => draft = LatestFilters(kind: draft.kind)),
                     child: Text(l.latestReset),

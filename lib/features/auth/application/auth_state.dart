@@ -56,6 +56,22 @@ final class AuthState {
   bool get hasSession =>
       phase == AuthPhase.signedIn || phase == AuthPhase.refreshing;
 
+  /// Shared by the debug UI and console. Deliberately excludes account state,
+  /// endpoints, exception details and all data from the callback or body.
+  String? get authFailureCode {
+    final error = failure;
+    if (error == null ||
+        (issue != AuthIssue.authorize && issue != AuthIssue.refresh)) {
+      return null;
+    }
+    final reason =
+        error.timeoutStage?.name ?? error.authReason?.name ?? error.kind.name;
+    final prefix = issue == AuthIssue.refresh ? 'REFRESH' : 'AUTH';
+    final status = error.httpStatus;
+    final code = '$prefix-${reason.toUpperCase()}';
+    return status == null ? code : '$code · HTTP $status';
+  }
+
   bool get isBusy =>
       managingAccounts ||
       phase == AuthPhase.initializing ||

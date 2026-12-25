@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import 'download_management_components.dart';
 import 'download_settings_page.dart';
@@ -88,7 +89,7 @@ class DownloadEmptyState extends StatelessWidget {
                     ? const Color(0xFFF6F7F9)
                     : colors.surfaceContainerLow,
                 foregroundColor: colors.onSurface,
-              ),
+              ).withoutPressOverlay(),
               onPressed: () => showDownloadSettings(context),
               icon: const AppGlyphIcon(AppGlyph.sliders, size: 16),
               label: Text(s.downloadSettingsPageTitle),

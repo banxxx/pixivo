@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../application/manga_translation_controller.dart';
 import '../domain/manga_translation.dart';
 import '../domain/manga_typesetting.dart';
@@ -790,7 +791,7 @@ class _MangaTypesettingSheetState extends State<MangaTypesettingSheet>
                       ? FontWeight.w600
                       : FontWeight.w400,
                 ).copyWith(height: 16 / 11),
-              ),
+              ).withoutPressOverlay(),
               child: Text(
                 entries[i].$2,
                 key: ValueKey(

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../application/novel_providers.dart';
@@ -154,7 +155,7 @@ class _NovelReaderFailureState extends ConsumerState<NovelReaderFailure> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             textStyle: buttonText,
-                          ),
+                          ).withoutPressOverlay(),
                           onPressed: _acted ? null : _back,
                           child: Text(
                             s.readerBackDetail,

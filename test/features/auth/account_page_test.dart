@@ -114,6 +114,78 @@ void main() {
     expect(store.value, isNull);
   });
 
+  testWidgets(
+    'the account UI distinguishes each safe timeout stage after authorization',
+    (tester) async {
+      var stage = TimeoutStage.connect;
+      final repository = SyntheticAuthRepository(
+        onAuthorize: (_) async => throw AppFailure.timeout(stage),
+      );
+      final manager = createManager(repository: repository);
+      await _mountAccount(tester, manager: manager);
+      for (final entry in {
+        TimeoutStage.connect: '连接 Pixiv 认证服务超时',
+        TimeoutStage.send: '发送认证请求超时',
+        TimeoutStage.receive: '等待 Pixiv 认证服务响应超时',
+        TimeoutStage.server: 'HTTP 408',
+        TimeoutStage.expired: '认证结果已过期',
+      }.entries) {
+        stage = entry.key;
+        final action = find.text(
+          stage == TimeoutStage.connect ? '登录 Pixiv' : '重试',
+        );
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(manager.state.failure?.timeoutStage, stage);
+        expect(find.textContaining(entry.value), findsOneWidget);
+        expect(manager.current, isNull);
+      }
+      expect(repository.authorizationCount, TimeoutStage.values.length);
+    },
+  );
+
+  testWidgets(
+    'debug diagnostics show only the safe failure code once per attempt',
+    (tester) async {
+      final store = MemorySessionStore();
+      final repository = SyntheticAuthRepository(
+        onAuthorize: (_) async => throw const AppFailure(
+          AppFailureKind.invalidData,
+          authReason: AuthFailureReason.fields,
+          httpStatus: 200,
+          endpoint: 'synthetic private detail',
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authSessionManagerOverride,
+          authRepositoryProvider.overrideWithValue(repository),
+          sessionStoreProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(container.dispose);
+      final original = debugPrint;
+      final lines = <String?>[];
+      debugPrint = (String? message, {int? wrapWidth}) => lines.add(message);
+      addTearDown(() => debugPrint = original);
+      final manager = container.read(authSessionManagerProvider)!;
+      await _mountAccount(tester, manager: manager);
+      for (final action in ['登录 Pixiv', '重试']) {
+        await tester.ensureVisible(find.text(action));
+        await tester.tap(find.text(action));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('登录信息不完整或格式异常'), findsOneWidget);
+        expect(find.textContaining('AUTH-FIELDS · HTTP 200'), findsOneWidget);
+        expect(find.textContaining('synthetic'), findsNothing);
+        expect(manager.state.failure?.endpoint, isNull);
+      }
+      expect(lines, List.filled(2, '[PixivoAuth] AUTH-FIELDS · HTTP 200'));
+      expect(store.accountWrites, isEmpty);
+      expect(repository.authorizationCount, 2);
+    },
+  );
+
   testWidgets('a failed rotation can be retried from the existing account', (
     tester,
   ) async {
@@ -282,6 +354,7 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byType(AccountPage), findsNothing);
+    await tester.scrollUntilVisible(find.text('外观与语言'), 200);
     expect(find.text('外观与语言'), findsOneWidget);
   });
 

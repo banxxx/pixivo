@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../manga/application/manga_reading_providers.dart';
@@ -602,7 +603,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
                           style: FilledButton.styleFrom(
                             backgroundColor: const Color(0xFFFF4F5D),
                             foregroundColor: Colors.white,
-                          ),
+                          ).withoutPressOverlay(),
                           child: Text(
                             active
                                 ? l.shelfBusy

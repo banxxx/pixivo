@@ -1,3 +1,5 @@
+import '../../../core/network/pixiv_hosts.dart';
+
 /// Values are supplied locally by the app owner. Never include them in logs.
 final class PixivAuthConfiguration {
   const PixivAuthConfiguration({
@@ -15,16 +17,15 @@ final class PixivAuthConfiguration {
       _isConfiguredValue(clientSecret) &&
       _isConfiguredValue(userAgent);
 
-  Uri get authorizationEndpoint =>
-      Uri.https('app-api.pixiv.net', '/web/v1/login');
+  Uri get authorizationEndpoint => Uri.https(PixivHosts.api, '/web/v1/login');
 
-  Uri get tokenEndpoint => Uri.https('oauth.secure.pixiv.net', '/auth/token');
+  Uri get tokenEndpoint => Uri.https(PixivHosts.oauth, '/auth/token');
 
   /// Compatibility candidates that still require target-device verification.
   String get authorizationClient => 'pixiv-android';
 
   Uri get tokenRedirectUri =>
-      Uri.https('app-api.pixiv.net', '/web/v1/users/auth/pixiv/callback');
+      Uri.https(PixivHosts.api, '/web/v1/users/auth/pixiv/callback');
 
   Uri get callbackUri => Uri(scheme: 'pixiv', host: 'account', path: '/login');
 

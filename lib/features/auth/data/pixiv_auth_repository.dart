@@ -40,9 +40,17 @@ final class PixivAuthRepository implements AuthRepository {
     _disposed.throwIfCancelled();
     cancellation.throwIfCancelled();
     if (!authorizationAvailable) {
-      throw const AppFailure(AppFailureKind.permissionDenied);
+      throw const AppFailure(
+        AppFailureKind.permissionDenied,
+        authReason: AuthFailureReason.client,
+      );
     }
-    if (_active != null) throw const AppFailure(AppFailureKind.invalidData);
+    if (_active != null) {
+      throw const AppFailure(
+        AppFailureKind.invalidData,
+        authReason: AuthFailureReason.browser,
+      );
+    }
     final active = CancellationSignal();
     _active = active;
     final detach = [
@@ -60,11 +68,7 @@ final class PixivAuthRepository implements AuthRepository {
           'state': state,
         },
       );
-      final callback = await _browser.authorize(
-        authorizationUri,
-        callbackScheme: _configuration.callbackUri.scheme,
-        cancellation: active,
-      );
+      final callback = await _openBrowser(authorizationUri, active);
       active.throwIfCancelled();
       if (callback == null) return null;
       final code = _readCallback(callback, expectedState: state);
@@ -76,8 +80,6 @@ final class PixivAuthRepository implements AuthRepository {
       );
       active.throwIfCancelled();
       return record;
-    } on FormatException {
-      throw const AppFailure(AppFailureKind.invalidData);
     } finally {
       for (final listener in detach) {
         listener();
@@ -85,6 +87,33 @@ final class PixivAuthRepository implements AuthRepository {
       if (identical(_active, active)) _active = null;
     }
   }
+
+  Future<Uri?> _openBrowser(Uri uri, CancellationSignal cancellation) async {
+    try {
+      return await _browser.authorize(
+        uri,
+        callbackScheme: _configuration.callbackUri.scheme,
+        cancellation: cancellation,
+      );
+    } on RequestCancelled {
+      rethrow;
+    } on AppFailure catch (failure) {
+      if (failure.kind == AppFailureKind.invalidData) throw _invalidCallback;
+      throw AppFailure(failure.kind, authReason: AuthFailureReason.browser);
+    } on FormatException {
+      throw _invalidCallback;
+    } catch (_) {
+      throw const AppFailure(
+        AppFailureKind.unknown,
+        authReason: AuthFailureReason.browser,
+      );
+    }
+  }
+
+  static const _invalidCallback = AppFailure(
+    AppFailureKind.invalidData,
+    authReason: AuthFailureReason.callback,
+  );
 
   String? _readCallback(Uri callback, {required String expectedState}) {
     final expected = _configuration.callbackUri;
@@ -94,30 +123,41 @@ final class PixivAuthRepository implements AuthRepository {
         callback.hasPort ||
         callback.userInfo.isNotEmpty ||
         callback.hasFragment) {
-      throw const AppFailure(AppFailureKind.invalidData);
+      throw _invalidCallback;
     }
-    final parameters = callback.queryParametersAll;
+    final Map<String, List<String>> parameters;
+    try {
+      parameters = callback.queryParametersAll;
+    } on FormatException {
+      throw _invalidCallback;
+    }
     final states = parameters['state'];
     // Pixiv's state echo is unverified. If present, it must match. When absent,
     // the one-use verifier must still be proven by the token endpoint.
     if (states != null &&
         (states.length != 1 || states.single != expectedState)) {
-      throw const AppFailure(AppFailureKind.invalidData);
+      throw const AppFailure(
+        AppFailureKind.invalidData,
+        authReason: AuthFailureReason.state,
+      );
     }
     final errors = parameters['error'];
     final codes = parameters['code'];
     if (errors != null) {
       if (errors.length != 1 || codes != null) {
-        throw const AppFailure(AppFailureKind.invalidData);
+        throw _invalidCallback;
       }
       if (errors.single == 'access_denied') return null;
-      throw const AppFailure(AppFailureKind.unknown);
+      throw const AppFailure(
+        AppFailureKind.unknown,
+        authReason: AuthFailureReason.denied,
+      );
     }
     if (codes == null ||
         codes.length != 1 ||
         codes.single.trim().isEmpty ||
-        RegExp(r'[\r\n]').hasMatch(codes.single)) {
-      throw const AppFailure(AppFailureKind.invalidData);
+        RegExp(r'[\x00-\x1f\x7f]').hasMatch(codes.single)) {
+      throw _invalidCallback;
     }
     return codes.single;
   }

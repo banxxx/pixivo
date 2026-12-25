@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../application/app_preferences_provider.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../translation/application/translation_controller.dart';
+import '../application/app_preferences_provider.dart';
 import '../domain/app_preferences.dart';
 import '../domain/interaction_preferences.dart';
 import 'settings_row.dart';
@@ -14,6 +15,7 @@ class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final signedIn = ref.watch(authStateProvider.select((s) => s.hasSession));
     final state = ref.watch(appPreferencesProvider);
     final translation = ref.watch(translationControllerProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -52,17 +54,20 @@ class SettingsPage extends ConsumerWidget {
         ? '${_startupLabel(context, interaction.startup)} · ${_bookmarkRangeLabel(context, interaction.bookmarkRange)}'
         : null;
     return SettingsScaffold(
+      overview: true,
       title: context.l10n.settings,
       subtitle: context.l10n.settingsOverviewDescription,
       children: [
         SettingsSection(
+          overview: true,
           title: context.l10n.settingsGroupAccountPrivacy,
           children: [
             SettingsLink(
               context.l10n.accountPageChildren,
               '/settings/account',
+              value: signedIn ? context.l10n.signedIn : null,
               leading: const SettingsIcon(
-                icon: Icons.verified_user_outlined,
+                glyph: AppGlyph.shieldCheck,
                 tone: AppIconTone.sage,
               ),
             ),
@@ -78,6 +83,7 @@ class SettingsPage extends ConsumerWidget {
           ],
         ),
         SettingsSection(
+          overview: true,
           title: context.l10n.settingsGroupBrowsingContent,
           children: [
             SettingsLink(
@@ -93,8 +99,8 @@ class SettingsPage extends ConsumerWidget {
               '/settings/display',
               value: displaySummary,
               leading: const SettingsIcon(
-                glyph: AppGlyph.images,
-                tone: AppIconTone.sky,
+                glyph: AppGlyph.imageFilled,
+                tone: AppIconTone.accent,
               ),
             ),
             SettingsLink(
@@ -102,8 +108,8 @@ class SettingsPage extends ConsumerWidget {
               '/settings/interaction',
               value: interactionSummary,
               leading: const SettingsIcon(
-                glyph: AppGlyph.pointerClick,
-                tone: AppIconTone.sky,
+                glyph: AppGlyph.sliders,
+                tone: AppIconTone.accent,
               ),
             ),
             SettingsLink(
@@ -116,13 +122,14 @@ class SettingsPage extends ConsumerWidget {
                             ? context.l10n.translationUnconfigured
                             : context.l10n.translationPending),
               leading: const SettingsIcon(
-                glyph: AppGlyph.sparkles,
-                tone: AppIconTone.violet,
+                glyph: AppGlyph.language,
+                tone: AppIconTone.accent,
               ),
             ),
           ],
         ),
         SettingsSection(
+          overview: true,
           title: context.l10n.settingsGroupApplication,
           children: [
             SettingsLink(
@@ -154,7 +161,7 @@ class SettingsPage extends ConsumerWidget {
               context.l10n.feedbackTitle,
               '/settings/feedback',
               leading: const SettingsIcon(
-                glyph: AppGlyph.feedbackCheck,
+                glyph: AppGlyph.messageSquare,
                 tone: AppIconTone.sky,
               ),
             ),

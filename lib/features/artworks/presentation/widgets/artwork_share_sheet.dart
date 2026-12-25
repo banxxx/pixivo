@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../shared/theme/app_press.dart';
 import '../../../../core/images/image_cache_service_provider.dart';
 
 import '../../../../shared/widgets/app_glyph.dart';
@@ -273,6 +274,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       width: 64,
       child: Tooltip(
         message: hint ?? label,
+        triggerMode: hint == null ? null : TooltipTriggerMode.longPress,
         child: TextButton(
           key: ValueKey(key),
           onPressed: !_active || _busy || _previewOpen || onTap == null
@@ -282,7 +284,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
             padding: EdgeInsets.zero,
             minimumSize: const Size(48, 66),
             foregroundColor: colors.onSurface,
-          ),
+          ).withoutPressOverlay(),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -321,7 +323,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
         padding: const EdgeInsets.symmetric(vertical: 8),
         minimumSize: const Size(48, 48),
         foregroundColor: colors.onSurface,
-      ),
+      ).withoutPressOverlay(),
       child: Row(
         children: [
           AppGlyphIcon(glyph, size: 16, color: colors.onSurfaceVariant),

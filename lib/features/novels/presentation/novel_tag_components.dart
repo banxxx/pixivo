@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/domain/bookmark_tag.dart';
@@ -305,7 +306,7 @@ class NovelTagConfirm extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: yes ? c.primary : c.surfaceContainerLow,
           foregroundColor: yes ? c.onPrimary : c.onSurface,
-        ),
+        ).withoutPressOverlay(),
         child: Text(
           yes ? (full ? l.ntExcludeFull : l.ntConfirmAdd) : l.cancel,
           textAlign: TextAlign.center,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../discover/application/ranking_date.dart';
 import '../application/novel_ranking_providers.dart';
@@ -198,7 +199,7 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                            ),
+                            ).withoutPressOverlay(),
                             child: Text(
                               '${day.day}',
                               style: const TextStyle(
@@ -269,7 +270,7 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                         backgroundColor: Theme.of(context)
                             .colorScheme
                             .surfaceContainerHigh,
-                      ),
+                      ).withoutPressOverlay(),
                       child: Text(
                         l.cancel,
                         style: const TextStyle(fontSize: 12),

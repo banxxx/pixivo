@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/demo_interactions.dart';
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -283,7 +284,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
           foregroundColor: colors.onSurfaceVariant,
           textStyle: downloadText(context, 12),
           shape: shape,
-        ),
+        ).withoutPressOverlay(),
         child: Text(s.cancel),
       ),
       FilledButton.icon(

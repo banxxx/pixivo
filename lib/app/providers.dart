@@ -19,6 +19,8 @@ import '../core/images/pixiv_image_file_service.dart';
 import '../core/images/image_cache_service_provider.dart';
 import '../features/settings/application/image_source_controller.dart';
 import '../core/network/api_session.dart';
+import '../core/network/pixiv_connection_provider.dart';
+import '../core/network/pixiv_hosts.dart';
 import '../core/network/pixiv_api_client.dart';
 import '../core/storage/app_database.dart';
 import '../core/storage/drift_local_data_store.dart';
@@ -123,7 +125,8 @@ final imageCacheOverride = imageCacheServiceProvider.overrideWith((ref) {
     accountEpoch: scope.accountEpoch,
     sourceRevision: '${plan.cacheIdentity}:$retry',
     fileService: PixivImageFileService(
-      allowedHosts: {'i.pximg.net', 's.pximg.net'},
+      adapter: ref.watch(pixivConnectionProvider).createAdapter(),
+      allowedHosts: PixivHosts.images,
       routePlan: plan,
       resolveRequest: sourceController.readRequest,
       onRouteResult: (result) =>
@@ -262,6 +265,7 @@ final authBrowserProvider = Provider<AuthBrowser>((ref) {
 final pixivOAuthClientProvider = Provider<PixivOAuthClient>((ref) {
   final client = PixivOAuthClient(
     configuration: ref.watch(pixivAuthConfigurationProvider),
+    adapter: ref.watch(pixivConnectionProvider).createAdapter(),
   );
   ref.onDispose(client.close);
   return client;
@@ -274,6 +278,8 @@ final onlineAuthRepositoryOverride = authRepositoryProvider.overrideWith((ref) {
     client: ref.watch(pixivOAuthClientProvider),
     authorizationSupported:
         !kIsWeb &&
+        ref.watch(pixivConnectionProvider).mode !=
+            PixivConnectionMode.invalidProxy &&
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS),
   );
@@ -292,6 +298,17 @@ final authSessionManagerOverride = authSessionManagerProvider.overrideWith((
     repository: ref.watch(authRepositoryProvider),
     store: ref.watch(sessionStoreProvider),
   );
+  if (kDebugMode) {
+    // A failed authorization can publish more than once while cleaning up.
+    // Keep the intervening null so a later attempt can report the same code.
+    final diagnostics = manager.changes
+        .map((state) => state.authFailureCode)
+        .distinct()
+        .listen((code) {
+          if (code != null) debugPrint('[PixivoAuth] $code');
+        });
+    ref.onDispose(() => unawaited(diagnostics.cancel()));
+  }
   ref.onDispose(manager.dispose);
   return manager;
 });
@@ -322,6 +339,7 @@ final pixivApiClientProvider = Provider<PixivApiClient>((ref) {
   );
   final client = PixivApiClient(
     sessions: ref.watch(apiSessionSourceProvider),
+    adapter: ref.watch(pixivConnectionProvider).createAdapter(),
     compatibilityHeaders: {
       'Accept-Language': ?language,
       if (configuration.isConfigured) 'User-Agent': configuration.userAgent,

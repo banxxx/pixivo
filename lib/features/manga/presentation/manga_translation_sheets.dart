@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../application/manga_translation_controller.dart';
 import '../domain/manga_translation.dart';
 import 'manga_reader_components.dart';
@@ -76,7 +77,7 @@ class MangaAiButton extends StatelessWidget {
       foregroundColor: primary ? Colors.white : const Color(0xff17181a),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       textStyle: textStyle ?? mangaText(14),
-    ),
+    ).withoutPressOverlay(),
     child: Text(text, textAlign: TextAlign.center),
   );
 }
@@ -325,7 +326,7 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
           : const Color(0xff656d78),
       shape: const StadiumBorder(),
       textStyle: mangaText(11),
-    ),
+    ).withoutPressOverlay(),
     child: Text(text, textAlign: TextAlign.center),
   );
   Widget _languageRow(
@@ -739,7 +740,7 @@ class MangaTranslationTaskBar extends StatelessWidget {
                     minimumSize: const Size(48, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     foregroundColor: Colors.white,
-                  ),
+                  ).withoutPressOverlay(),
                   child: Text(
                     controller.running ? s.mangaAiCancel : s.mangaAiResult,
                     style: const TextStyle(fontSize: 13),

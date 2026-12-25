@@ -49,6 +49,7 @@ class ArtistProfileHero extends ConsumerWidget {
         else
           Tooltip(
             message: context.l10n.artistMessagesUnavailable,
+            triggerMode: TooltipTriggerMode.longPress,
             child: const SizedBox(
               width: 48,
               height: 48,

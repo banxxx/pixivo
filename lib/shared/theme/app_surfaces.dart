@@ -12,15 +12,9 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     this.navigationBlur = 28,
     this.panelBlur = 20,
     this.panelEdge = const Color(0xFFFFFFFF),
-    this.panelHighlights = const [
-      Color(0x80FFFFFF),
-      Color(0x18FFFFFF),
-      Color(0x14D5DCE5),
-    ],
     this.panelShadow = const Color(0x0629313D),
     this.heroShadow = const Color(0x0829313D),
     this.navigationInactive = const Color(0xFF77797E),
-    this.panelNoise = .0008,
   });
 
   factory AppSurfaces.fromScheme(ColorScheme colors) => AppSurfaces(
@@ -33,13 +27,6 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     panelEdge: colors.brightness == Brightness.light
         ? Colors.white
         : colors.onSurface.withValues(alpha: .08),
-    panelHighlights: colors.brightness == Brightness.light
-        ? const [Color(0x80FFFFFF), Color(0x18FFFFFF), Color(0x14D5DCE5)]
-        : [
-            colors.onSurface.withValues(alpha: .025),
-            Colors.transparent,
-            Colors.black.withValues(alpha: .04),
-          ],
     panelShadow: colors.brightness == Brightness.light
         ? const Color(0x0629313D)
         : Colors.black.withValues(alpha: .12),
@@ -56,8 +43,6 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
   final double panelBlur;
   final Color panelEdge, panelShadow;
   final Color heroShadow, navigationInactive;
-  final double panelNoise;
-  final List<Color> panelHighlights;
 
   static AppSurfaces of(BuildContext context) =>
       Theme.of(context).extension<AppSurfaces>() ??
@@ -75,8 +60,6 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     Color? panelShadow,
     Color? heroShadow,
     Color? navigationInactive,
-    double? panelNoise,
-    List<Color>? panelHighlights,
   }) => AppSurfaces(
     panel: panel ?? this.panel,
     modal: modal ?? this.modal,
@@ -88,8 +71,6 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     panelShadow: panelShadow ?? this.panelShadow,
     heroShadow: heroShadow ?? this.heroShadow,
     navigationInactive: navigationInactive ?? this.navigationInactive,
-    panelNoise: panelNoise ?? this.panelNoise,
-    panelHighlights: panelHighlights ?? this.panelHighlights,
   );
 
   @override
@@ -110,11 +91,6 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
         other.navigationInactive,
         t,
       )!,
-      panelNoise: lerpDouble(panelNoise, other.panelNoise, t)!,
-      panelHighlights: [
-        for (var i = 0; i < 3; i++)
-          Color.lerp(panelHighlights[i], other.panelHighlights[i], t)!,
-      ],
     );
   }
 }

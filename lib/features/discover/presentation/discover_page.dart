@@ -201,10 +201,10 @@ class _DiscoveryShortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      (AppGlyph.trophy, context.l10n.browseRankings, '/rankings'),
-      (AppGlyph.tag, context.l10n.discoverPageTitle, '/trending-tags'),
+      (AppGlyph.trophyFilled, context.l10n.browseRankings, '/rankings'),
+      (AppGlyph.tagFilled, context.l10n.discoverPageTitle, '/trending-tags'),
       (AppGlyph.users, context.l10n.recommendedArtists, '/artists/recommended'),
-      (AppGlyph.sparkles, context.l10n.discoverPageLabel2, '/latest'),
+      (AppGlyph.sparklesFilled, context.l10n.discoverPageLabel2, '/latest'),
     ];
     final colors = Theme.of(context).colorScheme;
     return Padding(

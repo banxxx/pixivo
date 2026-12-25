@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/app_data_mode.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/domain/artist.dart';
@@ -109,6 +110,7 @@ class ArtistFollowButton extends ConsumerWidget {
     if (ref.watch(artistBlockedProvider(artistId))) {
       return Tooltip(
         message: context.l10n.blockDemoReason,
+        triggerMode: TooltipTriggerMode.longPress,
         child: OutlinedButton.icon(
           key: ValueKey('artist-follow-$artistId'),
           onPressed: null,
@@ -153,11 +155,11 @@ class ArtistFollowButton extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OutlinedButton.icon(
+        OutlinedButton(
           key: ValueKey('artist-follow-$artistId'),
           style: compact
               ? OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 30),
+                  minimumSize: Size(followed == true ? 79 : 67, 30),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   backgroundColor: followed == true
                       ? Theme.of(context).colorScheme.surfaceContainerHighest
@@ -172,7 +174,7 @@ class ArtistFollowButton extends ConsumerWidget {
                   side: BorderSide.none,
                   textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(
                     fontSize: 12,
-                    height: 18 / 12,
+                    height: 17 / 12,
                     fontWeight: FontWeight.w500,
                   ),
                   shape: RoundedRectangleBorder(
@@ -181,7 +183,7 @@ class ArtistFollowButton extends ConsumerWidget {
                   tapTargetSize: paddedTapTarget
                       ? MaterialTapTargetSize.padded
                       : MaterialTapTargetSize.shrinkWrap,
-                )
+                ).withoutPressOverlay()
               : null,
           onPressed: busy
               ? null
@@ -201,13 +203,16 @@ class ArtistFollowButton extends ConsumerWidget {
                     );
                   }
                 },
-          icon: busy
-              ? const SizedBox.square(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (busy)
+                const SizedBox.square(
                   dimension: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : compact
-              ? AppGlyphIcon(
+              else if (compact)
+                AppGlyphIcon(
                   mustConfirm
                       ? AppGlyph.refresh
                       : followed == true
@@ -220,7 +225,8 @@ class ArtistFollowButton extends ConsumerWidget {
                       ? Theme.of(context).colorScheme.onPrimary
                       : Theme.of(context).colorScheme.primary,
                 )
-              : Icon(
+              else
+                Icon(
                   mustConfirm
                       ? Icons.sync
                       : followed == true
@@ -228,7 +234,10 @@ class ArtistFollowButton extends ConsumerWidget {
                       : Icons.add,
                   size: 18,
                 ),
-          label: Text(label),
+              SizedBox(width: compact ? 5 : 8),
+              Flexible(child: Text(label)),
+            ],
+          ),
         ),
         if (state.error != null && !busy)
           TextButton(

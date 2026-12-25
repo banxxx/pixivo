@@ -25,6 +25,7 @@ class SearchArtistResults extends StatelessWidget {
       label: context.l10n.searchArtistResultsFor(word),
       action: Tooltip(
         message: context.l10n.searchUserOrderHint,
+        triggerMode: TooltipTriggerMode.longPress,
         child: Text(
           context.l10n.searchSortLatest,
           style: TextStyle(

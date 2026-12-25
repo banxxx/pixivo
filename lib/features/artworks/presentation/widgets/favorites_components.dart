@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../shared/theme/app_press.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../application/favorites_scope.dart';
 import '../../domain/bookmark_visibility.dart';
@@ -77,7 +78,7 @@ class FavoritesFilters extends StatelessWidget {
                       foregroundColor: visibility == v
                           ? c.onSurface
                           : c.onSurfaceVariant,
-                    ),
+                    ).withoutPressOverlay(),
                     onPressed: onVisibility == null
                         ? null
                         : () => onVisibility!(v),
@@ -129,6 +130,7 @@ class FavoritesFilters extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Tooltip(
+                    triggerMode: TooltipTriggerMode.longPress,
                     message: tag ?? s.bookmarkTagsSheetTitle2,
                     child: TextButton(
                       key: const ValueKey('bookmark-tags-filter'),

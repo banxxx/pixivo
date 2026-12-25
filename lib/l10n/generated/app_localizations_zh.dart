@@ -3206,6 +3206,114 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountPageFailureMessage6 => '网络连接失败，请检查网络后重试。';
 
   @override
+  String get authBrowserFailed => '无法完成浏览器授权，请关闭旧登录页后重试。';
+
+  @override
+  String get authCallbackInvalid => '浏览器返回的授权信息不完整或无效，请重新登录。';
+
+  @override
+  String get authCallbackStale => '授权结果与本次登录不匹配，请关闭旧登录页后重试。';
+
+  @override
+  String get authBrowserDenied => 'Pixiv 未完成网页授权，请重新登录。';
+
+  @override
+  String get authSecureConnectionFailed => '无法与 Pixiv 建立安全连接，请检查设备时间和代理设置。';
+
+  @override
+  String get authProxyFailed => '代理要求身份验证，请检查代理设置。';
+
+  @override
+  String get authRedirectBlocked => '认证请求遇到意外跳转，已停止登录。请检查网络或代理。';
+
+  @override
+  String get authClientRejected => '客户端授权配置不可用，请检查应用配置。';
+
+  @override
+  String get authRequestInvalid => '认证请求参数无效，请重新登录。';
+
+  @override
+  String get authRequestRejected => 'Pixiv 未接受本次认证请求，请稍后重新登录。';
+
+  @override
+  String get authResponseInvalid => '无法识别认证服务的响应，请检查网络或代理。';
+
+  @override
+  String get authResponseIncomplete => '认证服务返回的登录信息不完整或格式异常。';
+
+  @override
+  String get authAccountInvalid => '无法确认认证结果中的账号，请重新登录。';
+
+  @override
+  String get authResponseConflict => '认证服务返回的登录信息相互矛盾，已停止登录。';
+
+  @override
+  String get authConnectTimeout => '连接 Pixiv 认证服务超时，请检查设备网络或代理后重试。';
+
+  @override
+  String get authSendTimeout => '发送认证请求超时，请检查设备网络后重试。';
+
+  @override
+  String get authReceiveTimeout => '等待 Pixiv 认证服务响应超时，请稍后重试。';
+
+  @override
+  String get authServerTimeout => '认证服务返回请求超时（HTTP 408），请稍后重试。';
+
+  @override
+  String get authResultExpired => '认证结果已过期，请检查设备时间后重试。';
+
+  @override
+  String get connectionDiagnosticsTitle => '检查连接';
+
+  @override
+  String get connectionDiagnosticsStandard => '连接方式为应用默认设置。';
+
+  @override
+  String get connectionDiagnosticsUsingProxy => '已启用模拟器电脑代理。';
+
+  @override
+  String get connectionDiagnosticsInvalidProxy =>
+      '模拟器代理端口无效。请填写 1 到 65535 之间的 HTTP 或混合端口，或移除该参数后重新运行。';
+
+  @override
+  String get connectionDiagnosticsDescription =>
+      '仅匿名检查三个主机。收到 HTTP 响应（包括 4xx）说明有应答，登录和内容访问仍需单独验证。';
+
+  @override
+  String get connectionDiagnosticsOAuth => '登录认证';
+
+  @override
+  String get connectionDiagnosticsApi => '作品接口';
+
+  @override
+  String get connectionDiagnosticsImages => '官方图片';
+
+  @override
+  String get connectionDiagnosticsRetry => '重新检查';
+
+  @override
+  String connectionDiagnosticsResponded(int status, int elapsed) {
+    return '有响应 · HTTP $status · $elapsed 毫秒';
+  }
+
+  @override
+  String connectionDiagnosticsServerUnavailable(int status) {
+    return '服务异常 · HTTP $status';
+  }
+
+  @override
+  String get connectionDiagnosticsProxyAuthentication => '代理要求身份验证（HTTP 407）';
+
+  @override
+  String get connectionDiagnosticsTimeout => '检查超时，请检查网络或代理';
+
+  @override
+  String get connectionDiagnosticsNetworkFailure => '连接失败，请检查网络或代理';
+
+  @override
+  String get connectionDiagnosticsCertificateFailure => '安全连接失败，请检查证书或设备时间';
+
+  @override
   String get accountPageFailureMessage7 => '连接超时，请重试。';
 
   @override

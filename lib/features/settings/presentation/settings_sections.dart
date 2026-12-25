@@ -5,6 +5,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_icons.dart';
 import '../../../shared/theme/app_layout.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
 import 'settings_row.dart';
 
@@ -35,15 +36,17 @@ class SettingsSection extends StatelessWidget {
   const SettingsSection({
     required this.title,
     required this.children,
+    this.overview = false,
     super.key,
   });
   final String title;
   final List<Widget> children;
+  final bool overview;
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(
       AppLayout.of(context).panelInset,
-      16,
+      overview ? 0 : 16,
       AppLayout.of(context).panelInset,
       AppLayout.of(context).gap,
     ),
@@ -54,14 +57,17 @@ class SettingsSection extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: Theme.of(context).textTheme.bodySmall!
-                .copyWith(fontSize: 13),
+            style: Theme.of(context).textTheme.bodySmall!.copyWith(
+              fontSize: 13,
+              height: overview ? 20 / 13 : null,
+              fontWeight: overview ? FontWeight.w500 : null,
+            ),
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: overview ? 8 : 14),
         AppSurface.frosted(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: overview ? 4 : 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: children,
@@ -113,10 +119,12 @@ class SettingsLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final theme = Theme.of(context);
       final stack =
           constraints.maxWidth < 340 ||
           MediaQuery.textScalerOf(context).scale(15) > 18;
       return SettingsRow(
+        overview: true,
         title: title,
         subtitle: stack && value != null
             ? [?subtitle, value!].join(' · ')
@@ -131,17 +139,17 @@ class SettingsLink extends StatelessWidget {
                 child: Text(
                   value!,
                   textAlign: TextAlign.end,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall!.copyWith(height: 17 / 12),
                 ),
               ),
               const SizedBox(width: 12),
             ],
-            ExcludeSemantics(
-              child: Icon(
-                AppIcons.next,
-                size: 16,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            AppGlyphIcon(
+              AppGlyph.chevronRight,
+              size: 16,
+              color: theme.brightness == Brightness.light
+                  ? const Color(0xFFA7ADB7)
+                  : theme.colorScheme.outline,
             ),
           ],
         ),

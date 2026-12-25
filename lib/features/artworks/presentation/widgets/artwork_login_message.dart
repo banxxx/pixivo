@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../shared/theme/app_press.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../auth/application/auth_state.dart';
@@ -48,7 +49,7 @@ class ArtworkLoginMessage extends ConsumerWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: foregroundColor,
                   minimumSize: const Size(120, 48),
-                ),
+                ).withoutPressOverlay(),
                 child: Text(
                   expired
                       ? context.l10n.artworkLoginMessageChild

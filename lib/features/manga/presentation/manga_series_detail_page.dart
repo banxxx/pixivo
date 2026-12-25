@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
@@ -724,7 +725,7 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                     ? const Color(0xFF17181A)
                     : const Color(0xFF656D78),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
+              ).withoutPressOverlay(),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_surface.dart';
@@ -594,7 +595,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(16),
               ),
               textStyle: buttonText,
-            ),
+            ).withoutPressOverlay(),
             onPressed: busy ? null : () => _toc(fromContent: true),
             child: Text(
               s.readerDirectory,
@@ -717,7 +718,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
               borderRadius: BorderRadius.circular(16),
             ),
             textStyle: buttonText,
-          ),
+          ).withoutPressOverlay(),
           onPressed: _leaving ? null : _openSeries,
           child: Text(
             s.readerBackSeries,

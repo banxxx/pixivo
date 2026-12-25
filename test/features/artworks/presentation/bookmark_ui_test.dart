@@ -118,6 +118,13 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('bookmark-visibility-private')),
       );
+      await tester.pump();
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const ValueKey('bookmark-save')))
+            .onPressed,
+        isNotNull,
+      );
       await tester.tap(find.byKey(const ValueKey('bookmark-save')));
       await tester.pumpAndSettle();
       expect(
@@ -249,13 +256,37 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('bookmark-one')));
       await tester.pumpAndSettle();
-      expect(find.text('暂时无法修改这件作品的收藏'), findsOneWidget);
+      expect(find.text('收藏未完成，当前状态已恢复'), findsOneWidget);
       expect(
         tester
             .widget<IconButton>(find.byKey(const ValueKey('bookmark-one')))
             .isSelected,
         isTrue,
       );
+    },
+  );
+
+  testWidgets(
+    'holding the card heart opens its editor without a direct write',
+    (tester) async {
+      final repository = _Repository();
+      await _mount(
+        tester,
+        repository,
+        Scaffold(
+          body: ArtworkBookmarkControl(artwork: _work('one'), cardStyle: true),
+        ),
+      );
+      await tester.longPress(find.byKey(const ValueKey('bookmark-one')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('bookmark-editor-sheet')),
+        findsOneWidget,
+      );
+      expect(repository.writes, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('bookmark-cancel')));
+      await tester.pumpAndSettle();
+      expect(repository.writes, isEmpty);
     },
   );
 

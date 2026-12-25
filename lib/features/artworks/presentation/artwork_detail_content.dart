@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../content_control/application/demo_social.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artists/presentation/artist_avatar.dart';
@@ -344,7 +345,7 @@ class _DetailInformation extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             foregroundColor: c.onSurfaceVariant,
             disabledForegroundColor: c.onSurfaceVariant,
-          ),
+          ).withoutPressOverlay(),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -446,6 +447,7 @@ class _DetailInformation extends ConsumerWidget {
               else
                 Tooltip(
                   message: l.detailTranslationUnavailable,
+                  triggerMode: TooltipTriggerMode.longPress,
                   child: Semantics(
                     enabled: false,
                     child: Padding(
@@ -576,7 +578,7 @@ class _ArtworkByline extends StatelessWidget {
               alignment: Alignment.centerLeft,
               minimumSize: const Size(48, 48),
               foregroundColor: c.onSurfaceVariant,
-            ),
+            ).withoutPressOverlay(),
             child: Text(
               '# ${tag.name}',
               style: const TextStyle(fontSize: 11, height: 16 / 11),
@@ -663,7 +665,7 @@ class _ArtworkByline extends StatelessWidget {
               minimumSize: const Size(48, 48),
               foregroundColor: c.onSurfaceVariant,
               iconSize: 17,
-            ),
+            ).withoutPressOverlay(),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

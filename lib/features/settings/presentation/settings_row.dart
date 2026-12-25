@@ -43,6 +43,7 @@ class SettingsRow extends StatelessWidget {
     this.onTap,
     this.canRequestFocus = true,
     this.excludeTapSemantics = false,
+    this.overview = false,
     this.verticalPadding = 10,
     super.key,
   });
@@ -54,6 +55,7 @@ class SettingsRow extends StatelessWidget {
   final Widget? control;
   final VoidCallback? onTap;
   final bool canRequestFocus, excludeTapSemantics;
+  final bool overview;
   final double verticalPadding;
 
   @override
@@ -72,6 +74,7 @@ class SettingsRow extends StatelessWidget {
               title,
               style: theme.textTheme.bodyMedium!.copyWith(
                 fontSize: 15,
+                height: overview ? 22 / 15 : null,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -86,13 +89,16 @@ class SettingsRow extends StatelessWidget {
           canRequestFocus: canRequestFocus,
           excludeFromSemantics: excludeTapSemantics,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
+            constraints: BoxConstraints(minHeight: overview ? 60 : 64),
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: 20,
                 vertical: verticalPadding,
               ),
               child: Column(
+                mainAxisAlignment: overview
+                    ? MainAxisAlignment.center
+                    : MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(

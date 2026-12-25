@@ -137,6 +137,23 @@ SettingsLink _link(WidgetTester tester, String route) => tester
     .singleWhere((link) => link.route == route);
 
 void main() {
+  testWidgets('O1 keeps all eleven design rows within the standard screen', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 44, bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 24);
+    await _mount(tester, _Preferences());
+    const tops = [200, 260, 364, 424, 484, 544, 648, 708, 768, 828, 888];
+    final rows = find.byType(SettingsLink);
+    expect(rows, findsNWidgets(tops.length));
+    for (var i = 0; i < tops.length; i++) {
+      expect(
+        tester.getRect(rows.at(i)),
+        Rect.fromLTWH(20, tops[i].toDouble(), 350, 60),
+      );
+    }
+  });
+
   testWidgets(
     'all eleven overview entries navigate within their design groups',
     (tester) async {

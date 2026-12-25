@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../application/ugoira_controller.dart';
 import '../domain/ugoira.dart';
 import 'ugoira_labels.dart';
@@ -145,7 +146,7 @@ class UgoiraLoadingPanel extends StatelessWidget {
                         foregroundColor: Colors.white,
                         minimumSize: Size(48, actionHeight),
                         textStyle: style(14, 20),
-                      ),
+                      ).withoutPressOverlay(),
                       onPressed: onCancel,
                       child: Text(s.ugoiraPlayerPageChild4),
                     ),
@@ -168,7 +169,7 @@ class UgoiraLoadingPanel extends StatelessWidget {
                       minimumSize: Size(48, actionHeight),
                       foregroundColor: Colors.white,
                       textStyle: style(14, 20),
-                    ),
+                    ).withoutPressOverlay(),
                     onPressed: onLogin,
                     child: Text(s.ugoiraPlayerPageChild6),
                   ),

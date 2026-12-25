@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -130,7 +131,7 @@ class SearchLanding extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         textStyle: Theme.of(context).textTheme.labelSmall!
                             .copyWith(fontSize: 11),
-                      ),
+                      ).withoutPressOverlay(),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           maxWidth: MediaQuery.sizeOf(context).width - 120,

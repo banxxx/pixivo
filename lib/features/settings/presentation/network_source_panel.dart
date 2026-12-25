@@ -214,6 +214,7 @@ class NetworkSourcePanel extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Tooltip(
                     message: s.networkSelectionPending,
+                    triggerMode: TooltipTriggerMode.longPress,
                     child: SizedBox.square(
                       dimension: 44,
                       child: Center(

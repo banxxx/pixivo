@@ -8,6 +8,68 @@ import '../../../support/main_discovery_fakes.dart';
 import '../../../support/image_loading.dart';
 
 void main() {
+  testWidgets('A2 keeps long metadata separate from the five-dot track', (
+    tester,
+  ) async {
+    final f = MainDiscoveryFixture();
+    final first = f.spotlights.items.first;
+    f.spotlights.items = [
+      SpotlightArticle(
+        id: first.id,
+        title: first.title,
+        url: first.url,
+        thumbnail: first.thumbnail,
+        category: '一段超出设计说明栏宽度的合成分类文字',
+        publishedAt: DateTime(2026, 1, 1, 11),
+      ),
+      ...f.spotlights.items.skip(1),
+    ];
+    await _mount(tester, f);
+    final feature = tester.getRect(
+      find.byKey(const ValueKey('discover-feature')),
+    );
+    final dots = tester.getRect(
+      find.byKey(const ValueKey('discover-feature-dots')),
+    );
+    final text = tester.getRect(find.textContaining('合成分类文字 · 11:00'));
+    expect(dots.center.dx, 179.5);
+    expect(dots.center.dy, closeTo(feature.top + 158, .6));
+    expect(dots.left - text.right, greaterThanOrEqualTo(8));
+    expect(
+      tester.getSize(find.widgetWithText(TextButton, '特辑')).shortestSide,
+      greaterThanOrEqualTo(48),
+    );
+    await tester.drag(find.byType(PageView), const Offset(-330, 0));
+    await settleImageWidgets(tester);
+    expect(find.text('合成特辑 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('discover-feature-dots')), findsOneWidget);
+  });
+
+  testWidgets(
+    'a single article without metadata has no empty caption or dots',
+    (tester) async {
+      final f = MainDiscoveryFixture();
+      final article = f.spotlights.items.first;
+      f.spotlights.items = [
+        SpotlightArticle(
+          id: article.id,
+          title: article.title,
+          url: article.url,
+          thumbnail: article.thumbnail,
+        ),
+      ];
+      await _mount(tester, f);
+      final feature = tester.getRect(
+        find.byKey(const ValueKey('discover-feature')),
+      );
+      expect(find.byKey(const ValueKey('discover-feature-dots')), findsNothing);
+      expect(
+        tester.getRect(find.text(article.title)).bottom,
+        closeTo(feature.bottom - 14, .5),
+      );
+    },
+  );
+
   testWidgets(
     'failed feature leaves following visible and retries only feature',
     (tester) async {

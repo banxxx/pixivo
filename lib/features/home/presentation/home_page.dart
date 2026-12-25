@@ -416,7 +416,7 @@ class _HomeHeader extends StatelessWidget {
                                           : 13,
                                       height: category == destination
                                           ? 30 / 18
-                                          : 20 / 13,
+                                          : 19 / 13,
                                       fontWeight: category == destination
                                           ? FontWeight.w600
                                           : FontWeight.w400,
@@ -484,7 +484,7 @@ class _TrendingStrip extends ConsumerWidget {
         height:
             33 * (MediaQuery.textScalerOf(context).scale(10) / 10).clamp(1, 2),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 1),
           child: Row(
             children: [
               InkWell(
@@ -501,6 +501,7 @@ class _TrendingStrip extends ConsumerWidget {
                       context.l10n.browseTrends,
                       style: TextStyle(
                         fontSize: 10,
+                        height: 14 / 10,
                         fontWeight: FontWeight.w600,
                         color: colors.onSurfaceVariant,
                       ),
@@ -537,7 +538,7 @@ class _TrendingStrip extends ConsumerWidget {
                       else
                         for (final tag in tags.value!.take(3))
                           Padding(
-                            padding: const EdgeInsets.only(right: 12),
+                            padding: const EdgeInsets.only(right: 8),
                             child: InkWell(
                               onTap: () =>
                                   context.push(trendingTagLocation(tag.name)),
@@ -547,7 +548,10 @@ class _TrendingStrip extends ConsumerWidget {
                                 ),
                                 child: Text(
                                   '#${tag.name}',
-                                  style: const TextStyle(fontSize: 10),
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    height: 14 / 10,
+                                  ),
                                 ),
                               ),
                             ),
@@ -560,12 +564,15 @@ class _TrendingStrip extends ConsumerWidget {
                 width: 28,
                 child: IconButton(
                   tooltip: context.l10n.discoverPageTitle,
+                  alignment: Alignment.centerRight,
                   padding: EdgeInsets.zero,
                   onPressed: () => context.push('/trending-tags'),
                   icon: AppGlyphIcon(
                     AppGlyph.chevronRight,
                     size: 13,
-                    color: colors.onSurfaceVariant,
+                    color: colors.brightness == Brightness.light
+                        ? const Color(0xFFA7ADB7)
+                        : colors.outline,
                   ),
                 ),
               ),

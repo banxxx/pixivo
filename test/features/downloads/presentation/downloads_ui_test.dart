@@ -101,6 +101,7 @@ void main() {
       '2',
     );
     await tester.tap(find.text('PNG'));
+    await tester.pump();
     await tester.ensureVisible(find.byKey(const ValueKey('download-confirm')));
     await tester.tap(find.byKey(const ValueKey('download-confirm')));
     await tester.pumpAndSettle();
@@ -177,7 +178,7 @@ void main() {
       tester,
       Scaffold(body: ArtworkShareButton(detail: _detail())),
     );
-    await tester.tap(find.text('分享'));
+    await tester.tap(find.byTooltip('分享'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('artwork-share-system')));
     await tester.pumpAndSettle();
@@ -294,7 +295,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(attempts, 1);
       expect(fixture.store.jobs, hasLength(1));
-      expect(find.textContaining('图片缓存清理失败'), findsOneWidget);
+      expect(find.text('图片缓存未清理，可单独重试。'), findsOneWidget);
     },
   );
 

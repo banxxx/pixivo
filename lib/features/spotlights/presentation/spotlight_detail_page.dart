@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/modal_action_session.dart';
 import '../../artworks/application/artwork_providers.dart';
@@ -804,7 +805,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                         .colorScheme
                         .surfaceContainerLow,
                     foregroundColor: Theme.of(context).colorScheme.onSurface,
-                  ),
+                  ).withoutPressOverlay(),
                   child: Text(l.spotDetailDiscover),
                 ),
               ),

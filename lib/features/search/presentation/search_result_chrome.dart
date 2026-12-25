@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../application/demo_search_order.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
@@ -64,7 +65,7 @@ class SearchSortButton extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         minimumSize: const Size(48, 48),
         foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      ).withoutPressOverlay(),
       onPressed: () async {
         FocusScope.of(context).unfocus();
         final box = context.findRenderObject()! as RenderBox;

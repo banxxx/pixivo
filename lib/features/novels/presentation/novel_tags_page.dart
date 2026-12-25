@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -445,7 +446,7 @@ class _ManagerState extends ConsumerState<_Manager> {
                                       .textTheme
                                       .bodySmall!
                                       .copyWith(fontSize: 11, height: 16 / 11),
-                                ),
+                                ).withoutPressOverlay(),
                                 onPressed: () => _viewCompletion(completed),
                                 child: Text(l.ntViewConfirmed),
                               ),
@@ -487,7 +488,7 @@ class _TagLoginPreview extends ConsumerWidget {
           ),
           textStyle: Theme.of(context).textTheme.labelLarge!
               .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
+        ).withoutPressOverlay(),
         child: Text(
           primary ? l.tagDemoLoginButton : l.tagDemoLater,
           textAlign: TextAlign.center,

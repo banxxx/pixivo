@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../core/config/demo_ranking.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -244,7 +245,7 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                         foregroundColor: rank == _ranking
                             ? Theme.of(context).colorScheme.onSurface
                             : Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                      ).withoutPressOverlay(),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -295,7 +296,7 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
-              ),
+              ).withoutPressOverlay(),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

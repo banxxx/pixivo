@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/theme/app_icon_palette.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -103,7 +104,7 @@ class FeedbackCategoryControl extends StatelessWidget {
                         height: 17 / 12,
                         fontWeight: FontWeight.w500,
                       ),
-                    ),
+                    ).withoutPressOverlay(),
                     onPressed: onChanged == null
                         ? null
                         : () => onChanged!(category),

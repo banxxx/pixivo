@@ -81,7 +81,7 @@ class ArtistRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Flexible(
                   flex: 0,
                   child: ArtistFollowButton(artist: artist, compact: true),

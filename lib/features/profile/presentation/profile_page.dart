@@ -40,7 +40,6 @@ class ProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final demo = ref.watch(appDataModeProvider) == AppDataMode.demo;
     final account = ref.watch(authStateProvider);
-    final expired = _profileExpired(account);
     final userId = ref.watch(currentUserIdProvider);
     final canReadProfile =
         userId != null && !account.isGuest && (demo || account.hasSession);
@@ -75,12 +74,10 @@ class ProfilePage extends ConsumerWidget {
                           child: Text(
                             key: const ValueKey('profile-heading'),
                             context.l10n.navigationProfile,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 17,
                               height: 25 / 17,
-                              fontWeight: expired
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -170,21 +167,16 @@ class ProfilePage extends ConsumerWidget {
                       _SignedOutPanel(account: account),
                       ProfileSection(
                         title: context.l10n.profileLocalContent,
-                        gap: 20,
+                        local: true,
                         children: [
-                          _history(context, go, local: true, expired: expired),
-                          _downloads(
-                            context,
-                            go,
-                            local: true,
-                            expired: expired,
-                          ),
+                          _history(context, go, local: true),
+                          _downloads(context, go, local: true),
                         ],
                       ),
                       if (account.isGuest)
                         ProfileSection(
                           title: context.l10n.profileAccountFeatures,
-                          gap: 20,
+                          local: true,
                           children: [
                             ProfileEntry(
                               title: context.l10n.profileCollectionSection,
@@ -228,12 +220,10 @@ class ProfilePage extends ConsumerWidget {
     BuildContext context,
     void Function(String) go, {
     bool local = false,
-    bool expired = false,
   }) => ProfileEntry(
     key: const ValueKey('profile-history'),
     title: context.l10n.historyPageTitle2,
     subtitle: local ? context.l10n.profileLocalHistoryDescription : null,
-    titleWeight: expired ? FontWeight.w500 : FontWeight.w400,
     glyph: AppGlyph.history,
     tone: AppIconTone.accent,
     onTap: () => go('/history'),
@@ -243,12 +233,10 @@ class ProfilePage extends ConsumerWidget {
     BuildContext context,
     void Function(String) go, {
     bool local = false,
-    bool expired = false,
   }) => ProfileEntry(
     key: const ValueKey('profile-downloads'),
     title: context.l10n.downloads,
     subtitle: local ? context.l10n.profileLocalDownloadsDescription : null,
-    titleWeight: expired ? FontWeight.w500 : FontWeight.w400,
     glyph: AppGlyph.download,
     tone: AppIconTone.green,
     onTap: () => go('/downloads'),
@@ -310,14 +298,14 @@ class _SignedOutPanel extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: tint.background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
         context.l10n.profileGuestBadge,
         style: TextStyle(
           fontSize: 10.5,
           height: 15 / 10.5,
-          fontWeight: FontWeight.w400,
+          fontWeight: FontWeight.w500,
           color: tint.foreground,
         ),
       ),
@@ -360,12 +348,10 @@ class _SignedOutPanel extends ConsumerWidget {
                           Text(
                             key: const ValueKey('profile-signed-out-title'),
                             title,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 20,
                               height: 1.45,
-                              fontWeight: expired
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 5),
@@ -386,7 +372,7 @@ class _SignedOutPanel extends ConsumerWidget {
                       ),
                     ),
                     if (guest && !compact) ...[
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 14),
                       badge,
                     ],
                   ],
@@ -411,7 +397,9 @@ class _SignedOutPanel extends ConsumerWidget {
                               child: Text(
                                 context.l10n.profileGuestSignIn,
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w400,
+                                  fontSize: 13,
+                                  height: 19 / 13,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -450,28 +438,26 @@ class _SignedOutPanel extends ConsumerWidget {
                       expired
                           ? context.l10n.artworkLoginMessageChild
                           : context.l10n.artistFailureMessageChild,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 14,
                         height: 20 / 14,
-                        fontWeight: expired ? FontWeight.w500 : FontWeight.w400,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
                   TextButton(
                     key: const ValueKey('profile-enter-guest'),
-                    style: expired
-                        ? TextButton.styleFrom(
-                            minimumSize: const Size.fromHeight(44),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            tapTargetSize: MaterialTapTargetSize.padded,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          )
-                        : null,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size.fromHeight(44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
                     onPressed: blocked
                         ? null
                         : () async {
@@ -484,7 +470,7 @@ class _SignedOutPanel extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 14,
                         height: 20 / 14,
-                        fontWeight: expired ? FontWeight.w500 : FontWeight.w400,
+                        fontWeight: FontWeight.w500,
                         color: colors.onSurfaceVariant,
                       ),
                     ),
@@ -558,9 +544,9 @@ class _GuestSignInButton extends StatelessWidget {
                     child: Text(
                       label,
                       style: TextStyle(
-                        fontSize: 14,
-                        height: 20 / 14,
-                        fontWeight: FontWeight.w400,
+                        fontSize: 13,
+                        height: 19 / 13,
+                        fontWeight: FontWeight.w500,
                         color: colors.onPrimary,
                       ),
                     ),

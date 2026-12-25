@@ -257,10 +257,70 @@ void main() {
     await manager.signIn();
     expect(manager.state.issue, AuthIssue.authorize);
     expect(manager.state.failure!.kind, AppFailureKind.unknown);
+    expect(manager.state.authFailureCode, 'AUTH-UNKNOWN');
     repository.onAuthorize = null;
     await manager.retry();
     expect(manager.state.phase, AuthPhase.signedIn);
+    expect(manager.state.authFailureCode, isNull);
   });
+
+  test('records that expire before commit are not stored or reported as parse failures', () async {
+    final expired = syntheticSessionRecord(expiresAt: now);
+    final store = MemorySessionStore();
+    final repository = SyntheticAuthRepository(
+      authorizationResult: expired,
+      onRefresh: (_, _) async => expired,
+    );
+    final manager = managerFor(repository: repository, store: store);
+    await manager.initialize();
+    await manager.signIn();
+    expect(manager.state.authFailureCode, 'AUTH-EXPIRED');
+    expect(store.accountWrites, isEmpty);
+    repository.authorizationResult = syntheticSessionRecord();
+    await manager.retry();
+    final current = manager.current!;
+    await expectLater(
+      manager.refresh(current, rejectedRevision: current.credentialRevision),
+      throwsA(_failure(AppFailureKind.timeout)),
+    );
+    expect(manager.state.authFailureCode, 'REFRESH-EXPIRED');
+    expect(manager.current, same(current));
+    expect(store.accountWrites, hasLength(1));
+  });
+
+  test(
+    'diagnostics distinguish refresh and discard invalid status values',
+    () async {
+      final store = MemorySessionStore(value: syntheticSessionRecord());
+      var status = 403;
+      final repository = SyntheticAuthRepository(
+        onRefresh: (_, _) async => throw AppFailure(
+          AppFailureKind.permissionDenied,
+          authReason: AuthFailureReason.http,
+          httpStatus: status,
+        ),
+      );
+      final manager = managerFor(repository: repository, store: store);
+      await manager.initialize();
+      final current = manager.current!;
+      for (final value in [403, 0, 600, 123456789]) {
+        status = value;
+        await expectLater(
+          manager.refresh(
+            current,
+            rejectedRevision: current.credentialRevision,
+          ),
+          throwsA(_failure(AppFailureKind.permissionDenied)),
+        );
+        expect(
+          manager.state.authFailureCode,
+          status == 403 ? 'REFRESH-HTTP · HTTP 403' : 'REFRESH-HTTP',
+        );
+        expect(manager.current, same(current));
+        expect(store.accountWrites, isEmpty);
+      }
+    },
+  );
 
   test('a late storage restore cannot undo logout', () async {
     final restoration = Completer<SessionRecord?>();

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_press.dart';
+
 /// Compact selection that reflows instead of truncating large text.
 class AppSegmentedControl<T> extends StatelessWidget {
   const AppSegmentedControl({
@@ -67,7 +69,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                  ),
+                  ).withoutPressOverlay(),
                   onPressed: onChanged == null
                       ? null
                       : () => onChanged!(entry.key),

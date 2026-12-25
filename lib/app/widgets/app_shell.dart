@@ -61,19 +61,6 @@ class AppShell extends StatelessWidget {
                   color: AppSurfaces.of(context).navigation,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: const Alignment(-.57, -.82),
-                        end: const Alignment(.57, .82),
-                        colors: AppSurfaces.of(context).panelHighlights,
-                        stops: const [0, .5, 1],
-                      ),
-                      image: DecorationImage(
-                        image: const AssetImage(
-                          'assets/textures/frost-noise.png',
-                        ),
-                        fit: BoxFit.cover,
-                        opacity: AppSurfaces.of(context).panelNoise,
-                      ),
                       border: Border(
                         top: BorderSide(
                           color: AppSurfaces.of(context).panelEdge

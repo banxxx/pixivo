@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
@@ -27,24 +29,32 @@ class ProfileIdentity extends StatelessWidget {
         ? artist.name
         : fallbackName ?? context.l10n.signedIn;
     final account = detail?.accountName;
+    final colors = Theme.of(context).colorScheme;
     final identity = Row(
       children: [
-        Container(
-          width: 58,
-          height: 58,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
+        DecoratedBox(
+          decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            color: Theme.of(context).colorScheme.surface,
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x1029313D),
-                offset: Offset(0, 3),
-                blurRadius: 8,
+                color: Color(0x1A1F2023),
+                offset: Offset(0, 4),
+                blurRadius: 12,
               ),
             ],
           ),
-          child: ArtistAvatar(artist: artist, size: 52),
+          child: ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: ColoredBox(
+                color: colors.surface.withAlpha(0xD9),
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: ArtistAvatar(artist: artist, size: 52),
+                ),
+              ),
+            ),
+          ),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -58,7 +68,7 @@ class ProfileIdentity extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 20,
                   height: 1.45,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               if (account != null || artist.id != null) ...[
@@ -71,7 +81,9 @@ class ProfileIdentity extends StatelessWidget {
                     fontFamily: 'Inter',
                     fontSize: 11.5,
                     height: 14 / 11.5,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: colors.brightness == Brightness.light
+                        ? const Color(0xFF5F5750)
+                        : colors.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -108,9 +120,15 @@ class ProfileIdentity extends StatelessWidget {
                 height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  color: Theme.of(context).colorScheme.surface
-                      .withValues(alpha: .9),
+                  borderRadius: BorderRadius.circular(13),
+                  color: colors.surface.withAlpha(0xE6),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0A17181A),
+                      offset: Offset(0, 2),
+                      blurRadius: 6,
+                    ),
+                  ],
                 ),
                 child: const AppGlyphIcon(AppGlyph.edit, size: 16),
               ),
@@ -126,16 +144,16 @@ class ProfileSection extends StatelessWidget {
   const ProfileSection({
     required this.title,
     required this.children,
-    this.gap = 12,
+    this.local = false,
     super.key,
   });
   final String title;
   final List<Widget> children;
-  final double gap;
+  final bool local;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: gap),
+    padding: EdgeInsets.only(top: local ? 20 : 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -146,7 +164,7 @@ class ProfileSection extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               height: 19 / 13,
-              fontWeight: FontWeight.w400,
+              fontWeight: local ? FontWeight.w400 : FontWeight.w500,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
@@ -170,12 +188,10 @@ class ProfileEntry extends StatelessWidget {
     required this.tone,
     required this.onTap,
     this.subtitle,
-    this.titleWeight = FontWeight.w400,
     super.key,
   });
   final String title;
   final String? subtitle;
-  final FontWeight titleWeight;
   final AppGlyph glyph;
   final AppIconTone tone;
   final VoidCallback onTap;
@@ -201,7 +217,9 @@ class ProfileEntry extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: tint.background,
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(
+                    subtitle == null ? 12 : 11,
+                  ),
                 ),
                 child: AppGlyphIcon(glyph, color: tint.foreground),
               ),
@@ -215,7 +233,7 @@ class ProfileEntry extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         height: 20 / 14,
-                        fontWeight: titleWeight,
+                        fontWeight: FontWeight.w500,
                         color: colors.onSurface,
                       ),
                     ),
@@ -237,7 +255,9 @@ class ProfileEntry extends StatelessWidget {
               AppGlyphIcon(
                 AppGlyph.chevronRight,
                 size: 15,
-                color: colors.outline.withValues(alpha: .55),
+                color: colors.brightness == Brightness.light
+                    ? const Color(0xFFA7ADB7)
+                    : colors.outline,
               ),
             ],
           ),
@@ -320,7 +340,7 @@ class ProfileStats extends StatelessWidget {
                                   fontFamily: 'Inter',
                                   fontSize: 17,
                                   height: 21 / 17,
-                                  fontWeight: FontWeight.w400,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],

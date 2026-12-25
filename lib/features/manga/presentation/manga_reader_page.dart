@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../application/manga_reader_scope.dart';
 import 'manga_reader_components.dart';
 import 'manga_control_icon.dart';
@@ -964,7 +965,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     foregroundColor: Colors.white,
                     disabledForegroundColor: Colors.white38,
-                  ),
+                  ).withoutPressOverlay(),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -994,7 +995,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                     padding: EdgeInsets.zero,
                     foregroundColor: Colors.white,
                     disabledForegroundColor: Colors.white38,
-                  ),
+                  ).withoutPressOverlay(),
                   onPressed: forward
                       ? (start + step < widget.pages.length
                             ? guard(() => _jump(start + step))
@@ -1157,6 +1158,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                 tooltip: forward
                     ? s.mangaReaderPageTooltip3
                     : s.mangaReaderPageTooltip2,
+                highlightColor: Colors.transparent,
                 color: Colors.white,
                 disabledColor: Colors.white38,
                 onPressed: forward
@@ -1214,7 +1216,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                 foregroundColor: _showTranslated == show
                                     ? const Color(0xff15171b)
                                     : Colors.white,
-                              ),
+                              ).withoutPressOverlay(),
                               child: Text(
                                 label,
                                 style: const TextStyle(fontSize: 14),
@@ -1253,7 +1255,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                       minimumSize: const Size(88, 48),
                       padding: EdgeInsets.zero,
                       foregroundColor: Colors.white,
-                    ),
+                    ).withoutPressOverlay(),
                     child: Text(
                       s.mangaTextCompare,
                       style: const TextStyle(fontSize: 13),
@@ -1268,7 +1270,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                       minimumSize: const Size(88, 48),
                       padding: EdgeInsets.zero,
                       foregroundColor: Colors.white,
-                    ),
+                    ).withoutPressOverlay(),
                     child: Text(
                       s.mangaTextLayout,
                       style: const TextStyle(fontSize: 13),
@@ -1453,7 +1455,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                 minimumSize: const Size(48, 48),
                                 padding: EdgeInsets.zero,
                                 foregroundColor: Colors.white,
-                              ),
+                              ).withoutPressOverlay(),
                               icon: const MangaControlIcon(
                                 MangaControlGlyph.back,
                                 size: 24,
@@ -1578,7 +1580,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                           minimumSize: const Size(48, 48),
                                           padding: EdgeInsets.zero,
                                           foregroundColor: Colors.white,
-                                        ),
+                                        ).withoutPressOverlay(),
                                         child: Text(
                                           s.mangaTextView,
                                           style: mangaText(

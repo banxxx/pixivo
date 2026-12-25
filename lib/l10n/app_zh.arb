@@ -4381,6 +4381,149 @@
   "@accountPageFailureMessage6": {
     "description": "UI copy from lib/features/auth/presentation/account_page.dart"
   },
+  "authBrowserFailed": "无法完成浏览器授权，请关闭旧登录页后重试。",
+  "@authBrowserFailed": {
+    "description": "系统浏览器未能完成授权交接"
+  },
+  "authCallbackInvalid": "浏览器返回的授权信息不完整或无效，请重新登录。",
+  "@authCallbackInvalid": {
+    "description": "授权回调参数或地址未通过校验"
+  },
+  "authCallbackStale": "授权结果与本次登录不匹配，请关闭旧登录页后重试。",
+  "@authCallbackStale": {
+    "description": "返回的授权状态与当前尝试不符"
+  },
+  "authBrowserDenied": "Pixiv 未完成网页授权，请重新登录。",
+  "@authBrowserDenied": {
+    "description": "授权回调明确返回错误"
+  },
+  "authSecureConnectionFailed": "无法与 Pixiv 建立安全连接，请检查设备时间和代理设置。",
+  "@authSecureConnectionFailed": {
+    "description": "认证服务的证书或安全握手失败"
+  },
+  "authProxyFailed": "代理要求身份验证，请检查代理设置。",
+  "@authProxyFailed": {
+    "description": "代理要求身份验证"
+  },
+  "authRedirectBlocked": "认证请求遇到意外跳转，已停止登录。请检查网络或代理。",
+  "@authRedirectBlocked": {
+    "description": "认证请求收到重定向"
+  },
+  "authClientRejected": "客户端授权配置不可用，请检查应用配置。",
+  "@authClientRejected": {
+    "description": "客户端配置或授权范围无效"
+  },
+  "authRequestInvalid": "认证请求参数无效，请重新登录。",
+  "@authRequestInvalid": {
+    "description": "认证请求不符合接口要求"
+  },
+  "authRequestRejected": "Pixiv 未接受本次认证请求，请稍后重新登录。",
+  "@authRequestRejected": {
+    "description": "认证服务返回业务错误或未识别的 HTTP 错误"
+  },
+  "authResponseInvalid": "无法识别认证服务的响应，请检查网络或代理。",
+  "@authResponseInvalid": {
+    "description": "认证服务未返回可识别的 JSON 对象"
+  },
+  "authResponseIncomplete": "认证服务返回的登录信息不完整或格式异常。",
+  "@authResponseIncomplete": {
+    "description": "认证结果中的必要字段或有效期无效"
+  },
+  "authAccountInvalid": "无法确认认证结果中的账号，请重新登录。",
+  "@authAccountInvalid": {
+    "description": "认证结果缺少账号或刷新时账号不一致"
+  },
+  "authResponseConflict": "认证服务返回的登录信息相互矛盾，已停止登录。",
+  "@authResponseConflict": {
+    "description": "顶层和包装中的关键认证字段冲突"
+  },
+  "authConnectTimeout": "连接 Pixiv 认证服务超时，请检查设备网络或代理后重试。",
+  "@authConnectTimeout": {
+    "description": "连接认证服务时超时"
+  },
+  "authSendTimeout": "发送认证请求超时，请检查设备网络后重试。",
+  "@authSendTimeout": {
+    "description": "发送认证请求时超时"
+  },
+  "authReceiveTimeout": "等待 Pixiv 认证服务响应超时，请稍后重试。",
+  "@authReceiveTimeout": {
+    "description": "等待认证响应时超时"
+  },
+  "authServerTimeout": "认证服务返回请求超时（HTTP 408），请稍后重试。",
+  "@authServerTimeout": {
+    "description": "收到认证服务的 HTTP 408 响应"
+  },
+  "authResultExpired": "认证结果已过期，请检查设备时间后重试。",
+  "@authResultExpired": {
+    "description": "认证结果到达或保存时已过期"
+  },
+  "connectionDiagnosticsTitle": "检查连接",
+  "@connectionDiagnosticsTitle": {
+    "description": "登录页和网络设置中的连接检查入口"
+  },
+  "connectionDiagnosticsStandard": "连接方式为应用默认设置。",
+  "@connectionDiagnosticsStandard": {
+    "description": "未指定模拟器代理"
+  },
+  "connectionDiagnosticsUsingProxy": "已启用模拟器电脑代理。",
+  "@connectionDiagnosticsUsingProxy": {
+    "description": "只显示连接模式，不显示代理参数"
+  },
+  "connectionDiagnosticsInvalidProxy": "模拟器代理端口无效。请填写 1 到 65535 之间的 HTTP 或混合端口，或移除该参数后重新运行。",
+  "@connectionDiagnosticsInvalidProxy": {
+    "description": "调试构建端口无效时不发起检测或网页授权"
+  },
+  "connectionDiagnosticsDescription": "仅匿名检查三个主机。收到 HTTP 响应（包括 4xx）说明有应答，登录和内容访问仍需单独验证。",
+  "@connectionDiagnosticsDescription": {
+    "description": "说明匿名请求可以验证的范围"
+  },
+  "connectionDiagnosticsOAuth": "登录认证",
+  "@connectionDiagnosticsOAuth": {
+    "description": "Pixiv OAuth 主机"
+  },
+  "connectionDiagnosticsApi": "作品接口",
+  "@connectionDiagnosticsApi": {
+    "description": "Pixiv App API 主机"
+  },
+  "connectionDiagnosticsImages": "官方图片",
+  "@connectionDiagnosticsImages": {
+    "description": "Pixiv 作品图片主机"
+  },
+  "connectionDiagnosticsRetry": "重新检查",
+  "@connectionDiagnosticsRetry": {
+    "description": "再次发起匿名连接检查"
+  },
+  "connectionDiagnosticsResponded": "有响应 · HTTP {status} · {elapsed} 毫秒",
+  "@connectionDiagnosticsResponded": {
+    "description": "主机的 HTTP 状态码及耗时",
+    "placeholders": {
+      "status": {"type": "int"},
+      "elapsed": {"type": "int"}
+    }
+  },
+  "connectionDiagnosticsServerUnavailable": "服务异常 · HTTP {status}",
+  "@connectionDiagnosticsServerUnavailable": {
+    "description": "匿名检查收到 5xx 响应",
+    "placeholders": {
+      "status": {"type": "int"}
+    }
+  },
+  "connectionDiagnosticsProxyAuthentication": "代理要求身份验证（HTTP 407）",
+  "@connectionDiagnosticsProxyAuthentication": {
+    "description": "检查连接时收到 407 响应"
+  },
+  "connectionDiagnosticsTimeout": "检查超时，请检查网络或代理",
+  "@connectionDiagnosticsTimeout": {
+    "description": "连接检查超时"
+  },
+  "connectionDiagnosticsNetworkFailure": "连接失败，请检查网络或代理",
+  "@connectionDiagnosticsNetworkFailure": {
+    "description": "无法建立连接"
+  },
+  "connectionDiagnosticsCertificateFailure": "安全连接失败，请检查证书或设备时间",
+  "@connectionDiagnosticsCertificateFailure": {
+    "description": "TLS 握手或证书校验失败"
+  },
   "accountPageFailureMessage7": "连接超时，请重试。",
   "@accountPageFailureMessage7": {
     "description": "UI copy from lib/features/auth/presentation/account_page.dart"

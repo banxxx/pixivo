@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -247,4 +248,4 @@ ButtonStyle commentButtonStyle(
   disabledForegroundColor: secondary
       ? null
       : Theme.of(context).colorScheme.onPrimary.withValues(alpha: .65),
-);
+).withoutPressOverlay();

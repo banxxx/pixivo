@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/domain/artist.dart';
@@ -96,7 +97,7 @@ Future<bool> confirmDemoBlock(
                           foregroundColor: block
                               ? Theme.of(context).colorScheme.onError
                               : null,
-                        ),
+                        ).withoutPressOverlay(),
                         onPressed: () => Navigator.pop(context, true),
                         child: Text(title),
                       ),

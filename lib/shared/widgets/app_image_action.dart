@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_press.dart';
+
 /// A compact image toolbar action with a full 48px touch target.
 class AppImageAction extends StatelessWidget {
   const AppImageAction({
@@ -28,7 +30,7 @@ class AppImageAction extends StatelessWidget {
         foregroundColor: Colors.white,
         disabledForegroundColor: Colors.white38,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
+      ).withoutPressOverlay(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

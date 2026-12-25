@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_notice.dart';
@@ -116,6 +117,7 @@ class _ReadingState extends ConsumerState<AppearanceReadingControls> {
                   checked: p?.theme == theme,
                   inMutuallyExclusiveGroup: true,
                   child: Tooltip(
+                    triggerMode: TooltipTriggerMode.longPress,
                     message: switch (theme) {
                       NovelTheme.paper => s.paperTheme,
                       NovelTheme.sepia => s.sepiaTheme,
@@ -279,6 +281,7 @@ class _FontSheetState extends ConsumerState<_FontSizeSheet> {
           ],
         ),
         Slider(
+          overlayColor: appPressOverlay(),
           value: _size.clamp(14, 32),
           min: 14,
           max: 32,

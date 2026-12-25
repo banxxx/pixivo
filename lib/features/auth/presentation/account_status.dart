@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/errors/app_failure.dart';
@@ -48,22 +49,67 @@ String accountFailureMessage(AuthState account) {
       return defaultAppStrings.accountPageFailureMessage5;
     case AuthIssue.authorize:
     case AuthIssue.refresh:
-      return switch (account.failure?.kind) {
-        AppFailureKind.network => defaultAppStrings.accountPageFailureMessage6,
-        AppFailureKind.timeout => defaultAppStrings.accountPageFailureMessage7,
-        AppFailureKind.authenticationRequired =>
-          defaultAppStrings.accountPageFailureMessage8,
-        AppFailureKind.permissionDenied =>
-          defaultAppStrings.accountPageFailureMessage9,
-        AppFailureKind.rateLimited =>
-          defaultAppStrings.accountPageFailureMessage10,
-        AppFailureKind.serviceUnavailable =>
-          defaultAppStrings.accountPageFailureMessage11,
-        _ => defaultAppStrings.accountPageFailureMessage12,
-      };
+      final failure = account.failure;
+      final message = _authFailureMessage(failure);
+      // Timeouts already identify the stage. Show the diagnostic inline for
+      // less specific failures so a tester never needs to share raw Logcat.
+      if (kDebugMode &&
+          failure != null &&
+          (failure.authReason != null ||
+              failure.kind == AppFailureKind.unknown ||
+              failure.kind == AppFailureKind.invalidData)) {
+        return '$message\n${account.authFailureCode}';
+      }
+      return message;
     case null:
       return '';
   }
+}
+
+String _authFailureMessage(AppFailure? failure) {
+  final strings = defaultAppStrings;
+  return switch (failure?.authReason) {
+    AuthFailureReason.browser => strings.authBrowserFailed,
+    AuthFailureReason.callback => strings.authCallbackInvalid,
+    AuthFailureReason.state => strings.authCallbackStale,
+    AuthFailureReason.denied => strings.authBrowserDenied,
+    AuthFailureReason.tls => strings.authSecureConnectionFailed,
+    AuthFailureReason.proxy => strings.authProxyFailed,
+    AuthFailureReason.redirect => strings.authRedirectBlocked,
+    AuthFailureReason.client => strings.authClientRejected,
+    AuthFailureReason.request => strings.authRequestInvalid,
+    AuthFailureReason.transport => strings.accountPageFailureMessage6,
+    AuthFailureReason.rejected => strings.authRequestRejected,
+    AuthFailureReason.http
+        when failure?.kind == AppFailureKind.unknown ||
+            failure?.kind == AppFailureKind.notFound =>
+      strings.authRequestRejected,
+    AuthFailureReason.json => strings.authResponseInvalid,
+    AuthFailureReason.fields ||
+    AuthFailureReason.lifetime => strings.authResponseIncomplete,
+    AuthFailureReason.account => strings.authAccountInvalid,
+    AuthFailureReason.conflict => strings.authResponseConflict,
+    _ => switch (failure?.kind) {
+      AppFailureKind.network => defaultAppStrings.accountPageFailureMessage6,
+      AppFailureKind.timeout => switch (failure?.timeoutStage) {
+        TimeoutStage.connect => defaultAppStrings.authConnectTimeout,
+        TimeoutStage.send => defaultAppStrings.authSendTimeout,
+        TimeoutStage.receive => defaultAppStrings.authReceiveTimeout,
+        TimeoutStage.server => defaultAppStrings.authServerTimeout,
+        TimeoutStage.expired => defaultAppStrings.authResultExpired,
+        null => defaultAppStrings.accountPageFailureMessage7,
+      },
+      AppFailureKind.authenticationRequired =>
+        defaultAppStrings.accountPageFailureMessage8,
+      AppFailureKind.permissionDenied =>
+        defaultAppStrings.accountPageFailureMessage9,
+      AppFailureKind.rateLimited =>
+        defaultAppStrings.accountPageFailureMessage10,
+      AppFailureKind.serviceUnavailable =>
+        defaultAppStrings.accountPageFailureMessage11,
+      _ => defaultAppStrings.accountPageFailureMessage12,
+    },
+  };
 }
 
 String accountRetryLabel(AuthIssue issue) => switch (issue) {

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/app_data_mode.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../core/errors/app_failure.dart';
@@ -663,7 +664,7 @@ class _SeriesState extends ConsumerState<_Series> {
           style: FilledButton.styleFrom(
             backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
             foregroundColor: Theme.of(context).colorScheme.onSurface,
-          ),
+          ).withoutPressOverlay(),
           icon: Icon(
             empty ? Icons.arrow_back : Icons.menu_book_outlined,
             size: 18,

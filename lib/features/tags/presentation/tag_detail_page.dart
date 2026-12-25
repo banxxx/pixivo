@@ -543,6 +543,7 @@ class _TagHeader extends ConsumerWidget {
     final target = (SampleAction.followTag, tag);
     final followed = demo && ref.watch(sampleChoiceProvider(target)) != null;
     final follow = Tooltip(
+      triggerMode: demo ? null : TooltipTriggerMode.longPress,
       message: demo
           ? (followed ? l.sampleFollowed : l.tagFollow)
           : l.tagFollowUnavailable,

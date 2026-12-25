@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../auth/application/auth_providers.dart';
@@ -67,7 +68,7 @@ class MangaSeriesConfirmDialog extends StatelessWidget {
           foregroundColor: yes
               ? Colors.white
               : Theme.of(context).colorScheme.onSurface,
-        ),
+        ).withoutPressOverlay(),
         child: Text(
           yes
               ? login
@@ -286,7 +287,7 @@ class _MangaWatchButtonState extends ConsumerState<MangaWatchButton> {
         foregroundColor: widget.compact ? const Color(0xFF17181A) : null,
         minimumSize: Size(widget.compact ? 58 : 100, 48),
         padding: EdgeInsets.symmetric(horizontal: widget.compact ? 10 : 16),
-      ),
+      ).withoutPressOverlay(),
       icon: Icon(
         s.watching == true ? Icons.check : Icons.add,
         size: widget.compact ? 12 : 18,

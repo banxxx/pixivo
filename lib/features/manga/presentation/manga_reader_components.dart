@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_switch.dart';
@@ -386,7 +387,7 @@ class _MangaSettingsSheetState extends State<MangaSettingsSheet> {
                             ? FontWeight.w600
                             : FontWeight.w400,
                       ).copyWith(height: 19 / 13),
-                    ),
+                    ).withoutPressOverlay(),
                     onPressed: _busy || enabled?.call(options[i].$1) == false
                         ? null
                         : () => select(options[i].$1),
@@ -724,7 +725,7 @@ ButtonStyle mangaActionStyle({required bool primary}) => TextButton.styleFrom(
   disabledForegroundColor: const Color(0xff656d78),
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
   textStyle: mangaText(12, weight: FontWeight.w600),
-);
+).withoutPressOverlay();
 
 class MangaPageImage extends StatefulWidget {
   const MangaPageImage({
@@ -982,7 +983,7 @@ class MangaPageStatus extends StatelessWidget {
                               borderRadius: BorderRadius.circular(16),
                               side: const BorderSide(color: Color(0x1fffffff)),
                             ),
-                          ),
+                          ).withoutPressOverlay(),
                           child: Text(
                             s.mangaRetryPage,
                             key: ValueKey('manga-retry-label-$index'),

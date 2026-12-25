@@ -245,6 +245,7 @@ class ArtistListView extends ConsumerWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 10,
+                        height: 14 / 10,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../core/images/image_source.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -540,7 +541,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                           foregroundColor: colors.brightness == Brightness.light
                               ? const Color(0xFFFF4D4F)
                               : colors.error,
-                        ),
+                        ).withoutPressOverlay(),
                         child: Text(
                           s.mirrorRemove,
                           style: const TextStyle(
@@ -707,7 +708,7 @@ class ImageSourceRemoveDialog extends StatelessWidget {
                         style: TextButton.styleFrom(
                           minimumSize: const Size(48, 48),
                           foregroundColor: colors.onSurface,
-                        ),
+                        ).withoutPressOverlay(),
                         child: Text(
                           s.cancel,
                           style: const TextStyle(
@@ -728,7 +729,7 @@ class ImageSourceRemoveDialog extends StatelessWidget {
                               ? const Color(0xFFFF4D4F)
                               : colors.error,
                           foregroundColor: colors.onError,
-                        ),
+                        ).withoutPressOverlay(),
                         child: Text(
                           switching ? s.mirrorRemoveSwitch : s.mirrorRemove,
                           style: const TextStyle(

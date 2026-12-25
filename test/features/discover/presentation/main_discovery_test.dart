@@ -5,11 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/router.dart';
 import 'package:pixivo/features/artists/application/artist_list_controller.dart';
 import 'package:pixivo/features/artists/domain/artist_query.dart';
+import 'package:pixivo/features/artists/presentation/artist_row.dart';
+import 'package:pixivo/features/artworks/presentation/widgets/artwork_image.dart';
 import 'package:pixivo/features/artworks/application/artwork_feed_controller.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/discover/application/discovery_following_provider.dart';
 import 'package:pixivo/features/discover/domain/trending_tag.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/shared/widgets/app_glyph.dart';
 
 import '../../../support/main_discovery_fakes.dart';
 import '../../../support/image_loading.dart';
@@ -82,6 +85,67 @@ void main() {
     await tester.tap(find.text('刷新'));
     await settleImageWidgets(tester);
     expect(find.text('刷新失败，保留上次的热门标签'), findsNothing);
+  });
+
+  testWidgets('tag rows retain Pen spacing without invented preview slots', (
+    tester,
+  ) async {
+    await mount(tester, route: '/trending-tags');
+    final row = find.byKey(const ValueKey('trending-tag-夜景'));
+    expect(tester.getRect(row), const Rect.fromLTWH(16, 92, 358, 72));
+    expect(
+      tester.getTopLeft(find.text('#夜景')).dx -
+          tester.getTopRight(find.text('01')).dx,
+      10,
+    );
+    expect(tester.getSize(find.text('01')).height, 19);
+    expect(tester.getSize(find.text('Night view')).height, 13);
+    final image = find.descendant(of: row, matching: find.byType(ArtworkImage));
+    expect(image, findsOneWidget);
+    expect(tester.getSize(image), const Size.square(34));
+    final chevron = find.descendant(
+      of: row,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is AppGlyphIcon && widget.glyph == AppGlyph.chevronRight,
+      ),
+    );
+    expect(tester.widget<AppGlyphIcon>(chevron).color, const Color(0xFFA7ADB7));
+    expect(tester.getSize(find.text('已显示 8 个热门标签')).height, 13);
+  });
+
+  testWidgets('recommended cards match compact follow and preview geometry', (
+    tester,
+  ) async {
+    await mount(tester, route: '/artists/recommended');
+    final row = find.byType(ArtistRow).first;
+    expect(tester.getRect(row), const Rect.fromLTWH(0, 96, 390, 160));
+    final previews = find.descendant(
+      of: row,
+      matching: find.byType(ArtworkImage),
+    );
+    expect(previews, findsNWidgets(3));
+    final firstImage = tester.getRect(previews.first);
+    expect(firstImage.left, 16);
+    expect(firstImage.top, 160);
+    expect(firstImage.width, closeTo(346 / 3, .01));
+    expect(firstImage.height, 84);
+    final follow = find.byKey(
+      const ValueKey('artist-follow-synthetic-author-0'),
+    );
+    final followButton = tester.widget<OutlinedButton>(follow);
+    expect(followButton.style!.minimumSize!.resolve({}), const Size(79, 30));
+    expect(tester.getSize(follow).height, 30);
+    final icon = find.descendant(
+      of: follow,
+      matching: find.byType(AppGlyphIcon),
+    );
+    final label = find.descendant(of: follow, matching: find.text('已关注'));
+    expect(tester.getTopLeft(label).dx - tester.getTopRight(icon).dx, 5);
+    expect(
+      tester.widget<OutlinedButton>(follow).style!.backgroundColor!.resolve({}),
+      const Color(0xFFEDF0F5),
+    );
   });
 
   testWidgets('empty and missing-cover tags remain usable', (tester) async {

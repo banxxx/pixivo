@@ -6185,6 +6185,210 @@ abstract class AppLocalizations {
   /// **'网络连接失败，请检查网络后重试。'**
   String get accountPageFailureMessage6;
 
+  /// 系统浏览器未能完成授权交接
+  ///
+  /// In zh, this message translates to:
+  /// **'无法完成浏览器授权，请关闭旧登录页后重试。'**
+  String get authBrowserFailed;
+
+  /// 授权回调参数或地址未通过校验
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览器返回的授权信息不完整或无效，请重新登录。'**
+  String get authCallbackInvalid;
+
+  /// 返回的授权状态与当前尝试不符
+  ///
+  /// In zh, this message translates to:
+  /// **'授权结果与本次登录不匹配，请关闭旧登录页后重试。'**
+  String get authCallbackStale;
+
+  /// 授权回调明确返回错误
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixiv 未完成网页授权，请重新登录。'**
+  String get authBrowserDenied;
+
+  /// 认证服务的证书或安全握手失败
+  ///
+  /// In zh, this message translates to:
+  /// **'无法与 Pixiv 建立安全连接，请检查设备时间和代理设置。'**
+  String get authSecureConnectionFailed;
+
+  /// 代理要求身份验证
+  ///
+  /// In zh, this message translates to:
+  /// **'代理要求身份验证，请检查代理设置。'**
+  String get authProxyFailed;
+
+  /// 认证请求收到重定向
+  ///
+  /// In zh, this message translates to:
+  /// **'认证请求遇到意外跳转，已停止登录。请检查网络或代理。'**
+  String get authRedirectBlocked;
+
+  /// 客户端配置或授权范围无效
+  ///
+  /// In zh, this message translates to:
+  /// **'客户端授权配置不可用，请检查应用配置。'**
+  String get authClientRejected;
+
+  /// 认证请求不符合接口要求
+  ///
+  /// In zh, this message translates to:
+  /// **'认证请求参数无效，请重新登录。'**
+  String get authRequestInvalid;
+
+  /// 认证服务返回业务错误或未识别的 HTTP 错误
+  ///
+  /// In zh, this message translates to:
+  /// **'Pixiv 未接受本次认证请求，请稍后重新登录。'**
+  String get authRequestRejected;
+
+  /// 认证服务未返回可识别的 JSON 对象
+  ///
+  /// In zh, this message translates to:
+  /// **'无法识别认证服务的响应，请检查网络或代理。'**
+  String get authResponseInvalid;
+
+  /// 认证结果中的必要字段或有效期无效
+  ///
+  /// In zh, this message translates to:
+  /// **'认证服务返回的登录信息不完整或格式异常。'**
+  String get authResponseIncomplete;
+
+  /// 认证结果缺少账号或刷新时账号不一致
+  ///
+  /// In zh, this message translates to:
+  /// **'无法确认认证结果中的账号，请重新登录。'**
+  String get authAccountInvalid;
+
+  /// 顶层和包装中的关键认证字段冲突
+  ///
+  /// In zh, this message translates to:
+  /// **'认证服务返回的登录信息相互矛盾，已停止登录。'**
+  String get authResponseConflict;
+
+  /// 连接认证服务时超时
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 Pixiv 认证服务超时，请检查设备网络或代理后重试。'**
+  String get authConnectTimeout;
+
+  /// 发送认证请求时超时
+  ///
+  /// In zh, this message translates to:
+  /// **'发送认证请求超时，请检查设备网络后重试。'**
+  String get authSendTimeout;
+
+  /// 等待认证响应时超时
+  ///
+  /// In zh, this message translates to:
+  /// **'等待 Pixiv 认证服务响应超时，请稍后重试。'**
+  String get authReceiveTimeout;
+
+  /// 收到认证服务的 HTTP 408 响应
+  ///
+  /// In zh, this message translates to:
+  /// **'认证服务返回请求超时（HTTP 408），请稍后重试。'**
+  String get authServerTimeout;
+
+  /// 认证结果到达或保存时已过期
+  ///
+  /// In zh, this message translates to:
+  /// **'认证结果已过期，请检查设备时间后重试。'**
+  String get authResultExpired;
+
+  /// 登录页和网络设置中的连接检查入口
+  ///
+  /// In zh, this message translates to:
+  /// **'检查连接'**
+  String get connectionDiagnosticsTitle;
+
+  /// 未指定模拟器代理
+  ///
+  /// In zh, this message translates to:
+  /// **'连接方式为应用默认设置。'**
+  String get connectionDiagnosticsStandard;
+
+  /// 只显示连接模式，不显示代理参数
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用模拟器电脑代理。'**
+  String get connectionDiagnosticsUsingProxy;
+
+  /// 调试构建端口无效时不发起检测或网页授权
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟器代理端口无效。请填写 1 到 65535 之间的 HTTP 或混合端口，或移除该参数后重新运行。'**
+  String get connectionDiagnosticsInvalidProxy;
+
+  /// 说明匿名请求可以验证的范围
+  ///
+  /// In zh, this message translates to:
+  /// **'仅匿名检查三个主机。收到 HTTP 响应（包括 4xx）说明有应答，登录和内容访问仍需单独验证。'**
+  String get connectionDiagnosticsDescription;
+
+  /// Pixiv OAuth 主机
+  ///
+  /// In zh, this message translates to:
+  /// **'登录认证'**
+  String get connectionDiagnosticsOAuth;
+
+  /// Pixiv App API 主机
+  ///
+  /// In zh, this message translates to:
+  /// **'作品接口'**
+  String get connectionDiagnosticsApi;
+
+  /// Pixiv 作品图片主机
+  ///
+  /// In zh, this message translates to:
+  /// **'官方图片'**
+  String get connectionDiagnosticsImages;
+
+  /// 再次发起匿名连接检查
+  ///
+  /// In zh, this message translates to:
+  /// **'重新检查'**
+  String get connectionDiagnosticsRetry;
+
+  /// 主机的 HTTP 状态码及耗时
+  ///
+  /// In zh, this message translates to:
+  /// **'有响应 · HTTP {status} · {elapsed} 毫秒'**
+  String connectionDiagnosticsResponded(int status, int elapsed);
+
+  /// 匿名检查收到 5xx 响应
+  ///
+  /// In zh, this message translates to:
+  /// **'服务异常 · HTTP {status}'**
+  String connectionDiagnosticsServerUnavailable(int status);
+
+  /// 检查连接时收到 407 响应
+  ///
+  /// In zh, this message translates to:
+  /// **'代理要求身份验证（HTTP 407）'**
+  String get connectionDiagnosticsProxyAuthentication;
+
+  /// 连接检查超时
+  ///
+  /// In zh, this message translates to:
+  /// **'检查超时，请检查网络或代理'**
+  String get connectionDiagnosticsTimeout;
+
+  /// 无法建立连接
+  ///
+  /// In zh, this message translates to:
+  /// **'连接失败，请检查网络或代理'**
+  String get connectionDiagnosticsNetworkFailure;
+
+  /// TLS 握手或证书校验失败
+  ///
+  /// In zh, this message translates to:
+  /// **'安全连接失败，请检查证书或设备时间'**
+  String get connectionDiagnosticsCertificateFailure;
+
   /// UI copy from lib/features/auth/presentation/account_page.dart
   ///
   /// In zh, this message translates to:

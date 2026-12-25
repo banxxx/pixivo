@@ -7,12 +7,16 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
+import 'package:pixivo/features/auth/application/auth_session_manager.dart';
+import 'package:pixivo/features/auth/application/auth_state.dart';
 import 'package:pixivo/features/auth/data/pixiv_auth_configuration.dart';
 import 'package:pixivo/features/auth/data/pixiv_auth_repository.dart';
 import 'package:pixivo/features/auth/data/pixiv_oauth_client.dart';
 import 'package:pixivo/features/auth/data/pkce_challenge.dart';
 import 'package:pixivo/features/auth/domain/auth_browser.dart';
 import 'package:pixivo/features/auth/domain/session_record.dart';
+
+import '../../support/auth_fakes.dart';
 
 void main() {
   const configuration = PixivAuthConfiguration(
@@ -155,6 +159,78 @@ void main() {
       _failure(AppFailureKind.invalidData),
     );
     expect(adapter.requests, isEmpty);
+  });
+
+  test('browser, callback and state failures have distinct safe codes before exchange', () async {
+    final store = MemorySessionStore();
+    final manager = AuthSessionManager(
+      repository: repository(),
+      store: store,
+      now: () => now,
+    );
+    addTearDown(manager.dispose);
+    await manager.initialize();
+    browser.respond = (_) => throw StateError('synthetic platform detail');
+    await manager.signIn();
+    expect(manager.state.authFailureCode, 'AUTH-BROWSER');
+    for (final entry in {
+      'code=synthetic&state=other': 'AUTH-STATE',
+      'code=%FF': 'AUTH-CALLBACK',
+      'code=synthetic%00invalid': 'AUTH-CALLBACK',
+      'error=synthetic-error&error_description=private': 'AUTH-DENIED',
+    }.entries) {
+      browser.respond = (_) => Uri.parse('pixiv://account/login?${entry.key}');
+      await manager.retry();
+      expect(manager.state.authFailureCode, entry.value);
+      expect(manager.state.failure?.httpStatus, isNull);
+    }
+    browser.respond = (_) => null;
+    await manager.retry();
+    expect(manager.state.authFailureCode, isNull);
+    expect(adapter.requests, isEmpty);
+    expect(store.accountWrites, isEmpty);
+  });
+
+  test('a rejected response never writes and a fresh valid mirrored response signs in once', () async {
+    final store = MemorySessionStore();
+    final manager = AuthSessionManager(
+      repository: repository(),
+      store: store,
+      now: () => now,
+    );
+    addTearDown(manager.dispose);
+    await manager.initialize();
+    final payload = {
+      'access_token': 'synthetic-access',
+      'refresh_token': 'synthetic-refresh',
+      'expires_in': 3600,
+      'token_type': 'bearer',
+      'user': {'id': 123},
+    };
+    var conflict = true;
+    adapter.respond = (_) => ResponseBody.fromString(
+      jsonEncode({
+        ...payload,
+        'response': {
+          ...payload,
+          if (conflict) 'user': {'id': 456},
+        },
+      }),
+      200,
+    );
+    await manager.signIn();
+    expect(manager.state.issue, AuthIssue.authorize);
+    expect(manager.state.authFailureCode, 'AUTH-CONFLICT · HTTP 200');
+    expect(manager.current, isNull);
+    expect(store.accountWrites, isEmpty);
+    expect(adapter.requests, hasLength(1));
+    conflict = false;
+    await manager.retry();
+    expect(manager.state.hasSession, isTrue);
+    expect(manager.state.authFailureCode, isNull);
+    expect(store.accountWrites, hasLength(1));
+    expect(browser.calls, hasLength(2));
+    expect(adapter.requests, hasLength(2));
   });
 
   test('only the configured callback destination is accepted', () async {

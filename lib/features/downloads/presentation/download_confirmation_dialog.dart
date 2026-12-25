@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import 'download_management_components.dart';
@@ -145,7 +146,7 @@ class DownloadDialogAction extends StatelessWidget {
             : colors.surfaceContainerLow,
         foregroundColor: primary ? colors.onPrimary : colors.onSurface,
         textStyle: downloadText(context, 11),
-      ),
+      ).withoutPressOverlay(),
       onPressed: onPressed,
       child: Text(label, textAlign: TextAlign.center),
     );

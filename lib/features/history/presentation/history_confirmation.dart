@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 
@@ -114,7 +115,7 @@ class HistoryConfirmation extends StatelessWidget {
                               height: 20 / 14,
                               fontWeight: FontWeight.w400,
                             ),
-                          ),
+                          ).withoutPressOverlay(),
                           child: Text(confirm ? strings.clear : strings.cancel),
                         );
                         return MediaQuery.textScalerOf(context).scale(14) > 21

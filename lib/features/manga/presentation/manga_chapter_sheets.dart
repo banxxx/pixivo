@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../artworks/domain/artwork_detail.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../application/manga_providers.dart';
@@ -403,7 +404,7 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                      ),
+                      ).withoutPressOverlay(),
                       onPressed: available && !_busy
                           ? _guard(revision, () => _select(chapter))
                           : null,

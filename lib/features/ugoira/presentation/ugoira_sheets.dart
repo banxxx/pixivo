@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/app_press.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -188,7 +189,7 @@ class UgoiraAction extends StatelessWidget {
         height: fontSize == 14 ? 20 / 14 : 1.4,
         fontWeight: FontWeight.w600,
       ),
-    ),
+    ).withoutPressOverlay(),
     onPressed: onPressed,
     child: Text(label, textAlign: TextAlign.center),
   );

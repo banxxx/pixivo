@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/demo_interactions.dart';
 import '../core/images/image_source.dart';
+import '../core/network/pixiv_connection_provider.dart';
+import '../features/settings/application/service_probe_providers.dart';
+import '../features/settings/data/pixiv_service_connection_probe.dart';
 import '../features/settings/data/demo_image_sources.dart';
 import '../features/settings/domain/image_source_probe.dart';
 import '../features/settings/domain/image_source_editor.dart';
@@ -88,6 +91,9 @@ final demoSettingsOverrides = [
 ];
 
 final onlineSettingsOverrides = [
+  serviceProbeProvider.overrideWith(
+    (ref) => PixivServiceConnectionProbe(ref.watch(pixivConnectionProvider)),
+  ),
   translationRepositoryProvider.overrideWith(
     (_) => SecureTranslationRepository(),
   ),

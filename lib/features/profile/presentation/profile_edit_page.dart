@@ -80,7 +80,14 @@ class _ProfileEditState extends ConsumerState<ProfileEditPage>
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/profile'),
-          icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+          icon: const SizedBox(
+            width: 24,
+            height: 22,
+            child: FittedBox(
+              fit: BoxFit.fill,
+              child: AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+            ),
+          ),
         ),
       ),
       body: SafeArea(
@@ -112,7 +119,7 @@ class _ProfileEditState extends ConsumerState<ProfileEditPage>
     final tint = AppIconPalette.of(context).tones[AppIconTone.accent]!;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 34),
       children: [
         Semantics(
           header: true,
@@ -121,12 +128,13 @@ class _ProfileEditState extends ConsumerState<ProfileEditPage>
             style: const TextStyle(
               fontSize: 28,
               height: 41 / 28,
-              fontWeight: FontWeight.w400,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
         const SizedBox(height: 24),
         AppSurface.frosted(
+          key: const ValueKey('profile-edit-preview'),
           emphasized: true,
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -156,6 +164,7 @@ class _ProfileEditState extends ConsumerState<ProfileEditPage>
         ),
         const SizedBox(height: 24),
         AppSurface.frosted(
+          key: const ValueKey('profile-edit-official-panel'),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -183,7 +192,7 @@ class _ProfileEditState extends ConsumerState<ProfileEditPage>
                         style: const TextStyle(
                           fontSize: 16,
                           height: 23 / 16,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -194,12 +203,13 @@ class _ProfileEditState extends ConsumerState<ProfileEditPage>
                   context.l10n.profileOfficialEditorDescription,
                   style: TextStyle(
                     fontSize: 13,
-                    height: 1.65,
+                    height: 21 / 13,
                     color: colors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 18),
                 AppButton(
+                  key: const ValueKey('profile-edit-open-official'),
                   busy: _opening,
                   onPressed: () => _open(id),
                   child: Row(
@@ -209,7 +219,11 @@ class _ProfileEditState extends ConsumerState<ProfileEditPage>
                       Flexible(
                         child: Text(
                           context.l10n.profileEditPageLabel,
-                          style: const TextStyle(fontWeight: FontWeight.w400),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 20 / 14,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),

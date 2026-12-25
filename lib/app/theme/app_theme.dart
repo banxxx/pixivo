@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shared/theme/app_layout.dart';
 import '../../shared/theme/app_icon_palette.dart';
 import '../../shared/theme/app_motion.dart';
+import '../../shared/theme/app_press.dart';
 import '../../shared/theme/app_surfaces.dart';
 
 abstract final class AppColors {
@@ -57,6 +58,7 @@ abstract final class AppTheme {
       }
     }
     final surfaceRoles = surfaces ?? AppSurfaces.fromScheme(colors);
+    final pressOverlay = appPressOverlay();
     final buttonStyle = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(Size(48, layout.controlHeight)),
       tapTargetSize: MaterialTapTargetSize.padded,
@@ -71,6 +73,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(layout.buttonRadius),
         ),
       ),
+      overlayColor: pressOverlay,
       animationDuration: motion.feedback,
     );
     final base = ThemeData(
@@ -103,10 +106,11 @@ abstract final class AppTheme {
         surfaceRoles,
         AppIconPalette.fromScheme(colors),
       ],
-      iconButtonTheme: const IconButtonThemeData(
+      iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
           minimumSize: WidgetStatePropertyAll(Size(48, 48)),
           tapTargetSize: MaterialTapTargetSize.padded,
+          overlayColor: pressOverlay,
         ),
       ),
       textButtonTheme: TextButtonThemeData(style: buttonStyle),
@@ -130,7 +134,17 @@ abstract final class AppTheme {
         ),
         clipBehavior: Clip.antiAlias,
       ),
-      splashFactory: InkRipple.splashFactory,
+      checkboxTheme: CheckboxThemeData(overlayColor: pressOverlay),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(overlayColor: pressOverlay),
+      ),
+      chipTheme: const ChipThemeData(pressElevation: 0),
+      tooltipTheme: const TooltipThemeData(
+        triggerMode: TooltipTriggerMode.manual,
+      ),
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
     );
     TextStyle type(
       TextStyle? original,

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/theme/app_press.dart';
 import '../../../../core/config/app_data_mode.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../shared/widgets/app_action_feedback.dart';
@@ -284,7 +285,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
               padding: EdgeInsets.zero,
               alignment: Alignment.centerLeft,
               foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            ).withoutPressOverlay(),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -352,14 +353,14 @@ class ArtworkBookmarkControl extends ConsumerWidget {
                     minimumSize: const Size(48, 48),
                     padding: EdgeInsets.zero,
                     foregroundColor: Colors.white,
-                  )
+                  ).withoutPressOverlay()
                 : cardStyle
                 ? IconButton.styleFrom(
                     alignment: alignment,
                     minimumSize: const Size(48, 48),
                     padding: iconPadding ?? const EdgeInsets.all(1),
                     foregroundColor: overlay ? Colors.white : null,
-                  )
+                  ).withoutPressOverlay()
                 : null,
             onPressed: onPressed,
           ),
