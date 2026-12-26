@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/features/artworks/domain/bookmark_detail.dart';
 import 'package:pixivo/features/artworks/domain/bookmark_visibility.dart';
+import 'package:pixivo/features/artworks/presentation/widgets/bookmark_editor_controls.dart';
 import 'package:pixivo/features/artworks/application/artwork_account_scope.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/novels/application/novel_providers.dart';
@@ -123,11 +124,11 @@ void main() {
       expect(find.text('合成甲'), findsOneWidget);
       expect(
         t
-            .widget<SegmentedButton<BookmarkVisibility>>(
-              find.byType(SegmentedButton<BookmarkVisibility>),
+            .widget<BookmarkVisibilitySelector>(
+              find.byType(BookmarkVisibilitySelector),
             )
             .selected,
-        {BookmarkVisibility.private},
+        BookmarkVisibility.private,
       );
       expect(f.container.read(novelActionProvider(actionKey)).uncertain, true);
     },

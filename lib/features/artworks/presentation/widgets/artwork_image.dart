@@ -21,6 +21,7 @@ class ArtworkImage extends StatelessWidget {
     this.usage = ArtworkImageUsage.thumbnail,
     this.foreground,
     this.compactPlaceholder = false,
+    this.minDecodeWidth = 1,
     this.stateBuilder,
     super.key,
   });
@@ -31,6 +32,7 @@ class ArtworkImage extends StatelessWidget {
   final ArtworkImageUsage usage;
   final Widget? foreground;
   final bool compactPlaceholder;
+  final int minDecodeWidth;
   final AppImageStateBuilder? stateBuilder;
 
   @override
@@ -99,6 +101,7 @@ class _ArtworkImageState extends ConsumerState<_ResolvedArtworkImage> {
     return AppImage(
       uri: _uri,
       sourceWidth: size?.width,
+      minDecodeWidth: input.minDecodeWidth,
       fit: input.fit,
       foreground: input.foreground,
       stateBuilder: input.stateBuilder,

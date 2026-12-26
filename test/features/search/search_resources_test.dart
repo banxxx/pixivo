@@ -13,6 +13,7 @@ import 'package:pixivo/features/content_control/domain/content_controls.dart';
 import 'package:pixivo/features/novels/application/novel_providers.dart';
 import 'package:pixivo/features/novels/domain/novel.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/shared/widgets/app_glyph.dart';
 import 'package:pixivo/shared/widgets/app_image.dart';
 
 import '../../support/image_loading.dart';
@@ -21,6 +22,37 @@ import '../../support/rankings_fakes.dart' show rankingsScopeProvider;
 import 'search_design_test.dart' show mount, tap, k;
 
 void main() {
+  for (final large in [false, true]) {
+    testWidgets(
+      'F1 keeps the check and disabled status in one column (large: $large)',
+      (t) async {
+        await mount(t, word: '夜景', large: large);
+        await tap(t, 'search-sort');
+        final menu = t.getRect(k('search-sort-menu'));
+        if (!large) expect(menu, const Rect.fromLTWH(228, 180, 146, 170));
+        final rows = [
+          for (final name in ['combined', 'latest', 'oldest', 'popular'])
+            k('search-sort-$name'),
+        ];
+        final height = t.getSize(rows.first).height;
+        for (final row in rows) {
+          expect(t.getSize(row).height, height);
+        }
+        final check = find.descendant(
+          of: rows[1],
+          matching: find.byWidgetPredicate(
+            (w) => w is AppGlyphIcon && w.glyph == AppGlyph.check,
+          ),
+        );
+        for (final row in [rows.first, rows.last]) {
+          final status = find.descendant(of: row, matching: find.text('暂不可用'));
+          expect(t.getCenter(status).dy, closeTo(t.getCenter(row).dy, 1));
+          expect(t.getTopRight(status).dx, closeTo(t.getTopRight(check).dx, 1));
+        }
+      },
+    );
+  }
+
   testWidgets(
     'snapshot projection keeps provenance and does not claim exhaustive no-results',
     (t) async {

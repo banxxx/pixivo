@@ -6,6 +6,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/images/image_cache_service_provider.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../artists/application/artist_providers.dart';
@@ -150,30 +151,9 @@ class AccountSwitcher extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  IconButton(
+                  AppSheetCloseButton(
                     tooltip: strings.close,
                     onPressed: () => Navigator.pop(context),
-                    icon: Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: colors.surface.withValues(alpha: .8),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x1029313D),
-                            blurRadius: 10,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: AppGlyphIcon(
-                        AppGlyph.close,
-                        size: 18,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
                   ),
                 ],
               ),

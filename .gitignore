@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+.dart-tool-appdata/
+.dart-localappdata/
 
 # Local credential configuration is created and managed by the app owner.
 /.private/

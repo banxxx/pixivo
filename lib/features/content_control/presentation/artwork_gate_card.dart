@@ -15,6 +15,7 @@ class ArtworkGateCard extends StatelessWidget {
     required this.gate,
     required this.preferences,
     required this.preserveAspectRatio,
+    this.bottomSpacing = 4,
     this.selected,
     this.onSelectionChanged,
     super.key,
@@ -23,6 +24,7 @@ class ArtworkGateCard extends StatelessWidget {
   final ArtworkContentGate gate;
   final ArtworkDisplayPreferences preferences;
   final bool preserveAspectRatio;
+  final double bottomSpacing;
   final bool? selected;
   final VoidCallback? onSelectionChanged;
 
@@ -98,14 +100,14 @@ class ArtworkGateCard extends StatelessWidget {
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: local
-                        ? colors.surfaceContainerLow
+                        ? colors.surfaceContainerHighest
                         : colors.errorContainer,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 5,
-                      vertical: 1,
+                      vertical: 1.5,
                     ),
                     child: Text(
                       badge,
@@ -126,6 +128,7 @@ class ArtworkGateCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       height: 17 / 13,
+                      fontWeight: FontWeight.w500,
                       color: local ? colors.onSurfaceVariant : colors.onSurface,
                     ),
                   ),
@@ -144,7 +147,7 @@ class ArtworkGateCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 4),
+          SizedBox(height: bottomSpacing),
         ],
       ),
     );

@@ -232,7 +232,7 @@ void main() {
   ) async {
     final v = _View(t);
     await v.open(const NovelRankingPage());
-    expect(find.textContaining('2026-12-02'), findsOneWidget);
+    expect(find.text('2026年12月2日'), findsOneWidget);
     await v.capture('rank', [
       'nr-tabs',
       'nr-date-wrap',
@@ -245,7 +245,7 @@ void main() {
     await v.tap('nr-day-2026-12-03');
     await v.tap('nr-date-apply');
     expect(_key('nr-hero-810002'), findsOneWidget);
-    expect(find.textContaining('2026-12-03'), findsOneWidget);
+    expect(find.text('2026年12月3日'), findsOneWidget);
   });
   testWidgets('compact dark ranking and calendar support double text size', (
     t,

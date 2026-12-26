@@ -1,18 +1,20 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/demo_interactions.dart';
-
-import '../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../shared/widgets/app_chip_label.dart';
+import '../../../shared/widgets/app_filter_sheet.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../novels/application/novel_providers.dart';
 import '../../novels/domain/novel.dart';
+import 'search_filters_sheet.dart';
 
-typedef NovelSearchChoice = ({NovelSearchTarget target, bool oldest});
+typedef NovelSearchChoice = ({
+  NovelSearchTarget target,
+  SearchFilterOrder order,
+});
 
 class SearchNovelFiltersSheet extends ConsumerStatefulWidget {
   const SearchNovelFiltersSheet({
@@ -45,208 +47,116 @@ class _SearchNovelFiltersSheetState
       });
       return const SizedBox.shrink();
     }
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final demo = ref.watch(demoInteractionsProvider);
     final l = context.l10n;
-    final large = MediaQuery.textScalerOf(context).scale(14) > 21;
-    return AppFrostedModalSurface(
-      sheet: true,
-      child: SizedBox(
-        key: const ValueKey('search-novel-target-sheet'),
-        height: math.min(
-          large ? 520 : 394,
-          MediaQuery.sizeOf(context).height * .85,
+    return AppFilterSheet(
+      elevatedFrost: true,
+      closeSurface: dark ? null : Theme.of(context).colorScheme.surface,
+      titleWeight: FontWeight.w500,
+      applyLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
+      id: 'nd-filter',
+      sheetKey: const ValueKey('search-novel-target-sheet'),
+      title: l.novelDiscoveryFilterTitle,
+      contentHeight: MediaQuery.textScalerOf(context).scale(14) > 21
+          ? 486
+          : 360,
+      emphasizeCancel: true,
+      onReset: () => setState(
+        () => _draft = (
+          target: NovelSearchTarget.partialMatchForTags,
+          order: SearchFilterOrder.latest,
         ),
-        child: Column(
-          children: [
-            SizedBox(
-              height: 22,
-              child: Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE6EAF0),
-                    borderRadius: BorderRadius.circular(2),
+      ),
+      onApply: () {
+        final current = (
+          ref.read(artworkAccountScopeProvider),
+          ref.read(currentUserIdProvider),
+          ref.read(novelRepositoryProvider),
+        );
+        if (current == widget.scope) Navigator.pop(context, _draft);
+      },
+      applyLabel: l.novelDiscoveryApply,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.novelDiscoveryMatch,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 14 / 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          Wrap(
+            runSpacing: 4,
+            children: [
+              for (final target in NovelSearchTarget.values)
+                AppFilterOption(
+                  trailingGap: 6,
+                  selectedWeight: FontWeight.w500,
+                  selectedBorder: dark ? const Color(0xFF6E91CC) : null,
+                  buttonKey: ValueKey('search-novel-target-${target.name}'),
+                  selected: _draft.target == target,
+                  label: switch (target) {
+                    NovelSearchTarget.partialMatchForTags =>
+                      l.searchFiltersSheetSearchTargetLabel,
+                    NovelSearchTarget.exactMatchForTags =>
+                      l.searchFiltersSheetSearchTargetLabel2,
+                    NovelSearchTarget.text => l.novelBrowsePageChild3,
+                    NovelSearchTarget.keyword => l.novelBrowsePageChild4,
+                  },
+                  onTap: () => setState(
+                    () => _draft = (target: target, order: _draft.order),
                   ),
                 ),
-              ),
+            ],
+          ),
+
+          Text(
+            l.novelDiscoverySort,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 14 / 12,
+              fontWeight: FontWeight.w500,
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.novelDiscoveryFilterTitle,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+          ),
+          Wrap(
+            runSpacing: 4,
+            children: [
+              for (final order in const [
+                SearchFilterOrder.combined,
+                SearchFilterOrder.latest,
+                SearchFilterOrder.oldest,
+              ])
+                AppFilterOption(
+                  trailingGap: 6,
+                  selectedWeight: FontWeight.w500,
+                  selectedBorder: dark ? const Color(0xFF6E91CC) : null,
+                  buttonKey: ValueKey(
+                    order == SearchFilterOrder.combined
+                        ? 'nd-filter-combined'
+                        : 'nd-filter-oldest-${order == SearchFilterOrder.oldest}',
                   ),
-                  TextButton(
-                    key: const ValueKey('nd-filter-reset'),
-                    onPressed: () => setState(
-                      () => _draft = (
-                        target: NovelSearchTarget.partialMatchForTags,
-                        oldest: false,
-                      ),
-                    ),
-                    child: Text(
-                      l.novelDiscoveryReset,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('nd-filter-close'),
-                    tooltip: l.close,
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, size: 18),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l.novelDiscoveryMatch,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    const SizedBox(height: 6),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final target in NovelSearchTarget.values)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: ChoiceChip(
-                                key: ValueKey(
-                                  'search-novel-target-${target.name}',
-                                ),
-                                selected: _draft.target == target,
-                                label: Text(switch (target) {
-                                  NovelSearchTarget.partialMatchForTags =>
-                                    l.novelBrowsePageChild,
-                                  NovelSearchTarget.exactMatchForTags =>
-                                    l.novelBrowsePageChild2,
-                                  NovelSearchTarget.text =>
-                                    l.novelBrowsePageChild3,
-                                  NovelSearchTarget.keyword =>
-                                    l.novelBrowsePageChild4,
-                                }, style: const TextStyle(fontSize: 11)),
-                                onSelected: (_) => setState(
-                                  () => _draft = (
-                                    target: target,
-                                    oldest: _draft.oldest,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      l.novelDiscoverySort,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final old in [false, true])
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: ChoiceChip(
-                                key: ValueKey('nd-filter-oldest-$old'),
-                                selected: _draft.oldest == old,
-                                label: Text(
-                                  old
-                                      ? l.novelDiscoveryOldest
-                                      : l.novelDiscoveryNewest,
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                                onSelected: (_) => setState(
-                                  () => _draft = (
-                                    target: _draft.target,
-                                    oldest: old,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      ref.watch(demoInteractionsProvider)
-                          ? l.sampleFilterOrderHint
-                          : l.novelDiscoveryFilterHint,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                  selected: _draft.order == order,
+                  label: order.label,
+                  onTap: order.sample != null && !demo
+                      ? null
+                      : () => setState(
+                          () => _draft = (target: _draft.target, order: order),
+                        ),
                 ),
-              ),
+            ],
+          ),
+
+          Text(
+            demo ? l.searchDemoOrderNote : l.novelDiscoveryFilterHint,
+            style: TextStyle(
+              fontSize: 10,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                4,
-                16,
-                math.max(12, MediaQuery.paddingOf(context).bottom),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 92,
-                    child: OutlinedButton(
-                      key: const ValueKey('nd-filter-cancel'),
-                      onPressed: () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(92, 48),
-                      ),
-                      child: Text(
-                        l.cancel,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      key: const ValueKey('nd-filter-apply'),
-                      onPressed: () {
-                        final current = (
-                          ref.read(artworkAccountScopeProvider),
-                          ref.read(currentUserIdProvider),
-                          ref.read(novelRepositoryProvider),
-                        );
-                        if (current == widget.scope) {
-                          Navigator.pop(context, _draft);
-                        }
-                      },
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                      ),
-                      child: Text(
-                        l.novelDiscoveryApply,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

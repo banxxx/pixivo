@@ -473,6 +473,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                         return Center(
                           child: CircularProgressIndicator(
                             color: Colors.white70,
+                            backgroundColor: const Color(0x38FFFFFF),
                             semanticsLabel: context.l10n.imageLoading,
                             value: total == null || total <= 0
                                 ? null
@@ -928,7 +929,10 @@ class _ViewerStatus extends StatelessWidget {
     ),
     body: Center(
       child: loading
-          ? const CircularProgressIndicator(color: Colors.white70)
+          ? const CircularProgressIndicator(
+              color: Colors.white70,
+              backgroundColor: Color(0x38FFFFFF),
+            )
           : requiresLogin
           ? const ArtworkLoginMessage(foregroundColor: Colors.white70)
           : Column(

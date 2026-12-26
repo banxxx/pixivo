@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../shared/widgets/page_header.dart';
+import '../../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../domain/bookmark_visibility.dart';
@@ -161,14 +162,12 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
                                   ),
                                 ),
                               ),
-                              IconButton(
-                                key: const ValueKey('favorites-tags-close'),
+                              AppSheetCloseButton(
+                                buttonKey: const ValueKey(
+                                  'favorites-tags-close',
+                                ),
                                 tooltip: s.close,
                                 onPressed: () => Navigator.pop(context),
-                                icon: const AppGlyphIcon(
-                                  AppGlyph.close,
-                                  size: 18,
-                                ),
                               ),
                             ],
                           ),

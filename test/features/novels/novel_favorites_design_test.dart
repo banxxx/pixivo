@@ -238,15 +238,28 @@ void main() {
       );
       // Same ID through another query cannot issue a second write.
       final other = novelFavoriteBatchProvider(f.query(tag: '合成'));
+      final reads = f.remote.verifyIds.length;
       await f.container.read(other.notifier).remove([detailSample()]);
       expect(f.remote.writes, 1);
+      expect(f.remote.verifyIds.skip(reads), ['810001']);
+      // A stale read still showing the bookmark cannot settle a timed-out write.
       expect(
         f.container.read(other).results['810001'],
-        NovelFavoriteResult.failed,
+        NovelFavoriteResult.uncertain,
       );
       f.remote.writeGate!.complete();
       await t.pump();
       expect(f.remote.saved('810001').isBookmarked, true);
+      f.remote.details['810001'] = BookmarkDetail(isBookmarked: false);
+      await f.container.read(other.notifier).remove([
+        detailSample(),
+      ], retry: true);
+      expect(f.remote.writes, 1);
+      expect(f.remote.verifyIds.length, reads + 2);
+      expect(
+        f.container.read(other).results['810001'],
+        NovelFavoriteResult.removed,
+      );
     },
   );
   testWidgets('W1 verification timeout retains unknown and cancels', (t) async {

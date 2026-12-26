@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_chip_label.dart';
 import '../application/demo_search_order.dart';
 import '../../artists/application/artist_list_controller.dart';
 import '../../artists/domain/artist_query.dart';
@@ -86,6 +87,11 @@ class SearchResults extends ConsumerWidget {
                     state.items.isEmpty &&
                     filters.activeCount > 0
                 ? TextButton(
+                    style: TextButton.styleFrom(
+                      alignment: Alignment.centerRight,
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(48, 48),
+                    ),
                     onPressed: onFilter,
                     child: Text(
                       l.searchFilterCount(filters.activeCount.toString()),
@@ -101,41 +107,48 @@ class SearchResults extends ConsumerWidget {
         ),
         if (tags.isNotEmpty)
           SliverToBoxAdapter(
-            child: SingleChildScrollView(
-              key: const ValueKey('search-related-tags'),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  for (final tag in tags)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: InkWell(
-                        key: ValueKey('search-result-tag-$tag'),
-                        onTap: () => onTag(tag),
-                        borderRadius: BorderRadius.circular(20),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
-                          ),
-                          child: Center(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: colors.surfaceContainerLow,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                child: Text(
-                                  '#$tag',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    height: 1.4,
-                                    color: colors.onSurfaceVariant,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              heightFactor: MediaQuery.textScalerOf(context).scale(10) <= 14
+                  ? 36 / 48
+                  : 1,
+              child: SingleChildScrollView(
+                key: const ValueKey('search-related-tags'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    for (final tag in tags)
+                      Semantics(
+                        selected: tag == query.word,
+                        button: true,
+                        child: InkWell(
+                          key: ValueKey('search-result-tag-$tag'),
+                          onTap: () => onTag(tag),
+                          borderRadius: BorderRadius.circular(20),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 6),
+                              child: Center(
+                                child: AppChipLabel(
+                                  selected: tag == query.word,
+                                  horizontalPadding: 10,
+                                  child: Text(
+                                    '#$tag',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      height: 1.4,
+                                      fontWeight: tag == query.word
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: tag == query.word
+                                          ? colors.primary
+                                          : colors.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -143,35 +156,54 @@ class SearchResults extends ConsumerWidget {
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         if (state.items.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          l.searchMatchingArtists,
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: colors.onSurfaceVariant,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            l.searchRelatedArtists,
+                            style: TextStyle(
+                              fontSize: 10,
+                              height: 1.4,
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
-                      TextButton(
-                        key: const ValueKey('search-all-artists'),
-                        onPressed: onArtists,
-                        child: Text(
-                          l.searchAllArtists,
-                          style: const TextStyle(fontSize: 10),
+                      Align(
+                        heightFactor:
+                            MediaQuery.textScalerOf(context).scale(10) <= 14
+                            ? 20 / 48
+                            : 1,
+                        child: TextButton(
+                          key: const ValueKey('search-all-artists'),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            alignment: Alignment.centerRight,
+                            foregroundColor: colors.primary,
+                          ),
+                          onPressed: onArtists,
+                          child: Text(
+                            l.searchAllArtists,
+                            style: const TextStyle(
+                              fontSize: 9,
+                              height: 13 / 9,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -223,13 +255,17 @@ class SearchResults extends ConsumerWidget {
                               child: Row(
                                 children: [
                                   ArtistAvatar(artist: a, size: 30),
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 7),
                                   Expanded(
                                     child: Text(
                                       a.name.isEmpty ? l.unknownArtist : a.name,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 11),
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        height: 1.4,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -239,7 +275,7 @@ class SearchResults extends ConsumerWidget {
                         },
                       ),
                     ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   if (manga ||
                       filters.ai != SearchAi.all ||
                       filters.minBookmarks != null ||
@@ -279,7 +315,15 @@ class SearchResults extends ConsumerWidget {
               order,
               (item) => item.bookmarkCount,
             ),
-            cardBuilder: (art) => ArtworkCard(artwork: art, showAiBadge: true),
+            cardBuilder: (art) => ArtworkCard(
+              artwork: art,
+              bottomSpacing: 0,
+              showAiBadge: true,
+              showBlockedBadge: true,
+              typeBadgeForeground: colors.brightness == Brightness.dark
+                  ? const Color(0xFF101318)
+                  : Colors.white,
+            ),
           ),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),

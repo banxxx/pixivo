@@ -48,7 +48,14 @@ class StartupPage extends ConsumerWidget {
         );
       });
     }
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    return const Scaffold(
+      body: Center(
+        child: SizedBox.square(
+          dimension: 32,
+          child: CircularProgressIndicator(),
+        ),
+      ),
+    );
   }
 }
 

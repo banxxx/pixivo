@@ -8966,6 +8966,12 @@
   "@rankingNextMonth": {
     "description": "S21 C1–C4 ranking navigation and date selection"
   },
+  "rankingThisWeek": "本周",
+  "@rankingThisWeek": {"description": "Current calendar week badge"},
+  "rankingWeekLimit": "仅可选择本周及之前的周",
+  "@rankingWeekLimit": {"description": "Calendar week selection limit"},
+  "rankingMonthLimit": "仅可选择本月及之前的月份",
+  "@rankingMonthLimit": {"description": "Month selection limit"},
   "rankingChooseWeek": "选择周",
   "@rankingChooseWeek": {
     "description": "S21 C1–C4 ranking navigation and date selection"
@@ -8978,7 +8984,7 @@
   "@rankingEnterDate": {
     "description": "S21 C1–C4 ranking navigation and date selection"
   },
-  "rankingCalendarNote": "仅可选择日本时间今天及之前的日期",
+  "rankingCalendarNote": "仅可选择今天及之前的日期",
   "@rankingCalendarNote": {
     "description": "S21 C1–C4 ranking navigation and date selection"
   },
@@ -9003,6 +9009,8 @@
       }
     }
   },
+  "rankingDataSource": "数据来自 Pixiv",
+  "@rankingDataSource": {"description": "Source of the artwork ranking. Tap to read how list positions work."},
   "rankingAbout": "榜单说明",
   "@rankingAbout": {
     "description": "S21 C1–C4 ranking navigation and date selection"
@@ -9089,6 +9097,14 @@
   "@rankingFilterCategory": {
     "description": "S21 D1–D4 ranking extensions"
   },
+  "rankingFilterCategoryHint": "部分组合受限",
+  "@rankingFilterCategoryHint": {
+    "description": "D4 ranking filter category hint"
+  },
+  "rankingFilterUpdate": "排行榜每天 12:00 更新（JST）",
+  "@rankingFilterUpdate": {
+    "description": "D4 ranking update time shown in Japan Standard Time"
+  },
   "rankingGeneral": "综合",
   "@rankingGeneral": {
     "description": "S21 D1–D4 ranking extensions"
@@ -9173,9 +9189,13 @@
   "@searchTrending": {
     "description": "S21 E1–E3 search UI"
   },
-  "searchPopular": "日榜作品",
+  "searchNextTags": "换一批",
+  "@searchNextTags": {
+    "description": "搜索首页切换热门标签"
+  },
+  "searchPopular": "热门作品",
   "@searchPopular": {
-    "description": "S21 E1–E3 search UI"
+    "description": "搜索首页的热门作品，使用日榜数据"
   },
   "searchResultsFor": "「{word}」的相关作品",
   "@searchResultsFor": {
@@ -9192,7 +9212,11 @@
   },
   "searchMatchingArtists": "同词匹配用户",
   "@searchMatchingArtists": {
-    "description": "S21 E1–E3 search UI"
+    "description": "标签详情页的用户检索结果"
+  },
+  "searchRelatedArtists": "相关画师",
+  "@searchRelatedArtists": {
+    "description": "作品搜索结果页的画师栏标题"
   },
   "searchAllArtists": "查看全部",
   "@searchAllArtists": {
@@ -9206,9 +9230,13 @@
   "@searchBookmarkUnknown": {
     "description": "S21 E1–E3 search UI"
   },
-  "searchUnsupportedSort": "综合与热门排序暂未接入；当前支持最新和最早。",
-  "@searchUnsupportedSort": {
-    "description": "S21 E1–E3 search UI"
+  "searchPopularMemberHint": "热门为会员功能",
+  "@searchPopularMemberHint": {
+    "description": "搜索筛选排序标题旁的会员提示"
+  },
+  "searchPremiumNote": "热门排序与部分筛选需要 Pixiv Premium",
+  "@searchPremiumNote": {
+    "description": "搜索筛选底部的会员说明"
   },
   "searchFilterTitle": "筛选",
   "@searchFilterTitle": {
@@ -9270,7 +9298,7 @@
   "@searchPeriodWeek": {
     "description": "S21 E1–E3 search UI"
   },
-  "searchPeriodMonth": "近 30 天",
+  "searchPeriodMonth": "近 1 月",
   "@searchPeriodMonth": {
     "description": "S21 E1–E3 search UI"
   },
@@ -9306,7 +9334,7 @@
   "@searchTrendingEmpty": {
     "description": "S21 E1–E3 search UI"
   },
-  "searchPopularEmpty": "暂无日榜作品",
+  "searchPopularEmpty": "暂无热门作品",
   "@searchPopularEmpty": {
     "description": "S21 E1–E3 search UI"
   },
@@ -9318,7 +9346,7 @@
   "@searchFailedTags": {
     "description": "S21 E1–E3 search UI"
   },
-  "searchFailedPopular": "日榜作品加载失败",
+  "searchFailedPopular": "热门作品加载失败",
   "@searchFailedPopular": {
     "description": "S21 E1–E3 search UI"
   },
@@ -9335,6 +9363,10 @@
     "description": "S21 F1–F4 search resource results"
   },
   "searchSortCombined": "综合",
+  "searchAdjustFilters": "调整筛选",
+  "@searchAdjustFilters": {"description": "小说搜索无结果时打开筛选弹层"},
+  "searchDemoOrderNote": "综合和热门仅对已加载的演示作品排序。",
+  "@searchDemoOrderNote": {"description": "搜索筛选中本地演示排序的作用范围"},
   "@searchSortCombined": {
     "description": "S21 F1–F4 search resource results"
   },
@@ -12974,6 +13006,8 @@
   "blockDemoWorkHint": "作品仍可查看，点赞、评论、收藏受限",
   "@blockDemoWorkHint": {"description": "S21 demo-only artist interaction limits"},
   "blockDemoAuthor": "黑名单作者 · {name}",
+  "blockDemoBadge": "黑名单作者",
+  "@blockDemoBadge": {"description": "搜索卡片左上角的演示黑名单标识"},
   "@blockDemoAuthor": {"description": "S21 demo-only artist interaction limits", "placeholders": {"name": {"type": "String"}}},
   "blockDemoReason": "黑名单作者，暂时无法互动",
   "@blockDemoReason": {"description": "S21 demo-only artist interaction limits"},

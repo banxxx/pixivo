@@ -69,7 +69,11 @@ void main() {
       );
       expect(find.text('这期榜单暂无作品'), findsOneWidget);
 
-      await tester.tap(find.text('回到最新'));
+      await tester.tap(find.byKey(const ValueKey('ranking-date')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ranking-date-input-toggle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ranking-filter-latest')));
       await tester.pumpAndSettle();
       expect(
         repository.queries.last,

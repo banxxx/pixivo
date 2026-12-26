@@ -6476,6 +6476,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rankingNextMonth => '下个月';
 
   @override
+  String get rankingThisWeek => '本周';
+
+  @override
+  String get rankingWeekLimit => '仅可选择本周及之前的周';
+
+  @override
+  String get rankingMonthLimit => '仅可选择本月及之前的月份';
+
+  @override
   String get rankingChooseWeek => '选择周';
 
   @override
@@ -6485,7 +6494,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rankingEnterDate => '输入日期';
 
   @override
-  String get rankingCalendarNote => '仅可选择日本时间今天及之前的日期';
+  String get rankingCalendarNote => '仅可选择今天及之前的日期';
 
   @override
   String rankingWeekNote(String date) {
@@ -6496,6 +6505,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String rankingWeekQuery(String range, String date) {
     return '$range，查询日期 $date';
   }
+
+  @override
+  String get rankingDataSource => '数据来自 Pixiv';
 
   @override
   String get rankingAbout => '榜单说明';
@@ -6553,6 +6565,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rankingFilterCategory => '分类';
+
+  @override
+  String get rankingFilterCategoryHint => '部分组合受限';
+
+  @override
+  String get rankingFilterUpdate => '排行榜每天 12:00 更新（JST）';
 
   @override
   String get rankingGeneral => '综合';
@@ -6615,7 +6633,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchTrending => '热门标签';
 
   @override
-  String get searchPopular => '日榜作品';
+  String get searchNextTags => '换一批';
+
+  @override
+  String get searchPopular => '热门作品';
 
   @override
   String searchResultsFor(String word) {
@@ -6629,6 +6650,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchMatchingArtists => '同词匹配用户';
 
   @override
+  String get searchRelatedArtists => '相关画师';
+
+  @override
   String get searchAllArtists => '查看全部';
 
   @override
@@ -6638,7 +6662,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchBookmarkUnknown => '设置收藏数范围时，不显示收藏数未知的作品。';
 
   @override
-  String get searchUnsupportedSort => '综合与热门排序暂未接入；当前支持最新和最早。';
+  String get searchPopularMemberHint => '热门为会员功能';
+
+  @override
+  String get searchPremiumNote => '热门排序与部分筛选需要 Pixiv Premium';
 
   @override
   String get searchFilterTitle => '筛选';
@@ -6686,7 +6713,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchPeriodWeek => '近 1 周';
 
   @override
-  String get searchPeriodMonth => '近 30 天';
+  String get searchPeriodMonth => '近 1 月';
 
   @override
   String get searchPeriodCustom => '自定义';
@@ -6713,7 +6740,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchTrendingEmpty => '暂无热门标签';
 
   @override
-  String get searchPopularEmpty => '暂无日榜作品';
+  String get searchPopularEmpty => '暂无热门作品';
 
   @override
   String get searchLocalSummary => '本地筛选已开启';
@@ -6722,7 +6749,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchFailedTags => '标签加载失败';
 
   @override
-  String get searchFailedPopular => '日榜作品加载失败';
+  String get searchFailedPopular => '热门作品加载失败';
 
   @override
   String get searchUsers => '用户';
@@ -6735,6 +6762,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchSortCombined => '综合';
+
+  @override
+  String get searchAdjustFilters => '调整筛选';
+
+  @override
+  String get searchDemoOrderNote => '综合和热门仅对已加载的演示作品排序。';
 
   @override
   String get searchSortPopular => '热门';
@@ -9430,6 +9463,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String blockDemoAuthor(String name) {
     return '黑名单作者 · $name';
   }
+
+  @override
+  String get blockDemoBadge => '黑名单作者';
 
   @override
   String get blockDemoReason => '黑名单作者，暂时无法互动';

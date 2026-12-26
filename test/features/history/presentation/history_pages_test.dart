@@ -230,7 +230,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('最近搜索'), findsOneWidget);
     expect(find.text('星空'), findsOneWidget);
-    await tester.tap(find.byTooltip('删除搜索记录 星空'));
+    expect(find.byTooltip('删除搜索记录 星空'), findsNothing);
+    await tester.longPress(find.text('星空'));
     await tester.pumpAndSettle();
     expect(container.read(historyControllerProvider).searches, isEmpty);
     expect(find.text('暂无最近搜索'), findsOneWidget);

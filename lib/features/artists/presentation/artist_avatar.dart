@@ -13,16 +13,19 @@ class ArtistAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox.square(
       dimension: size,
-      child: ClipOval(
-        child: artist.avatarUrl != null
-            ? AppImage(
-                uri: artist.avatarUrl,
-                placeholderKind: AppImagePlaceholderKind.avatar,
-              )
-            : ColoredBox(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: Icon(Icons.person_outline, size: size * .5),
-              ),
+      child: IconTheme.merge(
+        data: IconThemeData(size: size * .5),
+        child: ClipOval(
+          child: artist.avatarUrl != null
+              ? AppImage(
+                  uri: artist.avatarUrl,
+                  placeholderKind: AppImagePlaceholderKind.avatar,
+                )
+              : ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: const Center(child: Icon(Icons.person_outline)),
+                ),
+        ),
       ),
     );
   }

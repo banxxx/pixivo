@@ -7,17 +7,20 @@ class AppFrostedModalSurface extends StatelessWidget {
   const AppFrostedModalSurface({
     required this.child,
     this.sheet = false,
+    this.elevatedFrost = false,
     this.borderRadius,
     super.key,
   });
   final Widget child;
   final bool sheet;
+  final bool elevatedFrost;
   final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final light = colors.brightness == Brightness.light;
+    final raised = !light && elevatedFrost;
     final radius =
         borderRadius ??
         (sheet
@@ -26,15 +29,15 @@ class AppFrostedModalSurface extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x2629313D),
-            offset: Offset(0, 14),
+            color: raised ? const Color(0x66000000) : const Color(0x2629313D),
+            offset: const Offset(0, 14),
             blurRadius: 36,
           ),
           BoxShadow(
-            color: Color(0x0829313D),
-            offset: Offset(0, 1),
+            color: raised ? const Color(0x26000000) : const Color(0x0829313D),
+            offset: const Offset(0, 1),
             blurRadius: 3,
           ),
         ],
@@ -46,17 +49,29 @@ class AppFrostedModalSurface extends StatelessWidget {
           child: Material(
             color: light
                 ? const Color(0xEBFFFFFF)
+                : raised
+                ? const Color(0xF72A313D)
                 : colors.surface.withValues(alpha: .96),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: const Alignment(-.57, -.82),
-                  end: const Alignment(.57, .82),
+                  begin: elevatedFrost
+                      ? const Alignment(.82, -.57)
+                      : const Alignment(-.57, -.82),
+                  end: elevatedFrost
+                      ? const Alignment(-.82, .57)
+                      : const Alignment(.57, .82),
                   colors: light
                       ? const [
                           Color(0x99FFFFFF),
                           Color(0x26FFFFFF),
                           Color(0x28D5DCE5),
+                        ]
+                      : raised
+                      ? const [
+                          Color(0x08FFFFFF),
+                          Color(0x03FFFFFF),
+                          Color(0x059DADCA),
                         ]
                       : [
                           colors.onSurface.withValues(alpha: .025),
@@ -78,6 +93,8 @@ class AppFrostedModalSurface extends StatelessWidget {
                   border: Border.all(
                     color: light
                         ? const Color(0x99FFFFFF)
+                        : raised
+                        ? const Color(0x1FFFFFFF)
                         : colors.onSurface.withValues(alpha: .08),
                   ),
                 ),

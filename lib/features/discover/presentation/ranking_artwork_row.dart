@@ -1,57 +1,53 @@
-import 'dart:math' as math;
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_glyph.dart';
 
-import '../../artworks/application/bookmark_controller.dart';
 import '../../artworks/domain/artwork.dart';
-import '../../artworks/domain/feed_query.dart';
 import '../../artworks/presentation/widgets/artwork_bookmark_control.dart';
 import '../../artworks/presentation/widgets/artwork_image.dart';
 
 /// A position in the permitted source list, never an inferred official rank.
-class RankingArtworkRow extends ConsumerWidget {
+class RankingArtworkRow extends StatelessWidget {
   const RankingArtworkRow({
     required this.artwork,
     required this.position,
-    required this.mode,
+    required this.colors,
     super.key,
   });
   final Artwork artwork;
   final int position;
-  final RankingMode mode;
+  final ColorScheme colors;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n, colors = Theme.of(context).colorScheme;
+  Widget build(BuildContext context) {
+    final l = context.l10n;
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final featured = position == 1;
     final title = artwork.title.isEmpty ? l.untitledArtwork : artwork.title;
     final artist = artwork.artist.name.trim().isEmpty
         ? l.unknownArtist
         : artwork.artist.name;
-    final bookmark = ref.watch(bookmarkProvider(artwork.id));
-    final count = bookmark.hasSnapshot
-        ? bookmark.bookmarkCount
-        : artwork.bookmarkCount;
     final authorId = artwork.artist.id;
     final VoidCallback? openArtist = authorId == null || authorId.trim().isEmpty
         ? null
         : () => context.push('/artists/${Uri.encodeComponent(authorId)}');
     void open() => context.push('/artworks/${Uri.encodeComponent(artwork.id)}');
-    final tagLabels = artwork.tags
-        .take(2)
-        .map((t) => '#${t.translatedName ?? t.name}')
-        .join(' ');
-    final tags = [
-      tagLabels,
+    final tag = artwork.tags.firstOrNull;
+    final name = tag?.translatedName ?? tag?.name;
+    final kind = switch (artwork.kind) {
+      ArtworkKind.illustration => l.detailIllustration,
+      ArtworkKind.manga => l.manga,
+      ArtworkKind.ugoira => l.detailAnimation,
+      ArtworkKind.unknown => null,
+    };
+    final metadata = [
+      if (featured) artist,
+      if (name != null) featured ? '#$name' : '# $name',
+      if (!featured && kind != null) kind,
       if (artwork.isAiGenerated) l.latestOnlyAiTab,
-    ].where((s) => s.isNotEmpty).join(' · ');
+    ].join(' · ');
     Widget author({required bool overlay}) => Semantics(
       button: openArtist != null,
       enabled: openArtist != null,
@@ -64,31 +60,34 @@ class RankingArtworkRow extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: overlay ? Alignment.centerLeft : Alignment.topLeft,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  artist,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 16 / 11,
-                    color: overlay ? Colors.white : colors.onSurfaceVariant,
-                  ),
-                ),
-                if (tags.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                if (!overlay)
                   Text(
-                    tags,
+                    artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 16 / 11,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                if (metadata.isNotEmpty) ...[
+                  if (!overlay) const SizedBox(height: 4),
+                  Text(
+                    metadata,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10,
                       height: 14 / 10,
-                      color: overlay ? Colors.white : colors.onSurfaceVariant,
+                      color: overlay
+                          ? const Color(0xB3FFFFFF)
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -98,34 +97,10 @@ class RankingArtworkRow extends ConsumerWidget {
         ),
       ),
     );
-    Widget stats({required bool overlay}) => SizedBox(
-      width: 48,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ArtworkBookmarkControl(
-            artwork: artwork,
-            cardStyle: true,
-            overlay: overlay,
-          ),
-          if (count != null)
-            Semantics(
-              label: l.latestBookmarkCount(count),
-              excludeSemantics: true,
-              child: Text(
-                NumberFormat.compact(locale: l.localeName).format(count),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10,
-                  height: 12 / 10,
-                  color: overlay ? Colors.white : colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-        ],
-      ),
+    final stats = ArtworkBookmarkControl(
+      artwork: artwork,
+      rankingStyle: true,
+      overlay: featured,
     );
     Widget titleText({required bool overlay}) => Text(
       title,
@@ -134,12 +109,14 @@ class RankingArtworkRow extends ConsumerWidget {
       style: TextStyle(
         fontSize: overlay ? 17 : 14,
         height: overlay ? 25 / 17 : 20 / 14,
-        fontWeight: FontWeight.w600,
+        fontFamily: RegExp(r'[ぁ-ヿ]').hasMatch(title) ? 'Noto Sans JP' : null,
+        fontWeight: overlay ? FontWeight.w600 : const FontWeight(460),
         color: overlay ? Colors.white : colors.onSurface,
       ),
     );
     final description = l.rankingListPosition(position, title);
     if (featured) {
+      final dark = colors.brightness == Brightness.dark;
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: Stack(
@@ -152,9 +129,7 @@ class RankingArtworkRow extends ConsumerWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: mode == RankingMode.week
-                          ? const [Color(0xA617181A), Color(0xA617181A)]
-                          : const [Color(0x990B0C0E), Color(0xD90B0C0E)],
+                      colors: const [Color(0x330B0C0E), Color(0xD90B0C0E)],
                     ),
                   ),
                 ),
@@ -168,46 +143,71 @@ class RankingArtworkRow extends ConsumerWidget {
                 key: ValueKey('artwork-open-${artwork.id}'),
                 onTap: open,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.only(left: 12, right: 22),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Stack(
                           children: [
-                            Container(
-                              key: ValueKey('ranking-first-${artwork.id}'),
-                              constraints: const BoxConstraints(
-                                minWidth: 44,
-                                minHeight: 20,
+                            // Paint the title above the enlarged author target
+                            // so a tap on the title opens the artwork.
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: author(overlay: true),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.only(
+                                top: 10,
+                                bottom: 27 * scale.clamp(1.0, double.infinity),
                               ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.primary,
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                              child: Text(
-                                l.rankingFirstItem,
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  height: 14 / 9,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.onPrimary,
-                                ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    key: ValueKey(
+                                      'ranking-first-${artwork.id}',
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 44,
+                                      minHeight: 20,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: dark
+                                          ? colors.primaryContainer
+                                          : colors.primary,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      l.rankingFirstItem,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        height: 14 / 9,
+                                        fontWeight: FontWeight.w700,
+                                        color: dark
+                                            ? colors.onPrimaryContainer
+                                            : colors.onPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  titleText(overlay: true),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            titleText(overlay: true),
-                            author(overlay: true),
                           ],
                         ),
                       ),
                       const SizedBox(width: 8),
-                      stats(overlay: true),
+                      stats,
                     ],
                   ),
                 ),
@@ -224,7 +224,7 @@ class RankingArtworkRow extends ConsumerWidget {
                       minWidth: 28,
                       minHeight: 16,
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
                     decoration: BoxDecoration(
                       color: const Color(0x3D000000),
                       borderRadius: BorderRadius.circular(8),
@@ -233,8 +233,8 @@ class RankingArtworkRow extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const AppGlyphIcon(
-                          AppGlyph.layers,
-                          size: 8,
+                          AppGlyph.copy,
+                          size: 9,
                           color: Colors.white,
                         ),
                         const SizedBox(width: 2),
@@ -262,27 +262,22 @@ class RankingArtworkRow extends ConsumerWidget {
       child: InkWell(
         key: ValueKey('artwork-open-${artwork.id}'),
         onTap: open,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 88),
           child: Row(
             children: [
-              SizedBox(
-                width: math.max(
-                  27,
-                  position.toString().padLeft(2, '0').length * 14 * scale,
-                ),
-                child: ExcludeSemantics(
-                  child: Text(
-                    position.toString().padLeft(2, '0'),
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 20,
-                      height: 24 / 20,
-                      fontWeight: FontWeight.w700,
-                      color: position < 4
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
-                    ),
+              ExcludeSemantics(
+                child: Text(
+                  position.toString().padLeft(2, '0'),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 20,
+                    letterSpacing: 0.35,
+                    height: 24 / 20,
+                    fontWeight: FontWeight.w700,
+                    color: position < 4
+                        ? colors.primary
+                        : colors.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -295,19 +290,27 @@ class RankingArtworkRow extends ConsumerWidget {
                   height: 64,
                   child: ArtworkImage(
                     artwork: artwork,
+                    minDecodeWidth: 192,
                     compactPlaceholder: true,
                   ),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [titleText(overlay: false), author(overlay: false)],
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 15, bottom: 1),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      titleText(overlay: false),
+                      const SizedBox(height: 4),
+                      author(overlay: false),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 4),
-              stats(overlay: false),
+              stats,
             ],
           ),
         ),

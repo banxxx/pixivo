@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
@@ -11,6 +12,7 @@ import '../../novels/domain/novel.dart';
 import '../../novels/presentation/novel_browse_page.dart';
 import '../../novels/presentation/novel_widgets.dart';
 import 'search_empty_state.dart';
+import 'search_style.dart';
 import 'search_result_chrome.dart';
 
 class SearchNovelResults extends StatelessWidget {
@@ -19,12 +21,14 @@ class SearchNovelResults extends StatelessWidget {
     required this.onSort,
     required this.onEditWord,
     required this.onReset,
+    required this.onTag,
     this.onFilter,
     this.onClearWord,
     super.key,
   });
   final NovelQuery query;
   final ValueChanged<SearchSort> onSort;
+  final ValueChanged<String> onTag;
   final VoidCallback onEditWord, onReset;
   final VoidCallback? onFilter, onClearWord;
   @override
@@ -44,25 +48,24 @@ class SearchNovelResults extends StatelessWidget {
       ),
       emptyBuilder: (hasMore) => ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: (constraints.maxHeight - 48 - (hasMore ? 48 : 0)).clamp(
+          minHeight: (constraints.maxHeight - 38 - (hasMore ? 48 : 0)).clamp(
             0.0,
             double.infinity,
           ),
         ),
-        child: Center(
-          child: SearchEmptyState(
-            title: context.l10n.searchNoNovels,
-            body: context.l10n.novelDiscoveryEmptyHint,
-            onEditWord: onEditWord,
-            onFilter: onFilter,
-            onClearWord: onClearWord,
-            onReset:
-                query.oldestFirst ||
-                    query.target != NovelSearchTarget.partialMatchForTags
-                ? onReset
-                : null,
-            partial: hasMore,
-          ),
+        child: SearchEmptyState(
+          title: context.l10n.searchNoNovels,
+          body: context.l10n.novelDiscoveryEmptyHint,
+          onTag: hasMore ? null : onTag,
+          onEditWord: onEditWord,
+          onFilter: onFilter,
+          onClearWord: onClearWord,
+          onReset:
+              query.oldestFirst ||
+                  query.target != NovelSearchTarget.partialMatchForTags
+              ? onReset
+              : null,
+          partial: hasMore,
         ),
       ),
       itemBuilder: (_, novel) => SearchNovelRow(novel: novel),
@@ -84,6 +87,11 @@ class SearchNovelRow extends ConsumerWidget {
     final action = ref.watch(provider);
     final saved = action.value ?? novel.isBookmarked;
     final large = MediaQuery.textScalerOf(context).scale(13) > 19;
+    String formatCount(int value) =>
+        (value < 10000
+                ? NumberFormat.decimalPattern(l.localeName)
+                : NumberFormat.compact(locale: l.localeName))
+            .format(value);
     Widget detail() => InkWell(
       key: ValueKey('novel-${novel.id}'),
       onTap: () => context.push('/novels/${Uri.encodeComponent(novel.id)}'),
@@ -96,7 +104,7 @@ class SearchNovelRow extends ConsumerWidget {
               width: 56,
               height: 76,
               child: gate == null && novel.cover != null
-                  ? AppImage(uri: novel.cover)
+                  ? AppImage(uri: novel.cover, minDecodeWidth: 168)
                   : const Icon(Icons.menu_book_outlined),
             ),
           ),
@@ -142,7 +150,7 @@ class SearchNovelRow extends ConsumerWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 7,
-                              vertical: 2,
+                              vertical: 2.5,
                             ),
                             decoration: BoxDecoration(
                               color: colors.surfaceContainerLow,
@@ -154,7 +162,7 @@ class SearchNovelRow extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 9,
-                                height: 14 / 9,
+                                height: 13 / 9,
                                 color: colors.onSurfaceVariant,
                               ),
                             ),
@@ -167,7 +175,7 @@ class SearchNovelRow extends ConsumerWidget {
                     novel.textLength == null
                         ? l.novelDetailPageChildren
                         : l.novelDetailPageChildren2(
-                            novel.textLength.toString(),
+                            formatCount(novel.textLength!),
                           ),
                     style: TextStyle(
                       fontSize: 9,
@@ -214,8 +222,9 @@ class SearchNovelRow extends ConsumerWidget {
                       minWidth: 48,
                       minHeight: 48,
                     ),
-                    alignment: Alignment.center,
+                    alignment: Alignment.centerRight,
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (action.busy)
@@ -230,19 +239,20 @@ class SearchNovelRow extends ConsumerWidget {
                                 : saved == true
                                 ? AppGlyph.heartFilled
                                 : AppGlyph.heartOutline,
-                            size: 14,
+                            size: 12,
                             color: saved == true
                                 ? colors.primary
-                                : colors.onSurfaceVariant,
+                                : searchMuted(colors),
                           ),
                         if (novel.bookmarkCount != null) ...[
                           const SizedBox(height: 3),
                           Text(
-                            novel.bookmarkCount.toString(),
+                            formatCount(novel.bookmarkCount!),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 10,
+                              height: 1.4,
                               color: colors.onSurfaceVariant,
                             ),
                           ),

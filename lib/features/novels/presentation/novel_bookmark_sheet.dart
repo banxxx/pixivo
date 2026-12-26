@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_chip_label.dart';
+import '../../artworks/presentation/widgets/bookmark_editor_controls.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/presentation/demo_draft_action.dart';
@@ -245,40 +247,13 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
               ],
             ),
             const SizedBox(height: 8),
-            SegmentedButton<BookmarkVisibility>(
-              style: state.uncertain
-                  ? ButtonStyle(
-                      backgroundColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.selected)
-                            ? colors.primary.withValues(alpha: .5)
-                            : null,
-                      ),
-                      foregroundColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.selected)
-                            ? Colors.white
-                            : null,
-                      ),
-                    )
-                  : null,
-              segments: [
-                ButtonSegment(
-                  value: BookmarkVisibility.public,
-                  icon: const Icon(Icons.public, size: 14),
-                  label: Text(l.publicVisibility),
-                ),
-                ButtonSegment(
-                  value: BookmarkVisibility.private,
-                  icon: const Icon(Icons.lock_outline, size: 14),
-                  label: Text(l.privateVisibility),
-                ),
-              ],
-              selected: {?_visibility},
-              emptySelectionAllowed: _visibility == null,
-              showSelectedIcon: false,
-              onSelectionChanged: locked
+            BookmarkVisibilitySelector(
+              selected: _visibility,
+              dimmed: state.uncertain,
+              onChanged: locked
                   ? null
-                  : (s) => setState(() {
-                      _visibility = s.single;
+                  : (value) => setState(() {
+                      _visibility = value;
                       _error = null;
                     }),
             ),
@@ -337,9 +312,7 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                 ],
               ),
             if (!failed && widget.novel.tags.any((t) => !_selected.contains(t)))
-              Wrap(
-                spacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              AppChipWrap(
                 children: [
                   Text(
                     l.novelBookmarkSuggestions,
@@ -349,8 +322,8 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                       in widget.novel.tags
                           .where((t) => !_selected.contains(t))
                           .take(3))
-                    ActionChip(
-                      label: Text(tag, style: const TextStyle(fontSize: 10)),
+                    BookmarkTagSuggestion(
+                      tag: tag,
                       onPressed: locked
                           ? null
                           : () {
@@ -411,14 +384,7 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                 onPressed: _saving || state.busy
                     ? null
                     : () => Navigator.pop(context),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  foregroundColor: state.uncertain ? colors.onSurface : null,
-                  textStyle: state.uncertain
-                      ? Theme.of(context).textTheme.labelLarge!
-                            .copyWith(fontSize: 12, fontWeight: FontWeight.w600)
-                      : null,
-                ).withoutPressOverlay(),
+                style: appSheetStrongSecondaryStyle(context),
                 child: Text(
                   state.uncertain ? l.serviceBookmarkLater : l.cancel,
                 ),
@@ -437,13 +403,7 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                     : state.uncertain
                     ? _verify
                     : _save,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  textStyle: state.uncertain
-                      ? Theme.of(context).textTheme.labelLarge!
-                            .copyWith(fontSize: 12, fontWeight: FontWeight.w600)
-                      : null,
-                ),
+                style: appSheetButtonStyle(context),
                 child: Text(
                   _saving || state.busy
                       ? l.bookmarkSaving

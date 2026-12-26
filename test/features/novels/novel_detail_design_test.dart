@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/features/artworks/domain/bookmark_visibility.dart';
+import 'package:pixivo/features/artworks/presentation/widgets/bookmark_editor_controls.dart';
 import 'package:pixivo/features/artworks/domain/bookmark_detail.dart';
 import 'package:pixivo/features/content_control/application/content_control_providers.dart';
 import 'package:pixivo/features/content_control/domain/content_controls.dart';
@@ -298,11 +299,11 @@ void main() {
     expect(find.byType(InputChip), findsNWidgets(2));
     expect(
       t
-          .widget<SegmentedButton<BookmarkVisibility>>(
-            find.byType(SegmentedButton<BookmarkVisibility>),
+          .widget<BookmarkVisibilitySelector>(
+            find.byType(BookmarkVisibilitySelector),
           )
           .selected,
-      {BookmarkVisibility.private},
+      BookmarkVisibility.private,
     );
     repo.failWrite = false;
     await detailTap(t, 'novel-bookmark-retry');

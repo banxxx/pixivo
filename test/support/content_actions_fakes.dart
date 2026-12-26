@@ -21,10 +21,12 @@ import 'package:pixivo/features/content_control/application/official_content_act
 import 'package:pixivo/features/content_control/application/official_mute_provider.dart';
 import 'package:pixivo/features/content_control/domain/official_content_actions.dart';
 import 'package:pixivo/features/content_control/presentation/content_report_sheet.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
 
 import 'content_fakes.dart';
 import 'detail_fakes.dart';
+import 'main_discovery_fakes.dart' show MainTags;
 import 'viewer_fakes.dart';
 
 class ContentActionsRepository extends DetailRepository {
@@ -81,6 +83,7 @@ class ContentActionsFixture {
     container = ProviderContainer(
       overrides: [
         artworkRepositoryProvider.overrideWith((ref) => activeRepository),
+        discoveryRepositoryProvider.overrideWithValue(MainTags()),
         artistRepositoryProvider.overrideWithValue(
           DemoArtistRepository(artworks: [detail.artwork]),
         ),

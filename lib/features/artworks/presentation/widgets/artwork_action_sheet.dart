@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../../shared/theme/app_press.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../auth/application/auth_providers.dart';
@@ -237,23 +237,4 @@ class ArtworkActionPreview extends ConsumerWidget {
   );
 }
 
-ButtonStyle artworkSheetButtonStyle(
-  BuildContext context, {
-  bool secondary = false,
-}) => TextButton.styleFrom(
-  minimumSize: const Size(48, 48),
-  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-  textStyle: TextStyle(
-    fontWeight: secondary ? FontWeight.w400 : FontWeight.w600,
-    fontFamily: 'Noto Sans SC',
-    fontSize: 12,
-    height: 17 / 12,
-  ),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-  backgroundColor: secondary
-      ? Theme.of(context).colorScheme.surfaceContainerLow
-      : null,
-  foregroundColor: secondary
-      ? Theme.of(context).colorScheme.onSurfaceVariant
-      : null,
-).withoutPressOverlay();
+const artworkSheetButtonStyle = appSheetButtonStyle;

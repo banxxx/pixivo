@@ -5,7 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_chip_label.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../application/shelf_providers.dart';
 import '../domain/shelf_entry.dart';
 
@@ -165,75 +169,100 @@ class _ShelfFilterSheetState extends State<ShelfFilterSheet> {
   Widget build(BuildContext context) {
     final l = context.l10n, c = Theme.of(context).colorScheme;
     final large = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final sectionStyle = TextStyle(
+      fontSize: 12,
+      height: 19 / 12,
+      color: c.onSurfaceVariant,
+    );
     return AppFrostedModalSurface(
       sheet: true,
       child: SizedBox(
         key: const ValueKey('shelf-filter-sheet'),
-        height: large ? MediaQuery.sizeOf(context).height * .88 : 346,
+        height: math.min(
+          (large ? 486 : 312) + bottom,
+          MediaQuery.sizeOf(context).height * .88,
+        ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: c.outlineVariant,
-                    borderRadius: BorderRadius.circular(4),
+              SizedBox(
+                height: 22,
+                child: Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.shelfFilter,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w600,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l.shelfFilter,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              height: 35 / 24,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l.shelfFilterHint,
+                            style: TextStyle(
+                              fontSize: 10,
+                              height: 1.4,
+                              color: c.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('shelf-filter-close'),
-                    tooltip: l.cancel,
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, size: 20),
-                  ),
-                ],
-              ),
-              Text(
-                l.shelfFilterHint,
-                style: TextStyle(fontSize: 10, color: c.onSurfaceVariant),
+                    AppSheetCloseButton(
+                      buttonKey: const ValueKey('shelf-filter-close'),
+                      tooltip: l.close,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
               ),
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(l.shelfRange, style: const TextStyle(fontSize: 12)),
+                      Text(l.shelfRange, style: sectionStyle),
                       Wrap(
-                        spacing: 8,
+                        spacing: 6,
                         children: [
-                          ChoiceChip(
-                            key: const ValueKey('shelf-filter-all'),
-                            label: Text(l.shelfAll),
-                            selected: !unread,
-                            onSelected: (_) => setState(() => unread = false),
-                          ),
-                          ChoiceChip(
-                            key: const ValueKey('shelf-filter-unread'),
-                            label: Text(l.shelfUnread),
-                            selected: unread,
-                            onSelected: (_) => setState(() => unread = true),
-                          ),
+                          for (final onlyUnread in [false, true])
+                            AppFilterOption(
+                              buttonKey: ValueKey(
+                                onlyUnread
+                                    ? 'shelf-filter-unread'
+                                    : 'shelf-filter-all',
+                              ),
+                              label: onlyUnread ? l.shelfUnread : l.shelfAll,
+                              selected: unread == onlyUnread,
+                              onTap: () => setState(() => unread = onlyUnread),
+                            ),
                         ],
                       ),
-                      Text(l.shelfOrder, style: const TextStyle(fontSize: 12)),
+                      Text(l.shelfOrder, style: sectionStyle),
                       Wrap(
-                        spacing: 8,
+                        spacing: 6,
                         children: [
                           for (final o in [
                             widget.tab == ShelfTab.manga
@@ -241,27 +270,41 @@ class _ShelfFilterSheetState extends State<ShelfFilterSheet> {
                                 : ShelfOrder.source,
                             ShelfOrder.read,
                           ])
-                            ChoiceChip(
-                              key: ValueKey('shelf-sort-${o.name}'),
-                              label: Text(
-                                o == ShelfOrder.read
-                                    ? l.shelfRead
-                                    : o == ShelfOrder.updated
-                                    ? l.shelfUpdated
-                                    : l.shelfSource,
-                              ),
+                            AppFilterOption(
+                              buttonKey: ValueKey('shelf-sort-${o.name}'),
+                              label: o == ShelfOrder.read
+                                  ? l.shelfRead
+                                  : o == ShelfOrder.updated
+                                  ? l.shelfUpdated
+                                  : l.shelfSource,
                               selected: order == o,
-                              onSelected: (_) => setState(() => order = o),
+                              onTap: () => setState(() => order = o),
                             ),
                         ],
                       ),
-                      Text(
-                        widget.tab == ShelfTab.novels
-                            ? l.shelfDateUnavailable
-                            : l.shelfOrderHint,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: c.onSurfaceVariant,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            AppGlyphIcon(
+                              AppGlyph.infoOutline,
+                              size: 16,
+                              color: c.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                widget.tab == ShelfTab.novels
+                                    ? l.shelfDateUnavailable
+                                    : l.shelfOrderHint,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  height: 1.6,
+                                  color: c.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -269,15 +312,12 @@ class _ShelfFilterSheetState extends State<ShelfFilterSheet> {
                 ),
               ),
               Padding(
-                padding: EdgeInsets.only(
-                  top: 8,
-                  bottom: MediaQuery.viewPaddingOf(context).bottom,
-                ),
+                padding: EdgeInsets.only(top: 4, bottom: bottom),
                 child: SizedBox(
                   width: double.infinity,
-                  height: 48,
                   child: FilledButton(
                     key: const ValueKey('shelf-filter-apply'),
+                    style: appSheetButtonStyle(context),
                     onPressed: () => Navigator.pop(
                       context,
                       ShelfFilter(unreadOnly: unread, order: order),

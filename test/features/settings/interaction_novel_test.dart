@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/theme/app_theme.dart';
 import 'package:pixivo/features/artworks/domain/bookmark_visibility.dart';
+import 'package:pixivo/features/artworks/presentation/widgets/bookmark_editor_controls.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/novels/application/novel_providers.dart';
 import 'package:pixivo/features/novels/presentation/novel_detail_page.dart';
@@ -98,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('novel-bookmark')));
     await tester.pumpAndSettle();
-    expect(find.byType(SegmentedButton<BookmarkVisibility>), findsOneWidget);
+    expect(find.byType(BookmarkVisibilitySelector), findsOneWidget);
     expect(repo.writes, 0);
     Navigator.of(tester.element(find.byType(TextField))).pop();
     await tester.pumpAndSettle();
@@ -108,7 +109,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.longPress(find.byKey(const ValueKey('novel-bookmark')));
     await tester.pumpAndSettle();
-    expect(find.byType(SegmentedButton<BookmarkVisibility>), findsOneWidget);
+    expect(find.byType(BookmarkVisibilitySelector), findsOneWidget);
     expect(repo.writes, 0);
   });
 }

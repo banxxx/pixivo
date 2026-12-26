@@ -261,6 +261,8 @@ class ArtworkCard extends ConsumerWidget {
     this.selected,
     this.onSelectionChanged,
     this.showAiBadge = false,
+    this.showBlockedBadge = false,
+    this.bottomSpacing = 4,
     this.showMotionIndicator = false,
     this.preserveAspectRatio = false,
     this.typeBadgeForeground = Colors.white,
@@ -269,7 +271,8 @@ class ArtworkCard extends ConsumerWidget {
   final Artwork artwork;
   final bool? selected;
   final VoidCallback? onSelectionChanged;
-  final bool showAiBadge, showMotionIndicator;
+  final bool showAiBadge, showMotionIndicator, showBlockedBadge;
+  final double bottomSpacing;
   final Color typeBadgeForeground;
   final bool preserveAspectRatio;
 
@@ -286,6 +289,7 @@ class ArtworkCard extends ConsumerWidget {
         gate == ArtworkContentGate.muted) {
       return ArtworkGateCard(
         artwork: artwork,
+        bottomSpacing: bottomSpacing,
         gate: gate!,
         preferences: p,
         preserveAspectRatio: preserveAspectRatio,
@@ -299,7 +303,14 @@ class ArtworkCard extends ConsumerWidget {
     final artistName = artwork.artist.name.isEmpty
         ? context.l10n.unknownArtist
         : artwork.artist.name;
-    final artist = ref.watch(artistBlockedProvider(artwork.artist.id))
+    final blocked = ref.watch(artistBlockedProvider(artwork.artist.id));
+    final blockedBadge =
+        blocked &&
+        showBlockedBadge &&
+        !p.pureImages &&
+        p.typePosition != ArtworkTypePosition.inside &&
+        selected == null;
+    final artist = blocked && !blockedBadge
         ? context.l10n.blockDemoAuthor(artistName)
         : artistName;
     final selecting = selected != null;
@@ -530,6 +541,40 @@ class ArtworkCard extends ConsumerWidget {
               ),
             ),
           ),
+        if (blockedBadge)
+          Positioned(
+            top: 8,
+            left: 8,
+            right: pages ? 54 : 8,
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  key: ValueKey('blocked-author-${artwork.id}'),
+                  constraints: const BoxConstraints(minWidth: 58),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF6C453),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    context.l10n.blockDemoBadge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF3D2C00),
+                      fontSize: 9,
+                      height: 13 / 9,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (pages)
           Positioned(
             right: 6,
@@ -579,23 +624,23 @@ class ArtworkCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (outsideHeight > 0) SizedBox(height: 8 + outsideHeight + 4),
+              if (outsideHeight > 0) SizedBox(height: 8 + outsideHeight + bottomSpacing),
               if (outsideHeight == 0 && (p.pureImages || inside))
-                const SizedBox(height: 4),
+                SizedBox(height: bottomSpacing),
             ],
           ),
           if (!inside && showAuthor)
             Positioned(
               left: 0,
               right: showBookmark ? 48 : 0,
-              bottom: 4,
+              bottom: bottomSpacing,
               height: math.max(48, authorHeight),
               child: authorAction(overlay: false),
             ),
           if (!inside && showBookmark)
             Positioned(
               right: 0,
-              bottom: 4,
+              bottom: bottomSpacing,
               width: 48,
               height: 48,
               child: ArtworkBookmarkControl(
@@ -610,7 +655,7 @@ class ArtworkCard extends ConsumerWidget {
             Positioned(
               left: 0,
               right: 0,
-              bottom: 4 + outsideBody + outsideGap,
+              bottom: bottomSpacing + outsideBody + outsideGap,
               height: outsideTitle,
               child: inside
                   ? Align(

@@ -476,6 +476,42 @@ void main() {
     expect(find.text('reader page loading'), findsNothing);
   });
 
+  for (final size in [20.0, 52.0]) {
+    testWidgets('avatar at $size keeps the same glyph while loading', (
+      t,
+    ) async {
+      final bundle = ControlledImageBundle();
+      for (final pending in [false, true]) {
+        await t.pumpWidget(
+          imagePlaceholderHost(
+            size: Size.square(size),
+            bundle: bundle,
+            child: ArtistAvatar(
+              size: size,
+              artist: Artist(
+                avatarUrl: pending
+                    ? Uri.parse('asset:///assets/synthetic/face.png')
+                    : null,
+              ),
+            ),
+          ),
+        );
+        expect(
+          t.getSize(find.byIcon(Icons.person_outline)),
+          Size.square(size / 2),
+        );
+      }
+      await pumpImageCondition(t, () => bundle.requests.isNotEmpty);
+      bundle.succeed('assets/synthetic/face.png');
+      await pumpImageCondition(
+        t,
+        () => find.byType(DecodedImageTransition).evaluate().isNotEmpty,
+      );
+      await t.pumpAndSettle();
+      expect(find.byIcon(Icons.person_outline), findsNothing);
+    });
+  }
+
   testWidgets(
     'B+ avatar host stays a person placeholder even at standard image size',
     (t) async {

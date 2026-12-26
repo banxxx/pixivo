@@ -12297,6 +12297,24 @@ abstract class AppLocalizations {
   /// **'下个月'**
   String get rankingNextMonth;
 
+  /// Current calendar week badge
+  ///
+  /// In zh, this message translates to:
+  /// **'本周'**
+  String get rankingThisWeek;
+
+  /// Calendar week selection limit
+  ///
+  /// In zh, this message translates to:
+  /// **'仅可选择本周及之前的周'**
+  String get rankingWeekLimit;
+
+  /// Month selection limit
+  ///
+  /// In zh, this message translates to:
+  /// **'仅可选择本月及之前的月份'**
+  String get rankingMonthLimit;
+
   /// S21 C1–C4 ranking navigation and date selection
   ///
   /// In zh, this message translates to:
@@ -12318,7 +12336,7 @@ abstract class AppLocalizations {
   /// S21 C1–C4 ranking navigation and date selection
   ///
   /// In zh, this message translates to:
-  /// **'仅可选择日本时间今天及之前的日期'**
+  /// **'仅可选择今天及之前的日期'**
   String get rankingCalendarNote;
 
   /// S21 C1–C4 ranking navigation and date selection
@@ -12332,6 +12350,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{range}，查询日期 {date}'**
   String rankingWeekQuery(String range, String date);
+
+  /// Source of the artwork ranking. Tap to read how list positions work.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据来自 Pixiv'**
+  String get rankingDataSource;
 
   /// S21 C1–C4 ranking navigation and date selection
   ///
@@ -12434,6 +12458,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'分类'**
   String get rankingFilterCategory;
+
+  /// D4 ranking filter category hint
+  ///
+  /// In zh, this message translates to:
+  /// **'部分组合受限'**
+  String get rankingFilterCategoryHint;
+
+  /// D4 ranking update time shown in Japan Standard Time
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜每天 12:00 更新（JST）'**
+  String get rankingFilterUpdate;
 
   /// S21 D1–D4 ranking extensions
   ///
@@ -12549,10 +12585,16 @@ abstract class AppLocalizations {
   /// **'热门标签'**
   String get searchTrending;
 
-  /// S21 E1–E3 search UI
+  /// 搜索首页切换热门标签
   ///
   /// In zh, this message translates to:
-  /// **'日榜作品'**
+  /// **'换一批'**
+  String get searchNextTags;
+
+  /// 搜索首页的热门作品，使用日榜数据
+  ///
+  /// In zh, this message translates to:
+  /// **'热门作品'**
   String get searchPopular;
 
   /// S21 E1–E3 search UI
@@ -12567,11 +12609,17 @@ abstract class AppLocalizations {
   /// **'结果中的标签'**
   String get searchResultTags;
 
-  /// S21 E1–E3 search UI
+  /// 标签详情页的用户检索结果
   ///
   /// In zh, this message translates to:
   /// **'同词匹配用户'**
   String get searchMatchingArtists;
+
+  /// 作品搜索结果页的画师栏标题
+  ///
+  /// In zh, this message translates to:
+  /// **'相关画师'**
+  String get searchRelatedArtists;
 
   /// S21 E1–E3 search UI
   ///
@@ -12591,11 +12639,17 @@ abstract class AppLocalizations {
   /// **'设置收藏数范围时，不显示收藏数未知的作品。'**
   String get searchBookmarkUnknown;
 
-  /// S21 E1–E3 search UI
+  /// 搜索筛选排序标题旁的会员提示
   ///
   /// In zh, this message translates to:
-  /// **'综合与热门排序暂未接入；当前支持最新和最早。'**
-  String get searchUnsupportedSort;
+  /// **'热门为会员功能'**
+  String get searchPopularMemberHint;
+
+  /// 搜索筛选底部的会员说明
+  ///
+  /// In zh, this message translates to:
+  /// **'热门排序与部分筛选需要 Pixiv Premium'**
+  String get searchPremiumNote;
 
   /// S21 E1–E3 search UI
   ///
@@ -12690,7 +12744,7 @@ abstract class AppLocalizations {
   /// S21 E1–E3 search UI
   ///
   /// In zh, this message translates to:
-  /// **'近 30 天'**
+  /// **'近 1 月'**
   String get searchPeriodMonth;
 
   /// S21 E1–E3 search UI
@@ -12744,7 +12798,7 @@ abstract class AppLocalizations {
   /// S21 E1–E3 search UI
   ///
   /// In zh, this message translates to:
-  /// **'暂无日榜作品'**
+  /// **'暂无热门作品'**
   String get searchPopularEmpty;
 
   /// S21 E1–E3 search UI
@@ -12762,7 +12816,7 @@ abstract class AppLocalizations {
   /// S21 E1–E3 search UI
   ///
   /// In zh, this message translates to:
-  /// **'日榜作品加载失败'**
+  /// **'热门作品加载失败'**
   String get searchFailedPopular;
 
   /// Search resource tab, includes user accounts
@@ -12788,6 +12842,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'综合'**
   String get searchSortCombined;
+
+  /// 小说搜索无结果时打开筛选弹层
+  ///
+  /// In zh, this message translates to:
+  /// **'调整筛选'**
+  String get searchAdjustFilters;
+
+  /// 搜索筛选中本地演示排序的作用范围
+  ///
+  /// In zh, this message translates to:
+  /// **'综合和热门仅对已加载的演示作品排序。'**
+  String get searchDemoOrderNote;
 
   /// S21 F1–F4 search resource results
   ///
@@ -17702,6 +17768,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'黑名单作者 · {name}'**
   String blockDemoAuthor(String name);
+
+  /// 搜索卡片左上角的演示黑名单标识
+  ///
+  /// In zh, this message translates to:
+  /// **'黑名单作者'**
+  String get blockDemoBadge;
 
   /// S21 demo-only artist interaction limits
   ///

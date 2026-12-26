@@ -87,6 +87,7 @@ class RankingFixture {
     bool large = false,
     bool browse = false,
     GlobalKey? captureKey,
+    bool dark = false,
   }) async {
     t.view.physicalSize = large ? const Size(320, 640) : const Size(390, 844);
     t.view.devicePixelRatio = 1;
@@ -138,7 +139,7 @@ class RankingFixture {
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
-          theme: AppTheme.light,
+          theme: dark ? AppTheme.dark : AppTheme.light,
           debugShowCheckedModeBanner: false,
           locale: const Locale('zh', 'CN'),
           supportedLocales: AppLocalizations.supportedLocales,

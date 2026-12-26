@@ -6,6 +6,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../core/config/app_data_mode.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_loading.dart';
 import '../../artworks/domain/artist.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/application/auth_providers.dart';
@@ -151,6 +152,7 @@ class ArtistFollowButton extends ConsumerWidget {
     } else {
       label = context.l10n.artistFollowButtonBuild6;
     }
+    final double iconSize = compact ? 13 : 18;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,10 +209,7 @@ class ArtistFollowButton extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (busy)
-                const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+                AppInlineProgress(size: iconSize)
               else if (compact)
                 AppGlyphIcon(
                   mustConfirm
@@ -218,7 +217,7 @@ class ArtistFollowButton extends ConsumerWidget {
                       : followed == true
                       ? AppGlyph.check
                       : AppGlyph.plus,
-                  size: 13,
+                  size: iconSize,
                   color: followed == true
                       ? Theme.of(context).colorScheme.onSurfaceVariant
                       : prominent
@@ -232,7 +231,7 @@ class ArtistFollowButton extends ConsumerWidget {
                       : followed == true
                       ? Icons.check
                       : Icons.add,
-                  size: 18,
+                  size: iconSize,
                 ),
               SizedBox(width: compact ? 5 : 8),
               Flexible(child: Text(label)),

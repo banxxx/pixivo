@@ -25,6 +25,7 @@ class AppImage extends ConsumerStatefulWidget {
   const AppImage({
     required this.uri,
     this.sourceWidth,
+    this.minDecodeWidth = 1,
     this.fit = BoxFit.cover,
     this.foreground,
     this.stateBuilder,
@@ -34,6 +35,9 @@ class AppImage extends ConsumerStatefulWidget {
 
   final Uri? uri;
   final int? sourceWidth;
+
+  /// Physical pixels. Small cover crops may require more than the box width.
+  final int minDecodeWidth;
   final BoxFit fit;
 
   /// Painted only after a frame decodes; loading, retry and safety controls
@@ -117,7 +121,7 @@ class _AppImageState extends ConsumerState<AppImage> {
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
         final targetWidth = math.max(
-          1,
+          widget.minDecodeWidth,
           (logicalWidth * MediaQuery.devicePixelRatioOf(context)).ceil(),
         );
         final sourceWidth = widget.sourceWidth;

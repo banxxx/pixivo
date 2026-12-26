@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../domain/translation_configuration.dart';
@@ -295,46 +296,9 @@ class TranslationSheet extends StatelessWidget {
                           ],
                         ),
                       ),
-                      IconButton(
+                      AppSheetCloseButton(
                         tooltip: context.l10n.translationClose,
                         onPressed: onClose,
-                        padding: const EdgeInsets.all(6),
-                        icon: Container(
-                          width: 36,
-                          height: 36,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: colors.brightness == Brightness.light
-                                ? const LinearGradient(
-                                    colors: [
-                                      Color(0xADFFFFFF),
-                                      Color(0x61F8FAFD),
-                                    ],
-                                    begin: Alignment(-.57, -.82),
-                                    end: Alignment(.57, .82),
-                                  )
-                                : null,
-                            border: Border.all(
-                              color: colors.brightness == Brightness.light
-                                  ? const Color(0xE6FFFFFF)
-                                  : colors.outlineVariant,
-                              width: .75,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x17232D41),
-                                offset: Offset(0, 2),
-                                blurRadius: 6,
-                              ),
-                            ],
-                          ),
-                          child: AppGlyphIcon(
-                            AppGlyph.close,
-                            size: 18,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
                       ),
                     ],
                   ),

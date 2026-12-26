@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/app.dart';
 import 'package:pixivo/app/router.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
+import 'package:pixivo/core/config/demo_interactions.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/core/pagination/page_cursor.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
@@ -213,9 +214,10 @@ class SearchNovels extends FakeNovelRepository {
 }
 
 class SearchFixture {
-  SearchFixture({String? userId, TagActions? tagActions}) {
+  SearchFixture({String? userId, TagActions? tagActions, bool sample = false}) {
     container = ProviderContainer(
       overrides: [
+        if (sample) enableDemoInteractionsProvider.overrideWithValue(true),
         if (tagActions != null)
           tagActionsProvider.overrideWithValue(tagActions),
         if (userId != null) currentUserIdProvider.overrideWithValue(userId),

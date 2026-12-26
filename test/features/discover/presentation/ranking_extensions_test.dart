@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
 import 'package:pixivo/features/artworks/domain/artwork.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
-import 'package:pixivo/shared/widgets/app_button.dart';
 import 'package:pixivo/features/content_control/domain/content_controls.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
 import 'package:pixivo/features/novels/domain/novel.dart';
@@ -18,6 +17,13 @@ Future<void> tap(WidgetTester t, String v) async {
   await t.ensureVisible(key(v));
   await t.tap(key(v));
   await settleImageWidgets(t);
+}
+
+Future<void> enterFilterDate(WidgetTester t, String value) async {
+  await tap(t, 'ranking-filter-date');
+  await tap(t, 'ranking-date-input-toggle');
+  await t.enterText(key('ranking-date-input'), value);
+  await tap(t, 'ranking-date-apply');
 }
 
 Future<RankingsFixture> mount(
@@ -126,7 +132,7 @@ void main() {
     (t) async {
       final f = await mount(t);
       await tap(t, 'ranking-filter');
-      await t.enterText(key('ranking-filter-date'), '2026-11-30');
+      await enterFilterDate(t, '2026-11-30');
       await tap(t, 'ranking-filter-apply');
       await tap(t, 'ranking-mode-3');
       expect(f.artworks.calls.last.$1.mode, RankingMode.weekRookie);
@@ -136,6 +142,30 @@ void main() {
       expect(f.artworks.calls.last.$1.date, '2026-11-30');
     },
   );
+  testWidgets('D4 picker follows the draft period and only commits on apply', (
+    t,
+  ) async {
+    final f = await mount(t);
+    await tap(t, 'ranking-filter');
+    await tap(t, 'ranking-filter-yesterday');
+    await tap(t, 'ranking-filter-period-RankingMode.week');
+    await tap(t, 'ranking-filter-date');
+    await tap(t, 'ranking-week-2026-11-30');
+    await tap(t, 'ranking-date-close');
+    expect(find.text('2026.12.05'), findsOneWidget);
+    await tap(t, 'ranking-filter-period-RankingMode.month');
+    await tap(t, 'ranking-filter-date');
+    await tap(t, 'ranking-month-2026-11');
+    await tap(t, 'ranking-date-apply');
+    expect(find.text('2026.11.05'), findsOneWidget);
+    expect(f.artworks.calls, hasLength(1));
+    await tap(t, 'ranking-filter-reset');
+    await tap(t, 'ranking-filter-date');
+    expect(key('ranking-day-2026-12-06'), findsOneWidget);
+    await tap(t, 'ranking-date-close');
+    await tap(t, 'ranking-filter-cancel');
+    expect(f.artworks.calls, hasLength(1));
+  });
   testWidgets('filter drafts cancel and reset never issue requests', (t) async {
     final f = await mount(t);
     await tap(t, 'ranking-filter');
@@ -164,7 +194,7 @@ void main() {
       await tap(t, 'ranking-filter-type-RankingType.manga');
       await tap(t, 'ranking-filter-period-RankingMode.month');
       expect(
-        t.widget<AppButton>(key('ranking-filter-apply')).onPressed,
+        t.widget<FilledButton>(key('ranking-filter-apply')).onPressed,
         isNull,
       );
       expect(key('ranking-filter-unsupported'), findsOneWidget);
@@ -183,7 +213,7 @@ void main() {
       expect(key('ranking-filter-ai'), findsNothing);
       await tap(t, 'ranking-filter-period-RankingMode.week');
       await tap(t, 'ranking-filter-category-RankingCategory.newcomer');
-      await t.enterText(key('ranking-filter-date'), '2026-11-30');
+      await enterFilterDate(t, '2026-11-30');
       await tap(t, 'ranking-filter-apply');
       expect(find.text('小说排行榜'), findsOneWidget);
       expect(f.novels.queries, hasLength(1));
@@ -201,9 +231,12 @@ void main() {
     await tap(t, 'ranking-filter');
     await tap(t, 'ranking-filter-type-RankingType.novels');
     await tap(t, 'ranking-filter-category-RankingCategory.male');
-    expect(t.widget<AppButton>(key('ranking-filter-apply')).onPressed, isNull);
+    expect(
+      t.widget<FilledButton>(key('ranking-filter-apply')).onPressed,
+      isNull,
+    );
     await tap(t, 'ranking-filter-category-RankingCategory.general');
-    await t.enterText(key('ranking-filter-date'), '2006-12-31');
+    await enterFilterDate(t, '2006-12-31');
     await tap(t, 'ranking-filter-apply');
     expect(find.text('小说榜日期不能早于 2007-01-01'), findsOneWidget);
     expect(key('ranking-filter-sheet'), findsOneWidget);
@@ -216,8 +249,9 @@ void main() {
     final f = await mount(t);
     await tap(t, 'ranking-filter');
     for (final value in ['2025-02-29', '2026-12-07']) {
-      await t.enterText(key('ranking-filter-date'), value);
-      await tap(t, 'ranking-filter-apply');
+      await enterFilterDate(t, value);
+      expect(key('ranking-date-sheet'), findsOneWidget);
+      await tap(t, 'ranking-date-close');
       expect(key('ranking-filter-sheet'), findsOneWidget);
       expect(f.artworks.calls, hasLength(1));
     }
@@ -261,6 +295,20 @@ void main() {
     await tap(t, 'ranking-filter-ai');
     await tap(t, 'ranking-filter-apply');
     expect(key('ranking-row-synthetic-ranking-0'), findsNothing);
+  });
+  testWidgets('changing scope dismisses the nested picker and its draft', (
+    t,
+  ) async {
+    final f = await mount(t);
+    await tap(t, 'ranking-filter');
+    await tap(t, 'ranking-filter-date');
+    f.container.read(rankingsScopeProvider.notifier).change();
+    await settleImageWidgets(t);
+    expect(key('ranking-date-sheet'), findsNothing);
+    expect(key('ranking-filter-sheet'), findsNothing);
+    expect(key('ranking-filter'), findsOneWidget);
+    expect(f.artworks.calls.last.$1.date, isNull);
+    expect(t.takeException(), isNull);
   });
   testWidgets('account changes close uncommitted filter drafts', (t) async {
     final f = await mount(t);

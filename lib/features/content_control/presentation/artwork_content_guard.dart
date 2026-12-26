@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/domain/artwork.dart';
 import '../application/content_control_providers.dart';
 import '../application/content_action_scope.dart';
@@ -61,6 +62,8 @@ class ArtworkContentGuard extends ConsumerWidget {
         gate == ArtworkContentGate.localRule ||
         gate == ArtworkContentGate.ai ||
         gate == ArtworkContentGate.sensitive;
+    final showCardAction = cardStyle && canReveal && allowReveal;
+    final dark = colors.brightness == Brightness.dark;
     return ColoredBox(
       color: cardStyle && Theme.of(context).brightness == Brightness.light
           ? const Color(0xFFEDF0F5)
@@ -68,19 +71,21 @@ class ArtworkContentGuard extends ConsumerWidget {
       child: Center(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.fromLTRB(12, showCardAction ? 30 : 12, 12, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (cardStyle) ...[
                   ExcludeSemantics(
-                    child: Icon(
-                      Icons.visibility_off_outlined,
+                    child: AppGlyphIcon(
+                      AppGlyph.eyeOffOutline,
                       size: 20,
-                      color: colors.onSurfaceVariant.withValues(alpha: .55),
+                      color: dark
+                          ? const Color(0xFF7F8A9D)
+                          : const Color(0xFFA7ADB7),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                 ],
                 Text(
                   message,
@@ -88,6 +93,7 @@ class ArtworkContentGuard extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: cardStyle ? 11 : null,
                     height: cardStyle ? 16 / 11 : null,
+                    fontWeight: cardStyle ? FontWeight.w500 : null,
                     color: cardStyle
                         ? colors.onSurfaceVariant
                         : colors.onSurface,
@@ -98,8 +104,8 @@ class ArtworkContentGuard extends ConsumerWidget {
                     key: ValueKey('content-reveal-${artwork.id}'),
                     style: cardStyle
                         ? TextButton.styleFrom(
-                            minimumSize: const Size(72, 48),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            minimumSize: const Size(56, 48),
+                            padding: const EdgeInsets.only(top: 6, bottom: 18),
                             textStyle: Theme.of(context).textTheme.labelLarge
                                 ?.copyWith(fontSize: 10, height: 1.4),
                           )
@@ -118,13 +124,24 @@ class ArtworkContentGuard extends ConsumerWidget {
                       }
                     },
                     child: cardStyle
-                        ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.visibility_outlined, size: 12),
-                              const SizedBox(width: 4),
-                              Text(context.l10n.artworkContentGuardChild),
-                            ],
+                        ? Container(
+                            key: ValueKey('content-reveal-label-${artwork.id}'),
+                            decoration: ShapeDecoration(
+                              color: colors.primaryContainer,
+                              shape: const StadiumBorder(),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.visibility_outlined, size: 12),
+                                const SizedBox(width: 4),
+                                Text(context.l10n.artworkContentGuardChild),
+                              ],
+                            ),
                           )
                         : Text(context.l10n.artworkContentGuardChild),
                   ),

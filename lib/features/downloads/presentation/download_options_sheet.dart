@@ -7,6 +7,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/demo_interactions.dart';
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_chip_label.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -198,24 +199,18 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
 
   Widget _choice(String label, bool selected, VoidCallback action) {
     final buildGeneration = _buildGeneration;
+    final colors = Theme.of(context).colorScheme;
     return ChoiceChip(
-      label: Text(label),
+      label: AppChipLabel(selected: selected, child: Text(label)),
       selected: selected,
       showCheckmark: false,
       labelStyle: downloadText(
         context,
         11,
-        color: selected
-            ? Theme.of(context).colorScheme.onPrimaryContainer
-            : Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-      side: BorderSide.none,
-      shape: const StadiumBorder(),
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      selectedColor: Theme.of(context).colorScheme.primaryContainer,
+        weight: selected ? FontWeight.w600 : FontWeight.w400,
+        color: selected ? colors.primary : colors.onSurfaceVariant,
+      ).copyWith(height: 16 / 11),
       materialTapTargetSize: MaterialTapTargetSize.padded,
-      labelPadding: const EdgeInsets.symmetric(horizontal: 12),
-      padding: EdgeInsets.zero,
       onSelected: (_) => _change(buildGeneration, action),
     );
   }
@@ -223,16 +218,10 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
   Widget _section(String label, List<Widget> children) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(label, style: downloadText(context, 12, weight: FontWeight.w600)),
+      Text(label, style: downloadText(context, 12, weight: FontWeight.w500)),
       ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
-        child: Wrap(
-          spacing: 6,
-          runSpacing: 2,
-          runAlignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: children,
-        ),
+        child: AppChipWrap(runSpacing: 2, children: children),
       ),
     ],
   );
@@ -548,7 +537,11 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
                             widget.sample
                                 ? s.sampleQueueNote
                                 : s.downloadOptionsSheetChildren11,
-                            style: downloadText(context, 9, secondary: true),
+                            style: downloadText(
+                              context,
+                              10,
+                              secondary: true,
+                            ).copyWith(height: 1.2),
                           ),
                         ],
                       ),
@@ -603,7 +596,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
     final buildGeneration = _buildGeneration;
     final colors = Theme.of(context).colorScheme;
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       borderSide: BorderSide.none,
     );
     return Semantics(

@@ -6,6 +6,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../core/errors/app_failure.dart';
 import '../../core/network/rate_limit_clock.dart';
+import 'app_glyph.dart';
 
 final class RateLimitStatus {
   RateLimitStatus(AppFailure failure, DateTime now)
@@ -201,19 +202,21 @@ class RateLimitNotice extends StatelessWidget {
     required this.append,
     required this.onRetry,
     required this.keyPrefix,
+    this.palette,
     super.key,
   });
   final AppFailure failure;
   final bool append;
   final VoidCallback onRetry;
   final String keyPrefix;
+  final ColorScheme? palette;
 
   @override
   Widget build(BuildContext context) => RateLimitBuilder(
     failure: failure,
     builder: (context, status) {
       final l = context.l10n;
-      final colors = Theme.of(context).colorScheme;
+      final colors = palette ?? Theme.of(context).colorScheme;
       return Container(
         key: ValueKey(keyPrefix),
         constraints: const BoxConstraints(minHeight: 64),
@@ -226,11 +229,14 @@ class RateLimitNotice extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.timer_outlined,
+            SizedBox.square(
               key: ValueKey('$keyPrefix-icon'),
-              size: 16,
-              color: colors.onSurfaceVariant,
+              dimension: 16,
+              child: AppGlyphIcon(
+                AppGlyph.timer,
+                size: 16,
+                color: colors.onSurfaceVariant,
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -239,7 +245,7 @@ class RateLimitNotice extends StatelessWidget {
                 key: ValueKey('$keyPrefix-body'),
                 style: TextStyle(
                   fontSize: 11,
-                  height: 1.5,
+                  height: 17 / 11,
                   color: colors.onSurfaceVariant,
                 ),
               ),
@@ -251,10 +257,12 @@ class RateLimitNotice extends StatelessWidget {
                 key: ValueKey('$keyPrefix-retry'),
                 onPressed: status.waiting ? null : onRetry,
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 48),
+                  minimumSize: const Size(65, 48),
                   padding: EdgeInsets.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  disabledForegroundColor: const Color(0xFFA7ADB7),
+                  disabledForegroundColor: colors.brightness == Brightness.dark
+                      ? const Color(0xFF7F8A9D)
+                      : const Color(0xFFA7ADB7),
                   textStyle: Theme.of(context).textTheme.labelLarge!
                       .copyWith(fontSize: 12, fontWeight: FontWeight.w400),
                 ),

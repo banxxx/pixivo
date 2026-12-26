@@ -113,7 +113,10 @@ void main() {
       await tap(tester, 'ranking-day-2026-12-02');
       await tap(tester, 'ranking-date-apply');
       expect(f.artworks.calls.last.$1.date, '2026-12-02');
-      await tap(tester, 'ranking-latest');
+      await tap(tester, 'ranking-date');
+      expect(find.text('最新榜单'), findsNothing);
+      await tap(tester, 'ranking-date-input-toggle');
+      await tap(tester, 'ranking-filter-latest');
       expect(f.artworks.calls.last.$1.date, isNull);
       expect(tester.takeException(), isNull);
     },
@@ -244,6 +247,24 @@ void main() {
     },
   );
 
+  testWidgets('featured title and author open separate destinations', (
+    tester,
+  ) async {
+    final f = await mount(tester);
+    final router = f.container.read(appRouterProvider);
+    await tester.tap(find.text('车站暮色').first);
+    await settleImageWidgets(tester);
+    expect(find.byType(ArtworkDetailPage), findsOneWidget);
+    router.pop();
+    await settleImageWidgets(tester);
+    await tap(tester, 'ranking-artist-synthetic-ranking-0');
+    expect(
+      tester.widget<ArtistPage>(find.byType(ArtistPage)).artistId,
+      'synthetic-rank-author-0',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('initial failure retries into ranking rows', (tester) async {
     final f = RankingsFixture()..artworks.failInitial = true;
     await mount(tester, fixture: f);
@@ -341,7 +362,7 @@ void main() {
       );
       router.pop();
       await settleImageWidgets(tester);
-      expect(find.text('2026-12-02'), findsOneWidget);
+      expect(find.text('2026年12月2日'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

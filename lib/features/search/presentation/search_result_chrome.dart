@@ -15,6 +15,7 @@ import '../../artworks/domain/feed_query.dart';
 import '../../novels/application/novel_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import 'search_filters_sheet.dart';
+import 'search_style.dart';
 
 class SearchResultMeta extends StatelessWidget {
   const SearchResultMeta({required this.label, this.action, super.key});
@@ -23,7 +24,7 @@ class SearchResultMeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     key: const ValueKey('search-result-meta'),
-    constraints: const BoxConstraints(minHeight: 48),
+    constraints: const BoxConstraints(minHeight: 38),
     padding: const EdgeInsets.symmetric(horizontal: 16),
     child: Row(
       children: [
@@ -37,7 +38,13 @@ class SearchResultMeta extends StatelessWidget {
             ),
           ),
         ),
-        ?action,
+        if (action != null)
+          Align(
+            heightFactor: MediaQuery.textScalerOf(context).scale(11) <= 16
+                ? 38 / 48
+                : 1,
+            child: action,
+          ),
       ],
     ),
   );
@@ -62,7 +69,8 @@ class SearchSortButton extends ConsumerWidget {
     return TextButton(
       key: const ValueKey('search-sort'),
       style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        alignment: Alignment.centerRight,
+        padding: EdgeInsets.zero,
         minimumSize: const Size(48, 48),
         foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
       ).withoutPressOverlay(),
@@ -87,12 +95,15 @@ class SearchSortButton extends ConsumerWidget {
               anchor,
               MediaQuery.paddingOf(context),
               MediaQuery.textScalerOf(context).scale(146),
-              topOverlap: novel ? 0.0 : 18.0,
+              topOverlap: 5,
             ),
-            child: _SortMenu(
-              value: order ?? value,
-              novel: novel,
-              sample: sample,
+            child: Theme(
+              data: searchTheme(context),
+              child: _SortMenu(
+                value: order ?? value,
+                novel: novel,
+                sample: sample,
+              ),
             ),
           ),
         );
@@ -120,11 +131,18 @@ class SearchSortButton extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(switch (order) {
-            DemoSearchOrder.popular => context.l10n.searchSortPopular,
-            DemoSearchOrder.combined => context.l10n.searchSortCombined,
-            null => searchSortLabel(value),
-          }, style: const TextStyle(fontSize: 10)),
+          Text(
+            switch (order) {
+              DemoSearchOrder.popular => context.l10n.searchSortPopular,
+              DemoSearchOrder.combined => context.l10n.searchSortCombined,
+              null => searchSortLabel(value),
+            },
+            style: const TextStyle(
+              fontSize: 10,
+              height: 1.4,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
           const SizedBox(width: 4),
           const AppGlyphIcon(AppGlyph.chevronDown, size: 11),
         ],
@@ -157,57 +175,52 @@ class _SortMenu extends ConsumerWidget {
       ref.listen(artworkRepositoryProvider, (_, _) => close());
     }
     final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final compact = MediaQuery.textScalerOf(context).scale(12) <= 14;
     Widget option(String label, Object? sort, String key) {
-      final compactUnavailable = !novel && sort == null;
+      final selected = sort == value;
+      final enabled = sort != null;
       return Semantics(
-        enabled: sort != null,
-        selected: sort == value,
+        enabled: enabled,
+        selected: selected,
         child: InkWell(
           key: ValueKey(key),
-          onTap: sort == null ? null : () => Navigator.pop(context, sort),
+          onTap: enabled ? () => Navigator.pop(context, sort) : null,
           child: Container(
-            constraints: BoxConstraints(
-              minHeight: compactUnavailable ? 37 : 48,
-            ),
-            padding: EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: compactUnavailable ? 0 : 6,
-            ),
+            constraints: BoxConstraints(minHeight: compact ? 38 : 48),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              spacing: 6,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 17 / 12,
-                          fontWeight: sort == value
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: sort == value
-                              ? colors.primary
-                              : sort == null
-                              ? colors.onSurfaceVariant
-                              : colors.onSurface,
-                        ),
-                      ),
-                      if (sort == null)
-                        Text(
-                          l.searchSortUnavailable,
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 17 / 12,
+                    fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                    color: selected
+                        ? colors.primary
+                        : enabled
+                        ? colors.onSurface
+                        : colors.onSurfaceVariant,
                   ),
                 ),
-                if (sort == value)
-                  AppGlyphIcon(AppGlyph.check, size: 14, color: colors.primary),
+                if (selected)
+                  AppGlyphIcon(AppGlyph.check, size: 14, color: colors.primary)
+                else if (!enabled)
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        l.searchSortUnavailable,
+                        style: TextStyle(
+                          fontSize: 9,
+                          height: 13 / 9,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -217,9 +230,10 @@ class _SortMenu extends ConsumerWidget {
 
     return AppFrostedModalSurface(
       key: const ValueKey('search-sort-menu'),
+      elevatedFrost: true,
       borderRadius: BorderRadius.circular(16),
       child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(vertical: novel ? 6 : 0),
+        padding: const EdgeInsets.only(top: 6, bottom: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

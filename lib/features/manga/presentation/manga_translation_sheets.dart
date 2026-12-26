@@ -757,7 +757,8 @@ class MangaTranslationTaskBar extends StatelessWidget {
                 ? null
                 : controller.completed.toDouble(),
             minHeight: 4,
-            backgroundColor: Colors.white24,
+            borderRadius: BorderRadius.circular(2),
+            backgroundColor: const Color(0x38ffffff),
             color: const Color(0xff2f6bff),
           ),
         ],

@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../core/config/demo_ranking.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -20,6 +19,8 @@ import '../application/ranking_date.dart';
 import '../application/ranking_feed_projection.dart';
 import '../domain/ranking_filters.dart';
 import 'ranking_artwork_row.dart';
+import 'ranking_colors.dart';
+import 'ranking_controls.dart';
 import 'ranking_date_sheet.dart';
 import 'ranking_filter_sheet.dart';
 
@@ -50,20 +51,28 @@ class _RankingPageState extends ConsumerState<RankingPage> {
         widget.now ?? ref.read<DateTime Function()>(rankingClockProvider);
     final today = rankingCalendarToday(clock());
     final initialDate = _initialDate(today);
+    final period = _ai ? RankingMode.day : _filters.period;
     final selected = await showAppBottomSheet<String>(
       context: context,
+      barrierColor: rankingBarrierColor(context),
       showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (_) => RankingDateSheet(
         initialDate: initialDate,
         today: today,
-        mode: _ai ? RankingMode.day : _filters.period,
+        mode: period,
+        allowLatest: _date != null,
       ),
     );
     if (mounted &&
         selected != null &&
         scope == ref.read(artworkAccountScopeProvider)) {
-      setState(() => _filters = _filters.copyWith(date: selected));
+      setState(
+        () => _filters = _filters.copyWith(
+          date: selected,
+          clearDate: selected.isEmpty,
+        ),
+      );
     }
   }
 
@@ -77,6 +86,7 @@ class _RankingPageState extends ConsumerState<RankingPage> {
     final initialDate = _initialDate(today);
     final selected = await showAppBottomSheet<RankingFilters>(
       context: context,
+      barrierColor: rankingBarrierColor(context),
       showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (_) => RankingFilterSheet(
@@ -127,13 +137,19 @@ class _RankingPageState extends ConsumerState<RankingPage> {
   });
 
   String _dateLabel(BuildContext context) {
-    if (ref.watch(demoInteractionsProvider)) {
-      return '${context.l10n.samplePeriod} · ${demoPeriod(_mode.name, _date)}';
+    final demo = ref.watch(demoInteractionsProvider);
+    final value = _date ?? (demo ? demoIssueDate : null);
+    if (value == null) return context.l10n.rankingPageLabel;
+    final date = parseRankingDate(value)!;
+    final locale = context.l10n.localeName;
+    if (_filters.period == RankingMode.month) {
+      return DateFormat.yMMMM(locale).format(date);
     }
-    if (_date == null) return context.l10n.rankingPageLabel;
-    if (_ai || _filters.period != RankingMode.month) return _date!;
-    return DateFormat.yMMMM(context.l10n.localeName)
-        .format(parseRankingDate(_date!)!);
+    // Only the bundled catalogue defines its periods in calendar weeks.
+    if (_filters.period == RankingMode.week && demo) {
+      return rankingWeekLabel(date, locale);
+    }
+    return DateFormat.yMMMMd(locale).format(date);
   }
 
   @override
@@ -149,7 +165,8 @@ class _RankingPageState extends ConsumerState<RankingPage> {
     final feed = rankingVisibleFeed(source, showAi: _filters.showAi);
     final controller = ref.read(artworkFeedProvider(query).notifier);
     final selectedTab = _ai ? 5 : _filters.tab;
-    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    final colors = rankingColors(context);
     final router = GoRouter.maybeOf(context);
     final canPop = router?.canPop() ?? Navigator.canPop(context);
     final labels = [
@@ -161,128 +178,91 @@ class _RankingPageState extends ConsumerState<RankingPage> {
       l.latestOnlyAiTab,
     ];
     return Scaffold(
+      backgroundColor: colors.surface,
       body: SafeArea(
         child: Column(
           children: [
-            ConstrainedBox(
-              key: const ValueKey('ranking-header'),
-              constraints: const BoxConstraints(minHeight: 52),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 48,
-                    height: 52,
-                    child: IconButton(
-                      tooltip: canPop
-                          ? MaterialLocalizations.of(context).backButtonTooltip
-                          : l.settingsSectionsChild,
-                      onPressed: () => canPop
-                          ? (router != null
-                                ? router.pop()
-                                : Navigator.pop(context))
-                          : router?.go('/home'),
-                      padding: const EdgeInsets.only(left: 16, right: 10),
-                      icon: AppGlyphIcon(
-                        canPop ? AppGlyph.chevronLeft : AppGlyph.home,
-                        size: 22,
-                      ),
-                    ),
+            // The tab and date hit boxes meet in the gap above the date pill.
+            // Keep the 52px header on top at the two navigation targets.
+            Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 43),
+                  child: RankingTabs(
+                    labels: labels,
+                    selected: selectedTab,
+                    colors: colors,
+                    onSelect: _selectTab,
                   ),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        l.rankingPageTitle,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          height: 25 / 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 48,
-                    height: 52,
-                    child: _ai
-                        ? null
-                        : IconButton(
-                            key: const ValueKey('ranking-filter'),
-                            tooltip: l.rankingFilterTitle,
-                            onPressed: _chooseFilters,
-                            icon: const AppGlyphIcon(
-                              AppGlyph.sliders,
-                              size: 22,
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              key: const ValueKey('ranking-tabs'),
-              width: double.infinity,
-              height:
-                  (MediaQuery.textScalerOf(context).scale(13) * 19 / 13 + 29)
-                      .clamp(48.0, double.infinity),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < labels.length; i++)
-                      Semantics(
-                        key: ValueKey('ranking-tab-state-$i'),
-                        selected: i == selectedTab,
-                        inMutuallyExclusiveGroup: true,
-                        button: true,
-                        child: InkWell(
-                          key: ValueKey('ranking-mode-$i'),
-                          onTap: () => _selectTab(i),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 48,
-                              minHeight: 48,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 8,
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    labels[i],
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      height: 19 / 13,
-                                      fontWeight: i == selectedTab
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                      color: i == selectedTab
-                                          ? colors.onSurface
-                                          : colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Container(
-                                    width: 18,
-                                    height: 2,
-                                    color: i == selectedTab
-                                        ? colors.primary
-                                        : Colors.transparent,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
                 ),
-              ),
+                ConstrainedBox(
+                  key: const ValueKey('ranking-header'),
+                  constraints: const BoxConstraints(minHeight: 52),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 48,
+                        height: 52,
+                        child: IconButton(
+                          tooltip: canPop
+                              ? MaterialLocalizations.of(context)
+                                    .backButtonTooltip
+                              : l.settingsSectionsChild,
+                          onPressed: () => canPop
+                              ? (router != null
+                                    ? router.pop()
+                                    : Navigator.pop(context))
+                              : router?.go('/home'),
+                          padding: const EdgeInsets.only(left: 16, right: 10),
+                          icon: AppGlyphIcon(
+                            canPop ? AppGlyph.chevronLeft : AppGlyph.home,
+                            color: colors.onSurface,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Text(
+                              l.rankingPageTitle,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: colors.onSurface,
+                                fontSize: 17,
+                                height: 25 / 17,
+                                fontWeight: const FontWeight(460),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 48,
+                        height: 52,
+                        child: _ai
+                            ? null
+                            : IconButton(
+                                key: const ValueKey('ranking-filter'),
+                                tooltip: l.rankingFilterTitle,
+                                onPressed: _chooseFilters,
+                                padding: const EdgeInsets.only(
+                                  left: 10,
+                                  right: 16,
+                                ),
+                                icon: AppGlyphIcon(
+                                  AppGlyph.slidersHorizontal,
+                                  color: colors.onSurface,
+                                  size: 22,
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             Expanded(
               child: ArtworkFeedView(
@@ -293,66 +273,15 @@ class _RankingPageState extends ConsumerState<RankingPage> {
                 scrollIdentity: (query, controller, scope, _filters.showAi),
                 slivers: [
                   SliverToBoxAdapter(
-                    child: Padding(
-                      key: const ValueKey('ranking-date-row'),
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                      child: Wrap(
-                        spacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          TextButton(
-                            key: const ValueKey('ranking-date'),
-                            onPressed: _chooseDate,
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              minimumSize: const Size(48, 48),
-                              backgroundColor:
-                                  colors.brightness == Brightness.light
-                                  ? const Color(0xFFEDF0F5)
-                                  : colors.surfaceContainerLow,
-                              foregroundColor: colors.onSurface,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ).withoutPressOverlay(),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const AppGlyphIcon(AppGlyph.calendar, size: 14),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    _dateLabel(context),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      height: 17 / 12,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                const AppGlyphIcon(
-                                  AppGlyph.chevronDown,
-                                  size: 14,
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (_date != null)
-                            TextButton(
-                              key: const ValueKey('ranking-latest'),
-                              onPressed: () => setState(
-                                () => _filters = _filters.copyWith(
-                                  clearDate: true,
-                                ),
-                              ),
-                              child: Text(l.rankingPageChild),
-                            ),
-                        ],
-                      ),
+                    child: RankingDatePill(
+                      label: _dateLabel(context),
+                      colors: colors,
+                      onTap: _chooseDate,
+                      icon: switch (_filters.period) {
+                        RankingMode.week => AppGlyph.calendarRange,
+                        RankingMode.month => AppGlyph.calendarOutline,
+                        _ => AppGlyph.calendar,
+                      },
                     ),
                   ),
                   if (!_filters.showAi ||
@@ -406,7 +335,7 @@ class _RankingPageState extends ConsumerState<RankingPage> {
                                 (a) => a.id == feed.items[index].id,
                               ) +
                               1,
-                          mode: _mode,
+                          colors: colors,
                         ),
                         separatorBuilder: (_, _) => Divider(
                           height: 1,
@@ -417,17 +346,21 @@ class _RankingPageState extends ConsumerState<RankingPage> {
                     ),
                   ),
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                      child: Text(
-                        ref.watch(demoInteractionsProvider)
-                            ? l.sampleRanking
-                            : l.rankingOrderNote,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 10,
-                          height: 15 / 10,
-                          color: colors.onSurfaceVariant,
+                    child: Tooltip(
+                      triggerMode: TooltipTriggerMode.tap,
+                      message: l.rankingOrderNote,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          ref.watch(demoInteractionsProvider)
+                              ? l.sampleRanking
+                              : l.rankingDataSource,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 14 / 10,
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),

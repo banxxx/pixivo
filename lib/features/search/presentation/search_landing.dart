@@ -14,8 +14,9 @@ import '../../artworks/presentation/widgets/artwork_snapshot_notice.dart';
 import '../../discover/application/discovery_providers.dart';
 import '../../history/application/history_controller.dart';
 import '../../history/domain/history_entry.dart';
+import 'search_style.dart';
 
-class SearchLanding extends ConsumerWidget {
+class SearchLanding extends ConsumerStatefulWidget {
   const SearchLanding({
     required this.onHistory,
     required this.onTag,
@@ -25,7 +26,16 @@ class SearchLanding extends ConsumerWidget {
   final ValueChanged<SearchHistoryEntry> onHistory;
   final ValueChanged<String> onTag;
   final bool novels;
-  Future<void> clear(BuildContext context, WidgetRef ref) async {
+
+  @override
+  ConsumerState<SearchLanding> createState() => _SearchLandingState();
+}
+
+class _SearchLandingState extends ConsumerState<SearchLanding> {
+  static const _tagCount = 6;
+  int _tagOffset = 0;
+
+  Future<void> clear() async {
     final scope = ref.read(artworkAccountScopeProvider);
     final repository = ref.read(historyRepositoryProvider);
     final yes = await showAppConfirmation(
@@ -35,7 +45,7 @@ class SearchLanding extends ConsumerWidget {
       confirmLabel: context.l10n.historySettingsPageChild,
       cancelLabel: context.l10n.cancel,
     );
-    if (context.mounted &&
+    if (mounted &&
         yes &&
         scope == ref.read(artworkAccountScopeProvider) &&
         identical(repository, ref.read(historyRepositoryProvider))) {
@@ -44,35 +54,64 @@ class SearchLanding extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
+    ref.listen(artworkAccountScopeProvider, (_, _) => _tagOffset = 0);
     final history = ref.watch(historyControllerProvider),
         controller = ref.read(historyControllerProvider.notifier);
-    final tags = novels ? null : ref.watch(trendingTagsProvider);
+    final tags = widget.novels ? null : ref.watch(trendingTagsProvider);
+    final tagLength = tags?.asData?.value.length ?? 0;
+    final firstTag = _tagOffset < tagLength ? _tagOffset : 0;
+    void nextTags() {
+      if (firstTag + _tagCount < tagLength) {
+        setState(() => _tagOffset = firstTag + _tagCount);
+      } else {
+        setState(() => _tagOffset = 0);
+        ref.invalidate(trendingTagsProvider);
+      }
+    }
+
     final query = FeedQuery.ranking();
-    final popular = novels ? null : ref.watch(artworkFeedProvider(query));
+    final popular = widget.novels
+        ? null
+        : ref.watch(artworkFeedProvider(query));
     final busy = history.isLoading || history.isSaving;
-    Widget heading(String key, String text, Widget action) => SizedBox(
-      key: ValueKey(key),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 19 / 13,
-                fontWeight: FontWeight.w500,
+    final standard = MediaQuery.textScalerOf(context).scale(14) <= 16;
+    // The eight-pixel gap belongs to the hit area, including on short labels.
+    final historyStyle = TextButton.styleFrom(
+      foregroundColor: colors.onSurfaceVariant,
+      alignment: standard ? Alignment.topLeft : Alignment.centerLeft,
+      minimumSize: const Size(48, 48),
+      maximumSize: Size(MediaQuery.sizeOf(context).width - 32, double.infinity),
+      padding: const EdgeInsets.fromLTRB(0, 6, 8, 6),
+      textStyle: Theme.of(context).textTheme.labelSmall!
+          .copyWith(fontSize: 11, height: 16 / 11, fontWeight: FontWeight.w400),
+    ).withoutPressOverlay();
+
+    Widget heading(String key, String text, Widget action) => Align(
+      heightFactor: standard ? 38 / 48 : 1,
+      child: SizedBox(
+        key: ValueKey(key),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-          ),
-          action,
-        ],
+            action,
+          ],
+        ),
       ),
     );
     return ListView(
       key: const PageStorageKey('search-history-scroll'),
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 7, 16, 24),
       children: [
         heading(
           'search-recent-header',
@@ -80,10 +119,13 @@ class SearchLanding extends ConsumerWidget {
           IconButton(
             key: const ValueKey('search-clear-history'),
             tooltip: l.accountSwitcherChild6,
-            onPressed: busy || history.searches.isEmpty
-                ? null
-                : () => clear(context, ref),
-            icon: const AppGlyphIcon(AppGlyph.trashOutline, size: 16),
+            onPressed: busy || history.searches.isEmpty ? null : clear,
+            padding: const EdgeInsetsDirectional.only(start: 32),
+            icon: AppGlyphIcon(
+              AppGlyph.trashOutline,
+              size: 16,
+              color: searchMuted(colors),
+            ),
           ),
         ),
         if (busy) const LinearProgressIndicator(),
@@ -110,32 +152,29 @@ class SearchLanding extends ConsumerWidget {
               style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
             ),
           ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final entry in history.searches)
-              Container(
-                key: ValueKey(('search-history', entry.kind, entry.word)),
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      onPressed: () => onHistory(entry),
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.onSurfaceVariant,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        textStyle: Theme.of(context).textTheme.labelSmall!
-                            .copyWith(fontSize: 11),
-                      ).withoutPressOverlay(),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.sizeOf(context).width - 120,
-                        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final entry in history.searches)
+                Semantics(
+                  key: ValueKey(('search-history', entry.kind, entry.word)),
+                  onLongPressHint: busy
+                      ? null
+                      : l.searchPageTooltip3(entry.word),
+                  child: TextButton(
+                    onPressed: () => widget.onHistory(entry),
+                    onLongPress: busy
+                        ? null
+                        : () => controller.removeSearch(entry),
+                    style: historyStyle,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 3, 10, 5),
                         child: Text(
                           entry.word,
                           maxLines: 2,
@@ -143,32 +182,36 @@ class SearchLanding extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: l.searchPageTooltip3(entry.word),
-                      onPressed: busy
-                          ? null
-                          : () => controller.removeSearch(entry),
-                      icon: const AppGlyphIcon(AppGlyph.close, size: 12),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
-        if (novels)
+        if (widget.novels)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(l.novelDiscoverySearchHint),
           )
         else ...[
-          const SizedBox(height: 12),
           heading(
             'search-trending-header',
             l.searchTrending,
             TextButton(
               key: const ValueKey('search-refresh-tags'),
-              onPressed: () => ref.invalidate(trendingTagsProvider),
-              child: Text(l.refresh, style: const TextStyle(fontSize: 11)),
+              style: TextButton.styleFrom(
+                alignment: Alignment.centerRight,
+                padding: EdgeInsets.zero,
+                foregroundColor: colors.primary,
+              ),
+              onPressed: nextTags,
+              child: Text(
+                l.searchNextTags,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w400,
+                  height: 16 / 11,
+                ),
+              ),
             ),
           ),
           tags!.when(
@@ -186,77 +229,101 @@ class SearchLanding extends ConsumerWidget {
                 ? Text(l.searchTrendingEmpty)
                 : Column(
                     children: [
-                      for (var i = 0; i < items.take(6).length; i++)
-                        InkWell(
-                          key: ValueKey('search-trend-${items[i].name}'),
-                          onTap: () => onTag(items[i].name),
-                          child: Container(
-                            constraints: const BoxConstraints(minHeight: 48),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width:
-                                      (MediaQuery.textScalerOf(context)
-                                                  .scale(12) *
-                                              2)
-                                          .clamp(24.0, 48.0),
-                                  child: Text(
-                                    '${i + 1}'.padLeft(2, '0'),
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontFamily: 'Inter',
-                                      color: i < 3
-                                          ? colors.primary
-                                          : colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    '# ${items[i].name}',
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                ),
-                                if (items[i].artwork case final art?)
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(5),
-                                    child: SizedBox(
-                                      key: ValueKey(
-                                        'search-trend-thumb-${items[i].name}',
-                                      ),
-                                      width: 28,
-                                      height: 28,
-                                      child: ArtworkImage(
-                                        artwork: art,
-                                        compactPlaceholder: true,
+                      const SizedBox(height: 3),
+                      for (final (i, tag)
+                          in items
+                              .skip(firstTag)
+                              .followedBy(items.take(firstTag))
+                              .take(_tagCount)
+                              .indexed)
+                        Align(
+                          heightFactor:
+                              MediaQuery.textScalerOf(context).scale(13) <= 16
+                              ? 44 / 48
+                              : 1,
+                          child: InkWell(
+                            key: ValueKey('search-trend-${tag.name}'),
+                            onTap: () => widget.onTag(tag.name),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: Text(
+                                      '${i + 1}'.padLeft(2, '0'),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 15 / 12,
+                                        fontWeight: FontWeight.w600,
+                                        fontFamily: 'Inter',
+                                        color: i < 3
+                                            ? colors.primary
+                                            : colors.onSurfaceVariant,
                                       ),
                                     ),
                                   ),
-                                const SizedBox(width: 8),
-                                const AppGlyphIcon(
-                                  AppGlyph.chevronRight,
-                                  size: 14,
-                                ),
-                              ],
+                                  Expanded(
+                                    child: Text(
+                                      '# ${tag.name}',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        height: 19 / 13,
+                                      ),
+                                    ),
+                                  ),
+                                  if (tag.artwork case final art?)
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: SizedBox(
+                                        key: ValueKey(
+                                          'search-trend-thumb-${tag.name}',
+                                        ),
+                                        width: 28,
+                                        height: 28,
+                                        child: ArtworkImage(
+                                          artwork: art,
+                                          minDecodeWidth: 84,
+                                          compactPlaceholder: true,
+                                        ),
+                                      ),
+                                    ),
+                                  const SizedBox(width: 12),
+                                  AppGlyphIcon(
+                                    color: searchMuted(colors),
+                                    AppGlyph.chevronRight,
+                                    size: 14,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                     ],
                   ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           heading(
             'search-popular-header',
             l.searchPopular,
             TextButton(
               key: const ValueKey('search-all-popular'),
+              style: TextButton.styleFrom(
+                alignment: Alignment.centerRight,
+                padding: EdgeInsets.zero,
+                foregroundColor: colors.primary,
+              ),
               onPressed: () => context.push('/rankings'),
               child: Text(
                 l.searchAllArtists,
-                style: const TextStyle(fontSize: 11),
+                style: const TextStyle(
+                  fontSize: 10,
+                  height: 1.4,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
             ),
           ),
@@ -302,19 +369,68 @@ class SearchLanding extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: SizedBox(
-                                      key: ValueKey(
-                                        'search-popular-cover-${art.id}',
+                                  Stack(
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: SizedBox(
+                                          key: ValueKey(
+                                            'search-popular-cover-${art.id}',
+                                          ),
+                                          height: 80,
+                                          width: double.infinity,
+                                          child: ArtworkImage(
+                                            artwork: art,
+                                            minDecodeWidth: 224,
+                                            compactPlaceholder: true,
+                                          ),
+                                        ),
                                       ),
-                                      height: 80,
-                                      width: double.infinity,
-                                      child: ArtworkImage(
-                                        artwork: art,
-                                        compactPlaceholder: true,
-                                      ),
-                                    ),
+
+                                      if ((art.pageCount ?? 1) > 1)
+                                        Positioned(
+                                          right: 4,
+                                          top: 6,
+                                          child: Container(
+                                            constraints: const BoxConstraints(
+                                              minWidth: 32,
+                                              minHeight: 16,
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                              vertical: 1,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0x3D000000),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const AppGlyphIcon(
+                                                  AppGlyph.copy,
+                                                  size: 9,
+                                                  color: Colors.white,
+                                                ),
+                                                const SizedBox(width: 2),
+                                                Text(
+                                                  art.pageCount.toString(),
+                                                  style: const TextStyle(
+                                                    fontSize: 9,
+                                                    height: 11 / 9,
+                                                    fontFamily: 'Inter',
+                                                    fontWeight: FontWeight.w500,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -324,8 +440,9 @@ class SearchLanding extends ConsumerWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 11,
-                                      height: 14 / 11,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w500,
+                                      height: 1.4,
                                     ),
                                   ),
                                   const SizedBox(height: 4),

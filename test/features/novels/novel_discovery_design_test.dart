@@ -221,6 +221,31 @@ void main() {
     expect(f.artworks.calls, 0);
     expect(nd('search-novel-row-840021'), findsOneWidget);
   });
+  testWidgets(
+    'U2.6 sheet aligns controls to one inset and uses the bottom safe area',
+    (t) async {
+      await mountDiscovery(t, location: searchLocation);
+      t.view.padding = t.view.viewPadding = const FakeViewPadding(
+        top: 44,
+        bottom: 34,
+      );
+      await settleImageWidgets(t);
+      await ndTap(t, 'search-novel-filter');
+      final sheet = t.getRect(nd('search-novel-target-sheet'));
+      final first = t.getRect(nd('search-novel-target-partialMatchForTags'));
+      final cancel = t.getRect(nd('nd-filter-cancel'));
+      final apply = t.getRect(nd('nd-filter-apply'));
+      expect(sheet, const Rect.fromLTWH(0, 450, 390, 394));
+      expect(cancel.left, sheet.left + 16);
+      expect(first.left, cancel.left);
+      expect(first.height, greaterThanOrEqualTo(48));
+      expect(apply.right, sheet.right - 16);
+      expect(apply.bottom, sheet.bottom - 34);
+      expect(nd('nd-filter-apply').hitTestable(), findsOneWidget);
+      await ndTap(t, 'nd-filter-close');
+    },
+  );
+
   testWidgets('U2 filter draft applies match and order together once', (
     t,
   ) async {

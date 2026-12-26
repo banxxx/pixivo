@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/app.dart';
 import 'package:pixivo/app/router.dart';
+import 'package:pixivo/core/config/demo_interactions.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/core/pagination/page_cursor.dart';
@@ -20,11 +21,13 @@ import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/artworks/domain/image_variants.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/content_control/application/content_control_providers.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
 import 'package:pixivo/features/discover/application/ranking_date.dart';
 import 'package:pixivo/features/novels/application/novel_providers.dart';
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
 
 import 'content_fakes.dart';
+import 'main_discovery_fakes.dart' show MainTags;
 import 'novel_ranking_fakes.dart' as novel_ranking;
 import 'settings_fakes.dart';
 
@@ -118,12 +121,19 @@ class RankingsFixture {
     int pageSize = 6,
     List<ArtworkDetail>? details,
     DateTime Function()? clock,
+    bool useDemoCatalogue = false,
+    bool samplePeriods = false,
   }) {
     artworks = RankingSyntheticArtworks(pageSize: pageSize, details: details);
     novels = novel_ranking.RankingRemote()..rows = [];
     container = ProviderContainer(
       overrides: [
-        artworkRepositoryProvider.overrideWithValue(artworks),
+        if (useDemoCatalogue || samplePeriods)
+          enableDemoInteractionsProvider.overrideWithValue(true),
+        artworkRepositoryProvider.overrideWithValue(
+          useDemoCatalogue ? DemoArtworkRepository(sampleTags: true) : artworks,
+        ),
+        discoveryRepositoryProvider.overrideWithValue(MainTags()),
         artistRepositoryProvider.overrideWithValue(
           DemoArtistRepository(
             artworks:

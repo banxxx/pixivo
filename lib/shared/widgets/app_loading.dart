@@ -1,6 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+/// Replaces an icon without changing the label position or tap target.
+class AppInlineProgress extends StatelessWidget {
+  const AppInlineProgress({
+    required this.size,
+    this.onDark = false,
+    this.strokeWidth = 2,
+    super.key,
+  });
+
+  final double size, strokeWidth;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = onDark ? Colors.white : Theme.of(context).colorScheme.primary;
+    return SizedBox.square(
+      dimension: size,
+      child: MediaQuery.disableAnimationsOf(context)
+          ? Icon(Icons.refresh, size: size, color: color)
+          : CircularProgressIndicator(
+              color: color,
+              backgroundColor: onDark ? const Color(0x38FFFFFF) : null,
+              strokeWidth: strokeWidth,
+              strokeAlign: CircularProgressIndicator.strokeAlignInside,
+              padding: EdgeInsets.zero,
+            ),
+    );
+  }
+}
+
 /// Decorative placeholders are announced once and never expose fake actions.
 class AppSkeleton extends StatelessWidget {
   const AppSkeleton({required this.label, required this.child, super.key});
@@ -76,17 +106,8 @@ class AppListStatusNotice extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (refreshing) ...[
-                ExcludeSemantics(
-                  child: SizedBox.square(
-                    dimension: 12,
-                    child: MediaQuery.disableAnimationsOf(context)
-                        ? Icon(
-                            Icons.refresh,
-                            size: 12,
-                            color: Theme.of(context).colorScheme.primary,
-                          )
-                        : const CircularProgressIndicator(strokeWidth: 1.5),
-                  ),
+                const ExcludeSemantics(
+                  child: AppInlineProgress(size: 14, strokeWidth: 1.5),
                 ),
                 const SizedBox(width: 6),
               ],

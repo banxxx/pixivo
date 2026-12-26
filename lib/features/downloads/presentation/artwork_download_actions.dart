@@ -10,6 +10,7 @@ import '../../../core/config/demo_interactions.dart';
 import '../application/demo_queue.dart';
 import 'demo_queue_page.dart';
 import '../../../shared/widgets/app_image_action.dart';
+import '../../../shared/widgets/app_loading.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
 
@@ -350,13 +351,12 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
         key: ValueKey('save-original-${widget.detail.artwork.id}'),
         label: context.l10n.viewerDownload,
         tooltip: context.l10n.artworkDownloadActionsTooltip,
-        icon: _submitting
-            ? const CircularProgressIndicator(strokeWidth: 2)
-            : const AppGlyphIcon(
-                AppGlyph.downloadOutline,
-                size: 20,
-                color: Colors.white,
-              ),
+        busy: _submitting,
+        icon: const AppGlyphIcon(
+          AppGlyph.downloadOutline,
+          size: 20,
+          color: Colors.white,
+        ),
         onPressed: ready ? press : null,
         onLongPress: ready ? choose : null,
       );
@@ -421,10 +421,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
             ).withoutPressOverlay()
           : null,
       icon: _submitting
-          ? const SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
+          ? AppInlineProgress(size: 24, onDark: widget.overlay)
           : const Icon(Icons.download_outlined),
     );
   }

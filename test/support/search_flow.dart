@@ -31,11 +31,9 @@ void registerSearchFlowTests() {
   ) async {
     final repository = await _mount(tester);
     await _openDiscover(tester);
-    await tester.tap(
-      find.byKey(const ValueKey('discover-entry-/trending-tags')),
-    );
+    await tester.tap(find.byTooltip('搜索作品'));
     await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('trending-tag-星空')));
+    await tester.tap(find.byKey(const ValueKey('search-trend-星空')));
     await _settle(tester);
 
     final input = find.byKey(const ValueKey('search-input'));

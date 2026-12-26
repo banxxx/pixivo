@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/modal_action_session.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
@@ -211,11 +212,10 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                             ),
                           ),
                         ),
-                        IconButton(
-                          key: const ValueKey('spot-share-close'),
+                        AppSheetCloseButton(
+                          buttonKey: const ValueKey('spot-share-close'),
                           tooltip: l.close,
                           onPressed: close,
-                          icon: const Icon(Icons.close, size: 18),
                         ),
                       ],
                     ),

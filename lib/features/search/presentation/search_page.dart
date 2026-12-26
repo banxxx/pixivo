@@ -21,6 +21,7 @@ import '../application/demo_search_order.dart';
 import '../application/search_filters.dart';
 import 'search_filters_sheet.dart';
 import 'search_landing.dart';
+import 'search_style.dart';
 import 'search_results.dart';
 import 'search_artist_results.dart';
 import 'search_novel_results.dart';
@@ -185,8 +186,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     oldestFirst: _novelOldest,
   );
 
-  // Applying the sheet explicitly selects its time order, even if the
-  // underlying query did not change (e.g. reset from a local popularity sort).
+  // Clear the old query's local order before applying a new filter draft.
   void _clearSampleOrder() {
     if (_word.isEmpty || _searchArtists) return;
     final query = _artworkKind ? _filters.queryFor(_word) : _novelQuery;
@@ -197,11 +197,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     FocusScope.of(context).unfocus();
     final scope = ref.read(artworkAccountScopeProvider);
     final repository = ref.read(artworkRepositoryProvider);
-    final result = await showAppBottomSheet<SearchFilters>(
+    final result = await showAppBottomSheet<SearchFilterChoice>(
       context: context,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
-      builder: (_) => SearchFiltersSheet(filters: _filters),
+      barrierColor: searchScrim(context),
+      builder: (context) => Theme(
+        data: searchTheme(context, sheet: true),
+        child: SearchFiltersSheet(filters: _filters),
+      ),
     );
     if (!mounted ||
         result == null ||
@@ -212,9 +216,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     _debounce?.cancel();
     _clearSampleOrder();
     setState(() {
-      _filters = result;
+      _filters = result.filters;
       if (!_wasComposing) _word = _input.text.trim();
     });
+    if (result.order != null && _word.isNotEmpty) {
+      final query = _filters.queryFor(_word);
+      ref.read(demoSearchOrderProvider(query).notifier).select(result.order);
+    }
   }
 
   @override
@@ -263,7 +271,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     );
 
     final scope = ref.watch(artworkAccountScopeProvider);
-    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final theme = searchTheme(context);
+    final l = context.l10n, colors = theme.colorScheme;
     final router = GoRouter.maybeOf(context);
     void editWord() {
       _inputFocus.requestFocus();
@@ -284,10 +293,17 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       final result = await showAppBottomSheet<NovelSearchChoice>(
         context: context,
         backgroundColor: Colors.transparent,
+        barrierColor: searchScrim(context),
         showDragHandle: false,
-        builder: (_) => SearchNovelFiltersSheet(
-          choice: (target: _novelTarget, oldest: _novelOldest),
-          scope: owner,
+        builder: (context) => Theme(
+          data: searchTheme(context, sheet: true),
+          child: SearchNovelFiltersSheet(
+            choice: (
+              target: _novelTarget,
+              order: _novelOldest ? SearchFilterOrder.oldest : SearchFilterOrder.latest,
+            ),
+            scope: owner,
+          ),
         ),
       );
       if (!mounted ||
@@ -303,9 +319,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       _clearSampleOrder();
       setState(() {
         _novelTarget = result.target;
-        _novelOldest = result.oldest;
+        _novelOldest = result.order == SearchFilterOrder.oldest;
         if (!_wasComposing) _word = _input.text.trim();
       });
+      if (result.order.sample != null && _word.isNotEmpty) {
+        ref
+            .read(demoSearchOrderProvider(_novelQuery).notifier)
+            .select(result.order.sample);
+      }
     }
 
     void leave() {
@@ -323,14 +344,40 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       (SearchHistoryKind.novels, l.novels),
       (SearchHistoryKind.artists, l.searchUsers),
     ];
-    void tagSearch(String word) {
+    final landing = _word.isEmpty;
+    final tabsHeight = (MediaQuery.textScalerOf(context).scale(13) * 1.5 + 24)
+        .clamp(48.0, double.infinity);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final usableHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).vertical -
+        keyboard;
+    // Preserve one row of results when the landscape keyboard is open.
+    final showTabs = keyboard == 0 || usableHeight >= 56 + tabsHeight + 48;
+    final muted = searchMuted(colors);
+    final inputStyle = TextStyle(
+      fontSize: landing ? 13 : 12,
+      height: landing ? 19 / 13 : 17 / 12,
+      fontWeight: FontWeight.w400,
+      color: colors.onSurface,
+    );
+
+    void tagSearch(String word, {bool novel = false}) {
       _debounce?.cancel();
       setState(() {
-        _kind = SearchHistoryKind.artworks;
+        if (novel) {
+          _clearSampleOrder();
+          _novelTarget = NovelSearchTarget.exactMatchForTags;
+          _novelOldest = false;
+        } else {
+          _kind = SearchHistoryKind.artworks;
+          _filters = const SearchFilters(
+            target: SearchTarget.exactMatchForTags,
+          );
+        }
         _word = word;
         _lastText = word;
         _wasComposing = false;
-        _filters = const SearchFilters(target: SearchTarget.exactMatchForTags);
         _input.value = TextEditingValue(
           text: word,
           selection: TextSelection.collapsed(offset: word.length),
@@ -340,226 +387,295 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       unawaited(_recordSearch(word));
     }
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            ConstrainedBox(
-              key: const ValueKey('search-header'),
-              constraints: const BoxConstraints(minHeight: 56),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 48,
-                    child: IconButton(
-                      tooltip: router?.canPop() == true
-                          ? MaterialLocalizations.of(context).backButtonTooltip
-                          : l.navigationDiscover,
-                      onPressed: leave,
-                      icon: AppGlyphIcon(
-                        router?.canPop() == true
-                            ? AppGlyph.chevronLeft
-                            : AppGlyph.home,
-                        size: 22,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: colors.brightness == Brightness.light
-                            ? const Color(0xFFEDF0F5)
-                            : colors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: TextField(
-                        key: const ValueKey('search-input'),
-                        controller: _input,
-                        focusNode: _inputFocus,
-                        autofocus: widget.initialWord.trim().isEmpty,
-                        textInputAction: TextInputAction.search,
-                        style: const TextStyle(fontSize: 12, height: 17 / 12),
-                        decoration: InputDecoration(
-                          hintText: l.searchHint,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 10,
-                          ),
-                          prefixIcon: const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: AppGlyphIcon(AppGlyph.search, size: 16),
-                          ),
-                          prefixIconConstraints: const BoxConstraints(
-                            minWidth: 38,
-                            minHeight: 40,
-                          ),
-                          suffixIcon: _input.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: l.searchPageTooltip,
-                                  onPressed: _input.clear,
-                                  icon: const AppGlyphIcon(
-                                    AppGlyph.close,
-                                    size: 14,
-                                  ),
-                                ),
-                        ),
-                        onSubmitted: _submit,
-                      ),
-                    ),
-                  ),
-                  if (_word.isEmpty)
-                    TextButton(
-                      key: const ValueKey('search-cancel'),
-                      onPressed: leave,
-                      child: Text(
-                        l.cancel,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    )
-                  else if (_artworkKind)
-                    IconButton(
-                      key: const ValueKey('search-filter'),
-                      tooltip: l.searchPageTooltip2,
-                      onPressed: _editFilters,
-                      icon: AppGlyphIcon(
-                        AppGlyph.sliders,
-                        size: 22,
-                        color: _filters.activeCount > 0
-                            ? colors.primary
-                            : colors.onSurfaceVariant,
-                      ),
-                    )
-                  else if (_kind == SearchHistoryKind.novels)
-                    IconButton(
-                      key: const ValueKey('search-novel-filter'),
-                      tooltip: l.searchPageTooltip2,
-                      onPressed: editNovelTarget,
-                      icon: AppGlyphIcon(
-                        AppGlyph.sliders,
-                        size: 22,
-                        color:
-                            _novelTarget !=
-                                    NovelSearchTarget.partialMatchForTags ||
-                                _novelOldest
-                            ? colors.primary
-                            : colors.onSurfaceVariant,
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 16),
-                ],
-              ),
-            ),
-            SizedBox(
-              key: const ValueKey('search-tabs'),
-              width: double.infinity,
-              height: (MediaQuery.textScalerOf(context).scale(13) * 1.5 + 24)
-                  .clamp(48.0, double.infinity),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              ConstrainedBox(
+                key: const ValueKey('search-header'),
+                constraints: const BoxConstraints(minHeight: 56),
                 child: Row(
                   children: [
-                    for (final entry in kinds)
-                      Semantics(
-                        key: ValueKey('search-kind-state-${entry.$1.name}'),
-                        selected: _kind == entry.$1,
-                        inMutuallyExclusiveGroup: true,
-                        button: true,
-                        child: InkWell(
-                          key: ValueKey('search-kind-${entry.$1.name}'),
-                          onTap: () => setState(() => _kind = entry.$1),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 48,
-                              minHeight: 48,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 8,
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    entry.$2,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      height: 1.5,
-                                      color: _kind == entry.$1
-                                          ? colors.onSurface
-                                          : colors.onSurfaceVariant,
-                                      fontWeight: _kind == entry.$1
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Container(
-                                    width: 18,
-                                    height: 2,
-                                    color: _kind == entry.$1
-                                        ? colors.primary
-                                        : Colors.transparent,
-                                  ),
-                                ],
+                    SizedBox(
+                      width: 48,
+                      child: IconButton(
+                        padding: const EdgeInsetsDirectional.only(start: 6),
+                        tooltip: router?.canPop() == true
+                            ? MaterialLocalizations.of(context)
+                                  .backButtonTooltip
+                            : l.navigationDiscover,
+                        onPressed: leave,
+                        icon: AppGlyphIcon(
+                          AppGlyph.chevronLeft,
+                          size: 22,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          // The filter action has a 48px hit box in a 46px slot.
+                          // Only the field background extends under that hit box.
+                          PositionedDirectional(
+                            top: landing ? 4 : 5,
+                            bottom: landing ? 4 : 5,
+                            start: 0,
+                            end: !landing && !_searchArtists ? -2 : 0,
+                            child: DecoratedBox(
+                              key: const ValueKey('search-field-surface'),
+                              decoration: BoxDecoration(
+                                color: colors.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(
+                                  landing ? 12 : 999,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                          TextField(
+                            key: const ValueKey('search-input'),
+                            controller: _input,
+                            focusNode: _inputFocus,
+                            autofocus: widget.initialWord.trim().isEmpty,
+                            textInputAction: TextInputAction.search,
+                            style: inputStyle,
+                            textAlignVertical: TextAlignVertical.center,
+                            decoration: InputDecoration(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              hintText: l.searchHint,
+                              hintStyle: inputStyle.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 10,
+                              ),
+                              prefixIcon: Center(
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: 12,
+                                    end: 8,
+                                  ),
+                                  child: AppGlyphIcon(
+                                    AppGlyph.search,
+                                    size: landing ? 18 : 16,
+                                    color: muted,
+                                  ),
+                                ),
+                              ),
+                              prefixIconConstraints: const BoxConstraints(
+                                minHeight: 48,
+                              ),
+                              suffixIcon: _input.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: l.searchPageTooltip,
+                                      onPressed: _input.clear,
+                                      padding: const EdgeInsetsDirectional.only(
+                                        start: 14,
+                                      ),
+                                      icon: AppGlyphIcon(
+                                        AppGlyph.close,
+                                        size: 14,
+                                        color: muted,
+                                      ),
+                                    ),
+                            ),
+                            onSubmitted: _submit,
+                          ),
+                        ],
                       ),
+                    ),
+                    if (landing)
+                      TextButton(
+                        key: const ValueKey('search-cancel'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.primary,
+                          padding: const EdgeInsetsDirectional.only(
+                            start: 10,
+                            end: 16,
+                          ),
+                          minimumSize: const Size(53, 48),
+                        ),
+                        onPressed: leave,
+                        child: Text(
+                          l.cancel,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 19 / 13,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      )
+                    else if (_artworkKind)
+                      IconButton(
+                        key: const ValueKey('search-filter'),
+                        padding: const EdgeInsetsDirectional.only(end: 4),
+                        tooltip: l.searchPageTooltip2,
+                        onPressed: _editFilters,
+                        icon: AppGlyphIcon(
+                          AppGlyph.slidersHorizontal,
+                          size: 20,
+                          color: _filters.activeCount > 0
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                        ),
+                      )
+                    else if (_kind == SearchHistoryKind.novels)
+                      IconButton(
+                        key: const ValueKey('search-novel-filter'),
+                        padding: const EdgeInsetsDirectional.only(end: 4),
+                        tooltip: l.searchPageTooltip2,
+                        onPressed: editNovelTarget,
+                        icon: AppGlyphIcon(
+                          AppGlyph.slidersHorizontal,
+                          size: 20,
+                          color:
+                              _novelTarget !=
+                                      NovelSearchTarget.partialMatchForTags ||
+                                  _novelOldest
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 16),
                   ],
                 ),
               ),
-            ),
-            Expanded(
-              child: _word.isEmpty
-                  ? SearchLanding(
-                      onHistory: _selectHistory,
-                      onTag: tagSearch,
-                      novels: _kind == SearchHistoryKind.novels,
-                    )
-                  : _searchArtists
-                  ? SearchArtistResults(word: _word, onEditWord: editWord)
-                  : _kind == SearchHistoryKind.novels
-                  ? SearchNovelResults(
-                      query: _novelQuery,
-                      onSort: (value) => setState(
-                        () => _novelOldest = value == SearchSort.dateAscending,
+              if (showTabs)
+                Align(
+                  heightFactor: tabsHeight == 48 ? 40 / 48 : 1,
+                  child: SizedBox(
+                    key: const ValueKey('search-tabs'),
+                    width: double.infinity,
+                    height: tabsHeight,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 5.5),
+                      child: Row(
+                        children: [
+                          for (final (index, entry) in kinds.indexed)
+                            Semantics(
+                              key: ValueKey(
+                                'search-kind-state-${entry.$1.name}',
+                              ),
+                              selected: _kind == entry.$1,
+                              inMutuallyExclusiveGroup: true,
+                              button: true,
+                              child: InkWell(
+                                key: ValueKey('search-kind-${entry.$1.name}'),
+                                onTap: () => setState(() => _kind = entry.$1),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 48,
+                                    minHeight: 48,
+                                  ),
+                                  child: Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      4,
+                                      0,
+                                      4 + index * 2.0,
+                                      0,
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          entry.$2,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            height: 19 / 13,
+                                            color: _kind == entry.$1
+                                                ? colors.onSurface
+                                                : colors.onSurfaceVariant,
+                                            fontWeight: _kind == entry.$1
+                                                ? const FontWeight(500)
+                                                : FontWeight.w400,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Container(
+                                          key: ValueKey(
+                                            'search-underline-$index',
+                                          ),
+                                          width: 18,
+                                          height: 2,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              1,
+                                            ),
+                                            color: _kind == entry.$1
+                                                ? colors.primary
+                                                : Colors.transparent,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                      onReset: () => setState(() {
-                        _clearSampleOrder();
-                        _novelTarget = NovelSearchTarget.partialMatchForTags;
-                        _novelOldest = false;
-                      }),
-                      onEditWord: editWord,
-                      onFilter: editNovelTarget,
-                      onClearWord: _input.clear,
-                    )
-                  : SearchResults(
-                      query: _filters.queryFor(_word),
-                      scope: scope,
-                      filters: _filters,
-                      manga: _kind == SearchHistoryKind.manga,
-                      onTag: tagSearch,
-                      onArtists: () =>
-                          setState(() => _kind = SearchHistoryKind.artists),
-                      onFilter: _editFilters,
-                      onSort: (value) =>
-                          setState(() => _filters = _filters.withSort(value)),
-                      onReset: () => setState(() {
-                        _clearSampleOrder();
-                        _filters = const SearchFilters();
-                      }),
-                      onEditWord: editWord,
                     ),
-            ),
-          ],
+                  ),
+                ),
+              Expanded(
+                child: _word.isEmpty
+                    ? SearchLanding(
+                        onHistory: _selectHistory,
+                        onTag: tagSearch,
+                        novels: _kind == SearchHistoryKind.novels,
+                      )
+                    : _searchArtists
+                    ? SearchArtistResults(word: _word, onEditWord: editWord)
+                    : _kind == SearchHistoryKind.novels
+                    ? SearchNovelResults(
+                        query: _novelQuery,
+                        onTag: (word) => tagSearch(word, novel: true),
+                        onSort: (value) => setState(
+                          () =>
+                              _novelOldest = value == SearchSort.dateAscending,
+                        ),
+                        onReset: () => setState(() {
+                          _clearSampleOrder();
+                          _novelTarget = NovelSearchTarget.partialMatchForTags;
+                          _novelOldest = false;
+                        }),
+                        onEditWord: editWord,
+                        onFilter: editNovelTarget,
+                        onClearWord: _input.clear,
+                      )
+                    : SearchResults(
+                        query: _filters.queryFor(_word),
+                        scope: scope,
+                        filters: _filters,
+                        manga: _kind == SearchHistoryKind.manga,
+                        onTag: tagSearch,
+                        onArtists: () =>
+                            setState(() => _kind = SearchHistoryKind.artists),
+                        onFilter: _editFilters,
+                        onSort: (value) =>
+                            setState(() => _filters = _filters.withSort(value)),
+                        onReset: () => setState(() {
+                          _clearSampleOrder();
+                          _filters = const SearchFilters();
+                        }),
+                        onEditWord: editWord,
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

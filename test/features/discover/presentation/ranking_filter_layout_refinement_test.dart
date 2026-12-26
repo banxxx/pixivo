@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/features/novels/domain/novel.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/shared/widgets/app_chip_label.dart';
 
 import '../../../support/image_loading.dart';
 import '../../../support/rankings_fakes.dart';
@@ -31,7 +32,9 @@ void main() {
     tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
     tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
     addTearDown(tester.view.reset);
-    final referenceFixture = RankingsFixture();
+    final referenceFixture = RankingsFixture(
+      clock: () => DateTime.utc(2026, 11, 30, 3),
+    );
     addTearDown(referenceFixture.dispose);
     referenceFixture.go('/rankings');
     await tester.pumpWidget(referenceFixture.app(captureKey: boundary));
@@ -53,6 +56,52 @@ void main() {
     expect(referenceSheet.top, closeTo(340, 0.5));
     expect(referenceSheet.height, closeTo(504, 0.5));
     expect(referenceApply.top, closeTo(762, 0.5));
+    Rect pill(String id) => tester.getRect(
+      find.descendant(
+        of: key('ranking-filter-$id'),
+        matching: find.byType(AppChipLabel),
+      ),
+    );
+    expect(
+      pill('type-RankingType.artworks'),
+      const Rect.fromLTWH(16, 448, 46, 24),
+    );
+    expect(
+      pill('period-RankingMode.day'),
+      const Rect.fromLTWH(16, 510, 46, 24),
+    );
+    expect(
+      pill('category-RankingCategory.general'),
+      const Rect.fromLTWH(16, 572, 46, 24),
+    );
+    expect(referenceDate, const Rect.fromLTWH(16, 631, 258, 38));
+    expect(
+      tester.getRect(key('ranking-filter-calendar')),
+      const Rect.fromLTWH(26, 643, 14, 14),
+    );
+    expect(find.text('2026.11.30'), findsOneWidget);
+    expect(referenceAi.center, const Offset(352, 698));
+    expect(
+      tester.getSize(key('ranking-filter-picker')).height,
+      greaterThanOrEqualTo(48),
+    );
+    for (final id in [
+      'type-RankingType.artworks',
+      'period-RankingMode.day',
+      'category-RankingCategory.general',
+    ]) {
+      final size = tester.getSize(key('ranking-filter-$id'));
+      expect(size.shortestSide, greaterThanOrEqualTo(48));
+    }
+    expect(
+      pill('category-RankingCategory.newcomer'),
+      const Rect.fromLTWH(246, 572, 46, 24),
+    );
+    expect(find.text('排行榜每天 12:00 更新（JST）'), findsOneWidget);
+    expect(
+      tester.getRect(key('ranking-filter-note')),
+      const Rect.fromLTWH(16, 726, 358, 20),
+    );
     expect(referenceDate.top, greaterThanOrEqualTo(referenceBody.top));
     expect(referenceDate.bottom, lessThanOrEqualTo(referenceBody.bottom));
     for (final rect in [referenceToday, referenceYesterday, referenceAi]) {
@@ -72,12 +121,22 @@ void main() {
       'ranking-filter-layout-refinement-app-D4-reference',
     );
 
+    await tap('ranking-filter-date');
+    await tap('ranking-date-input-toggle');
     await tap('ranking-filter-latest');
     expect(
-      tester.widget<TextFormField>(key('ranking-filter-date')).controller!.text,
-      isEmpty,
+      find.descendant(
+        of: key('ranking-filter-date'),
+        matching: find.text('最新榜单'),
+      ),
+      findsOneWidget,
     );
-    await tester.enterText(key('ranking-filter-date'), '2026-11-30');
+    await tap('ranking-filter-yesterday');
+    expect(find.text('2026.11.29'), findsOneWidget);
+    await tap('ranking-filter-date');
+    await tap('ranking-day-2026-11-30');
+    await tap('ranking-date-apply');
+    expect(find.text('2026.11.30'), findsOneWidget);
     await tap('ranking-filter-type-RankingType.novels');
     await tap('ranking-filter-period-RankingMode.week');
     await tap('ranking-filter-category-RankingCategory.newcomer');
@@ -148,9 +207,13 @@ void main() {
         '../artifacts/ui-implementation/ranking-filter-layout-refinement-geometry.json',
       ).writeAsString(const JsonEncoder.withIndent('  ').convert(geometry)),
     );
-    await tester.ensureVisible(key('ranking-filter-date'));
-    await tester.tap(key('ranking-filter-date'));
-    await tester.enterText(key('ranking-filter-date'), '2026-11-30');
+    tester.view.viewInsets = const FakeViewPadding();
+    tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
+    await tester.pumpAndSettle();
+    await tap('ranking-filter-date');
+    await tap('ranking-date-input-toggle');
+    await tester.enterText(key('ranking-date-input'), '2026-11-30');
+    await tap('ranking-date-apply');
     await tap('ranking-filter-type-RankingType.novels');
     await tap('ranking-filter-period-RankingMode.week');
     await tap('ranking-filter-category-RankingCategory.newcomer');
@@ -211,6 +274,8 @@ Future<void> _capture(
       find.byKey(const ValueKey('ranking-filter-yesterday')),
     ),
     'aiSwitch': rect(find.byKey(const ValueKey('ranking-filter-ai'))),
+    'calendar': rect(find.byKey(const ValueKey('ranking-filter-calendar'))),
+    'note': rect(find.byKey(const ValueKey('ranking-filter-note'))),
   };
   await tester.runAsync(() async {
     final directory = Directory('../artifacts/ui-implementation');

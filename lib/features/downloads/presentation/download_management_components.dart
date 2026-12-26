@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
@@ -283,10 +284,9 @@ class DownloadSheetFrame extends StatelessWidget {
                   style: downloadText(context, 24, weight: FontWeight.w600),
                 ),
               ),
-              IconButton(
+              AppSheetCloseButton(
                 tooltip: context.l10n.close,
                 onPressed: onClose ?? () => Navigator.pop(context),
-                icon: const AppGlyphIcon(AppGlyph.close, size: 18),
               ),
             ],
           ),

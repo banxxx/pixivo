@@ -2,7 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../discover/presentation/ranking_calendar.dart';
+import '../../discover/presentation/ranking_colors.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../discover/application/ranking_date.dart';
 import '../application/novel_ranking_providers.dart';
@@ -47,11 +51,51 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
         _date == null ||
         checkedNovelRankingDate(_date, ref.read(rankingClockProvider)()) ==
             _date;
+    final colors = rankingColors(context);
+    final safe = MediaQuery.paddingOf(context).bottom;
+    void submit() {
+      if (_date != null &&
+          checkedNovelRankingDate(_date, ref.read(rankingClockProvider)()) !=
+              _date) {
+        return;
+      }
+      Navigator.pop(context, (date: _date));
+    }
+
+    Widget arrow({required bool previous}) {
+      final next = DateTime.utc(
+        _month.year,
+        _month.month + (previous ? -1 : 1),
+      );
+      final enabled = next.year >= 2007 && !next.isAfter(today);
+      return IconButton(
+        key: ValueKey(previous ? 'nr-month-prev' : 'nr-month-next'),
+        tooltip: previous ? l.novelRankPreviousMonth : l.novelRankNextMonth,
+        onPressed: enabled ? () => setState(() => _month = next) : null,
+        padding: const EdgeInsets.only(bottom: 4),
+        color: colors.onSurfaceVariant,
+        disabledColor: colors.rankingMuted,
+        icon: AppGlyphIcon(
+          previous ? AppGlyph.chevronLeft : AppGlyph.chevronRight,
+          size: previous ? 22 : 18,
+        ),
+      );
+    }
+
+    final labelStyle = TextStyle(
+      fontSize: 12,
+      height: 17 / 12,
+      fontWeight: const FontWeight(460),
+      color: colors.onSurface,
+    );
     return AppFrostedModalSurface(
       key: const ValueKey('nr-date-sheet'),
       sheet: true,
+      elevatedFrost: true,
       child: SizedBox(
-        height: large ? MediaQuery.sizeOf(context).height * .88 : 504,
+        height: large
+            ? MediaQuery.sizeOf(context).height * .88
+            : (cells.length > 35 ? 518.0 : 470.0) + safe,
         child: Column(
           children: [
             SizedBox(
@@ -61,7 +105,7 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDDE0E6),
+                    color: colors.outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -69,51 +113,39 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SizedBox(
-                height: large ? 64 : 48,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l.novelRankChooseDate,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
-                        ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.novelRankChooseDate,
+                      style: TextStyle(
+                        fontSize: 24,
+                        height: 35 / 24,
+                        fontWeight: const FontWeight(450),
+                        color: colors.onSurface,
                       ),
                     ),
-                    IconButton(
-                      key: const ValueKey('nr-date-close'),
-                      tooltip: l.close,
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close, size: 18),
-                    ),
-                  ],
-                ),
+                  ),
+                  AppSheetCloseButton(
+                    elevatedFrost: true,
+                    buttonKey: const ValueKey('nr-date-close'),
+                    tooltip: l.close,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
               ),
             ),
             Expanded(
               child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Column(
                   children: [
-                    SizedBox(
-                      height: large ? 60 : 44,
-                      child: Row(
-                        children: [
-                          IconButton(
-                            key: const ValueKey('nr-month-prev'),
-                            tooltip: l.novelRankPreviousMonth,
-                            onPressed: _month.year == 2007 && _month.month == 1
-                                ? null
-                                : () => setState(
-                                    () => _month = DateTime.utc(
-                                      _month.year,
-                                      _month.month - 1,
-                                    ),
-                                  ),
-                            icon: const Icon(Icons.chevron_left, size: 20),
-                          ),
-                          Expanded(
+                    Row(
+                      children: [
+                        arrow(previous: true),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
                             child: Text(
                               l.novelRankMonthHeading(
                                 _month.year,
@@ -121,108 +153,41 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                               ),
                               key: const ValueKey('nr-month'),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 14),
-                            ),
-                          ),
-                          IconButton(
-                            key: const ValueKey('nr-month-next'),
-                            tooltip: l.novelRankNextMonth,
-                            onPressed:
-                                DateTime.utc(
-                                  _month.year,
-                                  _month.month + 1,
-                                ).isAfter(today)
-                                ? null
-                                : () => setState(
-                                    () => _month = DateTime.utc(
-                                      _month.year,
-                                      _month.month + 1,
-                                    ),
-                                  ),
-                            icon: const Icon(Icons.chevron_right, size: 20),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      height: large ? 40 : 24,
-                      child: Row(
-                        children: [
-                          for (final day in l.novelRankWeekdays.split(' '))
-                            Expanded(
-                              child: Text(
-                                day,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
+                              style: TextStyle(
+                                fontSize: 15,
+                                height: 22 / 15,
+                                fontWeight: const FontWeight(470),
+                                color: colors.onSurface,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                      child: GridView.builder(
-                        padding: EdgeInsets.zero,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: cells.length,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 7,
-                          crossAxisSpacing: 6,
-                          mainAxisSpacing: 4,
-                          mainAxisExtent: large ? 52 : 44,
+                          ),
                         ),
-                        itemBuilder: (_, i) {
-                          final day = cells[i];
-                          if (day == null) return const SizedBox.shrink();
-                          final value = formatRankingDate(day),
-                              selected = _date == formatRankingDate(day);
-                          return TextButton(
-                            key: ValueKey('nr-day-$value'),
-                            onPressed: day.isAfter(today)
-                                ? null
-                                : () => setState(() => _date = value),
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: Size.zero,
-                              backgroundColor: selected
-                                  ? const Color(0xFF2F6BFF)
-                                  : Colors.transparent,
-                              foregroundColor: selected
-                                  ? Colors.white
-                                  : Theme.of(context).colorScheme.onSurface,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ).withoutPressOverlay(),
-                            child: Text(
-                              '${day.day}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontFamily: 'Inter',
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                        arrow(previous: false),
+                      ],
+                    ),
+                    RankingCalendar(
+                      novels: true,
+                      month: _month,
+                      today: today,
+                      selected: parseRankingDate(_date ?? ''),
+                      onSelected: (day) =>
+                          setState(() => _date = formatRankingDate(day)),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: Text(
-                              l.novelRankDateHint,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                l.novelRankDateHint,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  height: 1.4,
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ),
@@ -230,15 +195,15 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                             key: const ValueKey('nr-date-latest'),
                             onPressed: () => setState(() => _date = null),
                             style: TextButton.styleFrom(
-                              minimumSize: Size(72, large ? 48 : 32),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
+                              alignment: Alignment.topCenter,
+                              padding: const EdgeInsets.fromLTRB(6, 2, 6, 0),
+                              minimumSize: Size(60, large ? 48 : 32),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              foregroundColor: colors.primary,
                             ),
                             child: Text(
                               l.novelRankLatest,
-                              style: const TextStyle(fontSize: 10),
+                              style: const TextStyle(fontSize: 10, height: 1.4),
                             ),
                           ),
                         ],
@@ -249,57 +214,38 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
               ),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                4,
-                16,
-                MediaQuery.viewPaddingOf(context).bottom,
-              ),
+              padding: EdgeInsets.fromLTRB(16, 4, 16, safe),
               child: Row(
                 children: [
                   SizedBox(
-                    width: large ? 90 : 92,
+                    width: 92,
                     child: TextButton(
                       key: const ValueKey('nr-date-cancel'),
                       onPressed: () => Navigator.pop(context),
-                      style: TextButton.styleFrom(
-                        minimumSize: Size.fromHeight(large ? 64 : 48),
-                        foregroundColor: Theme.of(context)
-                            .colorScheme
-                            .onSurface,
-                        backgroundColor: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHigh,
-                      ).withoutPressOverlay(),
-                      child: Text(
-                        l.cancel,
-                        style: const TextStyle(fontSize: 12),
-                      ),
+                      style: appSheetButtonStyle(context, secondary: true)
+                          .copyWith(
+                            backgroundColor: WidgetStatePropertyAll(
+                              colors.surfaceContainerLow,
+                            ),
+                          ),
+                      child: Text(l.cancel, style: labelStyle),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
                       key: const ValueKey('nr-date-apply'),
-                      onPressed: valid
-                          ? () {
-                              if (_date != null &&
-                                  checkedNovelRankingDate(
-                                        _date,
-                                        ref.read(rankingClockProvider)(),
-                                      ) !=
-                                      _date) {
-                                return;
-                              }
-                              Navigator.pop(context, (date: _date));
-                            }
-                          : null,
-                      style: FilledButton.styleFrom(
-                        minimumSize: Size.fromHeight(large ? 64 : 48),
+                      onPressed: valid ? submit : null,
+                      style: appSheetButtonStyle(context).copyWith(
+                        backgroundColor: WidgetStatePropertyAll(
+                          colors.rankingAction,
+                        ),
                       ),
                       child: Text(
                         l.novelRankView,
-                        style: const TextStyle(fontSize: 12),
+                        style: labelStyle.copyWith(
+                          color: colors.onRankingAction,
+                        ),
                       ),
                     ),
                   ),

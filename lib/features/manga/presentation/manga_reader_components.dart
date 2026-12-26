@@ -7,7 +7,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
-import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_switch.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../artworks/domain/artwork_detail.dart';
@@ -191,14 +191,8 @@ class MangaSheet extends StatelessWidget {
                               ),
                             ),
                             if (!separateActions) ?headerActions,
-                            IconButton(
-                              key: const ValueKey('manga-sheet-close'),
-                              style: fittedHeader
-                                  ? IconButton.styleFrom(
-                                      minimumSize: const Size(48, 48),
-                                      padding: const EdgeInsets.all(6),
-                                    )
-                                  : null,
+                            AppSheetCloseButton(
+                              buttonKey: const ValueKey('manga-sheet-close'),
                               tooltip: context.l10n.readerClose,
                               onPressed: () {
                                 if (context.mounted &&
@@ -210,28 +204,6 @@ class MangaSheet extends StatelessWidget {
                                   }
                                 }
                               },
-                              icon: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: .65),
-                                  shape: BoxShape.circle,
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x17232d41),
-                                      offset: Offset(0, 2),
-                                      blurRadius: 6,
-                                    ),
-                                  ],
-                                ),
-                                child: const Center(
-                                  child: AppGlyphIcon(
-                                    AppGlyph.close,
-                                    size: 18,
-                                    color: Color(0xff656d78),
-                                  ),
-                                ),
-                              ),
                             ),
                           ],
                         ),

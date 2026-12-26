@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
@@ -360,13 +361,12 @@ class NovelSheetShell extends StatelessWidget {
                       ),
                     ),
                     ?headerAction,
-                    IconButton(
-                      key: const ValueKey('novel-sheet-close'),
+                    AppSheetCloseButton(
+                      buttonKey: const ValueKey('novel-sheet-close'),
                       tooltip: context.l10n.cancel,
                       onPressed: closeEnabled
                           ? () => Navigator.pop(context)
                           : null,
-                      icon: const Icon(Icons.close, size: 20),
                     ),
                   ],
                 ),

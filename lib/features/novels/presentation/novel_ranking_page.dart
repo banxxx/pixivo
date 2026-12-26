@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../discover/presentation/ranking_colors.dart';
+import '../../discover/presentation/ranking_controls.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../core/config/demo_ranking.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -97,6 +99,7 @@ class _RankingViewState extends ConsumerState<_RankingView> {
     final result = await showAppBottomSheet<NovelRankingDateChoice>(
       context: context,
       showDragHandle: false,
+      barrierColor: rankingBarrierColor(context),
       backgroundColor: Colors.transparent,
       builder: (_) => NovelRankingDateSheet(scope: scope, date: initialDate),
     );
@@ -135,7 +138,15 @@ class _RankingViewState extends ConsumerState<_RankingView> {
         MediaQuery.textScalerOf(context).scale(14) > 21 ||
         MediaQuery.sizeOf(context).width < 350;
     final sample = ref.watch(demoInteractionsProvider);
-    final date = _date == null ? null : parseRankingDate(_date!);
+    final date = parseRankingDate(_date ?? (sample ? demoIssueDate : ''));
+    final colors = rankingColors(context);
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    final statusTheme = Theme.of(context).copyWith(
+      colorScheme: colors.copyWith(
+        primary: colors.rankingAction,
+        onPrimary: colors.onRankingAction,
+      ),
+    );
     final actionable =
         state.canLoadMore || state.isLoadingMore || state.cursorLoopDetected;
     final refreshLimited =
@@ -148,355 +159,343 @@ class _RankingViewState extends ConsumerState<_RankingView> {
     final initialService =
         state.initialError?.kind == AppFailureKind.invalidData ||
         state.initialError?.kind == AppFailureKind.serviceUnavailable;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 52,
-        centerTitle: true,
-        leading: IconButton(
-          key: const ValueKey('nr-back'),
-          tooltip: l.back,
-          onPressed: _back,
-          icon: const Icon(Icons.chevron_left, size: 22),
-        ),
-        title: Text(
-          l.novelRankTitle,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('nr-recommended'),
-            onPressed: () => context.go('/novels'),
+    final retry =
+        state.loadMoreError != null && !state.cursorLoopDetected && !limited;
+    final showAction = actionable && !limited;
+    final compactRetry = retry && !large && safeBottom >= 25;
+    final footerTextHeight = MediaQuery.textScalerOf(context).scale(13);
+    final footerHeight = large
+        ? 56.0
+        : showAction && !compactRetry
+        ? 48.0
+        : 10 + footerTextHeight;
+    Widget footer() {
+      if (state.isLoadingMore) {
+        return const Center(
+          child: SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        );
+      }
+      if (showAction) {
+        return Align(
+          alignment: Alignment.topCenter,
+          child: TextButton(
+            key: const ValueKey('nr-more'),
+            onPressed: state.cursorLoopDetected
+                ? controller.refresh
+                : controller.loadMore,
+            style: TextButton.styleFrom(
+              padding: compactRetry
+                  ? const EdgeInsets.only(top: 10)
+                  : EdgeInsets.zero,
+              alignment: compactRetry ? Alignment.topCenter : Alignment.center,
+              minimumSize: const Size(140, 48),
+              foregroundColor: colors.primary,
+            ),
             child: Text(
-              l.novelRankRecommended,
-              style: const TextStyle(fontSize: 12),
+              state.cursorLoopDetected
+                  ? l.novelRankRestart
+                  : retry
+                  ? l.novelRankMoreFailed
+                  : l.novelRankMore,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: large
+                    ? 12
+                    : retry
+                    ? 9
+                    : 11,
+                height: 13 / 9,
+                fontWeight: FontWeight.w400,
+                color: retry
+                    ? (colors.brightness == Brightness.dark
+                          ? const Color(0xFFFF858C)
+                          : const Color(0xFFFF4D4F))
+                    : null,
+              ),
             ),
           ),
-        ],
-      ),
+        );
+      }
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Text(
+          sample ? l.sampleRanking : l.novelRankSourceOrder,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 9,
+            height: 13 / 9,
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+
+    final labels = [
+      l.dailyRanking,
+      l.weeklyRanking,
+      l.monthlyRanking,
+      l.novelRankRookie,
+    ];
+    return Scaffold(
+      backgroundColor: colors.surface,
       bottomNavigationBar: initialService
-          ? SizedBox(height: MediaQuery.paddingOf(context).bottom)
-          : Container(
+          ? SizedBox(height: safeBottom)
+          : SizedBox(
               key: const ValueKey('nr-footer'),
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom,
-              ),
-              child: SizedBox(
-                height: (actionable && !limited) || large ? 48 : 23,
-                child: Center(
-                  child: state.isLoadingMore
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : actionable && !limited
-                      ? TextButton(
-                          key: const ValueKey('nr-more'),
-                          onPressed: state.cursorLoopDetected
-                              ? controller.refresh
-                              : controller.loadMore,
-                          child: Text(
-                            state.cursorLoopDetected
-                                ? l.novelRankRestart
-                                : state.loadMoreError != null
-                                ? l.novelRankMoreFailed
-                                : l.novelRankMore,
-                            style: TextStyle(
-                              fontSize: large ? 12 : 11,
-                              color: state.loadMoreError != null
-                                  ? const Color(0xFFFF4F5D)
-                                  : null,
-                            ),
-                          ),
-                        )
-                      : Text(
-                          sample ? l.sampleRanking : l.novelRankSourceOrder,
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                        ),
-                ),
+              height: footerHeight + safeBottom,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: compactRetry ? 0 : safeBottom),
+                child: footer(),
               ),
             ),
-      body: Column(
-        children: [
-          SizedBox(
-            key: const ValueKey('nr-tabs'),
-            width: double.infinity,
-            height: large ? 64 : 48,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final rank in NovelRanking.values)
-                    TextButton(
-                      key: ValueKey('nr-mode-${rank.name}'),
-                      onPressed: () {
-                        if (_ranking == rank) return;
-                        setState(() => _ranking = rank);
-                        _top();
-                      },
-                      style: TextButton.styleFrom(
-                        minimumSize: Size(48, large ? 64 : 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        foregroundColor: rank == _ranking
-                            ? Theme.of(context).colorScheme.onSurface
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
-                      ).withoutPressOverlay(),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            switch (rank) {
-                              NovelRanking.day => l.dailyRanking,
-                              NovelRanking.week => l.weeklyRanking,
-                              NovelRanking.month => l.monthlyRanking,
-                              NovelRanking.weekRookie => l.novelRankRookie,
-                            },
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: rank == _ranking
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            height: 2,
-                            width: 18,
-                            color: rank == _ranking
-                                ? const Color(0xFF2F6BFF)
-                                : Colors.transparent,
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Container(
-            key: const ValueKey('nr-date-wrap'),
-            height: large ? 80 : 48,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: const ValueKey('nr-date'),
-              onPressed: _chooseDate,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(147, 33),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                backgroundColor: Theme.of(context).brightness == Brightness.dark
-                    ? Theme.of(context).colorScheme.surfaceContainerHigh
-                    : const Color(0xFFEDF0F5),
-                foregroundColor: Theme.of(context).colorScheme.onSurface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ).withoutPressOverlay(),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.calendar_month_outlined, size: 14),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      sample
-                          ? '${l.samplePeriod} · ${demoPeriod(_ranking.name, _date)}'
-                          : date == null
-                          ? l.novelRankLatest
-                          : l.novelRankDateHeading(
-                              date.year,
-                              date.month,
-                              date.day,
-                            ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, height: 1.2),
-                    ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 43),
+                  child: RankingTabs(
+                    labels: labels,
+                    colors: colors,
+                    selected: _ranking.index,
+                    modeNames: [
+                      for (final mode in NovelRanking.values) mode.name,
+                    ],
+                    onSelect: (index) {
+                      final mode = NovelRanking.values[index];
+                      if (mode == _ranking) return;
+                      setState(() => _ranking = mode);
+                      _top();
+                    },
                   ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.keyboard_arrow_down, size: 14),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, size) => RefreshIndicator(
-                onRefresh: controller.refresh,
-                child: ListView(
-                  controller: _scroll,
-                  key: ValueKey(('nr-list', query)),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    if (state.isInitialLoading || state.isRefreshing)
-                      const LinearProgressIndicator(),
-                    if (refreshLimited) ...[
-                      RateLimitNotice(
-                        failure: state.refreshError!,
-                        append: false,
-                        onRetry: controller.refresh,
-                        keyPrefix: 'nr-rate-refresh',
-                      ),
-                      const SizedBox(height: 8),
-                    ] else if (state.refreshError != null)
-                      Column(
-                        children: [
-                          Text(novelFailureLabel(state.refreshError)),
-                          TextButton(
-                            key: const ValueKey('nr-refresh-retry'),
-                            onPressed: controller.refresh,
-                            child: Text(l.retry),
+                ),
+                SizedBox(
+                  height: 52,
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 56,
+                        child: IconButton(
+                          key: const ValueKey('nr-back'),
+                          tooltip: l.back,
+                          onPressed: _back,
+                          padding: const EdgeInsets.only(right: 2),
+                          icon: AppGlyphIcon(
+                            AppGlyph.chevronLeft,
+                            size: 22,
+                            color: colors.onSurface,
                           ),
-                        ],
+                        ),
                       ),
-                    if (initialService && visible.isEmpty)
-                      SizedBox(
-                        height: large ? null : size.maxHeight,
-                        child: ConnectionEmptyState(
-                          keyPrefix: 'nr-service',
-                          primaryKey: const ValueKey('nr-primary'),
-                          horizontalPadding: 16,
-                          titleLineHeight: 26 / 18,
-                          icon: const Icon(Icons.error_outline),
-                          title: l.serviceRankingTitle,
-                          message: l.serviceRankingBody,
-                          primaryLabel: l.novelReload,
-                          onPrimary: () {
-                            final latest = ref.read(
-                              novelRankingFeedProvider(query),
-                            );
-                            if (!latest.isInitialLoading &&
-                                !latest.isRefreshing) {
-                              controller.refresh();
-                            }
-                          },
-                          showSecondary: false,
-                          secondaryLabel: '',
-                          onSecondary: null,
-                        ),
-                      )
-                    else if (initialLimited && visible.isEmpty)
-                      SizedBox(
-                        height: large ? null : size.maxHeight,
-                        child: RateLimitEmptyState(
-                          failure: state.initialError!,
-                          onRetry: controller.refresh,
-                          keyPrefix: 'nr-rate-initial',
-                          unknownBody: l.rateLimitUnknownRankingBody,
-                        ),
-                      )
-                    else if (!state.isInitialLoading && visible.isEmpty)
-                      SizedBox(
-                        height: large ? null : size.maxHeight,
-                        child: Center(
+                      Expanded(
+                        child: Semantics(
+                          header: true,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 20),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 64,
-                                  height: 64,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFEDF0F5),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.emoji_events_outlined,
-                                    color: Color(0xFF656D78),
-                                    size: 28,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  state.initialError != null
-                                      ? l.novelRankFailed
-                                      : state.items.isNotEmpty
-                                      ? l.novelRankHidden
-                                      : l.novelRankEmpty,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  state.initialError != null
-                                      ? l.novelRankRetained
-                                      : state.items.isNotEmpty
-                                      ? l.novelRankHiddenBody
-                                      : l.novelRankEmptyBody,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                                ),
-                                if (state.initialError != null)
-                                  Text(
-                                    novelFailureLabel(state.initialError),
-                                    style: const TextStyle(fontSize: 10),
-                                  ),
-                                const SizedBox(height: 12),
-                                SizedBox(
-                                  width: 220,
-                                  child: FilledButton(
-                                    key: const ValueKey('nr-primary'),
-                                    onPressed: state.initialError != null
-                                        ? controller.refresh
-                                        : _chooseDate,
-                                    style: FilledButton.styleFrom(
-                                      minimumSize: const Size.fromHeight(48),
-                                    ),
-                                    child: Text(
-                                      state.initialError != null
-                                          ? l.novelReload
-                                          : l.novelRankChooseOther,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Text(
+                              l.novelRankTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 17,
+                                height: 25 / 17,
+                                fontWeight: const FontWeight(460),
+                                color: colors.onSurface,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    for (var i = 0; i < visible.length; i++) ...[
-                      NovelRankingRow(
-                        novel: visible[i].novel,
-                        order: visible[i].order,
-                        hero: i == 0 && (!sample || visible[i].order == 1),
-                        large: large,
-                      ),
-                      if (i > 0 && i < visible.length - 1)
-                        Divider(
-                          height: 1,
-                          color: Theme.of(context).colorScheme.outlineVariant,
+                      SizedBox(
+                        width: 56,
+                        child: TextButton(
+                          key: const ValueKey('nr-recommended'),
+                          onPressed: () => context.go('/novels'),
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(48, 48),
+                            foregroundColor: colors.primary,
+                          ),
+                          child: Text(
+                            l.novelRankRecommended,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 17 / 12,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
                         ),
-                    ],
-                    if (appendLimited) ...[
-                      const SizedBox(height: 8),
-                      RateLimitNotice(
-                        failure: state.loadMoreError!,
-                        append: true,
-                        onRetry: controller.loadMore,
-                        keyPrefix: 'nr-rate-append',
                       ),
                     ],
-                  ],
+                  ),
+                ),
+              ],
+            ),
+            RankingDatePill(
+              novels: true,
+              colors: colors,
+              onTap: _chooseDate,
+              label: date == null
+                  ? l.novelRankLatest
+                  : l.novelRankDateHeading(date.year, date.month, date.day),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, size) => RefreshIndicator(
+                  onRefresh: controller.refresh,
+                  child: ListView(
+                    controller: _scroll,
+                    key: ValueKey(('nr-list', query)),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
+                      if (state.isInitialLoading || state.isRefreshing)
+                        const LinearProgressIndicator(),
+                      if (refreshLimited) ...[
+                        RateLimitNotice(
+                          palette: colors,
+                          failure: state.refreshError!,
+                          append: false,
+                          onRetry: controller.refresh,
+                          keyPrefix: 'nr-rate-refresh',
+                        ),
+                        const SizedBox(height: 8),
+                      ] else if (state.refreshError != null)
+                        Column(
+                          children: [
+                            Text(novelFailureLabel(state.refreshError)),
+                            TextButton(
+                              key: const ValueKey('nr-refresh-retry'),
+                              onPressed: controller.refresh,
+                              child: Text(l.retry),
+                            ),
+                          ],
+                        ),
+                      if (initialService && visible.isEmpty)
+                        SizedBox(
+                          height: large ? null : size.maxHeight,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Theme(
+                              data: statusTheme,
+                              child: ConnectionEmptyState(
+                                keyPrefix: 'nr-service',
+                                primaryKey: const ValueKey('nr-primary'),
+                                horizontalPadding: 16,
+                                titleLineHeight: 26 / 18,
+                                icon: AppGlyphIcon(
+                                  AppGlyph.circleAlert,
+                                  size: 28,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                                title: l.serviceRankingTitle,
+                                message: l.serviceRankingBody,
+                                primaryLabel: l.novelReload,
+                                onPrimary: () {
+                                  final latest = ref.read(
+                                    novelRankingFeedProvider(query),
+                                  );
+                                  if (!latest.isInitialLoading &&
+                                      !latest.isRefreshing) {
+                                    controller.refresh();
+                                  }
+                                },
+                                showSecondary: false,
+                                secondaryLabel: '',
+                                onSecondary: null,
+                              ),
+                            ),
+                          ),
+                        )
+                      else if (initialLimited && visible.isEmpty)
+                        SizedBox(
+                          height: large ? null : size.maxHeight,
+                          child: RateLimitEmptyState(
+                            failure: state.initialError!,
+                            onRetry: controller.refresh,
+                            keyPrefix: 'nr-rate-initial',
+                            unknownBody: l.rateLimitUnknownRankingBody,
+                          ),
+                        )
+                      else if (!state.isInitialLoading && visible.isEmpty)
+                        SizedBox(
+                          height: large ? null : size.maxHeight,
+                          child: Theme(
+                            data: statusTheme,
+                            child: Tooltip(
+                              message: state.initialError == null
+                                  ? ''
+                                  : novelFailureLabel(state.initialError),
+                              child: ConnectionEmptyState(
+                                keyPrefix: 'nr-status',
+                                primaryKey: const ValueKey('nr-primary'),
+                                horizontalPadding: 16,
+                                titleLineHeight: 26 / 18,
+                                icon: AppGlyphIcon(
+                                  AppGlyph.trophyOutline,
+                                  size: 28,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                                title: state.initialError != null
+                                    ? l.novelRankFailed
+                                    : state.items.isNotEmpty
+                                    ? l.novelRankHidden
+                                    : l.novelRankEmpty,
+                                message: state.initialError != null
+                                    ? l.novelRankRetained
+                                    : state.items.isNotEmpty
+                                    ? l.novelRankHiddenBody
+                                    : l.novelRankEmptyBody,
+                                primaryLabel: state.initialError != null
+                                    ? l.novelReload
+                                    : l.novelRankChooseOther,
+                                onPrimary: state.initialError != null
+                                    ? controller.refresh
+                                    : _chooseDate,
+                                showSecondary: false,
+                                secondaryLabel: '',
+                                onSecondary: null,
+                              ),
+                            ),
+                          ),
+                        ),
+                      for (var i = 0; i < visible.length; i++) ...[
+                        NovelRankingRow(
+                          novel: visible[i].novel,
+                          order: visible[i].order,
+                          hero: i == 0 && (!sample || visible[i].order == 1),
+                          large: large,
+                        ),
+                        if (i > 0 && i < visible.length - 1)
+                          Divider(
+                            height: 1,
+                            color: colors.outlineVariant,
+                            thickness: 1,
+                          ),
+                      ],
+                      if (appendLimited) ...[
+                        RateLimitNotice(
+                          palette: colors,
+                          failure: state.loadMoreError!,
+                          append: true,
+                          onRetry: controller.loadMore,
+                          keyPrefix: 'nr-rate-append',
+                        ),
+                        const SizedBox(height: 7),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

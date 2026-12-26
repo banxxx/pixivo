@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,8 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../discover/presentation/ranking_colors.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
 
@@ -31,207 +34,257 @@ class NovelRankingRow extends ConsumerWidget {
     }
 
     final l = context.l10n;
-    final colors = Theme.of(context).colorScheme;
+    final colors = rankingColors(context);
     final author = novel.author.name.isEmpty
         ? l.novelDetailPageChild
         : novel.author.name;
     final count = novel.bookmarkCount;
     final textLength = novel.textLength;
     Widget cover() => AppImage(uri: novel.cover);
-    Widget stat({bool white = false}) => Semantics(
-      label: count == null
-          ? l.novelRankUnknownCount
-          : l.novelRankBookmarks(count.toString()),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.favorite_border,
-            size: 12,
-            color: white ? Colors.white : colors.outline,
-          ),
-          if (count != null)
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                '$count',
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: white ? Colors.white : colors.onSurfaceVariant,
-                ),
+    String format(int value) =>
+        (value < 10000
+                ? NumberFormat.decimalPattern(l.localeName)
+                : NumberFormat.compact(locale: l.localeName))
+            .format(value);
+    Widget stat({bool overlay = false}) {
+      final icon = AppGlyphIcon(
+        AppGlyph.heartOutline,
+        size: 12,
+        color: overlay ? Colors.white : colors.rankingMuted,
+      );
+      final value = count == null
+          ? null
+          : Text(
+              format(count),
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 10,
+                height: 1.4,
+                fontFamily: 'Inter',
+                color: overlay ? Colors.white : colors.onSurfaceVariant,
               ),
-            ),
-        ],
-      ),
-    );
+            );
+      return Semantics(
+        label: count == null
+            ? l.novelRankUnknownCount
+            : l.novelRankBookmarks(count.toString()),
+        excludeSemantics: true,
+        child: overlay
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  icon,
+                  if (value != null) ...[const SizedBox(width: 4), value],
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  icon,
+                  if (value != null) ...[const SizedBox(height: 3), value],
+                ],
+              ),
+      );
+    }
+
+    final tag = novel.tags
+        .where((item) => item.trim().isNotEmpty && item != l.rankingNovels)
+        .firstOrNull;
+    final metadata = [author, ?tag, l.rankingNovels].join(' · ');
+    final displayOrder = order.toString().padLeft(2, '0');
     if (hero) {
       return InkWell(
         key: ValueKey('nr-hero-${novel.id}'),
         onTap: open,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: SizedBox(
-            height: large ? 200 : 96,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                cover(),
-                const DecoratedBox(
+          borderRadius: BorderRadius.circular(8),
+          child: Stack(
+            children: [
+              Positioned.fill(child: cover()),
+              const Positioned.fill(
+                child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [Color(0xD90B0C0E), Color(0x330B0C0E)],
+                      colors: [Color(0x330B0C0E), Color(0xD90B0C0E)],
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 96),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 18, 17),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
+                        key: const ValueKey('nr-first-badge'),
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 20,
+                        ),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                          horizontal: 7,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2F6BFF),
-                          borderRadius: BorderRadius.circular(12),
+                          color: colors.rankingAction,
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           ref.watch(demoInteractionsProvider)
                               ? 'TOP $order'
-                              : l.novelRankOrder(
-                                  order.toString().padLeft(2, '0'),
-                                ),
-                          style: const TextStyle(
+                              : l.novelRankOrder(displayOrder),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
                             fontSize: 9,
-                            color: Colors.white,
+                            height: 14 / 9,
+                            fontWeight: const FontWeight(460),
+                            color: colors.onRankingAction,
                           ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(height: 8),
                       Text(
                         novel.title,
                         maxLines: large ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          height: 25 / 17,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Row(
                         children: [
                           Expanded(
                             child: Text(
-                              author,
+                              metadata,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 10,
+                                height: 1.4,
                                 color: Color(0xB3FFFFFF),
                               ),
                             ),
                           ),
-                          if (count != null)
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.favorite_border,
-                                  size: 12,
-                                  color: Colors.white,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '$count',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          if (count != null) ...[
+                            const SizedBox(width: 8),
+                            stat(overlay: true),
+                          ],
                         ],
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       );
     }
+    final detailStyle = TextStyle(
+      fontSize: 10,
+      height: 1.4,
+      color: colors.onSurfaceVariant,
+    );
     return InkWell(
       key: ValueKey('nr-row-${novel.id}'),
       onTap: open,
-      child: SizedBox(
-        height: large ? 180 : 88,
-        child: Row(
-          children: [
-            SizedBox(
-              width: large ? 56 : 36,
-              child: Text(
-                order.toString().padLeft(2, '0'),
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: order <= 3 ? colors.primary : colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: SizedBox(width: 56, height: 76, child: cover()),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    novel.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    author,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  if (textLength != null) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      l.novelRankLength(textLength.toString()),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 88),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              SizedBox(
+                width: large ? 56 : 36,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      displayOrder,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 9,
-                        color: colors.onSurfaceVariant,
+                        fontSize: 18,
+                        height: 22 / 18,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                        color: order <= 3
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
                       ),
                     ),
-                  ],
-                ],
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(width: large ? 52 : 40, child: stat()),
-          ],
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: SizedBox(
+                  key: ValueKey('nr-cover-${novel.id}'),
+                  width: 56,
+                  height: 76,
+                  child: cover(),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      novel.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 19 / 13,
+                        color: colors.onSurface,
+                        fontWeight: const FontWeight(460),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: detailStyle,
+                    ),
+                    if (textLength != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        l.novelRankLength(format(textLength)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: detailStyle.copyWith(
+                          fontSize: 9,
+                          height: 13 / 9,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: large ? 60 : 45,
+                  minWidth: 24,
+                ),
+                child: FittedBox(
+                  alignment: Alignment.centerRight,
+                  fit: BoxFit.scaleDown,
+                  child: stat(),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

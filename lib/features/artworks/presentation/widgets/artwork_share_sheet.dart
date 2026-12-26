@@ -297,12 +297,18 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                 ),
                 child: Center(child: icon),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 10, height: 1.4),
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.4,
+                  fontWeight: FontWeight.w400,
+                  color: onTap == null ? null : colors.onSurfaceVariant,
+                ),
               ),
+              const SizedBox(height: 1),
             ],
           ),
         ),
@@ -340,11 +346,13 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                const SizedBox(height: 1),
                 Text(
                   subtitle,
                   style: TextStyle(
                     fontSize: 10,
                     height: 1.4,
+                    fontWeight: FontWeight.w400,
                     color: colors.onSurfaceVariant,
                   ),
                 ),
@@ -354,7 +362,9 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
           AppGlyphIcon(
             AppGlyph.chevronRight,
             size: 14,
-            color: colors.onSurfaceVariant,
+            color: colors.brightness == Brightness.light
+                ? const Color(0xFFA7ADB7)
+                : colors.onSurfaceVariant,
           ),
         ],
       ),
@@ -406,7 +416,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                 target(
                   'artwork-share-copy',
                   l.detailCopyLink,
-                  const Icon(Icons.link_rounded, size: 21),
+                  const Icon(Icons.link_rounded, size: 19),
                   valid && links != null ? () => _act(_ShareAction.copy) : null,
                 ),
                 target(

@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../shared/widgets/app_chip_label.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/app_modal.dart';
 import '../../../../shared/widgets/modal_action_session.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import 'artwork_action_sheet.dart';
+import 'bookmark_editor_controls.dart';
 import '../../application/artwork_providers.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../auth/presentation/demo_draft_action.dart';
@@ -289,62 +291,10 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
     final busy = _saving || state.isSaving || state.isReconciling;
     final locked = busy || unknown;
     final version = ++_buildVersion;
+    bool canAct() => version == _buildVersion && _active && !_saving;
     VoidCallback guard(VoidCallback action) => () {
-      if (version == _buildVersion && _active && !_saving) action();
+      if (canAct()) action();
     };
-    Widget visibility(BookmarkVisibility value) => Expanded(
-      child: Semantics(
-        selected: _visibility == value,
-        child: TextButton(
-          key: ValueKey('bookmark-visibility-${value.name}'),
-          onPressed: locked
-              ? null
-              : guard(() => setState(() => _visibility = value)),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-          ),
-          child: Container(
-            alignment: Alignment.center,
-            constraints: const BoxConstraints(minHeight: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(
-              color: _visibility == value ? c.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppGlyphIcon(
-                  value == BookmarkVisibility.public
-                      ? AppGlyph.globe
-                      : AppGlyph.lock,
-                  size: 14,
-                  color: _visibility == value
-                      ? c.onPrimary
-                      : c.onSurfaceVariant,
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    value == BookmarkVisibility.public
-                        ? l.publicVisibility
-                        : l.privateVisibility,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 17 / 12,
-                      color: _visibility == value
-                          ? c.onPrimary
-                          : c.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
     final stackActions =
         MediaQuery.sizeOf(context).width < 360 &&
         MediaQuery.textScalerOf(context).scale(12) > 18;
@@ -456,25 +406,15 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
               ].join(' · '),
             ),
             const SizedBox(height: 6),
-            Stack(
-              children: [
-                Positioned.fill(
-                  top: 5,
-                  bottom: 5,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: c.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    visibility(BookmarkVisibility.public),
-                    visibility(BookmarkVisibility.private),
-                  ],
-                ),
-              ],
+            BookmarkVisibilitySelector(
+              selected: _visibility,
+              onChanged: locked
+                  ? null
+                  : (value) {
+                      if (canAct()) {
+                        setState(() => _visibility = value);
+                      }
+                    },
             ),
             const SizedBox(height: 6),
             Row(
@@ -504,13 +444,19 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                 hintText: l.detailTagInput,
                 isDense: true,
                 prefixIconConstraints: const BoxConstraints(minWidth: 33),
+                prefixIconColor: c.brightness == Brightness.light
+                    ? const Color(0xFFA7ADB7)
+                    : c.onSurfaceVariant,
                 filled: true,
                 fillColor: c.surfaceContainerLow,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 10,
                 ),
-                prefixIcon: const Icon(Icons.tag, size: 14),
+                prefixIcon: const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 12, end: 7),
+                  child: Icon(Icons.tag, size: 14),
+                ),
                 suffixIcon: IconButton(
                   key: const ValueKey('bookmark-add-tag'),
                   highlightColor: Colors.transparent,
@@ -541,6 +487,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                       style: TextStyle(
                         fontSize: 11,
                         height: 16 / 11,
+                        fontWeight: FontWeight.w500,
                         color: c.onSurfaceVariant,
                       ),
                     ),
@@ -577,10 +524,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                 ],
               ),
             if (suggestions.any((tag) => !_tags.contains(tag)))
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              AppChipWrap(
                 children: [
                   Text(
                     l.detailSuggestedTags,
@@ -589,18 +533,8 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                   for (final tag in suggestions.where(
                     (t) => !_tags.contains(t),
                   ))
-                    ActionChip(
-                      label: Text('+ $tag'),
-                      side: BorderSide.none,
-                      shape: const StadiumBorder(),
-                      backgroundColor: c.surfaceContainerLow,
-                      padding: EdgeInsets.zero,
-                      materialTapTargetSize: MaterialTapTargetSize.padded,
-                      labelStyle: const TextStyle(
-                        fontFamily: 'Noto Sans SC',
-                        fontSize: 10,
-                        height: 1.4,
-                      ),
+                    BookmarkTagSuggestion(
+                      tag: tag,
                       onPressed: locked
                           ? null
                           : guard(() {

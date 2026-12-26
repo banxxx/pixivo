@@ -380,6 +380,7 @@ void main() {
       final replacement = CommentsRepositoryFixture();
       f.container.updateOverrides([
         commentRepositoryProvider.overrideWithValue(replacement),
+        commentWriteAccessProvider.overrideWith((ref, query) => true),
         commentWorkContextProvider.overrideWith((ref, query) => f.work),
         commentActionsProvider.overrideWithValue(f.actions),
         currentUserIdProvider.overrideWithValue('200000001'),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_press.dart';
+import 'app_loading.dart';
 
 /// A compact image toolbar action with a full 48px touch target.
 class AppImageAction extends StatelessWidget {
@@ -9,12 +10,14 @@ class AppImageAction extends StatelessWidget {
     required this.tooltip,
     required this.icon,
     required this.onPressed,
+    this.busy = false,
     this.onLongPress,
     super.key,
   });
 
   final String label, tooltip;
   final Widget icon;
+  final bool busy;
   final VoidCallback? onPressed, onLongPress;
 
   @override
@@ -22,8 +25,8 @@ class AppImageAction extends StatelessWidget {
     message: tooltip,
     triggerMode: TooltipTriggerMode.manual,
     child: TextButton(
-      onPressed: onPressed,
-      onLongPress: onLongPress,
+      onPressed: busy ? null : onPressed,
+      onLongPress: busy ? null : onLongPress,
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
         padding: const EdgeInsets.fromLTRB(2, 11, 2, 0),
@@ -34,10 +37,13 @@ class AppImageAction extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Opacity(
-            opacity: onPressed == null ? .5 : 1,
-            child: SizedBox.square(dimension: 20, child: icon),
-          ),
+          if (busy)
+            const AppInlineProgress(size: 20, onDark: true)
+          else
+            Opacity(
+              opacity: onPressed == null ? .5 : 1,
+              child: SizedBox.square(dimension: 20, child: icon),
+            ),
           const SizedBox(height: 4),
           Text(
             label,
@@ -47,7 +53,9 @@ class AppImageAction extends StatelessWidget {
               fontSize: 9,
               height: 13 / 9,
               fontWeight: FontWeight.w400,
-              color: onPressed == null ? Colors.white38 : Colors.white60,
+              color: onPressed == null && !busy
+                  ? Colors.white38
+                  : Colors.white60,
             ),
           ),
         ],

@@ -5,23 +5,31 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../application/ranking_date.dart';
+import 'ranking_calendar.dart';
+import 'ranking_colors.dart';
+import 'ranking_controls.dart';
 
 class RankingDateSheet extends ConsumerStatefulWidget {
   const RankingDateSheet({
     required this.initialDate,
     required this.today,
     required this.mode,
+    this.allowLatest = false,
     super.key,
   });
   final String? initialDate;
   final DateTime today;
   final RankingMode mode;
+  final bool allowLatest;
+
   @override
   ConsumerState<RankingDateSheet> createState() => _RankingDateSheetState();
 }
@@ -68,12 +76,15 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
         Navigator.pop(context);
       }
     });
-    final colors = Theme.of(context).colorScheme, l = context.l10n;
+    final daily = widget.mode == RankingMode.day;
+    final colors = rankingColors(context);
+    final showQueryDates = !ref.watch(demoInteractionsProvider);
+    final l = context.l10n;
     final weekly = widget.mode == RankingMode.week;
     final monthly = widget.mode == RankingMode.month;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
-    final cells = rankingMonthCells(month);
+    final sixRows = daily && rankingMonthCells(month).length > 35;
     final prevEnabled = monthly
         ? month.year > 1
         : month.year > 1 || month.month > 1;
@@ -81,51 +92,71 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
         ? month.year < widget.today.year
         : DateTime.utc(month.year, month.month + 1).isBefore(widget.today) ||
               DateTime.utc(month.year, month.month + 1) == widget.today;
-    String dayLabel(DateTime date) => DateFormat.yMd(l.localeName).format(date);
-    Widget navigation() => Row(
-      children: [
-        IconButton(
-          key: const ValueKey('ranking-prev-month'),
-          tooltip: monthly ? l.rankingPreviousYear : l.rankingPreviousMonth,
-          onPressed: prevEnabled
-              ? () => setState(
-                  () => month = monthly
-                      ? DateTime.utc(month.year - 1, month.month)
-                      : DateTime.utc(month.year, month.month - 1),
-                )
-              : null,
-          icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+    Widget navigation() {
+      final label = Text(
+        (monthly ? DateFormat.y(l.localeName) : DateFormat.yMMMM(l.localeName))
+            .format(month),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 15,
+          height: 22 / 15,
+          color: colors.onSurface,
+          fontWeight: const FontWeight(470),
         ),
-        Expanded(
-          child: Text(
-            (monthly
-                    ? DateFormat.y(l.localeName)
-                    : DateFormat.yMMMM(l.localeName))
-                .format(month),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 15,
-              height: 22 / 15,
-              fontWeight: FontWeight.w600,
+      );
+      Widget arrow({required bool previous}) {
+        final enabled = previous ? prevEnabled : nextEnabled;
+        final step = previous ? -1 : 1;
+        return IconButton(
+          key: ValueKey(previous ? 'ranking-prev-month' : 'ranking-next-month'),
+          tooltip: previous
+              ? monthly
+                    ? l.rankingPreviousYear
+                    : l.rankingPreviousMonth
+              : monthly
+              ? l.rankingNextYear
+              : l.rankingNextMonth,
+          onPressed: enabled
+              ? () => setState(() {
+                  month = monthly
+                      ? DateTime.utc(month.year + step, month.month)
+                      : DateTime.utc(month.year, month.month + step);
+                })
+              : null,
+          padding: const EdgeInsets.only(bottom: 4),
+          color: colors.onSurfaceVariant,
+          disabledColor: colors.rankingMuted,
+          icon: AppGlyphIcon(
+            previous ? AppGlyph.chevronLeft : AppGlyph.chevronRight,
+            size: previous ? 22 : 18,
+          ),
+        );
+      }
+
+      return Row(
+        children: [
+          arrow(previous: true),
+          Expanded(
+            child: Tooltip(
+              message: l.rankingEnterDate,
+              triggerMode: TooltipTriggerMode.longPress,
+              child: TextButton(
+                key: const ValueKey('ranking-date-input-toggle'),
+                onPressed: toggleInput,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.only(bottom: 6),
+                ),
+                child: label,
+              ),
             ),
           ),
-        ),
-        IconButton(
-          key: const ValueKey('ranking-next-month'),
-          tooltip: monthly ? l.rankingNextYear : l.rankingNextMonth,
-          onPressed: nextEnabled
-              ? () => setState(
-                  () => month = monthly
-                      ? DateTime.utc(month.year + 1, month.month)
-                      : DateTime.utc(month.year, month.month + 1),
-                )
-              : null,
-          icon: const AppGlyphIcon(AppGlyph.chevronRight, size: 18),
-        ),
-      ],
-    );
+          arrow(previous: false),
+        ],
+      );
+    }
+
     Widget months() => Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
       child: Column(
         children: [
           for (var row = 0; row < 4; row++)
@@ -173,7 +204,7 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(10),
                                   color: active
-                                      ? colors.primary
+                                      ? colors.rankingAction
                                       : colors.surfaceContainerLow,
                                 ),
                                 child: Text(
@@ -182,11 +213,12 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
                                   maxLines: 1,
                                   style: TextStyle(
                                     fontSize: 12,
+                                    height: 17 / 12,
                                     fontWeight: active
-                                        ? FontWeight.w600
+                                        ? const FontWeight(460)
                                         : FontWeight.w400,
                                     color: active
-                                        ? colors.onPrimary
+                                        ? colors.onRankingAction
                                         : colors.onSurface.withValues(
                                             alpha: enabled ? 1 : .4,
                                           ),
@@ -205,204 +237,162 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
         ],
       ),
     );
-    Widget calendar() => LayoutBuilder(
-      builder: (context, constraints) {
-        final width = math.max(
-          math.max(48.0, 32 * scale) * 7,
-          constraints.maxWidth,
-        );
-        final cellWidth = width / 7;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: width,
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    for (final weekday in l.novelRankWeekdays.split(' '))
-                      SizedBox(
-                        width: cellWidth,
-                        height: math.max(24, 24 * scale),
-                        child: Center(
-                          child: Text(
-                            weekday,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: colors.onSurfaceVariant,
-                            ),
+    Widget weekRow(RankingWeekChoice week) {
+      final active = week.queryDate == selected;
+      final current = week.contains(widget.today);
+      final range = rankingWeekLabel(week.start, l.localeName);
+      final query = formatRankingDate(week.queryDate);
+      void select() => choose(week.queryDate);
+      return Semantics(
+        selected: active,
+        button: true,
+        excludeSemantics: true,
+        label: l.rankingWeekQuery(range, query),
+        onTap: select,
+        child: InkWell(
+          key: ValueKey('ranking-week-${formatRankingDate(week.start)}'),
+          onTap: select,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Container(
+              key: ValueKey(
+                'ranking-week-tile-${formatRankingDate(week.start)}',
+              ),
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: active
+                    ? colors.rankingSelected
+                    : colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              // Paint the stroke without shifting the range or badge.
+              foregroundDecoration:
+                  active && colors.brightness == Brightness.dark
+                  ? BoxDecoration(
+                      border: Border.all(color: const Color(0xFF6E91CC)),
+                      borderRadius: BorderRadius.circular(10),
+                    )
+                  : null,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                runAlignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 4,
+                spacing: 6,
+                children: [
+                  Text(
+                    range,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 17 / 12,
+                      fontWeight: active
+                          ? const FontWeight(460)
+                          : FontWeight.w400,
+                      color: active ? colors.primary : colors.onSurface,
+                    ),
+                  ),
+                  if (showQueryDates)
+                    Text(
+                      l.rankingQueryDate(query),
+                      style: TextStyle(
+                        fontSize: 10,
+                        height: 1.4,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  if (current)
+                    Container(
+                      key: const ValueKey('ranking-this-week'),
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 18,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.rankingAction,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(
+                          l.rankingThisWeek,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 9,
+                            height: 13 / 9,
+                            fontWeight: const FontWeight(460),
+                            color: colors.onRankingAction,
                           ),
                         ),
                       ),
-                  ],
-                ),
-                for (var row = 0; row < cells.length ~/ 7; row++)
-                  Row(
-                    children: [
-                      for (var col = 0; col < 7; col++)
-                        Builder(
-                          builder: (context) {
-                            final date = cells[row * 7 + col];
-                            if (date == null) {
-                              return SizedBox(
-                                width: cellWidth,
-                                height: math.max(48, 28 * scale),
-                              );
-                            }
-                            final enabled = !date.isAfter(widget.today),
-                                active = date == selected,
-                                today = date == widget.today;
-                            return SizedBox(
-                              width: cellWidth,
-                              height: math.max(48, 28 * scale),
-                              child: Semantics(
-                                selected: active,
-                                button: true,
-                                enabled: enabled,
-                                label: dayLabel(date),
-                                excludeSemantics: true,
-                                onTap: enabled ? () => choose(date) : null,
-                                child: InkWell(
-                                  key: ValueKey(
-                                    'ranking-day-${formatRankingDate(date)}',
-                                  ),
-                                  onTap: enabled ? () => choose(date) : null,
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(2),
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: active
-                                            ? colors.onSurface
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Center(
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              '${date.day}',
-                                              maxLines: 1,
-                                              softWrap: false,
-                                              style: TextStyle(
-                                                fontFamily: 'Inter',
-                                                fontSize: 13,
-                                                height: 18 / 13,
-                                                fontWeight: active || today
-                                                    ? FontWeight.w600
-                                                    : FontWeight.w400,
-                                                color: active
-                                                    ? colors.surface
-                                                    : !enabled
-                                                    ? colors.onSurfaceVariant
-                                                          .withValues(
-                                                            alpha: .45,
-                                                          )
-                                                    : today
-                                                    ? colors.primary
-                                                    : colors.onSurface,
-                                              ),
-                                            ),
-                                            if (today)
-                                              Container(
-                                                width: 4,
-                                                height: 4,
-                                                decoration: BoxDecoration(
-                                                  color: active
-                                                      ? colors.surface
-                                                      : colors.primary,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    Widget weeks() => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final week in rankingWeekChoices(
-          month,
-          widget.today,
-          selected: selected,
-        ))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Semantics(
-              selected: week.queryDate == selected,
-              button: true,
-              excludeSemantics: true,
-              label: l.rankingWeekQuery(
-                '${dayLabel(week.start)} – ${dayLabel(week.end)}',
-                dayLabel(week.queryDate),
-              ),
-              onTap: () => choose(week.queryDate),
-              child: InkWell(
-                key: ValueKey('ranking-week-${formatRankingDate(week.start)}'),
-                onTap: () => choose(week.queryDate),
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: week.queryDate == selected
-                        ? colors.primary.withValues(alpha: .1)
-                        : colors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${DateFormat.MMMd(l.localeName).format(week.start)} – ${DateFormat.MMMd(l.localeName).format(week.end)}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 19 / 13,
-                          color: week.queryDate == selected
-                              ? colors.primary
-                              : colors.onSurface,
-                        ),
-                      ),
-                      Text(
-                        l.rankingQueryDate(formatRankingDate(week.queryDate)),
-                        style: TextStyle(
-                          fontSize: 10,
-                          height: 15 / 10,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
             ),
           ),
-      ],
+        ),
+      );
+    }
+
+    Widget weeks() => Padding(
+      padding: const EdgeInsets.fromLTRB(6, 3, 6, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final week in rankingWeekChoices(
+            month,
+            widget.today,
+            selected: selected,
+          ))
+            weekRow(week),
+        ],
+      ),
     );
+    Widget action({required bool apply}) {
+      final label = apply ? l.confirmAction : l.cancel;
+      final onPressed = apply ? submit : () => Navigator.pop(context);
+      final key = ValueKey(
+        apply ? 'ranking-date-apply' : 'ranking-date-cancel',
+      );
+      final background = apply
+          ? colors.rankingAction
+          : colors.surfaceContainerLow;
+      final foreground = apply
+          ? colors.onRankingAction
+          : colors.onSurfaceVariant;
+      return FilledButton(
+        key: key,
+        onPressed: onPressed,
+        style: appSheetButtonStyle(context, secondary: !apply).copyWith(
+          backgroundColor: WidgetStatePropertyAll(background),
+          foregroundColor: WidgetStatePropertyAll(foreground),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            height: 19 / 13,
+            fontWeight: apply ? const FontWeight(430) : FontWeight.w400,
+          ),
+        ),
+      );
+    }
+
+    // C2 reserves five weeks. Months with a sixth row grow when space allows.
+    final height = sixRows ? 518.0 : 470.0;
     return AppFrostedModalSurface(
       sheet: true,
+      elevatedFrost: true,
       child: SizedBox(
         key: const ValueKey('ranking-date-sheet'),
         height:
-            558 +
+            height +
             MediaQuery.paddingOf(context).bottom +
             MediaQuery.viewInsetsOf(context).bottom,
         child: Padding(
@@ -441,30 +431,17 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
                         style: TextStyle(
                           fontSize: keyboard ? 18 : 24,
                           height: 35 / 24,
-                          fontWeight: FontWeight.w600,
+                          color: colors.onSurface,
+                          fontWeight: const FontWeight(450),
                         ),
                       ),
                     ),
-                    IconButton(
-                      key: const ValueKey('ranking-date-close'),
+                    AppSheetCloseButton(
+                      elevatedFrost: true,
+                      buttonKey: const ValueKey('ranking-date-close'),
                       tooltip: MaterialLocalizations.of(context)
                           .closeButtonTooltip,
                       onPressed: () => Navigator.pop(context),
-                      padding: const EdgeInsets.all(6),
-                      icon: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: colors.surface.withValues(alpha: .6),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: colors.outlineVariant.withValues(alpha: .4),
-                          ),
-                        ),
-                        child: const Center(
-                          child: AppGlyphIcon(AppGlyph.close, size: 18),
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -472,27 +449,28 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
               Expanded(
                 child: SingleChildScrollView(
                   key: const ValueKey('ranking-date-body'),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: EdgeInsets.symmetric(horizontal: typing ? 16 : 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (!typing) navigation(),
-                      if (!keyboard)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton.icon(
-                            key: const ValueKey('ranking-date-input-toggle'),
-                            onPressed: toggleInput,
-                            icon: AppGlyphIcon(
-                              typing ? AppGlyph.calendar : AppGlyph.edit,
-                              size: 16,
+                      if (!keyboard && typing)
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          children: [
+                            if (widget.allowLatest)
+                              TextButton(
+                                key: const ValueKey('ranking-filter-latest'),
+                                onPressed: () => Navigator.pop(context, ''),
+                                child: Text(l.rankingPageLabel),
+                              ),
+                            TextButton.icon(
+                              key: const ValueKey('ranking-date-input-toggle'),
+                              onPressed: toggleInput,
+                              icon: AppGlyphIcon(AppGlyph.calendar, size: 16),
+                              label: Text(l.rankingUseCalendar),
                             ),
-                            label: Text(
-                              typing
-                                  ? l.rankingUseCalendar
-                                  : l.rankingEnterDate,
-                            ),
-                          ),
+                          ],
                         ),
                       if (typing)
                         Form(
@@ -533,23 +511,51 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
                       else if (monthly)
                         months()
                       else
-                        calendar(),
-                      const SizedBox(height: 8),
+                        RankingCalendar(
+                          month: month,
+                          today: widget.today,
+                          selected: selected,
+                          onSelected: choose,
+                        ),
                       if (!typing)
-                        Text(
-                          monthly
-                              ? l.rankingMonthNote(formatRankingDate(selected))
-                              : weekly
-                              ? l.rankingWeekNote(dayLabel(selected))
-                              : l.rankingCalendarNote,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 10,
-                            height: 15 / 10,
-                            color: colors.onSurfaceVariant,
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            6,
+                            daily
+                                ? 2
+                                : weekly
+                                ? 3
+                                : 0,
+                            6,
+                            10,
+                          ),
+                          child: Container(
+                            key: const ValueKey('ranking-calendar-note'),
+                            alignment: Alignment.center,
+                            constraints: const BoxConstraints(minHeight: 20),
+                            child: Text(
+                              daily
+                                  ? l.rankingCalendarNote
+                                  : monthly
+                                  ? (showQueryDates
+                                        ? l.rankingMonthNote(
+                                            formatRankingDate(selected),
+                                          )
+                                        : l.rankingMonthLimit)
+                                  : showQueryDates
+                                  ? l.rankingWeekNote(
+                                      formatRankingDate(selected),
+                                    )
+                                  : l.rankingWeekLimit,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 10,
+                                height: 1.4,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
                           ),
                         ),
-                      const SizedBox(height: 12),
                     ],
                   ),
                 ),
@@ -557,25 +563,15 @@ class _RankingDateSheetState extends ConsumerState<RankingDateSheet> {
               SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                   child: Row(
                     children: [
                       SizedBox(
                         width: math.max(92, 64 * scale),
-                        child: AppButton(
-                          variant: AppButtonVariant.secondary,
-                          onPressed: () => Navigator.pop(context),
-                          child: Text(l.cancel),
-                        ),
+                        child: action(apply: false),
                       ),
                       const SizedBox(width: 10),
-                      Expanded(
-                        child: AppButton(
-                          key: const ValueKey('ranking-date-apply'),
-                          onPressed: submit,
-                          child: Text(l.confirmAction),
-                        ),
-                      ),
+                      Expanded(child: action(apply: true)),
                     ],
                   ),
                 ),

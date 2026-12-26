@@ -116,6 +116,18 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(style: buttonStyle),
       filledButtonTheme: FilledButtonThemeData(style: buttonStyle),
       outlinedButtonTheme: OutlinedButtonThemeData(style: buttonStyle),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colors.primary,
+        linearTrackColor: colors.surfaceContainerHighest,
+        linearMinHeight: 4,
+        borderRadius: BorderRadius.circular(2),
+        stopIndicatorColor: Colors.transparent,
+        stopIndicatorRadius: 0,
+        trackGap: 0,
+        circularTrackColor: colors.surfaceContainerHighest,
+        strokeWidth: 2,
+        strokeCap: StrokeCap.round,
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: surfaceRoles.modal,
         surfaceTintColor: Colors.transparent,
