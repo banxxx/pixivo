@@ -2,10 +2,15 @@ import 'comment.dart';
 
 enum CommentDeleteResult { deleted, retained, uncertain }
 
-/// Optional capability. The demo uses prewritten translations and accepts
-/// only in-memory comments from the currently selected novel.
+/// The demo translates only bundled discussions. Removal remains novel-only.
 abstract interface class NovelCommentTools {
   bool canTranslate(Comment comment);
+
+  bool supportsAutoTranslation(CommentQuery root);
+
+  /// Synchronous lookup only. Never send a comment for automatic translation.
+  /// Returns null for source-language or incomplete threads.
+  Map<String, String>? localTranslation(CommentQuery thread);
 
   /// Returns one complete thread, indexed by comment ID. No partial success.
   Future<Map<String, String>?> translateThread(CommentQuery thread);

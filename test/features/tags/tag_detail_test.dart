@@ -193,37 +193,22 @@ void main() {
     final f = await mount(t);
     await tap(t, 'tag-view-toggle');
     await tap(t, 'artwork-open-synthetic-search-0');
-    await t.ensureVisible(find.text('#夜景'));
-    await t.tap(find.text('#夜景'));
+    await t.ensureVisible(find.text('# 夜景'));
+    await t.tap(find.text('# 夜景'));
     await settleImageWidgets(t);
     expect(k('tag-name'), findsOneWidget);
     await tap(t, 'tag-back');
     expect(find.byTooltip('看图设置'), findsOneWidget);
     expect(f.container.read(appRouterProvider).canPop(), isTrue);
   });
-  testWidgets(
-    'copy and open actions use only the chosen tag with failure recovery',
-    (t) async {
-      final a = MemoryTagActions()..openResult = false;
-      await mount(t, fixture: SearchFixture(tagActions: a));
-      await tap(t, 'tag-more');
-      await tap(t, 'tag-menu-copy');
-      expect(a.copied, ['夜景']);
-      expect(find.text('已复制标签链接'), findsOneWidget);
-      await tap(t, 'tag-more');
-      await tap(t, 'tag-menu-open');
-      expect(a.opened, ['夜景']);
-      expect(find.text('无法打开标签页，可从更多菜单复制链接'), findsOneWidget);
-      a.failCopy = true;
-      await tap(t, 'tag-more');
-      await tap(t, 'tag-menu-copy');
-      expect(find.text('操作未完成，请重试或复制标签链接'), findsOneWidget);
-      a.failCopy = false;
-      await tap(t, 'tag-more');
-      await tap(t, 'tag-menu-copy');
-      expect(a.copied.length, 2);
-    },
-  );
+  testWidgets('open action uses only the chosen tag', (t) async {
+    final a = MemoryTagActions()..openResult = false;
+    await mount(t, fixture: SearchFixture(tagActions: a));
+    await tap(t, 'tag-more');
+    await tap(t, 'tag-menu-open');
+    expect(a.opened, ['夜景']);
+    expect(find.text('无法打开标签页，可长按更多菜单中的「分享标签」复制链接'), findsOneWidget);
+  });
   testWidgets(
     'share is anchored; duplicates and dismissed success are suppressed',
     (t) async {
@@ -242,7 +227,14 @@ void main() {
       a.onShare = null;
       a.outcome = TagShareOutcome.unavailable;
       await tap(t, 'tag-share');
-      expect(find.text('系统分享不可用，可从更多菜单复制标签链接'), findsOneWidget);
+      expect(find.text('系统分享不可用，可长按更多菜单中的「分享标签」复制链接'), findsOneWidget);
+      await tap(t, 'tag-more');
+      expect(k('tag-menu-copy'), findsNothing);
+      await t.longPress(k('tag-menu-share'));
+      await t.pumpAndSettle();
+      expect(a.copied, ['夜景']);
+      expect(a.shared, ['夜景', '夜景']);
+      expect(find.text('已复制标签链接'), findsOneWidget);
     },
   );
   testWidgets('follow and tag reporting have explicit unavailable states', (

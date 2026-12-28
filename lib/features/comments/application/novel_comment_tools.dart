@@ -2,24 +2,17 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/config/demo_interactions.dart';
 import '../../auth/application/auth_providers.dart';
 import '../domain/comment.dart';
 import '../domain/novel_comment_tools.dart';
 import 'comment_providers.dart';
 import 'comment_view_providers.dart';
 
-final novelCommentToolsProvider = Provider<NovelCommentTools?>((ref) {
-  if (!ref.watch(demoInteractionsProvider) ||
-      ref.watch(currentUserIdProvider) !=
-          ref.watch(demoCommentArtworkProvider)?.viewer.id) {
-    return null;
-  }
-  final repository = ref.watch(commentRepositoryProvider);
-  return repository is NovelCommentTools
-      ? repository as NovelCommentTools
-      : null;
-});
+export 'comment_view_providers.dart' show commentToolsProvider;
+
+final novelCommentToolsProvider = Provider<NovelCommentTools?>(
+  (ref) => ref.watch(commentToolsProvider(CommentResource.novel)),
+);
 
 class CommentTranslation {
   const CommentTranslation({
@@ -49,12 +42,23 @@ class CommentTranslationController extends Notifier<CommentTranslation> {
   @override
   CommentTranslation build() {
     ref.watch(commentActionScopeProvider(thread.root));
-    ref.watch(novelCommentToolsProvider);
-    ref.watch(commentWriteAccessProvider(thread));
+    final tools = ref.watch(commentToolsProvider(thread.resource));
+    final allowed = ref.watch(commentWriteAccessProvider(thread));
     ref.listen(commentSubmissionProvider(thread), (_, next) {
       if (next.phase == CommentSubmissionPhase.sent) reset();
     });
     ref.onDispose(() => _generation++);
+    // Watch just the setting on eligible threads. Changing a filter must
+    // preserve the reader's manual choice of original or translated text.
+    final local = allowed ? tools?.localTranslation(thread) : null;
+    if (local != null &&
+        ref.watch(
+              commentDisplayProvider(thread.root)
+                  .select((d) => d.autoTranslate),
+            ) ==
+            true) {
+      return CommentTranslation(text: local);
+    }
     return const CommentTranslation();
   }
 
@@ -64,11 +68,10 @@ class CommentTranslationController extends Notifier<CommentTranslation> {
   }
 
   Future<void> toggle() async {
-    final tools = ref.read(novelCommentToolsProvider);
+    final tools = ref.read(commentToolsProvider(thread.resource));
     if (tools == null ||
         state.busy ||
         thread.parentId == null ||
-        thread.resource != CommentResource.novel ||
         !ref.read(commentWriteAccessProvider(thread))) {
       return;
     }
@@ -86,7 +89,7 @@ class CommentTranslationController extends Notifier<CommentTranslation> {
     }
     if (!ref.mounted ||
         request != _generation ||
-        !identical(tools, ref.read(novelCommentToolsProvider)) ||
+        !identical(tools, ref.read(commentToolsProvider(thread.resource))) ||
         !ref.read(commentWriteAccessProvider(thread))) {
       return;
     }

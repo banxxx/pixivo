@@ -98,6 +98,27 @@ void main() {
     expect(t.getSize(k('viewer-thumb-1')), const Size(48, 48));
   });
 
+  testWidgets('H1 thumbnails match the canvas spacing and centered positions', (
+    t,
+  ) async {
+    await mount(t);
+    expect(
+      t.getRect(k('viewer-thumbnails')),
+      const Rect.fromLTWH(24, 714, 342, 48),
+    );
+    expect(
+      [
+        for (var index = 0; index < 5; index++)
+          t.getRect(k('viewer-thumb-image-$index')),
+      ],
+      [
+        for (final x in [89.0, 133.0, 177.0, 221.0, 265.0])
+          Rect.fromLTWH(x, 724, 36, 36),
+      ],
+    );
+    expect(t.getSize(k('viewer-thumb-2')), const Size(48, 48));
+  });
+
   testWidgets('H2 expands the image viewport without changing logical page', (
     t,
   ) async {
@@ -203,6 +224,42 @@ void main() {
     expect(find.text('502 / 1000'), findsOneWidget);
     expect(f.images.prefetches.last.path, contains('502-preview'));
   });
+
+  testWidgets(
+    'narrow long gallery keeps adjacent thumbnail targets selectable',
+    (t) async {
+      await mount(
+        t,
+        page: 500,
+        size: const Size(320, 568),
+        fixture: ViewerFixture(
+          network: true,
+          detail: viewerDetail(count: 1000, network: true),
+        ),
+      );
+
+      final previous = t.getRect(k('viewer-thumb-499'));
+      final current = t.getRect(k('viewer-thumb-500'));
+      final next = t.getRect(k('viewer-thumb-501'));
+      expect(t.getRect(k('viewer-thumbnails')).width, 272);
+      expect(previous.width, 48);
+      expect(current.width, 48);
+      expect(next.width, 48);
+      expect(current.center.dx - previous.center.dx, 44);
+      expect(next.center.dx - current.center.dx, 44);
+      expect(k('viewer-thumb-499').hitTestable(), findsOneWidget);
+      expect(k('viewer-thumb-500').hitTestable(), findsOneWidget);
+      expect(k('viewer-thumb-501').hitTestable(), findsOneWidget);
+
+      await t.tap(k('viewer-thumb-499'));
+      await settleViewer(t);
+      expect(find.text('500 / 1000'), findsOneWidget);
+
+      await t.tap(k('viewer-thumb-501'));
+      await settleViewer(t);
+      expect(find.text('502 / 1000'), findsOneWidget);
+    },
+  );
 
   testWidgets('original-only pages and thumbnails never load implicitly', (
     t,

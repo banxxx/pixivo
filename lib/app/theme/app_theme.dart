@@ -15,6 +15,21 @@ abstract final class AppColors {
   static const accent = Color(0xFF2F6BFF);
   static const accentSoft = Color(0xFFEAF0FF);
   static const illustration = Color(0xFFF6C453);
+  static const commentInputDarkBackground = Color(0xFF171C24);
+  static const commentInputDarkEdge = Color(0xFF71829C);
+  static const commentDarkBackground = Color(0xFF101318);
+  static const commentDarkSurface = Color(0xFF1D222B);
+  static const commentDarkRaisedSurface = Color(0xFF2B323E);
+  static const commentDarkText = Color(0xFFEDF1F7);
+  static const commentDarkTextSecondary = Color(0xFFAEB8C8);
+  static const commentDarkTextMuted = Color(0xFF7F8A9D);
+  static const commentDarkBorder = Color(0xFF394352);
+  static const commentDarkAccent = Color(0xFF89ACFF);
+  static const commentDarkAccentSoft = Color(0xFF23365A);
+  static const commentMutedIcon = Color(0xFFA7ADB7);
+
+  static Color commentMutedIconFor(Brightness brightness) =>
+      brightness == Brightness.dark ? commentDarkTextMuted : commentMutedIcon;
 }
 
 abstract final class AppTheme {

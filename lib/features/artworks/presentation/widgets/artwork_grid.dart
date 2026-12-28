@@ -266,6 +266,7 @@ class ArtworkCard extends ConsumerWidget {
     this.showMotionIndicator = false,
     this.preserveAspectRatio = false,
     this.typeBadgeForeground = Colors.white,
+    this.typeBadgeBackground,
     super.key,
   });
   final Artwork artwork;
@@ -274,6 +275,7 @@ class ArtworkCard extends ConsumerWidget {
   final bool showAiBadge, showMotionIndicator, showBlockedBadge;
   final double bottomSpacing;
   final Color typeBadgeForeground;
+  final Color? typeBadgeBackground;
   final bool preserveAspectRatio;
 
   @override
@@ -379,6 +381,7 @@ class ArtworkCard extends ConsumerWidget {
                   label: type,
                   generated: generated,
                   foreground: typeBadgeForeground,
+                  background: typeBadgeBackground,
                 ),
                 const SizedBox(height: 6),
                 titleText(overlay: overlay),
@@ -391,6 +394,7 @@ class ArtworkCard extends ConsumerWidget {
                     label: type,
                     generated: generated,
                     foreground: typeBadgeForeground,
+                    background: typeBadgeBackground,
                   ),
                   if (showTitle) const SizedBox(width: 6),
                 ],
@@ -538,6 +542,7 @@ class ArtworkCard extends ConsumerWidget {
                 label: type,
                 generated: generated,
                 foreground: typeBadgeForeground,
+                background: typeBadgeBackground,
               ),
             ),
           ),
@@ -624,7 +629,8 @@ class ArtworkCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (outsideHeight > 0) SizedBox(height: 8 + outsideHeight + bottomSpacing),
+              if (outsideHeight > 0)
+                SizedBox(height: 8 + outsideHeight + bottomSpacing),
               if (outsideHeight == 0 && (p.pureImages || inside))
                 SizedBox(height: bottomSpacing),
             ],
@@ -664,6 +670,7 @@ class ArtworkCard extends ConsumerWidget {
                         label: type!,
                         generated: generated,
                         foreground: typeBadgeForeground,
+                        background: typeBadgeBackground,
                       ),
                     )
                   : titleRow(overlay: false, badge: typeBelow),
@@ -699,10 +706,12 @@ class _TypeBadge extends StatelessWidget {
     required this.label,
     this.generated = false,
     this.foreground = Colors.white,
+    this.background,
   });
   final String label;
   final bool generated;
   final Color foreground;
+  final Color? background;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(5, 1, 5, 2),
@@ -710,7 +719,7 @@ class _TypeBadge extends StatelessWidget {
       color: generated
           ? (Theme.of(context).brightness == Brightness.light
                 ? const Color(0xFFEAF0FF)
-                : Theme.of(context).colorScheme.primaryContainer)
+                : background ?? Theme.of(context).colorScheme.primaryContainer)
           : const Color(0xFFF6C453),
       borderRadius: BorderRadius.circular(4),
     ),
@@ -723,7 +732,7 @@ class _TypeBadge extends StatelessWidget {
         color: generated
             ? (Theme.of(context).brightness == Brightness.light
                   ? const Color(0xFF2F6BFF)
-                  : Theme.of(context).colorScheme.onPrimaryContainer)
+                  : foreground)
             : foreground,
       ),
     ),

@@ -78,6 +78,8 @@ import '../features/profile/presentation/profile_edit_page.dart';
 import '../features/spotlights/presentation/spotlight_page.dart';
 import '../features/spotlights/domain/spotlight.dart';
 
+const artworkDetailPath = '/artworks/:id';
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final navigatorKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
@@ -422,7 +424,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
-        path: '/artworks/:id',
+        path: artworkDetailPath,
         builder: (context, state) =>
             ArtworkDetailPage(artworkId: state.pathParameters['id']!),
         routes: [

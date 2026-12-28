@@ -207,7 +207,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                         child: const Center(
                           child: AppGlyphIcon(
                             AppGlyph.heartFilled,
-                            color: Color(0xFFFF4B5F),
+                            color: Color(0xFFFF3E3E),
                           ),
                         ),
                       ),
@@ -268,7 +268,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                       DefaultBookmarkRange.private,
                       l.privateVisibility,
                       l.detailPrivateHint,
-                      AppGlyph.lock,
+                      AppGlyph.lockOutline,
                     ),
                     (
                       DefaultBookmarkRange.lastUsed,
@@ -291,7 +291,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                         size: 20,
                         color: p.bookmarkRange == item.$1
                             ? c.primary
-                            : c.outline,
+                            : const Color(0xFFA7ADB7),
                       ),
                       selected: p.bookmarkRange == item.$1,
                       tap: enabled
@@ -314,6 +314,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                     AppGlyph.pointerClick,
                     AppSwitch(
                       value: p.directBookmark,
+                      alignTrackToEnd: true,
                       onChanged: enabled
                           ? (v) => save((p) => p.copyWith(directBookmark: v))
                           : null,
@@ -324,7 +325,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                     'bookmark-behavior-long-press',
                     l.detailLongPress,
                     l.detailLongPressHint,
-                    AppGlyph.sliders,
+                    AppGlyph.slidersHorizontal,
                     Text(
                       l.detailEnabled,
                       style: TextStyle(fontSize: 10, color: c.onSurfaceVariant),
@@ -338,6 +339,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                     AppGlyph.bell,
                     AppSwitch(
                       value: p.bookmarkNotice,
+                      alignTrackToEnd: true,
                       onChanged: enabled
                           ? (v) => save((p) => p.copyWith(bookmarkNotice: v))
                           : null,

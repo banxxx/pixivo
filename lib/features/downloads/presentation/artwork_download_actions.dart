@@ -384,7 +384,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
                   borderRadius: BorderRadius.circular(8),
                 ),
                 backgroundColor: widget.overlay
-                    ? const Color(0x88000000)
+                    ? const Color(0x80000000)
                     : Theme.of(context).colorScheme.primaryContainer,
                 foregroundColor: widget.overlay
                     ? Colors.white
@@ -395,7 +395,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
                 child: Text(
                   _submitting
                       ? context.l10n.artistFollowButtonBuild
-                      : context.l10n.artworkDownloadActionsTooltip,
+                      : context.l10n.artworkDetailSaveLabel,
                   style: const TextStyle(
                     fontSize: 12,
                     height: 17 / 12,

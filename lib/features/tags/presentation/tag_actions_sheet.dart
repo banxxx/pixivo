@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../content_control/application/demo_social.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../content_control/application/content_control_providers.dart';
+import '../../content_control/application/demo_social.dart';
 import '../../content_control/domain/content_controls.dart';
 import '../application/tag_providers.dart';
 
@@ -52,10 +52,11 @@ class TagActionsSheet extends ConsumerWidget {
       String title,
       String subtitle,
       TagMenuAction? action, {
-      Widget? trailing,
+      VoidCallback? onLongPress,
     }) => InkWell(
       key: ValueKey(key),
       onTap: action == null ? null : () => select(action),
+      onLongPress: onLongPress,
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -69,7 +70,10 @@ class TagActionsSheet extends ConsumerWidget {
                 color: colors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: icon,
+              child: IconTheme(
+                data: IconThemeData(size: 18, color: colors.onSurfaceVariant),
+                child: icon,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -81,9 +85,8 @@ class TagActionsSheet extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 13,
                       height: 19 / 13,
-                      color: action == null
-                          ? colors.onSurfaceVariant
-                          : colors.onSurface,
+                      fontWeight: FontWeight.w500,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -98,19 +101,21 @@ class TagActionsSheet extends ConsumerWidget {
                 ],
               ),
             ),
-            ?trailing,
           ],
         ),
       ),
     );
+    const rowGap = SizedBox(height: 11.5);
     return TagActionScopeGuard(
       child: AppFrostedModalSurface(
         key: const ValueKey('tag-more-sheet'),
         sheet: true,
+        elevatedFrost: true,
         child: SafeArea(
           top: false,
+          minimum: const EdgeInsets.only(bottom: 8),
           child: SingleChildScrollView(
-            padding: EdgeInsets.only(top: 12, bottom: report ? 10 : 6),
+            padding: const EdgeInsets.only(top: 12, bottom: .5),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -122,32 +127,27 @@ class TagActionsSheet extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 11),
                 row(
                   'tag-menu-share',
-                  const Icon(Icons.ios_share, size: 20),
+                  const AppGlyphIcon(AppGlyph.shareOutline),
                   l.tagShare,
                   l.tagShareHint,
                   TagMenuAction.share,
-                  trailing: IconButton(
-                    key: const ValueKey('tag-menu-copy'),
-                    tooltip: l.tagCopyLink,
-                    onPressed: () => select(TagMenuAction.copy),
-                    icon: const AppGlyphIcon(AppGlyph.copy, size: 18),
-                  ),
+                  onLongPress: () => select(TagMenuAction.copy),
                 ),
-                const SizedBox(height: 8),
+                rowGap,
                 row(
                   'tag-menu-report',
-                  const AppGlyphIcon(AppGlyph.triangleAlert, size: 20),
+                  const AppGlyphIcon(AppGlyph.flag),
                   l.tagReport,
                   report ? l.sampleReportHint : l.tagReportUnavailable,
                   report ? TagMenuAction.report : null,
                 ),
-                const SizedBox(height: 8),
+                rowGap,
                 row(
                   'tag-menu-visibility',
-                  const AppGlyphIcon(AppGlyph.eyeOff, size: 20),
+                  const AppGlyphIcon(AppGlyph.eyeOffOutline),
                   controls.restoreFailed
                       ? l.tagReloadRules
                       : hidden
@@ -160,10 +160,10 @@ class TagActionsSheet extends ConsumerWidget {
                       ? null
                       : TagMenuAction.visibility,
                 ),
-                const SizedBox(height: 8),
+                rowGap,
                 row(
                   'tag-menu-open',
-                  const AppGlyphIcon(AppGlyph.externalLink, size: 20),
+                  const AppGlyphIcon(AppGlyph.link),
                   l.tagOpen,
                   l.tagOpenHint,
                   TagMenuAction.open,

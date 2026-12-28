@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -45,10 +47,37 @@ class CommentScopeGuard extends ConsumerWidget {
   }
 }
 
+Color commentSheetScrim(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0x8F000000)
+    : const Color(0x5217181A);
+
+ThemeData commentSheetTheme(BuildContext context) {
+  final theme = Theme.of(context);
+  final dark = theme.brightness == Brightness.dark;
+  final colors = theme.colorScheme.copyWith(
+    primary: dark ? const Color(0xFF2F68F5) : AppColors.accent,
+    onPrimary: Colors.white,
+    onSurface: dark ? AppColors.commentDarkText : AppColors.ink,
+    onSurfaceVariant: dark
+        ? AppColors.commentDarkTextSecondary
+        : AppColors.secondary,
+    outlineVariant: dark ? AppColors.commentDarkBorder : AppColors.line,
+    surfaceContainerLow: dark
+        ? AppColors.commentDarkSurface
+        : const Color(0xFFF6F7F9),
+    surfaceContainerHighest: dark
+        ? AppColors.commentDarkBorder
+        : const Color(0xFFEDF0F5),
+  );
+  return theme.copyWith(colorScheme: colors);
+}
+
 class CommentSheet extends StatelessWidget {
   const CommentSheet({
     required this.child,
     required this.sheetKey,
+    this.minBottomPadding = 14,
     this.footer,
     this.query,
     super.key,
@@ -56,13 +85,14 @@ class CommentSheet extends StatelessWidget {
   final Widget child;
   final Widget? footer;
   final String sheetKey;
+  final double minBottomPadding;
   final CommentQuery? query;
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final bottom = keyboard > 0
         ? 14.0
-        : math.max(14.0, MediaQuery.viewPaddingOf(context).bottom);
+        : math.max(minBottomPadding, MediaQuery.viewPaddingOf(context).bottom);
     return CommentScopeGuard(
       query: query,
       child: Padding(
@@ -70,6 +100,7 @@ class CommentSheet extends StatelessWidget {
         child: AppFrostedModalSurface(
           key: ValueKey(sheetKey),
           sheet: true,
+          elevatedFrost: true,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -115,6 +146,8 @@ class CommentSheetHeader extends StatelessWidget {
   const CommentSheetHeader({
     required this.title,
     required this.onClose,
+    this.bottomOverlap = 0,
+    this.titleStyle,
     this.subtitle,
     this.trailing,
     super.key,
@@ -122,11 +155,17 @@ class CommentSheetHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
   final VoidCallback onClose;
+  final TextStyle? titleStyle;
   final Widget? trailing;
+  // The reply chip has 10 dp of touch padding above it but only 8 dp
+  // of visible spacing. Share the difference with the header's bottom inset.
+  final double bottomOverlap;
   @override
   Widget build(BuildContext context) => Container(
-    constraints: BoxConstraints(minHeight: subtitle == null ? 48 : 56),
-    padding: const EdgeInsets.symmetric(horizontal: 16),
+    constraints: BoxConstraints(
+      minHeight: (subtitle == null ? 48 : 56) - bottomOverlap,
+    ),
+    padding: EdgeInsets.fromLTRB(16, bottomOverlap, 16, 0),
     child: Row(
       children: [
         Expanded(
@@ -140,7 +179,7 @@ class CommentSheetHeader extends StatelessWidget {
                   fontSize: 24,
                   height: 35 / 24,
                   fontWeight: FontWeight.w600,
-                ),
+                ).merge(titleStyle),
               ),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
@@ -157,7 +196,11 @@ class CommentSheetHeader extends StatelessWidget {
           ),
         ),
         ?trailing,
-        AppSheetCloseButton(tooltip: context.l10n.close, onPressed: onClose),
+        AppSheetCloseButton(
+          tooltip: context.l10n.close,
+          onPressed: onClose,
+          elevatedFrost: true,
+        ),
       ],
     ),
   );
@@ -172,6 +215,7 @@ class CommentSheetFooter extends StatelessWidget {
     this.submitKey,
     this.cancelKey,
     this.cancelLabel,
+    this.labelStyle,
     super.key,
   });
   final String label;
@@ -181,6 +225,7 @@ class CommentSheetFooter extends StatelessWidget {
   final Key? submitKey;
   final Key? cancelKey;
   final String? cancelLabel;
+  final TextStyle? labelStyle;
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -196,6 +241,7 @@ class CommentSheetFooter extends StatelessWidget {
           style: commentButtonStyle(context, secondary: true),
           child: Text(
             cancelLabel ?? context.l10n.cancel,
+            style: labelStyle?.copyWith(fontWeight: FontWeight.w400),
             textAlign: TextAlign.center,
           ),
         ),
@@ -211,10 +257,16 @@ class CommentSheetFooter extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (sendIcon) ...[
-                const Icon(Icons.send_outlined, size: 14),
+                const AppGlyphIcon(AppGlyph.send, size: 14),
                 const SizedBox(width: 6),
               ],
-              Flexible(child: Text(label, textAlign: TextAlign.center)),
+              Flexible(
+                child: Text(
+                  label,
+                  style: labelStyle,
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ],
           ),
         ),

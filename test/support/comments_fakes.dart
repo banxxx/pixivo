@@ -5,19 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/theme/app_theme.dart';
+import 'package:pixivo/core/config/demo_interactions.dart';
 import 'package:pixivo/core/errors/app_failure.dart';
 import 'package:pixivo/core/network/cancellation_signal.dart';
 import 'package:pixivo/core/pagination/page_cursor.dart';
 import 'package:pixivo/core/pagination/page_result.dart';
 import 'package:pixivo/features/artworks/application/artwork_account_scope.dart';
+import 'package:pixivo/features/artworks/application/artwork_providers.dart';
+import 'package:pixivo/features/artworks/data/demo_artwork_repository.dart';
 import 'package:pixivo/features/artworks/domain/artist.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/comments/application/comment_providers.dart';
 import 'package:pixivo/features/comments/application/comment_view_providers.dart';
+import 'package:pixivo/features/comments/data/demo_artwork_comments.dart';
 import 'package:pixivo/features/comments/domain/comment.dart';
 import 'package:pixivo/features/comments/domain/comment_display.dart';
 import 'package:pixivo/features/comments/presentation/comments_page.dart';
 import 'package:pixivo/features/content_control/application/content_control_providers.dart';
+import 'package:pixivo/features/content_control/application/blocking_scope.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import 'content_fakes.dart';
@@ -98,9 +103,11 @@ class CommentsScopeFixture extends Notifier<int> {
 class CommentsFixture {
   CommentsFixture({
     bool visual = false,
+    this.interactiveArtwork = false,
     this.guest = false,
     this.query = commentsQuery,
   }) {
+    final timestamp = DateTime.utc(2026, 12, 6);
     Artist artist(String id, String name, String asset) => Artist(
       id: id,
       name: name,
@@ -114,26 +121,26 @@ class CommentsFixture {
         author: author,
         text: '谢谢喜欢！这次想试试把南瓜的暖光和金属盔甲的冷光放在一起。',
         hasReplies: true,
-        createdAt: DateTime.utc(2026, 12, 6),
+        createdAt: timestamp,
       ),
       Comment(
         id: '2',
         author: reader,
         text: '构图太有意思了，南瓜骑士的披风像一团火。',
-        createdAt: DateTime.utc(2026, 12, 6),
+        createdAt: timestamp,
       ),
       Comment(
         id: '3',
         author: artist('900003', 'Kuro', 'night'),
         text: '请问用了什么笔刷？边缘的颗粒感很好看。',
         hasReplies: true,
-        createdAt: DateTime.utc(2026, 12, 6),
+        createdAt: timestamp,
       ),
       Comment(
         id: '4',
         author: artist('900004', 'Aki', 'lace'),
         text: '已加入收藏，万圣节就靠这张了。',
-        createdAt: DateTime.utc(2026, 12, 6),
+        createdAt: timestamp,
       ),
     ];
     repository.items[firstReplyQuery] = [
@@ -152,21 +159,39 @@ class CommentsFixture {
         text: '主要是粗糙粉笔 + 少量噪点，最后叠了一层纸纹。',
       ),
     ];
-    work = CommentWorkContext(
-      title: 'グレーターポムケン',
-      author: author,
-      commentCount: 6603,
-      thumbnail: visual ? Uri.parse('asset:///assets/demo/pumpkin.webp') : null,
-    );
+    if (!interactiveArtwork) {
+      work = CommentWorkContext(
+        title: 'グレーターポムケン',
+        author: author,
+        commentCount: 6603,
+        thumbnail: visual
+            ? Uri.parse('asset:///assets/demo/pumpkin.webp')
+            : null,
+      );
+    }
     container = ProviderContainer(
       overrides: [
-        commentRepositoryProvider.overrideWithValue(repository),
-        // This fixture mounts the shared page directly. Novel route/gate
-        // behavior is exercised by NovelCommentsFixture with real providers.
-        commentWriteAccessProvider.overrideWith((ref, query) => true),
-        commentWorkContextProvider.overrideWith((ref, query) => work),
+        if (interactiveArtwork) ...[
+          demoInteractionsProvider.overrideWithValue(true),
+          blockingScopeProvider.overrideWithValue('synthetic-discussion'),
+          artworkRepositoryProvider.overrideWithValue(
+            DemoArtworkRepository(sampleTags: true),
+          ),
+          // Only the bundled artwork is used. No account mute service.
+          artworkContentGateProvider.overrideWith((ref, artwork) => null),
+        ] else ...[
+          commentRepositoryProvider.overrideWithValue(repository),
+          commentWriteAccessProvider.overrideWith((ref, query) => true),
+          commentWorkContextProvider.overrideWith((ref, query) => work),
+        ],
         commentActionsProvider.overrideWithValue(actions),
-        currentUserIdProvider.overrideWithValue(guest ? null : '200000001'),
+        currentUserIdProvider.overrideWithValue(
+          guest
+              ? null
+              : interactiveArtwork
+              ? DemoArtworkComments.viewer.id
+              : '200000001',
+        ),
         artworkAccountScopeProvider.overrideWith(
           (ref) => ArtworkAccountScope(
             accountScope: 'synthetic-comments',
@@ -217,6 +242,7 @@ class CommentsFixture {
     );
   }
   final bool guest;
+  final bool interactiveArtwork;
   final CommentQuery query;
   final repository = CommentsRepositoryFixture();
   final local = SyntheticContentControls();

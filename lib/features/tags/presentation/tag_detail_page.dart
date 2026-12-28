@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../content_control/application/demo_social.dart';
-import '../../content_control/presentation/demo_social_sheet.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/theme/app_surfaces.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../artists/domain/artist_query.dart';
 import '../../artists/presentation/artist_list_page.dart';
@@ -18,8 +18,11 @@ import '../../artworks/presentation/widgets/artwork_feed_view.dart';
 import '../../artworks/presentation/widgets/artwork_grid.dart';
 import '../../artworks/presentation/widgets/artwork_image.dart';
 import '../../content_control/application/content_control_providers.dart';
+import '../../content_control/application/demo_social.dart';
 import '../../content_control/domain/content_controls.dart';
 import '../../content_control/presentation/artwork_content_guard.dart';
+import '../../content_control/presentation/demo_social_sheet.dart';
+import '../../discover/presentation/ranking_colors.dart';
 import '../../novels/domain/novel.dart';
 import '../../novels/presentation/novel_browse_page.dart';
 import '../../search/application/search_filters.dart';
@@ -49,7 +52,7 @@ class TagDetailPage extends ConsumerWidget {
         body: PageMessage(title: context.l10n.tagInvalid),
       );
     }
-    return _TagDetailBody(
+    final body = _TagDetailBody(
       key: ValueKey((
         name,
         initialNovels,
@@ -57,6 +60,28 @@ class TagDetailPage extends ConsumerWidget {
       )),
       tag: name,
       initialNovels: initialNovels,
+    );
+    final theme = Theme.of(context);
+    if (theme.brightness == Brightness.light) return body;
+    final colors = rankingColors(context);
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: colors,
+        scaffoldBackgroundColor: colors.surface,
+        extensions: [
+          ...theme.extensions.values.where((item) => item is! AppSurfaces),
+          AppSurfaces.of(context).copyWith(
+            panel: const Color(0xF2202630),
+            panelEdge: const Color(0x14FFFFFF),
+            panelShadow: const Color(0x30000000),
+          ),
+        ],
+        textTheme: theme.textTheme.apply(
+          bodyColor: colors.onSurface,
+          displayColor: colors.onSurface,
+        ),
+      ),
+      child: body,
     );
   }
 }
@@ -93,7 +118,7 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
     messenger.showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> _more(BuildContext anchor) async {
+  Future<void> _more(BuildContext anchor, {required bool listMode}) async {
     if (_busy) return;
     final owner = _owner;
     final box = anchor.findRenderObject()! as RenderBox;
@@ -102,7 +127,7 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
       context: context,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
-      barrierColor: const Color(0x52000000),
+      barrierColor: listMode ? Colors.transparent : const Color(0x52000000),
       builder: (_) => TagActionsSheet(tag: widget.tag),
     );
     if (!_current(owner) || action == null) return;
@@ -227,6 +252,11 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
     final preview = source?.items
         .where((a) => ref.watch(artworkContentGateProvider(a)) == null)
         .firstOrNull;
+    final selectedChipColor =
+        colors.brightness == Brightness.dark ||
+            colors.primary == AppColors.accent
+        ? colors.primary
+        : colors.onPrimaryContainer;
     final intro = Column(
       children: [
         _TagHeader(
@@ -253,8 +283,9 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
         Container(
           key: const ValueKey('tag-section'),
           width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 36),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          // The tab hit areas use the eight pixels of space below the heading.
+          constraints: const BoxConstraints(minHeight: 28),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Text(
             _kind == _Resource.artists
                 ? l.searchMatchingArtists
@@ -295,10 +326,7 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
                               minWidth: 48,
                               minHeight: 48,
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 3,
-                              vertical: 12,
-                            ),
+                            padding: const EdgeInsets.fromLTRB(3, 16, 3, 8),
                             child: Container(
                               key: ValueKey('tag-chip-${entry.$1.name}'),
                               constraints: const BoxConstraints(
@@ -313,7 +341,7 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(999),
                                 color: _kind == entry.$1
-                                    ? colors.primary.withValues(alpha: .1)
+                                    ? colors.rankingSelected
                                     : colors.surfaceContainerLow,
                               ),
                               child: Text(
@@ -321,8 +349,11 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   height: 16 / 11,
+                                  fontWeight: _kind == entry.$1
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
                                   color: _kind == entry.$1
-                                      ? colors.primary
+                                      ? selectedChipColor
                                       : colors.onSurfaceVariant,
                                 ),
                               ),
@@ -337,15 +368,16 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
             IconButton(
               key: const ValueKey('tag-view-toggle'),
               tooltip: _list ? l.tagGridView : l.tagListView,
+              style: IconButton.styleFrom(
+                padding: const EdgeInsetsDirectional.only(start: 6, top: 8),
+                foregroundColor: colors.rankingMuted,
+              ),
               onPressed: artworkKind
                   ? () => setState(() => _list = !_list)
                   : null,
-              icon: Icon(
-                _list ? Icons.grid_view_rounded : Icons.view_list_rounded,
-                size: 20,
-              ),
+              icon: const AppGlyphIcon(AppGlyph.layoutGrid),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
           ],
         ),
       ],
@@ -361,6 +393,10 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
                 children: [
                   IconButton(
                     key: const ValueKey('tag-back'),
+                    style: IconButton.styleFrom(
+                      padding: const EdgeInsetsDirectional.only(start: 6),
+                      foregroundColor: colors.onSurface,
+                    ),
                     tooltip: MaterialLocalizations.of(context)
                         .backButtonTooltip,
                     onPressed: () => context.canPop()
@@ -373,6 +409,11 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
                     builder: (anchor) => IconButton(
                       key: const ValueKey('tag-share'),
                       tooltip: l.tagShare,
+                      style: IconButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        alignment: AlignmentDirectional.centerEnd,
+                        foregroundColor: colors.onSurface,
+                      ),
                       onPressed: _busy
                           ? null
                           : () {
@@ -383,18 +424,24 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
                                 box.localToGlobal(Offset.zero) & box.size,
                               );
                             },
-                      icon: const Icon(Icons.ios_share, size: 22),
+                      icon: const AppGlyphIcon(AppGlyph.shareOutline, size: 22),
                     ),
                   ),
                   Builder(
                     builder: (anchor) => IconButton(
                       key: const ValueKey('tag-more'),
                       tooltip: l.tagMore,
-                      onPressed: _busy ? null : () => _more(anchor),
-                      icon: const Icon(Icons.more_horiz, size: 24),
+                      style: IconButton.styleFrom(
+                        padding: const EdgeInsetsDirectional.only(start: 2),
+                        foregroundColor: colors.onSurface,
+                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => _more(anchor, listMode: artworkKind && _list),
+                      icon: const AppGlyphIcon(AppGlyph.more, size: 22),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
                 ],
               ),
             ),
@@ -472,7 +519,17 @@ class _TagGridCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
       ref.watch(artworkContentGateProvider(artwork)) == null
-      ? ArtworkCard(artwork: artwork, showAiBadge: true)
+      ? ArtworkCard(
+          artwork: artwork,
+          bottomSpacing: 0,
+          showAiBadge: true,
+          typeBadgeForeground: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF101318)
+              : Colors.white,
+          typeBadgeBackground: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF23365A)
+              : null,
+        )
       : SizedBox(
           height: 180,
           child: ArtworkContentGuard(
@@ -553,19 +610,36 @@ class _TagHeader extends ConsumerWidget {
             ? () => ref.read(demoSocialProvider.notifier).toggle(target)
             : null,
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          minimumSize: const Size(78, 28),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+          shape: const StadiumBorder(),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          backgroundColor: colors.rankingAction,
+          foregroundColor: colors.onRankingAction,
+          disabledBackgroundColor: colors.rankingAction,
+          disabledForegroundColor: colors.onRankingAction,
         ),
-        child: Text(
-          followed ? l.sampleFollowed : l.tagFollow,
-          style: const TextStyle(fontSize: 11),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 3,
+          children: [
+            AppGlyphIcon(followed ? AppGlyph.check : AppGlyph.plus, size: 13),
+            Text(
+              followed ? l.sampleFollowed : l.tagFollow,
+              style: const TextStyle(
+                fontSize: 10,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );
     return Container(
       key: const ValueKey('tag-header'),
       constraints: const BoxConstraints(minHeight: 97),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

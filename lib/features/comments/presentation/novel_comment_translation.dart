@@ -28,6 +28,7 @@ class NovelCommentTranslation extends ConsumerWidget {
     final muted = light ? const Color(0xffa7adb7) : colors.outline;
     final accent = light ? const Color(0xff2f6bff) : const Color(0xff89acff);
     final active = translation.translated;
+    final artwork = thread.resource == CommentResource.artwork;
     final label = translation.busy
         ? l.ncDemoTranslating
         : active
@@ -36,7 +37,7 @@ class NovelCommentTranslation extends ConsumerWidget {
     void toggle() =>
         ref.read(commentTranslationProvider(thread).notifier).toggle();
 
-    // The two 36px labels sit 52px apart. The full touch regions are adjacent.
+    // Both layouts keep separate 48px hit regions.
     Widget action(
       String key,
       String text,
@@ -56,20 +57,30 @@ class NovelCommentTranslation extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           child: Padding(
-            padding: EdgeInsets.only(left: left, top: 5),
+            padding: artwork
+                ? EdgeInsets.zero
+                : EdgeInsets.only(left: left, top: 5),
             child: Align(
-              alignment: Alignment.topLeft,
+              alignment: artwork ? Alignment.center : Alignment.topLeft,
               widthFactor: 1,
               heightFactor: 1,
               child: Row(
                 key: ValueKey('$key-label'),
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (icon != null) ...[icon, const SizedBox(width: 3)],
+                  if (icon != null) ...[icon, SizedBox(width: artwork ? 8 : 3)],
                   Flexible(
-                    child: Text(
-                      text,
-                      style: TextStyle(fontSize: 10, height: 1.4, color: color),
+                    child: Padding(
+                      padding: EdgeInsets.only(top: artwork ? 2 : 0),
+                      child: Text(
+                        text,
+                        style: TextStyle(
+                          fontSize: 10,
+                          height: 1.4,
+                          fontWeight: FontWeight.w400,
+                          color: color,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -80,6 +91,7 @@ class NovelCommentTranslation extends ConsumerWidget {
       ),
     );
     return Wrap(
+      spacing: artwork ? 4 : 0,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         action(
@@ -87,7 +99,7 @@ class NovelCommentTranslation extends ConsumerWidget {
           l.commentReply,
           neutral,
           onReply,
-          icon: Icon(Icons.subdirectory_arrow_right, color: muted, size: 13),
+          icon: AppGlyphIcon(AppGlyph.commentReply, color: muted, size: 13),
         ),
         Semantics(
           liveRegion: true,
@@ -100,7 +112,9 @@ class NovelCommentTranslation extends ConsumerWidget {
             hint: active ? l.ncDemoSource : null,
             left: 4,
             icon: AppGlyphIcon(
-              translation.busy ? AppGlyph.loaderCircle : AppGlyph.language,
+              translation.busy
+                  ? AppGlyph.loaderCircle
+                  : AppGlyph.commentTranslate,
               color: active ? accent : muted,
               size: 13,
             ),

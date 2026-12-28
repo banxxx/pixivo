@@ -24,6 +24,7 @@ class TagArtworkRow extends ConsumerWidget {
         ? bookmark.bookmarkCount
         : artwork.bookmarkCount;
     final large = MediaQuery.textScalerOf(context).scale(12) > 18;
+    final metadataInset = EdgeInsets.only(bottom: large ? 0 : 20);
     final artistId = artwork.artist.id;
     final title = Text(
       gate == null
@@ -34,7 +35,7 @@ class TagArtworkRow extends ConsumerWidget {
       style: const TextStyle(
         fontSize: 12,
         height: 1.5,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
     );
     final badge = Container(
@@ -65,42 +66,56 @@ class TagArtworkRow extends ConsumerWidget {
           : () => context.push('/artists/${Uri.encodeComponent(artistId)}'),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          children: [
-            ArtistAvatar(artist: artwork.artist, size: 16),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                artwork.artist.name.isEmpty
-                    ? l.unknownArtist
-                    : artwork.artist.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10,
-                  height: 1.4,
-                  color: colors.onSurfaceVariant,
+        child: Padding(
+          padding: metadataInset,
+          child: Row(
+            children: [
+              ArtistAvatar(artist: artwork.artist, size: 16),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  artwork.artist.name.isEmpty
+                      ? l.unknownArtist
+                      : artwork.artist.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.4,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
     final stats = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ArtworkBookmarkControl(artwork: artwork, cardStyle: true),
+        ArtworkBookmarkControl(
+          artwork: artwork,
+          cardStyle: true,
+          alignment: Alignment.centerRight,
+          iconPadding: metadataInset.copyWith(right: count == null ? 0 : 4),
+        ),
         if (count != null)
-          Semantics(
-            label: l.latestBookmarkCount(count),
-            excludeSemantics: true,
-            child: Text(
-              NumberFormat.compact(locale: l.localeName).format(count),
-              style: TextStyle(
-                fontSize: 10,
-                height: 1.2,
-                color: colors.onSurfaceVariant,
+          Padding(
+            padding: metadataInset,
+            child: Semantics(
+              label: l.latestBookmarkCount(count),
+              excludeSemantics: true,
+              child: Text(
+                (count < 10000
+                        ? NumberFormat.decimalPattern(l.localeName)
+                        : NumberFormat.compact(locale: l.localeName))
+                    .format(count),
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.2,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ),
           ),
@@ -166,8 +181,8 @@ class TagArtworkRow extends ConsumerWidget {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 3),
                       if (large) ...[
+                        const SizedBox(height: 3),
                         author,
                         Align(alignment: Alignment.centerRight, child: stats),
                       ] else

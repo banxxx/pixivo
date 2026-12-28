@@ -12,6 +12,9 @@ class AppSwitch extends StatefulWidget {
     this.disabledOpacity,
     this.mutedWhenDisabled = false,
     this.compact = false,
+    this.alignTrackToEnd = false,
+    this.inactiveBorder,
+    this.trackPadding,
     super.key,
   });
 
@@ -26,6 +29,9 @@ class AppSwitch extends StatefulWidget {
   /// setting, such as information suppressed by image-only mode.
   final bool mutedWhenDisabled;
   final bool compact;
+  final bool alignTrackToEnd;
+  final Color? inactiveBorder;
+  final EdgeInsetsGeometry? trackPadding;
 
   @override
   State<AppSwitch> createState() => _AppSwitchState();
@@ -43,6 +49,7 @@ class _AppSwitchState extends State<AppSwitch> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final enabled = widget.onChanged != null;
+    final outlined = !widget.value && enabled && widget.inactiveBorder != null;
     final motion = AppMotion.of(context);
     final duration = motion.resolve(context, motion.feedback);
     final inactive = colors.brightness == Brightness.light
@@ -110,7 +117,11 @@ class _AppSwitchState extends State<AppSwitch> {
                   curve: motion.curve,
                   width: widget.compact ? 38 : 48,
                   height: widget.compact ? 24 : 30,
-                  padding: const EdgeInsets.all(2),
+                  padding:
+                      widget.trackPadding ??
+                      (widget.alignTrackToEnd
+                          ? const EdgeInsetsDirectional.only(start: 4)
+                          : const EdgeInsets.all(2)),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(17),
                     border: Border.all(
@@ -127,8 +138,14 @@ class _AppSwitchState extends State<AppSwitch> {
                   child: AnimatedContainer(
                     duration: duration,
                     curve: motion.curve,
-                    padding: EdgeInsets.all(widget.compact ? 2 : 3),
+                    padding: EdgeInsets.all(widget.compact || outlined ? 2 : 3),
                     decoration: BoxDecoration(
+                      border: outlined
+                          ? Border.all(
+                              color: widget.inactiveBorder!,
+                              strokeAlign: BorderSide.strokeAlignInside,
+                            )
+                          : null,
                       color: enabled || widget.disabledOpacity != null
                           ? track
                           : track.withValues(alpha: .45),

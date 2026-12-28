@@ -39,7 +39,15 @@ class _GlyphPainter extends CustomPainter {
     canvas.save();
     canvas.translate((size.width - edge) / 2, (size.height - edge) / 2);
     canvas.scale(edge / 672);
-    canvas.drawPath(appGlyphPaths[glyph]!, Paint()..color = color);
+    final paint = Paint()..color = color;
+    if (glyph == AppGlyph.lockOutline || glyph == AppGlyph.send) {
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 56
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+    }
+    canvas.drawPath(appGlyphPaths[glyph]!, paint);
     canvas.restore();
   }
 

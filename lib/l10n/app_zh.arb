@@ -3645,6 +3645,10 @@
   "@artworkDetailPageTitle": {
     "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
   },
+  "artworkDetailSaveLabel": "保存",
+  "@artworkDetailSaveLabel": {
+    "description": "Compact visual label from lib/features/downloads/presentation/artwork_download_actions.dart; accessibility retains the original-image save description"
+  },
   "artworkDetailPageTitle2": "找不到这件作品",
   "@artworkDetailPageTitle2": {
     "description": "UI copy from lib/features/artworks/presentation/artwork_detail_page.dart"
@@ -4851,7 +4855,7 @@
   "@artworkContentMenuChild3": {
     "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
   },
-  "artworkContentMenuChild4": "在官方页面举报",
+  "artworkContentMenuChild4": "举报作品",
   "@artworkContentMenuChild4": {
     "description": "UI copy from lib/features/content_control/presentation/artwork_content_menu.dart"
   },
@@ -9460,7 +9464,7 @@
   "tagLatest": "最新作品",
   "tagMore": "标签更多操作",
   "tagShare": "分享标签",
-  "tagShareHint": "系统分享／复制标签链接",
+  "tagShareHint": "系统分享 / 复制标签链接",
   "tagCopyLink": "复制标签链接",
   "tagReport": "举报标签",
   "tagReportUnavailable": "标签举报暂未开放",
@@ -9474,9 +9478,9 @@
   "tagOpen": "在 Pixiv 中打开",
   "tagOpenHint": "跳转官网标签页",
   "tagShared": "已交给系统分享",
-  "tagShareUnavailable": "系统分享不可用，可从更多菜单复制标签链接",
+  "tagShareUnavailable": "系统分享不可用，可长按更多菜单中的「分享标签」复制链接",
   "tagCopied": "已复制标签链接",
-  "tagOpenFailed": "无法打开标签页，可从更多菜单复制链接",
+  "tagOpenFailed": "无法打开标签页，可长按更多菜单中的「分享标签」复制链接",
   "tagHidden": "已在本机隐藏此标签作品",
   "tagUnhidden": "已取消此标签的本机隐藏",
   "tagSaveFailed": "隐藏规则保存失败，请重新打开更多菜单重试",
@@ -9649,7 +9653,7 @@
   "@commentOnlyReplies": {
     "description": "S21 H4–H9 comment presentation"
   },
-  "commentOnlyRepliesHint": "筛选已加载的评论",
+  "commentOnlyRepliesHint": "隐藏没有回复的评论",
   "@commentOnlyRepliesHint": {
     "description": "S21 H4–H9 comment presentation"
   },
@@ -9657,13 +9661,17 @@
   "@commentExpandReplies": {
     "description": "S21 H4–H9 comment presentation"
   },
-  "commentExpandRepliesHint": "预览可见评论的首条回复",
+  "commentExpandRepliesHint": "打开评论区时展开嵌套回复",
   "@commentExpandRepliesHint": {
     "description": "S21 H4–H9 comment presentation"
   },
   "commentTranslate": "自动翻译外语评论",
   "@commentTranslate": {
     "description": "S21 H4–H9 comment presentation"
+  },
+  "commentTranslateLocal": "仅影响本机显示",
+  "@commentTranslateLocal": {
+    "description": "H5 local display of bundled comment translations"
   },
   "commentTranslateUnavailable": "翻译暂未接入",
   "@commentTranslateUnavailable": {
@@ -9674,6 +9682,8 @@
     "description": "S21 H4–H9 comment presentation"
   },
   "commentAuthorFilter": "作者评论",
+  "commentAuthorThreads": "作者回复",
+  "@commentAuthorThreads": {"description": "Filter for threads with author participation"},
   "@commentAuthorFilter": {
     "description": "S21 H4–H9 comment presentation"
   },
@@ -9729,6 +9739,13 @@
   "@commentLocalHide": {
     "description": "S21 H4–H9 comment presentation"
   },
+  "commentHideAuthor": "屏蔽 @{name}",
+  "@commentHideAuthor": {
+    "description": "Hide the selected artwork comment author on this device",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "commentLocalUnhide": "解除本机屏蔽",
   "@commentLocalUnhide": {
     "description": "S21 H4–H9 comment presentation"
@@ -9764,6 +9781,14 @@
   "commentReplyTitle": "回复评论",
   "@commentReplyTitle": {
     "description": "S21 H4–H9 comment presentation"
+  },
+  "commentEmptyError": "请输入评论内容或选择贴图",
+  "@commentEmptyError": {
+    "description": "Feedback when trying to send an empty artwork comment"
+  },
+  "commentEmptyReplyError": "请输入回复内容或选择贴图",
+  "@commentEmptyReplyError": {
+    "description": "Feedback when trying to send an empty artwork reply"
   },
   "commentPublicHint": "评论将公开显示在你的 Pixiv 账号下",
   "@commentPublicHint": {
@@ -12801,6 +12826,15 @@
   "naSaving": "保存中…",
   "@naSaving": {
     "description": "X1 comment actions naSaving"
+  },
+  "commentViewAllCount": "查看全部 {count} 条评论",
+  "@commentViewAllCount": {
+    "description": "Return from the sample author-replies filter to all comments",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
   },
   "naViewAll": "查看全部评论",
   "@naViewAll": {

@@ -33,6 +33,7 @@ class AppPositionedFeedback extends StatelessWidget {
 SnackBar appActionFeedback({
   required String message,
   AppActionFeedbackTone tone = AppActionFeedbackTone.success,
+  bool showCloseButton = false,
   SnackBarAction? action,
   EdgeInsetsGeometry? margin,
 }) => SnackBar(
@@ -45,7 +46,11 @@ SnackBar appActionFeedback({
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
   duration: Duration(seconds: tone == AppActionFeedbackTone.success ? 4 : 6),
   action: action,
-  content: AppActionFeedback(message: message, tone: tone),
+  content: AppActionFeedback(
+    message: message,
+    tone: tone,
+    showCloseButton: showCloseButton,
+  ),
 );
 
 void presentAppActionFeedback(
@@ -63,18 +68,23 @@ class AppActionFeedback extends StatelessWidget {
   const AppActionFeedback({
     required this.message,
     this.tone = AppActionFeedbackTone.success,
+    this.showCloseButton = false,
     super.key,
   });
 
   final String message;
   final AppActionFeedbackTone tone;
+  final bool showCloseButton;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     key: const ValueKey('action-feedback-body'),
     constraints: const BoxConstraints(minHeight: 48),
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: EdgeInsetsDirectional.only(
+        start: 14,
+        end: showCloseButton ? 0 : 14,
+      ),
       child: Row(
         children: [
           ExcludeSemantics(
@@ -93,18 +103,37 @@ class AppActionFeedback extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              message,
-              key: const ValueKey('action-feedback-text'),
-              style: const TextStyle(
-                fontFamily: 'Noto Sans SC',
-                fontSize: 10,
-                height: 1.4,
-                fontWeight: FontWeight.w400,
-                color: Colors.white,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                message,
+                key: const ValueKey('action-feedback-text'),
+                style: const TextStyle(
+                  fontFamily: 'Noto Sans SC',
+                  fontSize: 10,
+                  height: 1.4,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
+          if (showCloseButton)
+            IconButton(
+              key: const ValueKey('action-feedback-close'),
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              // Center the glyph 21 px from the edge inside the 48 px target.
+              padding: const EdgeInsetsDirectional.only(start: 6),
+              iconSize: 14,
+              icon: const AppGlyphIcon(
+                AppGlyph.close,
+                size: 14,
+                color: Color(0xCCFFFFFF),
+              ),
+              onPressed: () => ScaffoldMessenger.of(context)
+                  .hideCurrentSnackBar(reason: SnackBarClosedReason.dismiss),
+            ),
         ],
       ),
     ),

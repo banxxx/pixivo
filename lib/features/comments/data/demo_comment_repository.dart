@@ -7,7 +7,20 @@ import '../../artworks/domain/artist.dart';
 import '../domain/comment.dart';
 import '../domain/comment_repository.dart';
 import '../domain/novel_comment_tools.dart';
+import 'demo_artwork_comments.dart';
 import 'demo_novel_comments.dart';
+
+final class _DemoArtworkCommentCursor implements PageCursor {
+  const _DemoArtworkCommentCursor(this.page);
+  final int page;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _DemoArtworkCommentCursor && other.page == page;
+
+  @override
+  int get hashCode => page.hashCode;
+}
 
 final class DemoCommentRepository
     implements CommentRepository, NovelCommentTools {
@@ -21,6 +34,7 @@ final class DemoCommentRepository
       sampleNovelComments && query.resource == CommentResource.novel;
 
   final _comments = <CommentQuery, List<Comment>>{};
+  final _continuations = <CommentQuery, List<Comment>>{};
   int _sequence = 910000000;
 
   List<Comment> _items(CommentQuery query) => _comments.putIfAbsent(
@@ -47,6 +61,9 @@ final class DemoCommentRepository
         .firstOrNull
         ?.artwork
         .artist;
+    if (query.artworkId == DemoArtworkComments.workId && artist?.id != null) {
+      return DemoArtworkComments.seed(query, artist!);
+    }
     if (query.parentId != null) {
       return query.parentId == '930001' && artist != null
           ? [
@@ -83,8 +100,22 @@ final class DemoCommentRepository
     CancellationSignal? cancellation,
   }) async {
     cancellation?.throwIfCancelled();
-    if (cursor != null) throw const AppFailure(AppFailureKind.invalidData);
-    return PageResult(items: _items(query));
+    final sampleArtworkRoot = _hasContinuation(query);
+    if (cursor != null) {
+      if (sampleArtworkRoot && cursor == const _DemoArtworkCommentCursor(1)) {
+        return PageResult(
+          items: _continuations.putIfAbsent(
+            query,
+            () => DemoArtworkComments.continuation(query),
+          ),
+        );
+      }
+      throw const AppFailure(AppFailureKind.invalidData);
+    }
+    return PageResult(
+      items: _items(query),
+      nextCursor: sampleArtworkRoot ? const _DemoArtworkCommentCursor(1) : null,
+    );
   }
 
   @override
@@ -106,9 +137,11 @@ final class DemoCommentRepository
     if (!draft.isValid) throw const AppFailure(AppFailureKind.invalidData);
     final item = Comment(
       id: '${_sequence++}',
-      author: _supports(query)
+      author: !sampleNovelComments
+          ? const Artist(id: 'demo-viewer', name: '示例观看者')
+          : _supports(query)
           ? DemoNovelComments.viewer
-          : const Artist(id: 'demo-viewer', name: '示例观看者'),
+          : DemoArtworkComments.viewer,
       text: draft.text.trim(),
       createdAt: DateTime.now().toUtc(),
       parentId: query.parentId,
@@ -121,8 +154,18 @@ final class DemoCommentRepository
     return item;
   }
 
-  void _syncParent(CommentQuery query) {
+  bool _hasContinuation(CommentQuery query) =>
+      sampleNovelComments &&
+      query == const CommentQuery(DemoArtworkComments.workId);
+
+  List<Comment> _parentPage(CommentQuery query) {
     final roots = _items(query.root);
+    if (roots.any((c) => c.id == query.parentId)) return roots;
+    return _continuations[query.root] ?? const [];
+  }
+
+  void _syncParent(CommentQuery query) {
+    final roots = _parentPage(query);
     final index = roots.indexWhere((c) => c.id == query.parentId);
     if (index < 0) return;
     final parent = roots[index];
@@ -147,17 +190,38 @@ final class DemoCommentRepository
       sampleNovelComments &&
       comment.text.isNotEmpty &&
       comment.stamp == null &&
-      DemoNovelComments.samples[comment.id]?.$1 == comment.text;
+      (DemoNovelComments.samples[comment.id]?.$1 == comment.text ||
+          DemoArtworkComments.samples[comment.id]?.$1 == comment.text);
+
+  @override
+  bool supportsAutoTranslation(CommentQuery root) => _hasContinuation(root);
+
+  @override
+  Map<String, String>? localTranslation(CommentQuery thread) {
+    if (!supportsAutoTranslation(thread.root) ||
+        thread.parentId != DemoArtworkComments.foreignThread) {
+      return null;
+    }
+    return _completeTranslation(thread);
+  }
 
   @override
   Future<Map<String, String>?> translateThread(CommentQuery thread) async {
-    if (!_supports(thread) || thread.parentId == null) return null;
+    if (!sampleNovelComments || thread.parentId == null) return null;
+    if (!_supports(thread) && !_hasContinuation(thread.root)) return null;
     await Future<void>.delayed(const Duration(milliseconds: 280));
     if (thread.parentId == DemoNovelComments.question &&
         _translationFailures.add(thread)) {
       return null;
     }
-    final parent = _items(thread.root)
+    return _completeTranslation(thread);
+  }
+
+  Map<String, String>? _completeTranslation(CommentQuery thread) {
+    final samples = _supports(thread)
+        ? DemoNovelComments.samples
+        : DemoArtworkComments.samples;
+    final parent = _parentPage(thread)
         .where((c) => c.id == thread.parentId)
         .firstOrNull;
     if (parent == null || !canTranslate(parent)) return null;
@@ -166,8 +230,11 @@ final class DemoCommentRepository
       if (comment.isUnavailable || comment.stamp != null) continue;
       // A newly written reply has no authored translation. Keep the entire
       // group in its source language instead of claiming partial success.
-      if (!canTranslate(comment)) return null;
-      result[comment.id] = DemoNovelComments.samples[comment.id]!.$2;
+      final pair = samples[comment.id];
+      if (pair == null || pair.$1 != comment.text || pair.$2.trim().isEmpty) {
+        return null;
+      }
+      result[comment.id] = pair.$2;
     }
     return Map.unmodifiable(result);
   }

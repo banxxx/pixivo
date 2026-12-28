@@ -71,6 +71,14 @@ class PixivoApp extends ConsumerWidget {
                   MediaQuery.disableAnimationsOf(context)),
         ),
         child: InteractionFeedbackHost(
+          isArtworkDetail: () {
+            final routes = ref
+                .read(appRouterProvider)
+                .routerDelegate
+                .currentConfiguration;
+            return routes.isNotEmpty &&
+                routes.last.route.path == artworkDetailPath;
+          },
           child: LoginRecoveryFeedbackHost(
             location: () => ref
                 .read(appRouterProvider)

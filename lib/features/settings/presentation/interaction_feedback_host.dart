@@ -12,8 +12,13 @@ import '../../downloads/application/download_controller.dart';
 import '../../artworks/application/artwork_actions_provider.dart';
 
 class InteractionFeedbackHost extends ConsumerWidget {
-  const InteractionFeedbackHost({required this.child, super.key});
+  const InteractionFeedbackHost({
+    required this.child,
+    this.isArtworkDetail,
+    super.key,
+  });
   final Widget child;
+  final bool Function()? isArtworkDetail;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void clearFeedback() {
@@ -40,6 +45,8 @@ class InteractionFeedbackHost extends ConsumerWidget {
       presentAppActionFeedback(
         messenger,
         appActionFeedback(
+          showCloseButton:
+              visibility != null && (isArtworkDetail?.call() ?? false),
           message: switch (visibility) {
             BookmarkVisibility.public => context.l10n.detailPublicSaved,
             BookmarkVisibility.private => context.l10n.detailPrivateSaved,

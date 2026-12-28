@@ -22,6 +22,8 @@ class CommentActionsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     final controls = ref.watch(contentControlsProvider);
+    final artwork = query?.resource == CommentResource.artwork;
+    final name = comment.author.name.trim();
     final id = comment.author.id;
     final own = id != null && id == ref.watch(currentUserIdProvider);
     final demo =
@@ -47,10 +49,9 @@ class CommentActionsSheet extends ConsumerWidget {
       String label,
       CommentMenuAction? action, {
       String? hint,
-    }) => InkWell(
-      key: ValueKey(key),
-      onTap: action == null ? null : () => Navigator.pop(context, action),
-      child: Container(
+      String? tooltip,
+    }) {
+      final content = Container(
         constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
         child: Row(
@@ -62,7 +63,16 @@ class CommentActionsSheet extends ConsumerWidget {
                 color: colors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Center(child: icon),
+              child: Center(
+                child: IconTheme.merge(
+                  data: IconThemeData(
+                    color: action == null
+                        ? colors.onSurfaceVariant
+                        : colors.onSurface,
+                  ),
+                  child: icon,
+                ),
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -93,18 +103,32 @@ class CommentActionsSheet extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
+      return InkWell(
+        key: ValueKey(key),
+        onTap: action == null ? null : () => Navigator.pop(context, action),
+        child: tooltip == null
+            ? content
+            : Tooltip(message: tooltip, child: content),
+      );
+    }
+
     return CommentSheet(
       query: query,
       sheetKey: 'comment-more-sheet',
+      minBottomPadding: artwork ? 34 : 14,
       footer: SizedBox(
         width: double.infinity,
         child: TextButton(
           key: const ValueKey('comment-menu-cancel'),
           style: commentButtonStyle(context, secondary: true),
           onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
+          child: Text(
+            l.cancel,
+            style: artwork
+                ? const TextStyle(fontSize: 13, height: 19 / 13)
+                : null,
+          ),
         ),
       ),
       child: Column(
@@ -135,27 +159,41 @@ class CommentActionsSheet extends ConsumerWidget {
           else ...[
             row(
               'comment-menu-report',
-              const Icon(Icons.outlined_flag, size: 16),
+              artwork
+                  ? const AppGlyphIcon(AppGlyph.flag, size: 16)
+                  : const Icon(Icons.outlined_flag, size: 16),
               l.commentReport,
               report ? CommentMenuAction.report : null,
-              hint: report ? l.sampleReportHint : l.commentReportUnavailable,
+              hint: !report
+                  ? l.commentReportUnavailable
+                  : artwork
+                  ? null
+                  : l.sampleReportHint,
+              tooltip: artwork && report ? l.sampleReportHint : null,
             ),
             row(
               'comment-menu-hide',
-              const Icon(Icons.person_off_outlined, size: 16),
+              artwork
+                  ? const AppGlyphIcon(AppGlyph.userX, size: 16)
+                  : const Icon(Icons.person_off_outlined, size: 16),
               controls.restoreFailed
                   ? l.commentRulesRetry
                   : hidden
                   ? l.commentLocalUnhide
                   : query?.resource == CommentResource.novel
                   ? l.naHideAuthor
+                  : artwork && name.isNotEmpty && id != null
+                  ? l.commentHideAuthor(name)
                   : l.commentLocalHide,
               controls.restoreFailed
                   ? CommentMenuAction.reloadRules
                   : id == null || controls.isRestoring || controls.isSaving
                   ? null
                   : CommentMenuAction.visibility,
-              hint: l.commentHideHint,
+              hint: artwork ? null : l.commentHideHint,
+              tooltip: artwork && !controls.restoreFailed
+                  ? l.commentHideHint
+                  : null,
             ),
           ],
         ],

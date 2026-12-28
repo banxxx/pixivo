@@ -51,6 +51,7 @@ class ArtworkActionSheet extends StatelessWidget {
     required this.sheetKey,
     this.subtitle,
     this.busy = false,
+    this.elevatedFrost = false,
     this.onClose,
     this.headerAction,
     super.key,
@@ -60,6 +61,7 @@ class ArtworkActionSheet extends StatelessWidget {
   final Widget child, footer;
   final Widget? headerAction;
   final bool busy;
+  final bool elevatedFrost;
   final VoidCallback? onClose;
   @override
   Widget build(BuildContext context) {
@@ -70,6 +72,7 @@ class ArtworkActionSheet extends StatelessWidget {
         child: AppFrostedModalSurface(
           key: ValueKey(sheetKey),
           sheet: true,
+          elevatedFrost: elevatedFrost,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -132,6 +135,7 @@ class ArtworkActionSheet extends StatelessWidget {
                               ?headerAction,
                               AppSheetCloseButton(
                                 key: ValueKey('$sheetKey-close'),
+                                elevatedFrost: elevatedFrost,
                                 tooltip: context.l10n.close,
                                 onPressed: busy
                                     ? null
@@ -172,12 +176,14 @@ class ArtworkActionPreview extends ConsumerWidget {
   const ArtworkActionPreview({
     required this.artwork,
     this.metadata,
+    this.metadataStyle,
     this.coverHeight = 54,
     super.key,
   });
   final double coverHeight;
   final Artwork artwork;
   final String? metadata;
+  final TextStyle? metadataStyle;
   @override
   Widget build(BuildContext context, WidgetRef ref) => ConstrainedBox(
     key: const ValueKey('artwork-action-preview'),
@@ -227,7 +233,7 @@ class ArtworkActionPreview extends ConsumerWidget {
                   fontSize: 10,
                   height: 14 / 10,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                ).merge(metadataStyle),
               ),
             ],
           ),

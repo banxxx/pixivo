@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
@@ -15,6 +17,7 @@ import '../../../downloads/domain/download_models.dart';
 import '../../application/artwork_account_scope.dart';
 import '../../application/artwork_actions_provider.dart';
 import '../../application/artwork_providers.dart';
+import '../../domain/artwork.dart';
 import '../../domain/artwork_detail.dart';
 import 'artwork_action_sheet.dart';
 import 'artwork_share_image_preview.dart';
@@ -264,53 +267,54 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
         work = widget.detail.artwork;
     final valid = RegExp(r'^[1-9]\d*$').hasMatch(work.id);
     final links = ref.watch(artworkLinkActionsProvider);
+    final kind = switch (work.kind) {
+      ArtworkKind.illustration => l.detailIllustration,
+      ArtworkKind.manga => l.detailManga,
+      ArtworkKind.ugoira => l.detailAnimation,
+      ArtworkKind.unknown => null,
+    };
     Widget target(
       String key,
       String label,
-      Widget icon,
-      VoidCallback? onTap, {
-      String? hint,
-    }) => SizedBox(
-      width: 64,
-      child: Tooltip(
-        message: hint ?? label,
-        triggerMode: hint == null ? null : TooltipTriggerMode.longPress,
-        child: TextButton(
-          key: ValueKey(key),
-          onPressed: !_active || _busy || _previewOpen || onTap == null
-              ? null
-              : guard(onTap),
-          style: TextButton.styleFrom(
-            padding: EdgeInsets.zero,
-            minimumSize: const Size(48, 66),
-            foregroundColor: colors.onSurface,
-          ).withoutPressOverlay(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colors.surfaceContainerLow,
-                ),
-                child: Center(child: icon),
+      AppGlyph glyph,
+      VoidCallback? onTap,
+    ) => Tooltip(
+      message: label,
+      child: TextButton(
+        key: ValueKey(key),
+        onPressed: !_active || _busy || _previewOpen || onTap == null
+            ? null
+            : guard(onTap),
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(48, 66),
+          foregroundColor: colors.onSurface,
+        ).withoutPressOverlay(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.surfaceContainerLow,
               ),
-              const SizedBox(height: 5),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10,
-                  height: 1.4,
-                  fontWeight: FontWeight.w400,
-                  color: onTap == null ? null : colors.onSurfaceVariant,
-                ),
+              child: Center(child: AppGlyphIcon(glyph, size: 19)),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 10,
+                height: 1.4,
+                fontWeight: FontWeight.w400,
+                color: onTap == null ? null : colors.onSurfaceVariant,
               ),
-              const SizedBox(height: 1),
-            ],
-          ),
+            ),
+            const SizedBox(height: 1),
+          ],
         ),
       ),
     );
@@ -343,7 +347,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                   style: const TextStyle(
                     fontSize: 12,
                     height: 17 / 12,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 1),
@@ -372,6 +376,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
     return ArtworkActionSheet(
       title: l.detailShareTitle,
       sheetKey: 'artwork-share-sheet',
+      elevatedFrost: true,
       busy: _busy,
       onClose: guard(_close),
       footer: SizedBox(
@@ -392,22 +397,26 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
               artwork: work,
               coverHeight: 56,
               metadata: [
-                work.artist.name,
-                if (work.pageCount != null) '${work.pageCount}P',
+                if (work.artist.name.isNotEmpty) work.artist.name,
+                ?kind,
+                if (work.pageCount case final count?)
+                  l.mangaSeriesPageSubtitle3(count.toString()),
               ].join(' · '),
+              metadataStyle: const TextStyle(
+                fontFamily: 'Inter',
+                fontFamilyFallback: ['Noto Sans SC', 'Noto Sans JP'],
+                height: 1.2,
+              ),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 4,
-              runSpacing: 12,
+            _ShareTargets(
               children: [
                 KeyedSubtree(
                   key: _shareAnchor,
                   child: target(
                     'artwork-share-system',
                     l.detailSystemShare,
-                    const Icon(Icons.ios_share_rounded, size: 19),
+                    AppGlyph.shareUp,
                     ref.watch(downloadManagerProvider) == null
                         ? null
                         : () => _act(_ShareAction.system),
@@ -416,19 +425,19 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                 target(
                   'artwork-share-copy',
                   l.detailCopyLink,
-                  const Icon(Icons.link_rounded, size: 19),
+                  AppGlyph.link,
                   valid && links != null ? () => _act(_ShareAction.copy) : null,
                 ),
                 target(
                   'artwork-share-poster',
                   l.detailPoster,
-                  const Icon(Icons.image_outlined, size: 19),
+                  AppGlyph.imageOutline,
                   valid ? () => _act(_ShareAction.poster) : null,
                 ),
                 target(
                   'artwork-share-qr',
                   l.detailQr,
-                  const Icon(Icons.qr_code, size: 19),
+                  AppGlyph.qrCode,
                   valid ? () => _act(_ShareAction.qr) : null,
                 ),
               ],
@@ -448,7 +457,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
               'artwork-share-report',
               l.artworkContentMenuChild4,
               l.detailReportHint,
-              AppGlyph.shieldBan,
+              AppGlyph.flag,
               valid
                   ? () {
                       if (_active && !_busy && !_previewOpen) {
@@ -502,6 +511,37 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ShareTargets extends StatelessWidget {
+  const _ShareTargets({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = 4.0;
+    // Keep four-character labels together at large accessibility sizes.
+    final labelWidth = MediaQuery.textScalerOf(context).scale(10) * 4;
+    final preferredWidth = math.max(64.0, labelWidth + gap);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final rowWidth =
+            preferredWidth * children.length + gap * (children.length - 1);
+        final width = rowWidth <= constraints.maxWidth
+            ? preferredWidth
+            : math.max(64.0, (constraints.maxWidth - gap) / 2);
+        return Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: gap,
+          runSpacing: 12,
+          children: [
+            for (final child in children) SizedBox(width: width, child: child),
+          ],
+        );
+      },
     );
   }
 }

@@ -804,7 +804,7 @@ class _ViewerThumbnailsState extends State<_ViewerThumbnails> {
   void initState() {
     super.initState();
     _controller = ScrollController(
-      initialScrollOffset: math.max(0, (widget.current - 2) * 48.0),
+      initialScrollOffset: math.max(0, (widget.current - 2) * 44.0),
     );
   }
 
@@ -819,7 +819,7 @@ class _ViewerThumbnailsState extends State<_ViewerThumbnails> {
       if (!mounted || !_controller.hasClients) return;
       final position = _controller.position;
       final target =
-          (widget.current * 48 - (position.viewportDimension - 48) / 2).clamp(
+          (widget.current * 44 - (position.viewportDimension - 44) / 2).clamp(
             0.0,
             position.maxScrollExtent,
           );
@@ -835,66 +835,82 @@ class _ViewerThumbnailsState extends State<_ViewerThumbnails> {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => Center(
-      child: SizedBox(
-        key: const ValueKey('viewer-thumbnails'),
-        width: math.min(
-          math.max(48, constraints.maxWidth - 48),
-          widget.count * 48.0,
-        ),
-        height: 48,
-        child: ListView.builder(
-          controller: _controller,
-          scrollDirection: Axis.horizontal,
-          itemExtent: 48,
-          scrollCacheExtent: const ScrollCacheExtent.pixels(48),
-          itemCount: widget.count,
-          itemBuilder: (context, index) {
-            final page = widget.pages[index];
-            final selected = index == widget.current;
-            return Semantics(
-              button: true,
-              selected: selected,
-              label: context.l10n.artworkViewerPageSemanticLabel(
-                widget.artwork.title,
-                '${index + 1}',
+    builder: (context, constraints) {
+      final viewportWidth = math.max(48.0, constraints.maxWidth - 48);
+      return Center(
+        child: SizedBox(
+          key: const ValueKey('viewer-thumbnails'),
+          width: viewportWidth,
+          height: 48,
+          child: ListView.builder(
+            controller: _controller,
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(
+              horizontal: math.max(
+                0.0,
+                (viewportWidth - widget.count * 44.0) / 2,
               ),
-              value: page == null ? context.l10n.imageUnavailable : null,
-              child: InkWell(
-                key: ValueKey('viewer-thumb-$index'),
-                onTap: () => widget.onSelected(index),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 10, 6, 2),
-                  child: Container(
-                    key: ValueKey('viewer-thumb-image-$index'),
-                    foregroundDecoration: BoxDecoration(
-                      border: selected
-                          ? Border.all(color: Colors.white, width: 2)
-                          : null,
-                      borderRadius: BorderRadius.circular(4),
+            ),
+            itemExtent: 44,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(44),
+            itemCount: widget.count,
+            itemBuilder: (context, index) {
+              final page = widget.pages[index];
+              final selected = index == widget.current;
+              return SizedBox(
+                width: 44,
+                height: 48,
+                child: OverflowBox(
+                  minWidth: 48,
+                  maxWidth: 48,
+                  minHeight: 48,
+                  maxHeight: 48,
+                  child: Semantics(
+                    button: true,
+                    selected: selected,
+                    label: context.l10n.artworkViewerPageSemanticLabel(
+                      widget.artwork.title,
+                      '${index + 1}',
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: IgnorePointer(
-                        child: Opacity(
-                          opacity: selected ? 1 : .55,
-                          child: AppImage(
-                            uri: page == null
-                                ? null
-                                : selectArtworkImage(page.images),
-                            sourceWidth: page?.size?.width,
+                    value: page == null ? context.l10n.imageUnavailable : null,
+                    child: InkWell(
+                      key: ValueKey('viewer-thumb-$index'),
+                      onTap: () => widget.onSelected(index),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 10, 6, 2),
+                        child: Container(
+                          key: ValueKey('viewer-thumb-image-$index'),
+                          foregroundDecoration: BoxDecoration(
+                            border: selected
+                                ? Border.all(color: Colors.white, width: 2)
+                                : null,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: selected ? 1 : .55,
+                                child: AppImage(
+                                  uri: page == null
+                                      ? null
+                                      : selectArtworkImage(page.images),
+                                  sourceWidth: page?.size?.width,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 

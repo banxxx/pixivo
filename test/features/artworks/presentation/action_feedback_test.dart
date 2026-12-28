@@ -12,6 +12,7 @@ import 'package:pixivo/features/downloads/application/download_controller.dart';
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
 import 'package:pixivo/features/settings/domain/interaction_preferences.dart';
 import 'package:pixivo/shared/widgets/app_action_feedback.dart';
+import 'package:pixivo/shared/widgets/app_glyph.dart';
 
 import '../../../support/action_feedback_fakes.dart';
 import '../../../support/detail_fakes.dart';
@@ -57,6 +58,7 @@ void main() {
       await feedbackBookmark(t);
       expect(shown(t).message, '收藏未完成，当前状态已恢复');
       expect(shown(t).tone, AppActionFeedbackTone.failure);
+      expect(detailKey('action-feedback-close'), findsNothing);
       final state = f.base.container.read(bookmarkProvider('100000001'));
       expect(state.isBookmarked, false);
       expect(state.bookmarkCount, 6603);
@@ -120,6 +122,7 @@ void main() {
           );
       await feedbackBookmark(t);
       expect(shown(t).message, '已私密收藏');
+      expect(detailKey('action-feedback-close').hitTestable(), findsOneWidget);
       await t.pump(const Duration(seconds: 5));
       await t.pumpAndSettle();
       await feedbackBookmark(t);
@@ -358,11 +361,36 @@ void main() {
   testWidgets('detail feedback sits sixteen pixels above bottom safe area', (
     t,
   ) async {
-    await mount(t);
+    final f = await mount(t);
     await feedbackBookmark(t);
     expect(
       t.getRect(detailKey('action-feedback-body')),
       const Rect.fromLTWH(16, 746, 358, 48),
+    );
+    expect(
+      t.getRect(detailKey('action-feedback-icon')),
+      const Rect.fromLTWH(30, 761.5, 17, 17),
+    );
+    expect(
+      t.getTopLeft(detailKey('action-feedback-text')),
+      const Offset(55, 763),
+    );
+    final close = detailKey('action-feedback-close');
+    final glyph = find.descendant(
+      of: close,
+      matching: find.byType(AppGlyphIcon),
+    );
+    expect(t.getSize(close), const Size.square(48));
+    expect(t.getRect(glyph), const Rect.fromLTWH(346, 763, 14, 14));
+    expect(t.widget<AppGlyphIcon>(glyph).glyph, AppGlyph.close);
+    expect(t.widget<AppGlyphIcon>(glyph).color, const Color(0xCCFFFFFF));
+    await t.tap(close);
+    await settleViewer(t);
+    expect(find.byType(AppActionFeedback), findsNothing);
+    expect(f.base.repository.writes, 1);
+    expect(
+      f.base.container.read(bookmarkProvider('100000001')).isBookmarked,
+      isTrue,
     );
   });
   for (final bottomBar in [false, true]) {

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -16,65 +17,113 @@ import '../domain/comment.dart';
 import '../domain/comment_display.dart';
 import 'novel_comment_translation.dart';
 
+const _commentAvatarDecodeWidth = 324;
+const _commentTextWeight = FontWeight(425);
+
+TextStyle _authorNameStyle(ColorScheme colors, {bool preview = false}) {
+  return TextStyle(
+    fontFamily: 'Noto Sans SC',
+    fontSize: preview ? 10 : 12,
+    height: preview ? 1.4 : 17 / 12,
+    color: colors.onSurface,
+    fontWeight: _commentTextWeight,
+  );
+}
+
+String? _relativeTime(AppLocalizations l, DateTime? createdAt) {
+  if (createdAt == null) return null;
+  final age = DateTime.now().toUtc().difference(createdAt.toUtc());
+  if (age.isNegative) return null;
+  if (age.inDays > 0) return l.latestDaysAgo(age.inDays);
+  if (age.inHours > 0) return l.latestHoursAgo(age.inHours);
+  return l.latestJustNow;
+}
+
 class CommentWorkHeader extends StatelessWidget {
   const CommentWorkHeader({
     required this.query,
     required this.work,
     this.compact = false,
+    this.contentLift = 0,
     super.key,
-  });
+  }) : assert(contentLift >= 0 && contentLift <= 4);
   final bool compact;
+  final double contentLift;
   final CommentQuery query;
   final CommentWorkContext? work;
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final extra = work?.textLength != null
+        ? l.novelDetailPageChildren2(work!.textLength.toString())
+        : _relativeTime(l, work?.createdAt);
+    final gap = compact ? 2.0 : 6.0 - contentLift;
     return Container(
       key: const ValueKey('comment-work'),
-      constraints: BoxConstraints(minHeight: compact ? 50 : 54),
-      padding: EdgeInsets.fromLTRB(16, 0, 16, compact ? 2 : 6),
+      constraints: BoxConstraints(minHeight: 48 + gap),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, gap),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: SizedBox.square(
-              key: const ValueKey('comment-work-thumb'),
-              dimension: 44,
-              child: work?.thumbnail == null
-                  ? ColoredBox(
-                      color: Theme.of(context).colorScheme.surfaceContainerLow,
-                      child: const Icon(Icons.image_outlined, size: 20),
-                    )
-                  : AppImage(uri: work!.thumbnail),
+          Transform.translate(
+            offset: Offset(0, -contentLift),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: SizedBox.square(
+                key: const ValueKey('comment-work-thumb'),
+                dimension: 44,
+                child: work?.thumbnail == null
+                    ? ColoredBox(
+                        color: colors.surfaceContainerLow,
+                        child: const Icon(Icons.image_outlined, size: 20),
+                      )
+                    : AppImage(
+                        uri: work!.thumbnail,
+                        minDecodeWidth: 132,
+                        filterQuality: FilterQuality.low,
+                      ),
+              ),
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(top: compact ? 5 : 0),
+              padding: EdgeInsets.only(top: (compact ? 5 : 4.25) - contentLift),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     work?.title ?? l.commentWorkUnavailable,
+                    key: const ValueKey('comment-work-title'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, height: 19 / 13),
+                    style: TextStyle(
+                      fontFamily: 'Noto Sans JP',
+                      fontFamilyFallback: const ['Noto Sans SC', 'Inter'],
+                      fontSize: 13,
+                      height: 19 / 13,
+                      color: colors.onSurface,
+                      fontWeight: _commentTextWeight,
+                    ),
                   ),
-                  if (work != null)
+                  if (work != null) ...[
+                    if (!compact) const SizedBox(height: 3.25),
                     Text(
-                      work!.textLength == null
+                      extra == null
                           ? work!.author.name
-                          : '${work!.author.name} · ${l.novelDetailPageChildren2(work!.textLength.toString())}',
+                          : '${work!.author.name} · $extra',
+                      key: const ValueKey('comment-work-subtitle'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 10,
                         height: 1.4,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w400,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -85,19 +134,21 @@ class CommentWorkHeader extends StatelessWidget {
               '/${query.resourcePath}/${Uri.encodeComponent(query.artworkId)}',
             ),
             style: TextButton.styleFrom(
-              minimumSize: const Size(48, 44),
-              padding: EdgeInsets.zero,
+              minimumSize: const Size(48, 48),
+              alignment: Alignment.centerRight,
+              padding: EdgeInsets.only(bottom: 4 + 2 * contentLift),
               textStyle: const TextStyle(
                 fontFamily: 'Noto Sans SC',
                 fontSize: 11,
+                fontWeight: FontWeight.w400,
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(l.commentViewWork),
-                const SizedBox(width: 4),
-                const AppGlyphIcon(AppGlyph.chevronRight, size: 11),
+                const SizedBox(width: 2),
+                const AppGlyphIcon(AppGlyph.chevronRight, size: 13),
               ],
             ),
           ),
@@ -185,9 +236,7 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
       resource: query.resource,
       parentId: comment.parentId ?? comment.id,
     );
-    final tools = query.resource == CommentResource.novel
-        ? ref.watch(novelCommentToolsProvider)
-        : null;
+    final tools = ref.watch(commentToolsProvider(query.resource));
     final canTranslate = tools?.canTranslate(comment) == true;
     final translation = canTranslate
         ? ref.watch(commentTranslationProvider(replyQuery))
@@ -211,14 +260,25 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
       // The action target already includes space below the visible label.
       padding: EdgeInsets.fromLTRB(
         20,
-        12,
+        0,
         20,
-        actions != null && !openPreview ? 0 : 12,
+        query.resource == CommentResource.artwork
+            ? (openPreview ? 11 : 12)
+            : actions != null && !openPreview
+            ? 0
+            : 12,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ArtistAvatar(artist: comment.author, size: 36),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: ArtistAvatar(
+              artist: comment.author,
+              size: 36,
+              minDecodeWidth: _commentAvatarDecodeWidth,
+            ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -227,13 +287,18 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
                 _CommentHeader(
                   comment: comment,
                   name: name,
-                  actions: actions,
+                  actions: query.resource == CommentResource.novel
+                      ? actions
+                      : null,
                   translatedText: translation?.text[comment.id],
                   isAuthor:
                       widget.authorId != null &&
                       comment.author.id == widget.authorId,
                   onMore: widget.onMore,
                 ),
+                if (actions != null &&
+                    query.resource == CommentResource.artwork)
+                  actions,
                 if (actions == null &&
                     (!comment.isUnavailable || (showReplies && !openPreview)))
                   Wrap(
@@ -250,10 +315,11 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
                             textStyle: const TextStyle(
                               fontFamily: 'Noto Sans SC',
                               fontSize: 10,
+                              height: 14 / 10,
                             ),
                           ).withoutPressOverlay(),
-                          icon: const Icon(
-                            Icons.subdirectory_arrow_right,
+                          icon: const AppGlyphIcon(
+                            AppGlyph.commentReply,
                             size: 13,
                           ),
                           label: Text(l.commentReply),
@@ -265,9 +331,11 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
                           style: TextButton.styleFrom(
                             minimumSize: const Size(48, 48),
                             padding: EdgeInsets.zero,
+                            foregroundColor: colors.onSurfaceVariant,
                             textStyle: const TextStyle(
                               fontFamily: 'Noto Sans SC',
                               fontSize: 10,
+                              height: 14 / 10,
                             ),
                           ),
                           child: Text(l.commentReadReplies),
@@ -277,7 +345,7 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
                 if (showReplies && widget.expandReplies)
                   _ReplyPreview(
                     query: replyQuery,
-                    authorId: sample ? widget.authorId : null,
+                    authorId: widget.authorId,
                     translations: translation?.text ?? const {},
                     onOpen: openPreview ? openReplies : null,
                   ),
@@ -309,29 +377,33 @@ class _CommentHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final timeLabel = _relativeTime(l, comment.createdAt);
     final metadata = Row(
       children: [
         Expanded(
           child: Wrap(
-            spacing: 6,
+            spacing: 6.75,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(name, style: const TextStyle(fontSize: 12, height: 17 / 12)),
+              Text(name, style: _authorNameStyle(colors)),
               if (isAuthor)
                 Container(
+                  key: ValueKey('comment-author-${comment.id}'),
+                  constraints: const BoxConstraints(minWidth: 29),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 5,
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
                     color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     l.commentAuthorBadge,
                     style: TextStyle(
                       fontSize: 9,
                       height: 13 / 9,
+                      fontWeight: FontWeight.w400,
                       color: colors.primary,
                     ),
                   ),
@@ -339,32 +411,46 @@ class _CommentHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (comment.createdAt != null)
-          Text(
-            _date(comment.createdAt!),
-            style: TextStyle(fontSize: 9, color: colors.onSurfaceVariant),
+        if (timeLabel != null)
+          ConstrainedBox(
+            key: ValueKey('comment-time-slot-${comment.id}'),
+            constraints: const BoxConstraints(minWidth: 35),
+            child: Text(
+              timeLabel,
+              key: ValueKey('comment-time-${comment.id}'),
+              style: TextStyle(
+                fontSize: 9,
+                height: 13 / 9,
+                fontWeight: FontWeight.w400,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
           ),
       ],
     );
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(12) <= 15 &&
+        MediaQuery.sizeOf(context).width >= 360;
     final more = SizedBox.square(
       dimension: 48,
       child: IconButton(
         key: ValueKey('comment-more-${comment.id}'),
         tooltip: l.commentMore,
         alignment: Alignment.topRight,
-        padding: const EdgeInsets.only(top: 2),
+        // Align the dots with the 17 dp metadata row below its 12 dp inset.
+        padding: EdgeInsets.only(top: stacked ? 13.5 : 2),
         highlightColor: Colors.transparent,
-        color: colors.onSurfaceVariant,
+        color: AppColors.commentMutedIconFor(colors.brightness),
         onPressed: onMore,
         icon: const AppGlyphIcon(AppGlyph.more, size: 14),
       ),
     );
     final body = _CommentBody(comment: comment, translatedText: translatedText);
-    if (MediaQuery.textScalerOf(context).scale(12) > 15 ||
-        MediaQuery.sizeOf(context).width < 360) {
+    if (!stacked) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -378,29 +464,41 @@ class _CommentHeader extends StatelessWidget {
         ],
       );
     }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              metadata,
-              SizedBox(height: actions != null ? 5 : 4),
-              body,
-              ?actions,
-            ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Keep the menu behind selectable text. Its centre is in the
+          // metadata row, even when the first line runs to the right edge.
+          Positioned(top: 0, right: 0, child: more),
+          SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 60),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12, right: 20),
+                        child: IgnorePointer(child: metadata),
+                      ),
+                      SizedBox(height: actions != null ? 5 : 4),
+                      SizedBox(width: double.infinity, child: body),
+                    ],
+                  ),
+                ),
+                ?actions,
+              ],
+            ),
           ),
-        ),
-        more,
-      ],
+        ],
+      ),
     );
   }
-}
-
-String _date(DateTime date) {
-  final local = date.toLocal();
-  return '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
 }
 
 class _CommentBody extends StatelessWidget {
@@ -435,6 +533,7 @@ class _CommentBody extends StatelessWidget {
       );
     }
     if (preview) {
+      final colors = Theme.of(context).colorScheme;
       return Text(
         translatedText ?? comment.text,
         key: ValueKey('comment-preview-body-${comment.id}'),
@@ -442,15 +541,34 @@ class _CommentBody extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 10,
-          height: 1.5,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          height: 1.45,
+          fontWeight: FontWeight.w400,
+          color: colors.onSurfaceVariant,
         ),
       );
     }
+    // Thin white strokes gain more apparent weight on low-density screens.
+    // Scale the optical correction with the rendered size, including zoom.
+    final pixelSize =
+        MediaQuery.textScalerOf(context).scale(12) *
+        MediaQuery.devicePixelRatioOf(context);
+    final darkWeight = FontWeight.lerp(
+      const FontWeight(275),
+      _commentTextWeight,
+      ((pixelSize - 12) / 18).clamp(0.0, 1.0),
+    );
     return SelectableText(
       translatedText ?? comment.text,
       key: ValueKey('comment-body-${comment.id}'),
-      style: const TextStyle(fontSize: 12, height: 1.5),
+      style: TextStyle(
+        fontFamily: 'Noto Sans SC',
+        fontSize: 12,
+        height: 1.5,
+        fontWeight: Theme.of(context).brightness == Brightness.dark
+            ? darkWeight
+            : _commentTextWeight,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
     );
   }
 }
@@ -484,12 +602,17 @@ class _ReplyPreview extends ConsumerWidget {
     final card = Container(
       key: ValueKey('comment-preview-${query.parentId}'),
       width: double.infinity,
+      // A single line can round down on Android. Keep the painted card
+      // inside the 48 dp tap target and let longer replies grow naturally.
+      constraints: onOpen != null && reply != null && !hidden
+          ? const BoxConstraints(minHeight: 47)
+          : null,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: onOpen != null && colors.brightness == Brightness.light
             ? const Color(0xfff6f7f9)
             : colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(onOpen != null ? 10 : 8),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: state.initialError != null
           ? TextButton(
@@ -505,19 +628,56 @@ class _ReplyPreview extends ConsumerWidget {
           : Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ArtistAvatar(artist: reply.author, size: 20),
+                ArtistAvatar(
+                  artist: reply.author,
+                  size: 20,
+                  // Share the main avatar's decoded asset, keeping network
+                  // thumbnails at their original request size.
+                  minDecodeWidth: reply.author.avatarUrl?.scheme == 'asset'
+                      ? _commentAvatarDecodeWidth
+                      : 60,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        reply.author.name.isEmpty
-                            ? l.commentsPageBuild
-                            : authorId != null && authorId == reply.author.id
-                            ? '${reply.author.name} · ${l.commentAuthorBadge}'
-                            : reply.author.name,
-                        style: const TextStyle(fontSize: 10, height: 1.4),
+                      Wrap(
+                        spacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Transform.translate(
+                            offset: const Offset(0, 1),
+                            child: Text(
+                              reply.author.name.isEmpty
+                                  ? l.commentsPageBuild
+                                  : reply.author.name,
+                              style: _authorNameStyle(colors, preview: true),
+                            ),
+                          ),
+                          if (authorId != null && authorId == reply.author.id)
+                            Container(
+                              key: ValueKey(
+                                'comment-preview-author-${reply.id}',
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.primaryContainer,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                              child: Text(
+                                l.commentAuthorBadge,
+                                style: TextStyle(
+                                  fontSize: 8,
+                                  height: 1.5,
+                                  fontWeight: FontWeight.w400,
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 2),
                       _CommentBody(

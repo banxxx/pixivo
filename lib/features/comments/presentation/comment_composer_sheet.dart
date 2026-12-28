@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../core/config/demo_interactions.dart';
 import 'demo_inline_picker.dart';
 import 'novel_comment_expressions.dart';
@@ -36,6 +38,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
   late final Object _owner;
   final _focus = FocusNode();
   bool _stampTab = false;
+  bool _emptyAttempt = false;
   bool _stampsOpen = false, _confirmUnknown = false;
   Object get _identity => (
     ref.read(artworkAccountScopeProvider),
@@ -49,11 +52,16 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     super.initState();
     _query = widget.query;
     _owner = _identity;
+    _focus.addListener(_updateReplyBorder);
     _text = TextEditingController(
       text: ref.read(commentSubmissionProvider(_query).notifier).textDraft,
     );
     _stampTab =
         ref.read(commentSubmissionProvider(_query)).draft.stampId != null;
+  }
+
+  void _updateReplyBorder() {
+    if (mounted && _query.parentId != null) setState(() {});
   }
 
   @override
@@ -72,7 +80,10 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     // The stamp has a separate submission draft. Keep the text and its
     // selection in the detached field, without an active IME composing range.
     _text.clearComposing();
-    setState(() => _stampsOpen = false);
+    setState(() {
+      _stampsOpen = false;
+      _emptyAttempt = false;
+    });
   }
 
   void _removeReply() {
@@ -89,6 +100,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
           ref.read(commentSubmissionProvider(_query)).draft.stampId != null;
       _stampsOpen = false;
       _confirmUnknown = false;
+      _emptyAttempt = false;
     });
   }
 
@@ -110,10 +122,15 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
     }
 
     final reply = _query.parentId != null;
+    final dark = colors.brightness == Brightness.dark;
+    final hasDraft = state.draft.text.isNotEmpty || state.draft.stampId != null;
     final inputLabel = reply ? l.commentsPageHintText2 : l.commentsPageHintText;
     return CommentSheet(
+      query: _query,
       sheetKey: 'comment-composer-sheet',
+      minBottomPadding: reply ? 34 : 14,
       footer: CommentSheetFooter(
+        labelStyle: const TextStyle(fontWeight: FontWeight(425)),
         submitKey: const ValueKey('comment-submit'),
         label: state.draft.stampId != null
             ? l.ncSendStamp
@@ -122,12 +139,19 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
             : l.commentsPageChild14,
         sendIcon: true,
         onCancel: close,
-        onSubmit: state.canEdit && state.draft.isValid
+        onSubmit: state.canEdit
             ? () {
-                if (_current) {
-                  _focus.unfocus();
-                  controller.submit();
+                if (!_current) return;
+                if (!state.draft.isValid) {
+                  setState(() {
+                    _emptyAttempt = true;
+                    _stampsOpen = false;
+                  });
+                  _focus.requestFocus();
+                  return;
                 }
+                _focus.unfocus();
+                controller.submit();
               }
             : null,
       ),
@@ -136,13 +160,33 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           CommentSheetHeader(
-            trailing: DemoCommentRecovery(query: _query, text: _text),
+            bottomOverlap: reply ? 2 : 0,
+            // Suspending a draft clears it while the recovery dialog is open.
+            // Keep that dialog's owner mounted until its decision arrives.
+            trailing: Visibility(
+              visible: hasDraft,
+              maintainState: true,
+              child: TextButtonTheme(
+                data: dark
+                    ? TextButtonThemeData(
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.commentDarkAccent,
+                        ),
+                      )
+                    : TextButtonTheme.of(context),
+                child: DemoCommentRecovery(query: _query, text: _text),
+              ),
+            ),
+            titleStyle: TextStyle(
+              fontWeight: const FontWeight(425),
+              color: colors.onSurface,
+            ),
             title: reply ? l.commentReplyTitle : l.commentNewTitle,
             subtitle: l.commentPublicHint,
             onClose: close,
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(16, reply ? 0 : 8, 16, reply ? 6 : 8),
+            padding: EdgeInsets.fromLTRB(16, reply ? 0 : 8, 16, 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -156,21 +200,26 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                       style: TextButton.styleFrom(
                         minimumSize: const Size(48, 28),
                         tapTargetSize: MaterialTapTargetSize.padded,
-                        backgroundColor: colors.primaryContainer,
-                        foregroundColor: colors.onPrimaryContainer,
+                        backgroundColor: dark
+                            ? AppColors.commentDarkAccentSoft
+                            : AppColors.accentSoft,
+                        foregroundColor: dark
+                            ? AppColors.commentDarkAccent
+                            : AppColors.accent,
                         shape: const StadiumBorder(),
                         padding: const EdgeInsets.symmetric(horizontal: 9),
                         textStyle: const TextStyle(
                           fontFamily: 'Noto Sans SC',
                           fontSize: 11,
                           height: 16 / 11,
+                          fontWeight: FontWeight(425),
                         ),
                       ).withoutPressOverlay(),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         spacing: 5,
                         children: [
-                          const Icon(Icons.subdirectory_arrow_right, size: 13),
+                          const AppGlyphIcon(AppGlyph.commentReply, size: 11),
                           Flexible(
                             child: Text(
                               l.commentReplyTarget(
@@ -182,7 +231,7 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                           ),
                           Tooltip(
                             message: l.commentRemoveReply,
-                            child: const Icon(Icons.close, size: 12),
+                            child: const AppGlyphIcon(AppGlyph.close, size: 10),
                           ),
                         ],
                       ),
@@ -249,7 +298,21 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                   key: const ValueKey('comment-input-box'),
                   constraints: const BoxConstraints(minHeight: 86),
                   decoration: BoxDecoration(
-                    color: colors.surfaceContainerLow,
+                    color: dark
+                        ? AppColors.commentInputDarkBackground
+                        : const Color(0xFFF4F6F8),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  // Keep the foreground layer mounted. Adding it on focus
+                  // remounts EditableText and disconnects the open keyboard.
+                  foregroundDecoration: BoxDecoration(
+                    border: reply && !_focus.hasFocus
+                        ? null
+                        : Border.all(
+                            color: dark
+                                ? AppColors.commentInputDarkEdge
+                                : const Color(0xFFD5DDE7),
+                          ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Stack(
@@ -320,6 +383,11 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                                       ),
                                       onChanged: (text) {
                                         if (_current) {
+                                          if (_emptyAttempt) {
+                                            setState(
+                                              () => _emptyAttempt = false,
+                                            );
+                                          }
                                           controller.setDraft(
                                             CommentDraft(text: text),
                                           );
@@ -327,38 +395,58 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                                       },
                                     ),
                                   ),
-                                  const SizedBox(height: 20),
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Expanded(
-                                        flex: 2,
-                                        child: Text(
-                                          demo
-                                              ? l.ncExpressionHint
-                                              : l.commentInputHint,
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            height: 13 / 9,
-                                            color: colors.onSurfaceVariant,
-                                          ),
+                                  if (_emptyAttempt && !state.draft.isValid)
+                                    Semantics(
+                                      liveRegion: true,
+                                      child: Text(
+                                        reply
+                                            ? l.commentEmptyReplyError
+                                            : l.commentEmptyError,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: colors.error,
                                         ),
                                       ),
-                                      const SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          l.commentCharacterCount(
-                                            state.draft.text.characters.length,
-                                          ),
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            height: 13 / 9,
-                                            color: colors.onSurfaceVariant,
+                                    )
+                                  else if (hasDraft) ...[
+                                    const SizedBox(height: 20),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        Expanded(
+                                          flex: 2,
+                                          child: Text(
+                                            demo
+                                                ? l.ncExpressionHint
+                                                : l.commentInputHint,
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              height: 13 / 9,
+                                              color: colors.onSurfaceVariant,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            l.commentCharacterCount(
+                                              state
+                                                  .draft
+                                                  .text
+                                                  .characters
+                                                  .length,
+                                            ),
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              height: 13 / 9,
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ],
                               ),
                       ),
@@ -376,8 +464,10 @@ class _CommentComposerSheetState extends ConsumerState<CommentComposerSheet> {
                                   setState(() => _stampsOpen = !_stampsOpen);
                                 }
                               : null,
-                          icon: const Icon(
-                            Icons.emoji_emotions_outlined,
+                          padding: const EdgeInsets.only(left: 4, top: 4),
+                          icon: AppGlyphIcon(
+                            AppGlyph.commentSmile,
+                            color: colors.onSurfaceVariant,
                             size: 18,
                           ),
                         ),

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
@@ -284,6 +285,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
     final state = ref.watch(bookmarkProvider(widget.artwork.id)),
         l = context.l10n,
         c = Theme.of(context).colorScheme;
+    final bookmarkCount = widget.artwork.bookmarkCount;
     final suggestions =
         widget.detail?.suggestedTags ??
         widget.artwork.tags.map((t) => t.name).toList();
@@ -399,8 +401,12 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
               artwork: widget.artwork,
               metadata: [
                 widget.artwork.artist.name,
-                if (widget.artwork.bookmarkCount != null)
-                  l.detailBookmarkCount(widget.artwork.bookmarkCount!),
+                if (bookmarkCount != null)
+                  l.detailBookmarkCount(bookmarkCount).replaceFirst(
+                    '$bookmarkCount',
+                    NumberFormat.decimalPattern(l.localeName)
+                        .format(bookmarkCount),
+                  ),
                 if (widget.artwork.pageCount != null)
                   '${widget.artwork.pageCount}P',
               ].join(' · '),
@@ -421,7 +427,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
               children: [
                 Expanded(
                   child: Text(
-                    l.bookmarkEditSheetChildren2(_tags.length.toString()),
+                    l.bookmarkTagsPageTitle,
                     style: const TextStyle(
                       fontSize: 12,
                       height: 18 / 12,

@@ -26,6 +26,7 @@ class AppImage extends ConsumerStatefulWidget {
     required this.uri,
     this.sourceWidth,
     this.minDecodeWidth = 1,
+    this.filterQuality = FilterQuality.medium,
     this.fit = BoxFit.cover,
     this.foreground,
     this.stateBuilder,
@@ -38,6 +39,7 @@ class AppImage extends ConsumerStatefulWidget {
 
   /// Physical pixels. Small cover crops may require more than the box width.
   final int minDecodeWidth;
+  final FilterQuality filterQuality;
   final BoxFit fit;
 
   /// Painted only after a frame decodes; loading, retry and safety controls
@@ -152,6 +154,7 @@ class _AppImageState extends ConsumerState<AppImage> {
           width: double.infinity,
           height: double.infinity,
           fit: widget.fit,
+          filterQuality: widget.filterQuality,
           gaplessPlayback: false,
           excludeFromSemantics: true,
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>

@@ -41,9 +41,11 @@ ArtworkDetail _withStatistics(ArtworkDetail detail, int index) {
       pageCount: multi ? 5 : 1,
       tags: a.tags,
       isBookmarked: false,
-      createdAt: DateTime.utc(2026, 12, 2 - index),
+      createdAt: a.id == 'pumpkin'
+          ? DateTime.now().toUtc().subtract(const Duration(days: 2))
+          : DateTime.utc(2026, 12, 2 - index),
       bookmarkCount: const [1980, 5200, 780, 4320, 1100, 8570][index],
-      commentCount: 2,
+      commentCount: a.id == 'pumpkin' ? 6603 : 2,
       viewCount: 108184 - index * 11031,
       aiType: index == 5 ? 2 : 1,
     ),
@@ -85,7 +87,7 @@ final demoArtworkDetails = List<ArtworkDetail>.unmodifiable([
     id: 'pumpkin',
     title: 'グレーターポムケン',
     artistId: 'demo-artist-suke',
-    artistName: 'SukeP',
+    artistName: 'SikeP',
     width: 768,
     height: 1376,
     tags: ['奇幻', '原创'],

@@ -5237,6 +5237,12 @@ abstract class AppLocalizations {
   /// **'作品详情'**
   String get artworkDetailPageTitle;
 
+  /// Compact visual label from lib/features/downloads/presentation/artwork_download_actions.dart; accessibility retains the original-image save description
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get artworkDetailSaveLabel;
+
   /// UI copy from lib/features/artworks/presentation/artwork_detail_page.dart
   ///
   /// In zh, this message translates to:
@@ -6860,7 +6866,7 @@ abstract class AppLocalizations {
   /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
   ///
   /// In zh, this message translates to:
-  /// **'在官方页面举报'**
+  /// **'举报作品'**
   String get artworkContentMenuChild4;
 
   /// UI copy from lib/features/content_control/presentation/artwork_content_menu.dart
@@ -13020,7 +13026,7 @@ abstract class AppLocalizations {
   /// S21 G1-G3 tag detail and local actions
   ///
   /// In zh, this message translates to:
-  /// **'系统分享／复制标签链接'**
+  /// **'系统分享 / 复制标签链接'**
   String get tagShareHint;
 
   /// S21 G1-G3 tag detail and local actions
@@ -13104,7 +13110,7 @@ abstract class AppLocalizations {
   /// S21 G1-G3 tag detail and local actions
   ///
   /// In zh, this message translates to:
-  /// **'系统分享不可用，可从更多菜单复制标签链接'**
+  /// **'系统分享不可用，可长按更多菜单中的「分享标签」复制链接'**
   String get tagShareUnavailable;
 
   /// S21 G1-G3 tag detail and local actions
@@ -13116,7 +13122,7 @@ abstract class AppLocalizations {
   /// S21 G1-G3 tag detail and local actions
   ///
   /// In zh, this message translates to:
-  /// **'无法打开标签页，可从更多菜单复制链接'**
+  /// **'无法打开标签页，可长按更多菜单中的「分享标签」复制链接'**
   String get tagOpenFailed;
 
   /// S21 G1-G3 tag detail and local actions
@@ -13254,7 +13260,7 @@ abstract class AppLocalizations {
   /// S21 H4–H9 comment presentation
   ///
   /// In zh, this message translates to:
-  /// **'筛选已加载的评论'**
+  /// **'隐藏没有回复的评论'**
   String get commentOnlyRepliesHint;
 
   /// S21 H4–H9 comment presentation
@@ -13266,7 +13272,7 @@ abstract class AppLocalizations {
   /// S21 H4–H9 comment presentation
   ///
   /// In zh, this message translates to:
-  /// **'预览可见评论的首条回复'**
+  /// **'打开评论区时展开嵌套回复'**
   String get commentExpandRepliesHint;
 
   /// S21 H4–H9 comment presentation
@@ -13274,6 +13280,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'自动翻译外语评论'**
   String get commentTranslate;
+
+  /// H5 local display of bundled comment translations
+  ///
+  /// In zh, this message translates to:
+  /// **'仅影响本机显示'**
+  String get commentTranslateLocal;
 
   /// S21 H4–H9 comment presentation
   ///
@@ -13292,6 +13304,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'作者评论'**
   String get commentAuthorFilter;
+
+  /// Filter for threads with author participation
+  ///
+  /// In zh, this message translates to:
+  /// **'作者回复'**
+  String get commentAuthorThreads;
 
   /// S21 H4–H9 comment presentation
   ///
@@ -13371,6 +13389,12 @@ abstract class AppLocalizations {
   /// **'本机屏蔽此作者'**
   String get commentLocalHide;
 
+  /// Hide the selected artwork comment author on this device
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽 @{name}'**
+  String commentHideAuthor(String name);
+
   /// S21 H4–H9 comment presentation
   ///
   /// In zh, this message translates to:
@@ -13424,6 +13448,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'回复评论'**
   String get commentReplyTitle;
+
+  /// Feedback when trying to send an empty artwork comment
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入评论内容或选择贴图'**
+  String get commentEmptyError;
+
+  /// Feedback when trying to send an empty artwork reply
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入回复内容或选择贴图'**
+  String get commentEmptyReplyError;
 
   /// S21 H4–H9 comment presentation
   ///
@@ -17210,6 +17246,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'保存中…'**
   String get naSaving;
+
+  /// Return from the sample author-replies filter to all comments
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部 {count} 条评论'**
+  String commentViewAllCount(String count);
 
   /// X1 comment actions naViewAll
   ///

@@ -2693,6 +2693,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get artworkDetailPageTitle => '作品详情';
 
   @override
+  String get artworkDetailSaveLabel => '保存';
+
+  @override
   String get artworkDetailPageTitle2 => '找不到这件作品';
 
   @override
@@ -3555,7 +3558,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get artworkContentMenuChild3 => '本地屏蔽标签';
 
   @override
-  String get artworkContentMenuChild4 => '在官方页面举报';
+  String get artworkContentMenuChild4 => '举报作品';
 
   @override
   String get artworkContentMenuTitle => '前往官方页面举报';
@@ -6857,7 +6860,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tagShare => '分享标签';
 
   @override
-  String get tagShareHint => '系统分享／复制标签链接';
+  String get tagShareHint => '系统分享 / 复制标签链接';
 
   @override
   String get tagCopyLink => '复制标签链接';
@@ -6899,13 +6902,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tagShared => '已交给系统分享';
 
   @override
-  String get tagShareUnavailable => '系统分享不可用，可从更多菜单复制标签链接';
+  String get tagShareUnavailable => '系统分享不可用，可长按更多菜单中的「分享标签」复制链接';
 
   @override
   String get tagCopied => '已复制标签链接';
 
   @override
-  String get tagOpenFailed => '无法打开标签页，可从更多菜单复制链接';
+  String get tagOpenFailed => '无法打开标签页，可长按更多菜单中的「分享标签」复制链接';
 
   @override
   String get tagHidden => '已在本机隐藏此标签作品';
@@ -6974,16 +6977,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commentOnlyReplies => '只看有回复';
 
   @override
-  String get commentOnlyRepliesHint => '筛选已加载的评论';
+  String get commentOnlyRepliesHint => '隐藏没有回复的评论';
 
   @override
   String get commentExpandReplies => '自动展开回复';
 
   @override
-  String get commentExpandRepliesHint => '预览可见评论的首条回复';
+  String get commentExpandRepliesHint => '打开评论区时展开嵌套回复';
 
   @override
   String get commentTranslate => '自动翻译外语评论';
+
+  @override
+  String get commentTranslateLocal => '仅影响本机显示';
 
   @override
   String get commentTranslateUnavailable => '翻译暂未接入';
@@ -6993,6 +6999,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get commentAuthorFilter => '作者评论';
+
+  @override
+  String get commentAuthorThreads => '作者回复';
 
   @override
   String get commentStampFilter => '带表情';
@@ -7034,6 +7043,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commentLocalHide => '本机屏蔽此作者';
 
   @override
+  String commentHideAuthor(String name) {
+    return '屏蔽 @$name';
+  }
+
+  @override
   String get commentLocalUnhide => '解除本机屏蔽';
 
   @override
@@ -7059,6 +7073,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get commentReplyTitle => '回复评论';
+
+  @override
+  String get commentEmptyError => '请输入评论内容或选择贴图';
+
+  @override
+  String get commentEmptyReplyError => '请输入回复内容或选择贴图';
 
   @override
   String get commentPublicHint => '评论将公开显示在你的 Pixiv 账号下';
@@ -9164,6 +9184,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get naSaving => '保存中…';
+
+  @override
+  String commentViewAllCount(String count) {
+    return '查看全部 $count 条评论';
+  }
 
   @override
   String get naViewAll => '查看全部评论';
