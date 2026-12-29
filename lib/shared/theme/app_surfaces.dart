@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Surface roles can change without adding theme branches to feature pages.
 class AppSurfaces extends ThemeExtension<AppSurfaces> {
+  static const _lightPanelShadow = Color(0x0529313D);
+  static const _lightHeroShadow = Color(0x0629313D);
   static const darkGlass = Color(0xF2202630);
   static const darkRaisedShadow = Color(0x38000000);
 
@@ -15,8 +17,8 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     this.navigationBlur = 28,
     this.panelBlur = 20,
     this.panelEdge = const Color(0xFFFFFFFF),
-    this.panelShadow = const Color(0x0629313D),
-    this.heroShadow = const Color(0x0829313D),
+    this.panelShadow = _lightPanelShadow,
+    this.heroShadow = _lightHeroShadow,
     this.navigationShadow = const Color(0x0629313D),
     this.navigationInactive = const Color(0xFF77797E),
   });
@@ -34,10 +36,10 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
         ? Colors.white
         : colors.onSurface.withValues(alpha: .08),
     panelShadow: colors.brightness == Brightness.light
-        ? const Color(0x0629313D)
+        ? _lightPanelShadow
         : const Color(0x30000000),
     heroShadow: colors.brightness == Brightness.light
-        ? const Color(0x0829313D)
+        ? _lightHeroShadow
         : const Color(0x3D000000),
     navigationShadow: colors.brightness == Brightness.light
         ? const Color(0x0629313D)

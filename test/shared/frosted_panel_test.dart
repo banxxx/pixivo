@@ -3,8 +3,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/app/theme/app_theme.dart';
 import 'package:pixivo/shared/widgets/app_surface.dart';
+import 'package:pixivo/shared/widgets/app_surface_shadow.dart';
 
 void main() {
+  for (final emphasized in [false, true]) {
+    final role = emphasized ? 'hero' : 'group';
+    testWidgets('light $role panel uses the diffuse outer shadow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(brightness: Brightness.light),
+          home: Center(
+            child: AppSurface.frosted(
+              emphasized: emphasized,
+              child: const SizedBox(width: 350, height: 160),
+            ),
+          ),
+        ),
+      );
+      final shadow = tester
+          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .map((box) => box.decoration)
+          .whereType<AppSurfaceShadow>()
+          .single;
+      expect(
+        shadow.color,
+        emphasized ? const Color(0x0629313D) : const Color(0x0529313D),
+      );
+      expect(shadow.dy, emphasized ? 3 : 2);
+      expect(shadow.blur, emphasized ? 20 : 16);
+    });
+  }
+
   for (final brightness in Brightness.values) {
     testWidgets('flat ${brightness.name} panel has a uniform interior', (
       tester,

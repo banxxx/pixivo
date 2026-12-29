@@ -107,29 +107,35 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                     child: InkWell(
                       key: const ValueKey('discover-following-all'),
                       onTap: () => context.push('/following'),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.l10n.browseFollowing,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              height: 26 / 18,
-                              fontWeight: FontWeight.w700,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.l10n.browseFollowing,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                height: 26 / 18,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            context.l10n.browseFollowingLoaded(
-                              state.items.length,
-                            ),
-                            style: TextStyle(
-                              fontSize: 11,
-                              height: 16 / 11,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+                            if (state.items.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                context.l10n.browseFollowingLoaded(
+                                  state.items.length,
+                                ),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 16 / 11,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -184,13 +190,101 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
             onRefresh: controller.refresh,
             onLoadMore: controller.loadMore,
             fillRemaining: false,
-            emptyTitle: _restrictedOnly
-                ? context.l10n.browseRestrictedEmpty
-                : context.l10n.browseFollowingEmpty,
+            emptyWidget: _FollowingEmptyState(
+              restrictedOnly: _restrictedOnly,
+              hasMore: state.nextCursor != null,
+            ),
             initialErrorTitle: context.l10n.browseFollowingFailed,
             retryLabel: context.l10n.browseFollowingRetry,
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 110)),
+        ],
+      ),
+    );
+  }
+}
+
+class _FollowingEmptyState extends StatelessWidget {
+  const _FollowingEmptyState({
+    required this.restrictedOnly,
+    required this.hasMore,
+  });
+
+  final bool restrictedOnly;
+  final bool hasMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
+    final strings = context.l10n;
+    return Padding(
+      key: const ValueKey('discover-following-empty'),
+      padding: hasMore
+          ? const EdgeInsets.fromLTRB(24, 32, 24, 0)
+          : const EdgeInsets.fromLTRB(24, 48, 24, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.surfaceContainerLow,
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                AppGlyphIcon(
+                  restrictedOnly
+                      ? AppGlyph.slidersHorizontal
+                      : AppGlyph.userRound,
+                  size: 28,
+                  color: BrowseSurface.mutedIcon(context),
+                ),
+                if (!restrictedOnly)
+                  Positioned(
+                    right: 1,
+                    bottom: 1,
+                    child: CircleAvatar(
+                      radius: 11,
+                      backgroundColor: actions.soft,
+                      child: AppGlyphIcon(
+                        AppGlyph.sparklesFilled,
+                        size: 13,
+                        color: actions.onSoft,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            restrictedOnly
+                ? strings.browseRestrictedEmptyTitle
+                : strings.browseFollowingEmpty,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              height: 22 / 15,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            restrictedOnly
+                ? strings.browseRestrictedEmpty
+                : strings.browseFollowingEmptyHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );

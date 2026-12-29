@@ -6340,10 +6340,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get browseRestrictedEmptyTitle => '暂无匹配的动态';
+
+  @override
   String get browseRestrictedEmpty => '已加载内容中没有可展示的 R18 作品';
 
   @override
   String get browseFollowingEmpty => '暂无关注动态';
+
+  @override
+  String get browseFollowingEmptyHint => '你关注的作者发布的新作会显示在这里';
 
   @override
   String get browseFollowingFailed => '关注动态加载失败';

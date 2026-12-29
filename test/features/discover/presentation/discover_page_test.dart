@@ -3,11 +3,60 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/spotlights/application/spotlight_providers.dart';
 import 'package:pixivo/features/spotlights/domain/spotlight.dart';
+import 'package:pixivo/shared/widgets/app_glyph.dart';
 
 import '../../../support/main_discovery_fakes.dart';
 import '../../../support/image_loading.dart';
 
 void main() {
+  testWidgets('empty following explains new work and keeps the section link', (
+    tester,
+  ) async {
+    await _mount(tester, MainDiscoveryFixture(details: const []));
+    final empty = find.byKey(const ValueKey('discover-following-empty'));
+    expect(find.text('暂无关注动态'), findsOneWidget);
+    expect(find.text('你关注的作者发布的新作会显示在这里'), findsOneWidget);
+    expect(find.text('已加载 0 个作品'), findsNothing);
+    expect(find.text('继续加载'), findsNothing);
+    expect(
+      tester
+          .widgetList<AppGlyphIcon>(
+            find.descendant(of: empty, matching: find.byType(AppGlyphIcon)),
+          )
+          .map((icon) => icon.glyph),
+      [AppGlyph.userRound, AppGlyph.sparklesFilled],
+    );
+    final link = find.byKey(const ValueKey('discover-following-all'));
+    expect(tester.getSize(link).height, greaterThanOrEqualTo(48));
+    await tester.tap(link);
+    await settleImageWidgets(tester);
+    expect(find.byKey(const ValueKey('following-header')), findsOneWidget);
+  });
+
+  testWidgets('a finished filtered feed can return to all works', (
+    tester,
+  ) async {
+    final f = MainDiscoveryFixture(
+      details: mainDiscoveryDetails.take(2).toList(),
+    );
+    await _mount(tester, f);
+    final calls = f.artworks.queries.length;
+    await tester.tap(find.byKey(const ValueKey('discover-filter-true')));
+    await settleImageWidgets(tester);
+    expect(find.text('暂无匹配的动态'), findsOneWidget);
+    expect(find.text('已加载内容中没有可展示的 R18 作品'), findsOneWidget);
+    expect(find.text('暂无关注动态'), findsNothing);
+    expect(find.text('继续加载'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('discover-filter-false')));
+    await settleImageWidgets(tester);
+    expect(
+      find.byKey(const ValueKey('discover-following-empty')),
+      findsNothing,
+    );
+    expect(find.text('已加载 2 个作品'), findsOneWidget);
+    expect(f.artworks.queries.length, calls);
+  });
+
   testWidgets('A2 keeps long metadata separate from the five-dot track', (
     tester,
   ) async {
@@ -104,6 +153,10 @@ void main() {
     await _mount(tester, f);
     expect(find.text('相似却又截然不同'), findsOneWidget);
     expect(find.text('关注动态加载失败'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('discover-following-empty')),
+      findsNothing,
+    );
     final featureCalls = f.spotlights.calls;
     f.artworks.fail = false;
     await Scrollable.ensureVisible(

@@ -7,7 +7,6 @@ import 'package:pixivo/features/artists/application/artist_list_controller.dart'
 import 'package:pixivo/features/artists/domain/artist_query.dart';
 import 'package:pixivo/features/artists/presentation/artist_row.dart';
 import 'package:pixivo/features/artworks/presentation/widgets/artwork_image.dart';
-import 'package:pixivo/features/artworks/application/artwork_feed_controller.dart';
 import 'package:pixivo/features/artworks/domain/feed_query.dart';
 import 'package:pixivo/features/discover/application/discovery_following_provider.dart';
 import 'package:pixivo/features/discover/domain/trending_tag.dart';
@@ -280,15 +279,16 @@ void main() {
       expect(filtered.canLoadMore, isTrue);
       expect(filtered.canAutoLoadMore, isFalse);
       expect(f.artworks.queries.length, calls);
-      await f.container
-          .read(artworkFeedProvider(const FeedQuery.following()).notifier)
-          .loadMore();
-      await f.container
-          .read(artworkFeedProvider(const FeedQuery.following()).notifier)
-          .loadMore();
-      await settleImageWidgets(tester);
+      for (var page = 1; page <= 2; page++) {
+        expect(find.text('暂无匹配的动态'), findsOneWidget);
+        await tester.tap(find.text('继续加载'));
+        await settleImageWidgets(tester);
+        expect(f.artworks.queries.length, calls + page);
+      }
       filtered = f.container.read(discoveryFollowingProvider(true));
       expect(filtered.items.map((a) => a.id), ['synthetic-main-5']);
+      expect(find.text('暂无匹配的动态'), findsNothing);
+      expect(find.text('已加载 1 个作品'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('discover-filter-false')));
       await settleImageWidgets(tester);
       expect(

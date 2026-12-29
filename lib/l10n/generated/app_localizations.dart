@@ -12045,6 +12045,12 @@ abstract class AppLocalizations {
   /// **'已加载 {count} 个作品'**
   String browseFollowingLoaded(int count);
 
+  /// 发现页的关注动态经本地筛选后为空时显示的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无匹配的动态'**
+  String get browseRestrictedEmptyTitle;
+
   /// S21 A1-A4 main discovery
   ///
   /// In zh, this message translates to:
@@ -12056,6 +12062,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂无关注动态'**
   String get browseFollowingEmpty;
+
+  /// 发现页暂无关注动态时说明此处会展示什么，不推断用户是否已关注作者
+  ///
+  /// In zh, this message translates to:
+  /// **'你关注的作者发布的新作会显示在这里'**
+  String get browseFollowingEmptyHint;
 
   /// S21 A1-A4 main discovery
   ///

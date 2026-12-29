@@ -476,10 +476,9 @@ class _WelcomeGallery extends StatelessWidget {
             borderRadius: radius,
           ),
           foregroundDecoration: AppSurfaceShadow.panel(
+            context,
             borderRadius: radius,
-            color: dark
-                ? AppSurfaces.darkRaisedShadow
-                : AppSurfaces.of(context).panelShadow,
+            color: dark ? AppSurfaces.darkRaisedShadow : null,
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10),

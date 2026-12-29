@@ -8773,6 +8773,10 @@
       }
     }
   },
+  "browseRestrictedEmptyTitle": "暂无匹配的动态",
+  "@browseRestrictedEmptyTitle": {
+    "description": "发现页的关注动态经本地筛选后为空时显示的标题"
+  },
   "browseRestrictedEmpty": "已加载内容中没有可展示的 R18 作品",
   "@browseRestrictedEmpty": {
     "description": "S21 A1-A4 main discovery"
@@ -8780,6 +8784,10 @@
   "browseFollowingEmpty": "暂无关注动态",
   "@browseFollowingEmpty": {
     "description": "S21 A1-A4 main discovery"
+  },
+  "browseFollowingEmptyHint": "你关注的作者发布的新作会显示在这里",
+  "@browseFollowingEmptyHint": {
+    "description": "发现页暂无关注动态时说明此处会展示什么，不推断用户是否已关注作者"
   },
   "browseFollowingFailed": "关注动态加载失败",
   "@browseFollowingFailed": {

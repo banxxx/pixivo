@@ -57,8 +57,8 @@ class AppSurface extends StatelessWidget {
         decoration:
             shadow ??
             AppSurfaceShadow.panel(
+              context,
               borderRadius: radius,
-              color: emphasized ? surfaces.heroShadow : surfaces.panelShadow,
               emphasized: emphasized,
             ),
         child: ClipRRect(
