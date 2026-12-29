@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/app_surfaces.dart';
+import '../../artists/presentation/artist_browse_chrome.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../artists/presentation/artist_avatar.dart';
@@ -9,6 +12,64 @@ import '../../artworks/domain/artist.dart';
 import '../application/blocking_scope.dart';
 import '../application/official_mute_provider.dart';
 import 'content_action_scope_guard.dart';
+
+Color blockingScrim(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0x8F000000)
+    : const Color(0x5217181A);
+
+Color blockingWarning(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFFBD3042)
+    : const Color(0xFFFF4D4F);
+
+class BlockingTheme extends StatelessWidget {
+  const BlockingTheme({required this.child, super.key});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ArtistBrowseTheme(
+    child: Builder(
+      builder: (context) {
+        final base = Theme.of(context), actions = AppActionColors.of(context);
+        final dark = base.brightness == Brightness.dark;
+        return Theme(
+          data: base.copyWith(
+            colorScheme: base.colorScheme.copyWith(
+              primary: actions.onSoft,
+              primaryContainer: actions.soft,
+              onPrimaryContainer: actions.onSoft,
+              error: dark ? const Color(0xFFFF9AA1) : const Color(0xFFC92A2A),
+            ),
+            dividerTheme: DividerThemeData(
+              color: dark
+                  ? AppColors.commentDarkBorder
+                  : const Color(0xffecebe6),
+            ),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(foregroundColor: actions.onSoft),
+            ),
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                backgroundColor: actions.fill,
+                foregroundColor: actions.onFill,
+                minimumSize: const Size(48, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+            extensions: [
+              ...base.extensions.values,
+              AppSurfaces.of(context).copyWith(scrim: blockingScrim(context)),
+            ],
+          ),
+          child: child,
+        );
+      },
+    ),
+  );
+}
 
 class BlockingScopeGuard extends ConsumerStatefulWidget {
   const BlockingScopeGuard({
@@ -145,7 +206,7 @@ class _BlockingTabsState extends State<BlockingTabs> {
                                   fontSize: 13,
                                   height: 19 / 13,
                                   fontWeight: selected == section
-                                      ? FontWeight.w600
+                                      ? FontWeight.w500
                                       : FontWeight.w400,
                                   color: selected == section
                                       ? colors.onSurface
@@ -163,7 +224,7 @@ class _BlockingTabsState extends State<BlockingTabs> {
                                     color: selected == section
                                         ? colors.primaryContainer
                                         : colors.surfaceContainerHighest,
-                                    borderRadius: BorderRadius.circular(9),
+                                    borderRadius: BorderRadius.circular(99),
                                   ),
                                   child: Text(
                                     counts[section].toString(),
@@ -238,7 +299,7 @@ class BlockingLimitCard extends StatelessWidget {
     final large = MediaQuery.textScalerOf(context).scale(12) > 18;
     final description = Row(
       children: [
-        AppGlyphIcon(AppGlyph.lock, size: 16, color: colors.primary),
+        AppGlyphIcon(AppGlyph.lockOutline, size: 16, color: colors.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -278,7 +339,7 @@ class BlockingLimitCard extends StatelessWidget {
         children: [
           Text(
             strings.blockingPremiumTitle,
-            style: const TextStyle(fontSize: 11),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
           ),
           const SizedBox(width: 2),
           AppGlyphIcon(AppGlyph.chevronRight, size: 14, color: colors.primary),
@@ -326,49 +387,80 @@ class BlockingSearch extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final bool enabled;
   @override
-  Widget build(BuildContext context) => TextField(
-    key: const ValueKey('blocking-search-input'),
-    controller: controller,
-    enabled: enabled,
-    onChanged: onChanged,
-    onSubmitted: onSubmitted,
-    textInputAction: onSubmitted == null
-        ? TextInputAction.done
-        : TextInputAction.search,
-    style: const TextStyle(fontSize: 12),
-    decoration: InputDecoration(
-      hintText: hint,
-      isDense: true,
-      filled: true,
-      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide.none,
-      ),
-      prefixIcon: const Padding(
-        padding: EdgeInsets.all(16),
-        child: AppGlyphIcon(AppGlyph.search, size: 16),
-      ),
-      suffixIcon: controller.text.isEmpty
-          ? null
-          : IconButton(
-              key: const ValueKey('blocking-clear'),
-              tooltip: context.l10n.blockingClearSearch,
-              onPressed: enabled
-                  ? () {
-                      controller.clear();
-                      onChanged('');
-                    }
-                  : null,
-              icon: const AppGlyphIcon(AppGlyph.close, size: 16),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    // Inset only the painted fill. Keep the field and clear action at 48.
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned.fill(
+          top: 6,
+          bottom: 6,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              color: colors.surfaceContainerLow,
             ),
-    ),
-  );
+          ),
+        ),
+        TextField(
+          key: const ValueKey('blocking-search-input'),
+          controller: controller,
+          enabled: enabled,
+          onChanged: onChanged,
+          onSubmitted: onSubmitted,
+          textInputAction: onSubmitted == null
+              ? TextInputAction.done
+              : TextInputAction.search,
+          style: const TextStyle(fontSize: 12, height: 17 / 12),
+          cursorColor: colors.primary,
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+            isDense: true,
+            filled: false,
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 14,
+              horizontal: 10,
+            ),
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
+            prefixIconConstraints: const BoxConstraints(
+              minHeight: 48,
+              minWidth: 31,
+            ),
+            prefixIcon: Padding(
+              padding: const EdgeInsets.only(left: 10, right: 7),
+              child: AppGlyphIcon(
+                AppGlyph.search,
+                size: 14,
+                color: colors.outline,
+              ),
+            ),
+            suffixIcon: controller.text.isEmpty
+                ? null
+                : IconButton(
+                    key: const ValueKey('blocking-clear'),
+                    tooltip: context.l10n.blockingClearSearch,
+                    onPressed: enabled
+                        ? () {
+                            controller.clear();
+                            onChanged('');
+                          }
+                        : null,
+                    icon: AppGlyphIcon(
+                      AppGlyph.close,
+                      size: 14,
+                      color: colors.outline,
+                    ),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class BlockingInfoCard extends StatelessWidget {
@@ -377,18 +469,23 @@ class BlockingInfoCard extends StatelessWidget {
     required this.description,
     this.action,
     this.tone,
+    this.note = false,
     super.key,
   });
   final String title, description;
   final Widget? action;
   final Color? tone;
+  final bool note;
   @override
   Widget build(BuildContext context) => AppSurface.frosted(
     cornerRadius: 16,
     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 52),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: EdgeInsets.symmetric(
+          horizontal: note ? 14 : 12,
+          vertical: note ? 12 : 2,
+        ),
         child: Row(
           children: [
             Expanded(
@@ -403,7 +500,7 @@ class BlockingInfoCard extends StatelessWidget {
                         height: 6,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: tone ?? Theme.of(context).colorScheme.error,
+                          color: tone ?? blockingWarning(context),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -413,25 +510,33 @@ class BlockingInfoCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 11,
                             height: 16 / 11,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: note ? 6 : 2),
                   Text(
                     description,
                     style: TextStyle(
                       fontSize: 10,
-                      height: 14 / 10,
+                      height: note ? 1.9 : 1.4,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            if (action != null) ...[const SizedBox(width: 8), action!],
+            if (action != null) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .34,
+                ),
+                child: action!,
+              ),
+            ],
           ],
         ),
       ),
@@ -464,6 +569,8 @@ class BlockingPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: primary && onPressed != null
               ? colors.primaryContainer
+              : primary
+              ? colors.surfaceContainerHighest
               : colors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(999),
         ),
@@ -472,6 +579,7 @@ class BlockingPill extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             height: 16 / 12,
+            fontWeight: primary ? FontWeight.w500 : FontWeight.w400,
             color: primary && onPressed != null
                 ? colors.primary
                 : colors.onSurfaceVariant,
@@ -533,7 +641,7 @@ class BlockingEntryRow extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       height: 19 / 13,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 3),

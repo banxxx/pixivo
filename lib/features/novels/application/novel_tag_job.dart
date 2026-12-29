@@ -21,6 +21,8 @@ class NovelTagJobState {
     this.results = const {},
     this.errors = const {},
     this.phase = NovelTagPhase.idle,
+    this.processed = 0,
+    this.verifying = false,
     this.started = false,
     this.stopRequested = false,
     this.identity,
@@ -32,6 +34,10 @@ class NovelTagJobState {
   final Map<String, NovelTagOutcome> results;
   final Map<String, AppFailure> errors;
   final NovelTagPhase phase;
+
+  /// Previously confirmed entries plus items visited in this pass.
+  final int processed;
+  final bool verifying;
   final bool started;
   final bool stopRequested;
 
@@ -92,6 +98,8 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
     bool? started,
     bool? stopRequested,
     bool? completionNotified,
+    int? processed,
+    bool? verifying,
   }) {
     state = NovelTagJobState(
       identity: state.identity,
@@ -102,6 +110,8 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
       results: state.results,
       errors: state.errors,
       phase: phase,
+      processed: processed ?? state.processed,
+      verifying: verifying ?? state.verifying,
       started: started ?? state.started,
       stopRequested: stopRequested ?? state.stopRequested,
     );
@@ -115,6 +125,10 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
       visibility: state.visibility,
       entries: state.entries,
       phase: state.phase,
+      processed: state.phase == NovelTagPhase.writing
+          ? state.processed + 1
+          : state.processed,
+      verifying: state.verifying,
       started: state.started,
       stopRequested: state.stopRequested,
       results: {...state.results, id: value},
@@ -153,17 +167,25 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
       throw const AppFailure(AppFailureKind.authenticationRequired);
     }
     final s = ref.read(p);
-    if (!ok || s.detail == null || s.uncertain) {
+    // The batch may report a lost target without clearing the single-item
+    // write guard. A failed read must never classify an old snapshot.
+    final detail = s.detail;
+    final lostTarget =
+        allowChangedBookmark &&
+        s.bookmarkRead &&
+        detail != null &&
+        (!detail.isBookmarked ||
+            detail.visibility != null && detail.visibility != state.visibility);
+    if (detail == null || (!ok || s.uncertain) && !lostTarget) {
       throw s.failure ?? const AppFailure(AppFailureKind.invalidData);
     }
     if ((!allowChangedBookmark &&
-            (!s.detail!.isBookmarked ||
-                s.detail!.visibility != state.visibility)) ||
+            (!detail.isBookmarked || detail.visibility != state.visibility)) ||
         ref.read(novelGateProvider(fresh)) != null ||
         ref.read(novelGateProvider(n)) != null) {
       throw const AppFailure(AppFailureKind.permissionDenied);
     }
-    return (fresh, s.detail!);
+    return (fresh, detail);
   }
 
   Future<bool> prepare(
@@ -267,7 +289,13 @@ class NovelTagJob extends Notifier<NovelTagJobState> {
     final targets = state.entries
         .where((n) => state.remaining.contains(n.id))
         .toList();
-    _phase(NovelTagPhase.writing, started: true, stopRequested: false);
+    _phase(
+      NovelTagPhase.writing,
+      started: true,
+      stopRequested: false,
+      verifying: readOnly,
+      processed: state.added.length,
+    );
     for (final n in targets) {
       if (state.stopRequested) break;
       if (!_valid(g, scope)) return;

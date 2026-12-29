@@ -2,7 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/series_metadata.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
 import 'novel_widgets.dart';
@@ -22,7 +26,7 @@ class NovelSeriesHero extends StatelessWidget {
     final l = context.l10n;
     return SizedBox(
       key: const ValueKey('ns-hero'),
-      height: large ? 260 : 180,
+      height: large ? 304 : 180,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -42,14 +46,18 @@ class NovelSeriesHero extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, large ? 16 : 36),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 64,
+                    minHeight: 20,
+                  ),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+                    horizontal: 12,
+                    vertical: 3.5,
                   ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF6C453),
@@ -57,8 +65,10 @@ class NovelSeriesHero extends StatelessWidget {
                   ),
                   child: Text(
                     l.novelSeriesHeading,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 9,
+                      height: 13 / 9,
                       color: Color(0xFF17181A),
                     ),
                   ),
@@ -71,22 +81,27 @@ class NovelSeriesHero extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 24,
+                    height: 1.45,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  series.count == null
-                      ? l.novelSeriesMetadataUnavailable
-                      : l.novelSeriesCount(series.count.toString()),
-                  maxLines: 2,
-                  style: const TextStyle(fontSize: 10, color: Colors.white),
-                ),
-                if (cover != null)
-                  Text(
-                    l.novelSeriesSourceCover,
-                    style: const TextStyle(fontSize: 9, color: Colors.white70),
+                  [
+                    if (series.count == null)
+                      l.novelSeriesMetadataUnavailable
+                    else
+                      l.novelSeriesCount(series.count.toString()),
+                    if (cover != null) l.novelSeriesSourceCover,
+                  ].join(' · '),
+                  maxLines: large ? 3 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 16 / 11,
+                    color: Color(0xCCFFFFFF),
                   ),
+                ),
               ],
             ),
           ),
@@ -97,7 +112,8 @@ class NovelSeriesHero extends StatelessWidget {
 }
 
 class NovelSeriesStats extends StatelessWidget {
-  final String? total, updated;
+  final int? total;
+  final String? updated;
   final bool chapterSources;
   const NovelSeriesStats({
     this.total,
@@ -112,6 +128,10 @@ class NovelSeriesStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final sum = total;
+    final sumLabel = chapterSources
+        ? l.novelSeriesChapterSum
+        : l.novelSeriesTotalText;
     return SizedBox(
       key: const ValueKey('ns-stats'),
       height: large ? (updated == null ? 88 : 128) : 56,
@@ -120,8 +140,12 @@ class NovelSeriesStats extends StatelessWidget {
           for (final item in [
             (series.count?.toString() ?? '—', l.novelSeriesChapters),
             (
-              total ?? '—',
-              chapterSources ? l.novelSeriesChapterSum : l.novelSeriesTotalText,
+              sum == null
+                  ? '—'
+                  : sum < 10000
+                  ? sum.toString()
+                  : seriesCountLabel(context, sum),
+              sumLabel,
             ),
             (
               updated ?? '—',
@@ -140,8 +164,13 @@ class NovelSeriesStats extends StatelessWidget {
                       item.$1,
                       maxLines: 1,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: large && item.$1 == updated ? 10 : 14,
+                      semanticsLabel: item.$2 == sumLabel
+                          ? sum?.toString()
+                          : null,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -179,6 +208,12 @@ class NovelSeriesChapterRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     final blocked = ref.watch(novelGateProvider(novel)) != null;
+    final meta = [
+      if (!blocked && novel.textLength != null)
+        l.novelRankLength(seriesCountLabel(context, novel.textLength!)),
+      if (!blocked && novel.createdAt != null)
+        seriesDateLabel(context, novel.createdAt!),
+    ];
     return Semantics(
       label: blocked ? l.novelSeriesChapterHidden : null,
       child: InkWell(
@@ -190,12 +225,16 @@ class NovelSeriesChapterRow extends ConsumerWidget {
           child: Row(
             children: [
               SizedBox(
-                width: 24,
+                width: large ? 48 : 24,
                 child: Text(
                   index.toString().padLeft(2, '0'),
                   style: TextStyle(
-                    fontSize: 12,
-                    color: current ? colors.primary : colors.onSurfaceVariant,
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: current && !blocked
+                        ? AppActionColors.of(context).onSoft
+                        : colors.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -207,12 +246,18 @@ class NovelSeriesChapterRow extends ConsumerWidget {
                       blocked ? l.novelSeriesChapterHidden : novel.title,
                       maxLines: large ? 3 : 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12),
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 17 / 12,
+                        fontWeight: current && !blocked
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
                     ),
-                    if (!blocked && novel.textLength != null) ...[
-                      const SizedBox(height: 4),
+                    if (meta.isNotEmpty) ...[
+                      const SizedBox(height: 2),
                       Text(
-                        l.novelRankLength(novel.textLength.toString()),
+                        meta.join(' · '),
                         style: TextStyle(
                           fontSize: 9,
                           color: colors.onSurfaceVariant,
@@ -225,15 +270,15 @@ class NovelSeriesChapterRow extends ConsumerWidget {
               if (!blocked && (current || completed))
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text(
+                  child: ReadingBadge(
                     current ? l.novelSeriesReading : l.novelSeriesRead,
-                    style: TextStyle(fontSize: 9, color: colors.primary),
+                    pill: true,
                   ),
                 ),
-              Icon(
-                blocked ? Icons.lock_outline : Icons.chevron_right,
-                size: 16,
-                color: colors.onSurfaceVariant,
+              AppGlyphIcon(
+                blocked ? AppGlyph.lockOutline : AppGlyph.chevronRight,
+                size: 14,
+                color: colors.outline,
               ),
             ],
           ),
@@ -269,13 +314,21 @@ class NovelSeriesStatus extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: colors.surfaceContainerHighest,
+                color: CollectionStyle.raised(context),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                empty ? Icons.menu_book_outlined : Icons.cloud_off,
-                size: 30,
-                color: colors.onSurfaceVariant,
+              child: Center(
+                child: empty
+                    ? AppGlyphIcon(
+                        AppGlyph.book,
+                        size: 26,
+                        color: colors.onSurfaceVariant,
+                      )
+                    : Icon(
+                        Icons.cloud_off_outlined,
+                        size: 28,
+                        color: colors.onSurfaceVariant,
+                      ),
               ),
             ),
             const SizedBox(height: 16),
@@ -305,6 +358,7 @@ class NovelSeriesStatus extends StatelessWidget {
               child: FilledButton(
                 key: const ValueKey('ns-retry'),
                 onPressed: onRetry,
+                style: CollectionStyle.button(context, size: 14),
                 child: Text(context.l10n.reload),
               ),
             ),

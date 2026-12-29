@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../application/artwork_feed_controller.dart';
@@ -74,6 +74,7 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
     try {
       return await showAppDialog<bool>(
         context: context,
+        barrierColor: CollectionStyle.scrim(context),
         builder: (_) => FavoritesScopeGuard(scope: scope, child: child),
       );
     } finally {
@@ -296,7 +297,7 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
         s.bookmarkTagCreatePageTitle3,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: favoritesText(context, 15, weight: FontWeight.w600),
+        style: favoritesText(context, 15, weight: FontWeight.w500),
       ),
       actions: [
         TextButton(
@@ -355,41 +356,42 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
                     children: [
                       Text(
                         s.bookmarkTagCreatePageLabelText,
-                        style: favoritesText(context, 11, secondary: true),
+                        style: favoritesText(context, 10, secondary: true),
                       ),
                       const SizedBox(height: 8),
-                      TextField(
-                        key: const ValueKey('bookmark-tag-name'),
-                        controller: _name,
-                        enabled: !_busy && !unknown,
-                        style: favoritesText(context, 14),
-                        onChanged: (_) => setState(() {
-                          _full.clear();
-                        }),
-                        decoration: InputDecoration(
-                          hintText: s.tagsNameHint,
-                          isDense: true,
-                          filled: true,
-                          fillColor: c.surfaceContainerLow,
-                          suffixIcon: IconButton(
-                            tooltip: s.clear,
-                            onPressed: _busy || unknown
-                                ? null
-                                : () => setState(() {
-                                    _name.clear();
-                                    _full.clear();
-                                  }),
-                            icon: const AppGlyphIcon(AppGlyph.close, size: 14),
+                      Stack(
+                        alignment: Alignment.centerRight,
+                        children: [
+                          TextField(
+                            key: const ValueKey('bookmark-tag-name'),
+                            controller: _name,
+                            enabled: !_busy && !unknown,
+                            style: favoritesText(context, 14),
+                            onChanged: (_) => setState(() {
+                              _full.clear();
+                            }),
+                            decoration: CollectionStyle.field(
+                              context,
+                              s.tagsNameHint,
+                              clearable: true,
+                            ),
                           ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
+                          if (_name.text.isNotEmpty)
+                            IconButton(
+                              tooltip: s.clear,
+                              onPressed: _busy || unknown
+                                  ? null
+                                  : () => setState(() {
+                                      _name.clear();
+                                      _full.clear();
+                                    }),
+                              icon: Icon(
+                                Icons.highlight_off,
+                                size: 15,
+                                color: c.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -433,7 +435,7 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
                     child: Text(s.tagsReconcile),
                   ),
                 ),
-              if (_full.isNotEmpty)
+              if (_full.isNotEmpty && !_awaitingConfirmation)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -450,25 +452,40 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
                 child: Padding(
                   key: const ValueKey('tag-pick-header'),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
                     children: [
-                      Expanded(
-                        child: Text(
-                          '${s.tagsPick} · ${s.bookmarksPageTitle2('${_selected.length}')}',
-                          style: favoritesText(context, 11),
-                        ),
-                      ),
-                      TextButton(
-                        key: const ValueKey('tag-select-loaded'),
-                        onPressed: _busy || unknown
-                            ? null
-                            : () => setState(
-                                () => _selected.addAll(items.map((a) => a.id)),
+                      Text(s.tagsPick, style: favoritesText(context, 11)),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            s.bookmarksPageTitle2('${_selected.length}'),
+                            style: favoritesText(context, 9, secondary: true),
+                          ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 8,
                               ),
-                        child: Text(
-                          s.bookmarkTagCreatePageChild4,
-                          style: const TextStyle(fontSize: 10),
-                        ),
+                              minimumSize: const Size(48, 48),
+                            ),
+                            key: const ValueKey('tag-select-loaded'),
+                            onPressed: _busy || unknown
+                                ? null
+                                : () => setState(
+                                    () => _selected.addAll(
+                                      items.map((a) => a.id),
+                                    ),
+                                  ),
+                            child: Text(
+                              s.bookmarkTagCreatePageChild4,
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -481,20 +498,14 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
                 emptyTitle: s.bookmarkTagCreatePageEmptyTitle,
                 artworkSliver: ArtworkGrid(
                   artworks: items,
-                  selectedIds: _selected,
-                  selectionEnabled: !_busy && !unknown,
-                  onSelectionChanged: (id) => setState(() {
-                    if (!_selected.add(id)) {
-                      _selected.remove(id);
-                      _retained.remove(id);
-                    }
-                    _full.remove(id);
-                  }),
+                  mainAxisSpacing: 10,
                   cardBuilder: (artwork) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       ArtworkCard(
                         artwork: artwork,
+                        presentation: ArtworkCardPresentation.tagPicker,
+                        bottomSpacing: 0,
                         selected: _selected.contains(artwork.id),
                         onSelectionChanged: _busy || unknown
                             ? null
@@ -506,7 +517,7 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
                                 _full.remove(artwork.id);
                               }),
                       ),
-                      if (_full.contains(artwork.id))
+                      if (_full.contains(artwork.id) && !_awaitingConfirmation)
                         Padding(
                           padding: const EdgeInsets.all(4),
                           child: Text(

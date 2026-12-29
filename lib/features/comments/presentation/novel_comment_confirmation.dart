@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../domain/comment.dart';
 import 'comment_sheet.dart';
@@ -13,32 +15,40 @@ class NovelCommentConfirmation extends StatelessWidget {
     required this.message,
     required this.confirmLabel,
     required this.onConfirm,
-    this.icon,
+    this.cancelKey,
+    this.onCancel,
     this.saving = false,
     this.failed = false,
     super.key,
   });
   final CommentQuery query;
   final String title, message, confirmLabel, keyPrefix;
-  final Widget? icon;
+  final Key? cancelKey;
+  final VoidCallback? onCancel;
   final bool saving, failed;
   final VoidCallback? onConfirm;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
-    final danger = colors.brightness == Brightness.light
-        ? const Color(0xFFFF4D4F)
+    final light = colors.brightness == Brightness.light;
+    final actions = AppActionColors.of(context);
+    final standard =
+        actions.fill ==
+        (light ? AppActionColors.light : AppActionColors.dark).fill;
+    final danger = standard
+        ? (light ? const Color(0xFFFF4D4F) : const Color(0xFFBD3042))
         : colors.error;
-    final dangerSurface = colors.brightness == Brightness.light
-        ? const Color(0xFFFDECEC)
+    final dangerSurface = standard
+        ? (light ? const Color(0xFFFDECEC) : const Color(0xFF40242D))
         : colors.errorContainer;
+    final warning = standard && !light ? const Color(0xFFFF8490) : danger;
     final buttonStyle = commentButtonStyle(context).copyWith(
       textStyle: const WidgetStatePropertyAll(
         TextStyle(
           fontFamily: 'Noto Sans SC',
           fontSize: 14,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
@@ -55,6 +65,7 @@ class NovelCommentConfirmation extends StatelessWidget {
             vertical: 24,
           ),
           child: AppFrostedModalSurface(
+            elevatedFrost: true,
             child: SingleChildScrollView(
               child: ConstrainedBox(
                 key: ValueKey('$keyPrefix-dialog'),
@@ -74,13 +85,11 @@ class NovelCommentConfirmation extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Center(
-                          child:
-                              icon ??
-                              Icon(
-                                Icons.warning_amber_rounded,
-                                size: 23,
-                                color: danger,
-                              ),
+                          child: AppGlyphIcon(
+                            AppGlyph.triangleAlert,
+                            size: 23,
+                            color: warning,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -91,7 +100,7 @@ class NovelCommentConfirmation extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 20,
                           height: 1.45,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -124,10 +133,11 @@ class NovelCommentConfirmation extends StatelessWidget {
                       LayoutBuilder(
                         builder: (context, bounds) {
                           final cancel = TextButton(
-                            key: ValueKey('$keyPrefix-cancel'),
+                            key: cancelKey ?? ValueKey('$keyPrefix-cancel'),
                             onPressed: saving
                                 ? null
-                                : () => Navigator.pop(context, false),
+                                : onCancel ??
+                                      () => Navigator.pop(context, false),
                             style: buttonStyle.copyWith(
                               backgroundColor: WidgetStatePropertyAll(
                                 colors.brightness == Brightness.light
@@ -144,7 +154,15 @@ class NovelCommentConfirmation extends StatelessWidget {
                             key: ValueKey('$keyPrefix-confirm'),
                             onPressed: onConfirm,
                             style: buttonStyle.copyWith(
-                              backgroundColor: WidgetStatePropertyAll(danger),
+                              backgroundColor: WidgetStateProperty.resolveWith(
+                                (states) =>
+                                    states.contains(WidgetState.disabled)
+                                    ? danger.withValues(alpha: .55)
+                                    : danger,
+                              ),
+                              foregroundColor: WidgetStatePropertyAll(
+                                standard ? Colors.white : colors.onError,
+                              ),
                             ),
                             child: Text(confirmLabel),
                           );

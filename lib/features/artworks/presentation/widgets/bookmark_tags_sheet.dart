@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../shared/theme/collection_style.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../../shared/widgets/app_frosted_modal_surface.dart';
@@ -49,6 +50,9 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
     final state = ref.watch(bookmarkTagsProvider(widget.query));
     final controller = ref.read(bookmarkTagsProvider(widget.query).notifier);
     final search = _search.trim().toLowerCase();
+    final scope = widget.query.visibility == BookmarkVisibility.public
+        ? s.publicVisibility
+        : s.privateVisibility;
     final tags = state.items
         .where((t) => t.name.toLowerCase().contains(search))
         .toList();
@@ -99,10 +103,11 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: keyboard),
       child: SizedBox(
-        height: available < 568 ? available : 568,
+        height: math.min(available, 534.0),
         child: AppFrostedModalSurface(
           key: const ValueKey('favorites-tags-sheet'),
           sheet: true,
+          elevatedFrost: true,
           child: Column(
             children: [
               SizedBox(
@@ -158,7 +163,7 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
                                   style: favoritesText(
                                     context,
                                     24,
-                                    weight: FontWeight.w600,
+                                    weight: FontWeight.w400,
                                   ),
                                 ),
                               ),
@@ -167,51 +172,53 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
                                   'favorites-tags-close',
                                 ),
                                 tooltip: s.close,
+                                elevatedFrost: true,
                                 onPressed: () => Navigator.pop(context),
                               ),
                             ],
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            s.favoritesTagsScope(
-                              widget.query.visibility ==
-                                      BookmarkVisibility.public
-                                  ? s.publicVisibility
-                                  : s.privateVisibility,
-                              state.items.length.toString(),
-                            ),
+                            state.hasLoaded
+                                ? s.favoritesTagsScope(
+                                    scope,
+                                    state.items.length.toString(),
+                                  )
+                                : '$scope · ${s.tagsCountUnknown}',
                             style: favoritesText(context, 9, secondary: true),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             key: const ValueKey('favorites-tags-search'),
-                            style: favoritesText(context, 12),
+                            style: favoritesText(context, 10),
                             onChanged: (value) =>
                                 setState(() => _search = value),
-                            decoration: InputDecoration(
-                              hintText: s.favoritesSearchLoadedTags,
-                              isDense: true,
-                              filled: true,
-                              fillColor: c.surfaceContainerLow,
-                              prefixIcon: const Padding(
-                                padding: EdgeInsets.all(12),
-                                child: AppGlyphIcon(AppGlyph.search, size: 16),
-                              ),
-                              border: OutlineInputBorder(
-                                borderSide: BorderSide.none,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderSide: BorderSide.none,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
+                            decoration:
+                                CollectionStyle.field(
+                                  context,
+                                  s.favoritesSearchLoadedTags,
+                                  search: true,
+                                  inset: true,
+                                ).copyWith(
+                                  prefixIconConstraints: const BoxConstraints(
+                                    minWidth: 32,
+                                  ),
+                                  prefixIcon: Center(
+                                    widthFactor: 1,
+                                    heightFactor: 1,
+                                    child: AppGlyphIcon(
+                                      AppGlyph.search,
+                                      size: 13,
+                                      color: c.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
                           ),
                           const SizedBox(height: 8),
                           Container(
                             key: const ValueKey('favorites-tags-list'),
                             decoration: BoxDecoration(
-                              color: c.surfaceContainerLow,
+                              color: CollectionStyle.panel(context),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Column(
@@ -298,9 +305,19 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
                                 context,
                                 const BookmarkTagFilter.manage(),
                               ),
-                              child: Text(
-                                s.bookmarksPageChild6,
-                                style: const TextStyle(fontSize: 10),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    s.bookmarksPageChild6,
+                                    style: const TextStyle(fontSize: 10),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const AppGlyphIcon(
+                                    AppGlyph.chevronRight,
+                                    size: 11,
+                                  ),
+                                ],
                               ),
                             ),
                           Text(

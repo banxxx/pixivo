@@ -31,13 +31,14 @@ Future<T?> showAppDialog<T>({
   required WidgetBuilder builder,
   bool barrierDismissible = true,
   bool useSafeArea = true,
+  Color? barrierColor,
 }) => showDialog<T>(
   context: context,
   builder: builder,
   useRootNavigator: true,
   useSafeArea: useSafeArea,
   barrierDismissible: barrierDismissible,
-  barrierColor: AppSurfaces.of(context).scrim,
+  barrierColor: barrierColor ?? AppSurfaces.of(context).scrim,
   animationStyle: AppMotion.of(context).modalStyle(context),
 );
 

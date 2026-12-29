@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Surface roles can change without adding theme branches to feature pages.
 class AppSurfaces extends ThemeExtension<AppSurfaces> {
+  static const darkGlass = Color(0xF2202630);
+  static const darkRaisedShadow = Color(0x38000000);
+
   const AppSurfaces({
     required this.panel,
     required this.modal,
@@ -14,6 +17,7 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     this.panelEdge = const Color(0xFFFFFFFF),
     this.panelShadow = const Color(0x0629313D),
     this.heroShadow = const Color(0x0829313D),
+    this.navigationShadow = const Color(0x0629313D),
     this.navigationInactive = const Color(0xFF77797E),
   });
 
@@ -22,27 +26,32 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
         ? const Color(0xE6FFFFFF)
         : colors.surfaceContainerLow.withValues(alpha: .94),
     modal: colors.surface,
-    navigation: colors.surface.withValues(alpha: .9),
+    navigation: colors.brightness == Brightness.light
+        ? colors.surface.withValues(alpha: .9)
+        : darkGlass,
     scrim: const Color(0x5217181A),
     panelEdge: colors.brightness == Brightness.light
         ? Colors.white
         : colors.onSurface.withValues(alpha: .08),
     panelShadow: colors.brightness == Brightness.light
         ? const Color(0x0629313D)
-        : Colors.black.withValues(alpha: .12),
+        : const Color(0x30000000),
     heroShadow: colors.brightness == Brightness.light
         ? const Color(0x0829313D)
-        : Colors.black.withValues(alpha: .16),
+        : const Color(0x3D000000),
+    navigationShadow: colors.brightness == Brightness.light
+        ? const Color(0x0629313D)
+        : const Color(0x3D000000),
     navigationInactive: colors.brightness == Brightness.light
         ? const Color(0xFF77797E)
-        : colors.onSurfaceVariant,
+        : const Color(0xFFAEB8C8),
   );
 
   final Color panel, modal, navigation, scrim;
   final double navigationBlur;
   final double panelBlur;
   final Color panelEdge, panelShadow;
-  final Color heroShadow, navigationInactive;
+  final Color heroShadow, navigationShadow, navigationInactive;
 
   static AppSurfaces of(BuildContext context) =>
       Theme.of(context).extension<AppSurfaces>() ??
@@ -59,6 +68,7 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     Color? panelEdge,
     Color? panelShadow,
     Color? heroShadow,
+    Color? navigationShadow,
     Color? navigationInactive,
   }) => AppSurfaces(
     panel: panel ?? this.panel,
@@ -70,6 +80,7 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     panelEdge: panelEdge ?? this.panelEdge,
     panelShadow: panelShadow ?? this.panelShadow,
     heroShadow: heroShadow ?? this.heroShadow,
+    navigationShadow: navigationShadow ?? this.navigationShadow,
     navigationInactive: navigationInactive ?? this.navigationInactive,
   );
 
@@ -86,6 +97,11 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
       panelEdge: Color.lerp(panelEdge, other.panelEdge, t)!,
       panelShadow: Color.lerp(panelShadow, other.panelShadow, t)!,
       heroShadow: Color.lerp(heroShadow, other.heroShadow, t)!,
+      navigationShadow: Color.lerp(
+        navigationShadow,
+        other.navigationShadow,
+        t,
+      )!,
       navigationInactive: Color.lerp(
         navigationInactive,
         other.navigationInactive,

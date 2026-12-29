@@ -88,6 +88,7 @@ class _ReadingState extends ConsumerState<AppearanceReadingControls> {
               : null,
           control: AppSegmentedControl<double>(
             compact: true,
+            outlinedSelection: true,
             options: presets,
             value: p?.fontSize ?? -1,
             onChanged: enabled
@@ -108,7 +109,7 @@ class _ReadingState extends ConsumerState<AppearanceReadingControls> {
           subtitle: s.appearanceReadingPaper,
           glyph: AppGlyph.book,
           tone: AppIconTone.amber,
-          width: 144,
+          width: NovelTheme.values.length * 48.0,
           control: Wrap(
             alignment: WrapAlignment.end,
             children: [

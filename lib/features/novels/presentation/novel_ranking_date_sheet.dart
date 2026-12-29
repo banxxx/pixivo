@@ -85,7 +85,7 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
     final labelStyle = TextStyle(
       fontSize: 12,
       height: 17 / 12,
-      fontWeight: const FontWeight(460),
+      fontWeight: FontWeight.w600,
       color: colors.onSurface,
     );
     return AppFrostedModalSurface(
@@ -121,7 +121,7 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                       style: TextStyle(
                         fontSize: 24,
                         height: 35 / 24,
-                        fontWeight: const FontWeight(450),
+                        fontWeight: FontWeight.w600,
                         color: colors.onSurface,
                       ),
                     ),
@@ -156,7 +156,7 @@ class _NovelRankingDateSheetState extends ConsumerState<NovelRankingDateSheet> {
                               style: TextStyle(
                                 fontSize: 15,
                                 height: 22 / 15,
-                                fontWeight: const FontWeight(470),
+                                fontWeight: FontWeight.w600,
                                 color: colors.onSurface,
                               ),
                             ),

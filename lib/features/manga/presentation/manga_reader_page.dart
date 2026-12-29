@@ -33,6 +33,7 @@ import '../domain/manga_typesetting.dart';
 import 'manga_text_layout.dart';
 import 'manga_text_sheets.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/reader_progress_track.dart';
 
 final mangaSystemUiProvider = Provider<Future<void> Function(bool)>(
   (ref) =>
@@ -340,6 +341,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
     final result = await showAppBottomSheet<T>(
       context: context,
       showDragHandle: false,
+      barrierColor: context.mangaDark ? const Color(0x8f05070b) : null,
       backgroundColor: Colors.transparent,
       builder: (context) => MangaReaderScopeGuard(
         scope: widget.scope,
@@ -535,8 +537,19 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
         return;
       }
       bool canEdit() => _valid && identical(_resultFor(index), result);
+      // Prefer a readable multi-character sample when previewing a full page.
       final region =
           result.regions.where((r) => r.id == selected).firstOrNull ??
+          (showLayout
+              ? result.regions
+                    .where(
+                      (r) =>
+                          r.insideBubble &&
+                          r.translated.characters.length > 2 &&
+                          _fallback(result, r) == null,
+                    )
+                    .firstOrNull
+              : null) ??
           result.regions.first;
       setState(() {
         _selectedRegion = selected;
@@ -774,10 +787,9 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                 ? context.l10n.mangaOverviewAllPages('${widget.pages.length}')
                 : context.l10n.mangaOverviewAvailablePages,
             key: const ValueKey('manga-overview-footer'),
-            style: mangaText(
-              12,
-              color: const Color(0xff656d78),
-            ).copyWith(height: 17 / 12),
+            style: context
+                .mangaText(12, color: context.mangaSecondary)
+                .copyWith(height: 17 / 12),
           ),
         ),
       ),
@@ -973,12 +985,14 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                       const SizedBox(height: 4),
                       Text(
                         label,
-                        style: mangaText(
-                          11,
-                          color: tap == null
-                              ? Colors.white38
-                              : Colors.white.withValues(alpha: .8),
-                        ).copyWith(height: 16 / 11),
+                        style: context
+                            .mangaText(
+                              11,
+                              color: tap == null
+                                  ? Colors.white38
+                                  : Colors.white.withValues(alpha: .8),
+                            )
+                            .copyWith(height: 16 / 11),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1020,15 +1034,17 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                               : (doublePage
                                     ? s.mangaPreviousSpread
                                     : s.mangaReaderPageTooltip2),
-                          style: mangaText(
-                            12,
-                            color:
-                                (forward
-                                    ? start + step < widget.pages.length
-                                    : start > 0)
-                                ? Colors.white
-                                : Colors.white38,
-                          ).copyWith(height: 17 / 12),
+                          style: context
+                              .mangaText(
+                                12,
+                                color:
+                                    (forward
+                                        ? start + step < widget.pages.length
+                                        : start > 0)
+                                    ? Colors.white
+                                    : Colors.white38,
+                              )
+                              .copyWith(height: 17 / 12),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1046,10 +1062,9 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                 onPressed: guard(_jumpDialog),
                 child: Text(
                   _counter(start, step),
-                  style: mangaText(
-                    15,
-                    color: Colors.white,
-                  ).copyWith(height: 22 / 15),
+                  style: context
+                      .mangaText(15, color: Colors.white)
+                      .copyWith(height: 22 / 15),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1081,11 +1096,15 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                   child: SliderTheme(
                     data: SliderTheme.of(context).copyWith(
                       trackHeight: 3,
-                      thumbColor: Colors.white,
-                      activeTrackColor: const Color(0xff2f6bff),
-                      inactiveTrackColor: const Color(0x38ffffff),
+                      thumbColor: context.mangaDark
+                          ? context.mangaCard
+                          : Colors.white,
+                      activeTrackColor: context.mangaAccent,
+                      inactiveTrackColor: context.mangaDark
+                          ? const Color(0x382b3340)
+                          : const Color(0x38ffffff),
                       overlayShape: SliderComponentShape.noOverlay,
-                      trackShape: const RectangularSliderTrackShape(),
+                      trackShape: const ReaderProgressTrack(),
                       thumbShape: const RoundSliderThumbShape(
                         enabledThumbRadius: 8,
                       ),
@@ -1166,8 +1185,10 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                           ? guard(() => _jump(start + step))
                           : null)
                     : (start > 0 ? guard(() => _jump(start - step)) : null),
-                icon: Icon(
-                  forward == rtl ? Icons.chevron_left : Icons.chevron_right,
+                icon: MangaControlIcon(
+                  forward == rtl
+                      ? MangaControlGlyph.left
+                      : MangaControlGlyph.right,
                 ),
               );
               final translatedNavigation = Row(
@@ -1183,47 +1204,71 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                       ),
                       child: Text(
                         _counter(start, step),
-                        style: mangaText(13, color: Colors.white),
+                        textAlign: TextAlign.center,
+                        style: context.mangaText(13, color: Colors.white),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     flex: 2,
-                    child: Row(
-                      children: [
-                        for (final (show, label) in [
-                          (false, s.mangaTextOriginal),
-                          (true, s.mangaTextTranslated),
-                        ])
-                          Expanded(
-                            child: TextButton(
-                              key: ValueKey(
-                                show
-                                    ? 'manga-show-translated'
-                                    : 'manga-show-original',
-                              ),
-                              onPressed: () =>
-                                  setState(() => _showTranslated = show),
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0xef20232a),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Row(
+                        children: [
+                          for (final (show, label) in [
+                            (false, s.mangaTextOriginal),
+                            (true, s.mangaTextTranslated),
+                          ])
+                            Expanded(
+                              child: TextButton(
+                                key: ValueKey(
+                                  show
+                                      ? 'manga-show-translated'
+                                      : 'manga-show-original',
                                 ),
-                                backgroundColor: _showTranslated == show
-                                    ? Colors.white
-                                    : const Color(0x26ffffff),
-                                foregroundColor: _showTranslated == show
-                                    ? const Color(0xff15171b)
-                                    : Colors.white,
-                              ).withoutPressOverlay(),
-                              child: Text(
-                                label,
-                                style: const TextStyle(fontSize: 14),
+                                onPressed: () =>
+                                    setState(() => _showTranslated = show),
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  backgroundColor: _showTranslated == show
+                                      ? context.mangaDark
+                                            ? context.mangaCard
+                                            : Colors.white
+                                      : Colors.transparent,
+                                  side:
+                                      context.mangaDark &&
+                                          _showTranslated == show
+                                      ? BorderSide(color: context.mangaAccent)
+                                      : BorderSide.none,
+                                  foregroundColor: _showTranslated == show
+                                      ? context.mangaDark
+                                            ? context.mangaInk
+                                            : const Color(0xff15171b)
+                                      : Colors.white,
+                                ).withoutPressOverlay(),
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: _showTranslated == show
+                                        ? FontWeight.w500
+                                        : FontWeight.w400,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1234,49 +1279,6 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                 context,
                 _translation.request?.targetLanguage ??
                     MangaLanguage.simplifiedChinese,
-              );
-              final translationActions = Row(
-                key: const ValueKey('manga-text-actions'),
-                children: [
-                  Expanded(
-                    child: Text(
-                      _translation.engine is MangaSampleEngine
-                          ? s.mangaDemoTarget(targetLabel)
-                          : targetLabel,
-                      style: mangaText(12, color: Colors.white70),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  TextButton(
-                    key: const ValueKey('manga-open-text-list'),
-                    onPressed: hasCurrentText ? () => _textFlow() : null,
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(88, 48),
-                      padding: EdgeInsets.zero,
-                      foregroundColor: Colors.white,
-                    ).withoutPressOverlay(),
-                    child: Text(
-                      s.mangaTextCompare,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                  TextButton(
-                    key: const ValueKey('manga-open-typesetting'),
-                    onPressed: hasCurrentText && !_translation.running
-                        ? () => _textFlow(layout: true)
-                        : null,
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(88, 48),
-                      padding: EdgeInsets.zero,
-                      foregroundColor: Colors.white,
-                    ).withoutPressOverlay(),
-                    child: Text(
-                      s.mangaTextLayout,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                ],
               );
               final notice =
                   _layoutMessage ??
@@ -1289,6 +1291,119 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                   : s.mangaTextPending('$fallbackCount')
                             : null
                       : null);
+              // Keep the region markers visible above the translated toolbar.
+              final inlineFallback =
+                  notice != null &&
+                  _layoutMessage == null &&
+                  hasCurrentText &&
+                  fallbackCount > 0;
+              final viewFallback = TextButton(
+                key: const ValueKey('manga-layout-view'),
+                onPressed: () => _textFlow(),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  padding: EdgeInsets.zero,
+                  foregroundColor: Colors.white,
+                ).withoutPressOverlay(),
+                child: Text(
+                  s.mangaTextView,
+                  style: context.mangaText(13, color: Colors.white),
+                ),
+              );
+              final translationInfo = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _translation.engine is MangaSampleEngine
+                        ? s.mangaDemoTarget(targetLabel)
+                        : targetLabel,
+                    style: context.mangaText(
+                      12,
+                      color: const Color(0xccffffff),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (inlineFallback)
+                    Text(
+                      notice,
+                      key: const ValueKey('manga-layout-notice-copy'),
+                      style: context.mangaText(11, color: Colors.white),
+                    ),
+                ],
+              );
+              final translationButtons = <Widget>[
+                TextButton(
+                  key: const ValueKey('manga-open-text-list'),
+                  onPressed: hasCurrentText ? () => _textFlow() : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(88, 48),
+                    padding: EdgeInsets.zero,
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor: Colors.white54,
+                  ).withoutPressOverlay(),
+                  child: Text(
+                    s.mangaTextCompare,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey('manga-open-typesetting'),
+                  onPressed: hasCurrentText && !_translation.running
+                      ? () => _textFlow(layout: true)
+                      : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(88, 48),
+                    padding: EdgeInsets.zero,
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor: Colors.white54,
+                  ).withoutPressOverlay(),
+                  child: Text(
+                    s.mangaTextLayout,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ];
+              final wrapTranslation =
+                  constraints.maxWidth - (wideControls ? 80 : 32) <
+                  176 +
+                      (inlineFallback ? 48 : 0) +
+                      scaler.scale(inlineFallback ? 134 : 84);
+              const actionsKey = ValueKey('manga-text-actions');
+              final translationActions = wrapTranslation
+                  ? Column(
+                      key: actionsKey,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: translationInfo),
+                            if (inlineFallback) viewFallback,
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            for (final action in translationButtons)
+                              Expanded(child: action),
+                          ],
+                        ),
+                      ],
+                    )
+                  : Row(
+                      key: actionsKey,
+                      children: [
+                        Expanded(child: translationInfo),
+                        if (inlineFallback) viewFallback,
+                        ...translationButtons,
+                      ],
+                    );
               return Stack(
                 fit: StackFit.expand,
                 children: [
@@ -1472,11 +1587,13 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                     key: const ValueKey('manga-controls-title'),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: mangaText(
-                                      16,
-                                      color: Colors.white,
-                                      weight: FontWeight.w600,
-                                    ).copyWith(height: 23 / 16),
+                                    style: context
+                                        .mangaText(
+                                          16,
+                                          color: Colors.white,
+                                          weight: FontWeight.w600,
+                                        )
+                                        .copyWith(height: 23 / 16),
                                   ),
                                   if (series != null) const SizedBox(height: 2),
                                   if (series != null)
@@ -1494,10 +1611,12 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: mangaText(
-                                        12,
-                                        color: const Color(0xb3ffffff),
-                                      ).copyWith(height: 17 / 12),
+                                      style: context
+                                          .mangaText(
+                                            12,
+                                            color: const Color(0xb3ffffff),
+                                          )
+                                          .copyWith(height: 17 / 12),
                                     ),
                                 ],
                               ),
@@ -1522,7 +1641,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (notice != null)
+                          if (notice != null && !inlineFallback)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                               child: Container(
@@ -1546,7 +1665,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                         key: const ValueKey(
                                           'manga-layout-notice-copy',
                                         ),
-                                        style: mangaText(
+                                        style: context.mangaText(
                                           13,
                                           color: Colors.white,
                                         ),
@@ -1564,31 +1683,14 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                         },
                                         child: Text(
                                           s.mangaTextUndo,
-                                          style: mangaText(
+                                          style: context.mangaText(
                                             13,
                                             color: const Color(0xffafc9ff),
                                           ),
                                         ),
                                       )
                                     else if (hasCurrentText)
-                                      TextButton(
-                                        key: const ValueKey(
-                                          'manga-layout-view',
-                                        ),
-                                        onPressed: () => _textFlow(),
-                                        style: TextButton.styleFrom(
-                                          minimumSize: const Size(48, 48),
-                                          padding: EdgeInsets.zero,
-                                          foregroundColor: Colors.white,
-                                        ).withoutPressOverlay(),
-                                        child: Text(
-                                          s.mangaTextView,
-                                          style: mangaText(
-                                            13,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
+                                      viewFallback,
                                   ],
                                 ),
                               ),
@@ -1607,7 +1709,15 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                   Color(0xeb0b0c0e),
                                   Color(0xf50b0c0e),
                                 ],
-                                stops: [0, wideControls ? .35 : .22, 1],
+                                stops: [
+                                  0,
+                                  hasTranslations && wrapTranslation
+                                      ? .09
+                                      : wideControls
+                                      ? .35
+                                      : .22,
+                                  1,
+                                ],
                               ),
                             ),
                             child: SingleChildScrollView(
@@ -1632,7 +1742,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                         onPressed: _save,
                                         child: Text(
                                           s.mangaProgressFailed,
-                                          style: mangaText(
+                                          style: context.mangaText(
                                             12,
                                             color: Colors.white,
                                           ),
@@ -1641,7 +1751,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                     if (widget.detail.snapshotSavedAt != null)
                                       Text(
                                         s.mangaReaderPageChildren5,
-                                        style: mangaText(
+                                        style: context.mangaText(
                                           12,
                                           color: Colors.white,
                                         ),
@@ -1692,7 +1802,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                     if (series == null)
                                       Text(
                                         s.mangaStandalone,
-                                        style: mangaText(
+                                        style: context.mangaText(
                                           12,
                                           color: Colors.white70,
                                         ),
@@ -1703,7 +1813,7 @@ class _MangaReaderState extends ConsumerState<_MangaReader>
                                         onPressed: _finish,
                                         child: Text(
                                           s.mangaReaderPageChild5,
-                                          style: mangaText(
+                                          style: context.mangaText(
                                             12,
                                             color: Colors.white,
                                           ),

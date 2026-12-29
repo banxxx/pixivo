@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../application/novel_providers.dart';
@@ -12,6 +14,7 @@ class NovelFavoriteRow extends ConsumerWidget {
     required this.novel,
     required this.onOpen,
     required this.onEdit,
+    this.result = false,
     this.selected,
     this.onSelect,
     super.key,
@@ -19,26 +22,62 @@ class NovelFavoriteRow extends ConsumerWidget {
   final Novel novel;
   final VoidCallback? onOpen, onEdit, onSelect;
   final bool? selected;
+  final bool result;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n, c = Theme.of(context).colorScheme;
     final hidden = ref.watch(novelGateProvider(novel)) != null;
     final large = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final actions = AppActionColors.of(context);
     final action = selected != null
-        ? Checkbox(
-            key: ValueKey('nf-check-${novel.id}'),
-            shape: const CircleBorder(),
-            value: selected!,
-            onChanged: hidden || onSelect == null ? null : (_) => onSelect!(),
+        ? Stack(
+            alignment: AlignmentDirectional.centerEnd,
+            children: [
+              Checkbox(
+                key: ValueKey('nf-check-${novel.id}'),
+                value: selected!,
+                fillColor: const WidgetStatePropertyAll(Colors.transparent),
+                checkColor: Colors.transparent,
+                side: BorderSide.none,
+                onChanged: hidden || onSelect == null
+                    ? null
+                    : (_) => onSelect!(),
+              ),
+              IgnorePointer(
+                child: Container(
+                  width: 23,
+                  height: 23,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected! ? actions.fill : null,
+                    border: selected!
+                        ? null
+                        : Border.all(color: c.outlineVariant, width: 1.5),
+                  ),
+                  child: selected!
+                      ? AppGlyphIcon(
+                          AppGlyph.check,
+                          size: 13,
+                          color: actions.onFill,
+                        )
+                      : null,
+                ),
+              ),
+            ],
           )
         : IconButton(
+            alignment: AlignmentDirectional.centerEnd,
+            padding: EdgeInsets.zero,
             key: ValueKey('nf-edit-${novel.id}'),
             tooltip: l.nfEdit,
             onPressed: hidden ? null : onEdit,
-            icon: const AppGlyphIcon(
-              AppGlyph.heartFilled,
+            icon: AppGlyphIcon(
+              result || hidden ? AppGlyph.heartOutline : AppGlyph.heartFilled,
               size: 12,
-              color: Color(0xFFFF4F5D),
+              color: result || hidden
+                  ? c.onSurfaceVariant
+                  : const Color(0xFFFF454C),
             ),
           );
     final content = Column(
@@ -49,7 +88,11 @@ class NovelFavoriteRow extends ConsumerWidget {
           hidden ? l.nfHidden : novel.title,
           maxLines: large ? 3 : 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
+            height: 1.4,
+          ),
         ),
         if (!hidden) ...[
           const SizedBox(height: 3),
@@ -73,8 +116,8 @@ class NovelFavoriteRow extends ConsumerWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: c.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(4),
+                        color: CollectionStyle.panel(context),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         tag,
@@ -149,10 +192,12 @@ class NovelFavoriteStatus extends StatelessWidget {
     required this.message,
     required this.action,
     required this.onAction,
+    this.tags = false,
     super.key,
   });
   final String title, message, action;
   final VoidCallback onAction;
+  final bool tags;
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
@@ -169,13 +214,14 @@ class NovelFavoriteStatus extends StatelessWidget {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: c.surfaceContainerHighest,
+                    color: CollectionStyle.raised(context),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    Icons.menu_book_outlined,
-                    size: 28,
-                    color: c.onSurfaceVariant,
+                  child: Center(
+                    child: CustomPaint(
+                      size: const Size.square(28),
+                      painter: _CollectionOutline(tags, c.onSurfaceVariant),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -204,6 +250,7 @@ class NovelFavoriteStatus extends StatelessWidget {
                       ? 72
                       : 48,
                   child: FilledButton(
+                    style: CollectionStyle.button(context, size: 14),
                     key: const ValueKey('nf-status-action'),
                     onPressed: onAction,
                     child: Text(action),
@@ -216,4 +263,61 @@ class NovelFavoriteStatus extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CollectionOutline extends CustomPainter {
+  const _CollectionOutline(this.tags, this.color);
+  final bool tags;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 1.8;
+    if (tags) {
+      final shape = Path()
+        ..moveTo(6, 4)
+        ..quadraticBezierTo(6, 2, 8, 2)
+        ..lineTo(13.2, 2)
+        ..quadraticBezierTo(14.2, 2, 15, 2.8)
+        ..lineTo(21.3, 9.1)
+        ..quadraticBezierTo(22.7, 10.5, 21.3, 11.9)
+        ..lineTo(15.9, 17.3)
+        ..quadraticBezierTo(14.5, 18.7, 13.1, 17.3)
+        ..lineTo(6.8, 11)
+        ..quadraticBezierTo(6, 10.2, 6, 9.2)
+        ..close()
+        ..moveTo(2, 7)
+        ..lineTo(2, 12)
+        ..lineTo(11, 21)
+        ..quadraticBezierTo(12.5, 22.5, 14, 21);
+      canvas.drawPath(shape, stroke);
+      canvas.drawCircle(const Offset(10, 6), 1.05, Paint()..color = color);
+    } else {
+      canvas.drawPath(
+        Path()
+          ..moveTo(12, 6)
+          ..quadraticBezierTo(12, 3, 8, 3)
+          ..lineTo(2, 3)
+          ..lineTo(2, 18)
+          ..lineTo(8, 18)
+          ..quadraticBezierTo(12, 18, 12, 21)
+          ..quadraticBezierTo(12, 18, 16, 18)
+          ..lineTo(22, 18)
+          ..lineTo(22, 3)
+          ..lineTo(16, 3)
+          ..quadraticBezierTo(12, 3, 12, 6)
+          ..lineTo(12, 21),
+        stroke,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CollectionOutline oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.tags != tags;
 }

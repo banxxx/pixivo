@@ -71,7 +71,12 @@ class TagActionsSheet extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(9),
               ),
               child: IconTheme(
-                data: IconThemeData(size: 18, color: colors.onSurfaceVariant),
+                data: IconThemeData(
+                  size: 18,
+                  color: action == null
+                      ? colors.outline
+                      : colors.onSurfaceVariant,
+                ),
                 child: icon,
               ),
             ),
@@ -86,7 +91,9 @@ class TagActionsSheet extends ConsumerWidget {
                       fontSize: 13,
                       height: 19 / 13,
                       fontWeight: FontWeight.w500,
-                      color: colors.onSurface,
+                      color: action == null
+                          ? colors.onSurfaceVariant
+                          : colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 3),

@@ -264,9 +264,9 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
         20,
         query.resource == CommentResource.artwork
             ? (openPreview ? 11 : 12)
-            : actions != null && !openPreview
-            ? 0
-            : 12,
+            : openPreview
+            ? 6
+            : 0,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,6 +286,7 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
               children: [
                 _CommentHeader(
                   comment: comment,
+                  novel: query.resource == CommentResource.novel,
                   name: name,
                   actions: query.resource == CommentResource.novel
                       ? actions
@@ -361,6 +362,7 @@ class _CommentListRowState extends ConsumerState<CommentListRow> {
 class _CommentHeader extends StatelessWidget {
   const _CommentHeader({
     required this.comment,
+    required this.novel,
     required this.name,
     required this.isAuthor,
     required this.actions,
@@ -371,6 +373,7 @@ class _CommentHeader extends StatelessWidget {
   final String name;
   final String? translatedText;
   final bool isAuthor;
+  final bool novel;
   final Widget? actions;
   final VoidCallback onMore;
 
@@ -445,7 +448,11 @@ class _CommentHeader extends StatelessWidget {
         icon: const AppGlyphIcon(AppGlyph.more, size: 14),
       ),
     );
-    final body = _CommentBody(comment: comment, translatedText: translatedText);
+    final body = _CommentBody(
+      comment: comment,
+      translatedText: translatedText,
+      novelStamp: novel,
+    );
     if (!stacked) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,7 +484,7 @@ class _CommentHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 60),
+                  constraints: BoxConstraints(minHeight: novel ? 52 : 60),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,10 +513,12 @@ class _CommentBody extends StatelessWidget {
     required this.comment,
     this.translatedText,
     this.preview = false,
+    this.novelStamp = false,
   });
   final String? translatedText;
   final Comment comment;
   final bool preview;
+  final bool novelStamp;
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -520,8 +529,12 @@ class _CommentBody extends StatelessWidget {
       );
     }
     if (comment.stamp case final stamp?) {
-      return SizedBox.square(
-        dimension: preview ? 36 : 72,
+      final tile = SizedBox.square(
+        dimension: preview
+            ? 36
+            : novelStamp
+            ? 80
+            : 72,
         child: stamp.image == null
             ? Center(
                 child: Text(
@@ -531,6 +544,9 @@ class _CommentBody extends StatelessWidget {
               )
             : AppImage(uri: stamp.image, fit: BoxFit.contain),
       );
+      return novelStamp
+          ? Align(alignment: Alignment.centerLeft, child: tile)
+          : tile;
     }
     if (preview) {
       final colors = Theme.of(context).colorScheme;

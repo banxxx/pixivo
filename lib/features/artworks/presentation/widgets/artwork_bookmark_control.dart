@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_action_feedback.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../../../shared/widgets/app_image_action.dart';
 import '../../../../shared/widgets/app_loading.dart';
+import '../../../../shared/widgets/browse_chrome.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../content_control/application/demo_blocks.dart';
 import '../../../settings/application/bookmark_preferences.dart';
@@ -27,11 +28,14 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     required this.artwork,
     this.compact = true,
     this.cardStyle = false,
+    this.cardIconSize = 14,
+    this.cardOutlineColor,
     this.overlay = false,
     this.viewerStyle = false,
     this.detailStyle = false,
     this.readerStyle = false,
     this.rankingStyle = false,
+    this.latestStyle = false,
     this.canInteract,
     this.alignment = Alignment.center,
     this.iconPadding,
@@ -40,14 +44,19 @@ class ArtworkBookmarkControl extends ConsumerWidget {
 
   final Artwork artwork;
   final bool compact;
-  final bool rankingStyle;
+  final bool rankingStyle, latestStyle;
   final bool cardStyle, overlay;
+  final double cardIconSize;
+  final Color? cardOutlineColor;
   final bool viewerStyle;
   final bool detailStyle;
   final bool readerStyle;
   final bool Function()? canInteract;
   final Alignment alignment;
   final EdgeInsetsGeometry? iconPadding;
+
+  // Use the lower portion of the 48px target as the gap to the next cover.
+  static const latestSpacing = EdgeInsets.only(bottom: 16);
 
   Object _identity(WidgetRef ref) => (
     ref.read(artworkAccountScopeProvider),
@@ -172,6 +181,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
       presentAppActionFeedback(
         ScaffoldMessenger.maybeOf(context),
         appActionFeedback(
+          backgroundColor: AppActionFeedback.surface(context),
           message: result.needsConfirmation
               ? context.l10n.actionFeedbackBookmarkUncertain
               : restored
@@ -236,7 +246,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
     final double iconSize = readerStyle
         ? 22
         : cardStyle
-        ? 14
+        ? cardIconSize
         : compact
         ? 18
         : 20;
@@ -250,9 +260,12 @@ class ArtworkBookmarkControl extends ConsumerWidget {
                 ? const Color(0xFFFF3E3E)
                 : readerStyle
                 ? Colors.white
-                : overlay || Theme.of(context).brightness == Brightness.light
-                ? const Color(0xFFA7ADB7)
-                : Theme.of(context).colorScheme.outline,
+                : overlay
+                ? BrowseSurface.mutedIcon(context)
+                : cardOutlineColor ??
+                      (Theme.of(context).brightness == Brightness.light
+                          ? const Color(0xFFA7ADB7)
+                          : Theme.of(context).colorScheme.outline),
           )
         : Icon(
             saved == true ? Icons.favorite_rounded : icon,
@@ -263,7 +276,7 @@ class ArtworkBookmarkControl extends ConsumerWidget {
       button: true,
       enabled: onPressed != null,
       toggled: needsConfirmation ? null : saved,
-      label: rankingStyle && bookmarkCount != null
+      label: (rankingStyle || latestStyle) && bookmarkCount != null
           ? '$tooltip, ${context.l10n.latestBookmarkCount(bookmarkCount)}'
           : tooltip,
       value: state.isSaving
@@ -281,16 +294,41 @@ class ArtworkBookmarkControl extends ConsumerWidget {
       onLongPress: onLongPress,
       child: GestureDetector(onLongPress: onLongPress, child: child),
     );
-    if (rankingStyle) {
+    if (rankingStyle || latestStyle) {
       final colors = Theme.of(context).colorScheme;
       final dark = colors.brightness == Brightness.dark;
-      final size = overlay ? 12.0 : 14.0;
+      final size = overlay || latestStyle ? 12.0 : 14.0;
       final tint = overlay
           ? Colors.white
+          : latestStyle
+          ? colors.onSurfaceVariant
           : dark
           ? const Color(0xFF7F8A9D)
           : const Color(0xFFA7ADB7);
       final locale = context.l10n.localeName;
+      final countText = bookmarkCount == null
+          ? null
+          : Text(
+              (bookmarkCount < 10000
+                      ? NumberFormat.decimalPattern(locale)
+                      : NumberFormat.compact(locale: locale))
+                  .format(bookmarkCount),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 10,
+                height: latestStyle ? 1.4 : 1.2,
+                fontWeight: overlay ? FontWeight.w600 : FontWeight.w400,
+                color: overlay
+                    ? Colors.white
+                    : latestStyle
+                    ? colors.onSurfaceVariant
+                    : dark
+                    ? const Color(0xFFAEB8C8)
+                    : colors.onSurfaceVariant,
+              ),
+            );
       final parts = <Widget>[
         if (loading)
           AppInlineProgress(size: size, onDark: overlay)
@@ -302,25 +340,8 @@ class ArtworkBookmarkControl extends ConsumerWidget {
             size: size,
             color: highlight ? const Color(0xFFFF3E3E) : tint,
           ),
-        if (bookmarkCount != null)
-          Text(
-            (bookmarkCount < 10000
-                    ? NumberFormat.decimalPattern(locale)
-                    : NumberFormat.compact(locale: locale))
-                .format(bookmarkCount),
-            maxLines: 1,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10,
-              height: 1.2,
-              fontWeight: overlay ? FontWeight.w600 : FontWeight.w400,
-              color: overlay
-                  ? Colors.white
-                  : dark
-                  ? const Color(0xFFAEB8C8)
-                  : colors.onSurfaceVariant,
-            ),
-          ),
+        if (countText != null)
+          latestStyle ? Flexible(child: countText) : countText,
       ];
       return accessible(
         Tooltip(
@@ -331,13 +352,15 @@ class ArtworkBookmarkControl extends ConsumerWidget {
             onPressed: onPressed,
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 48),
-              padding: EdgeInsets.zero,
-              alignment: Alignment.centerRight,
+              padding: latestStyle ? latestSpacing : EdgeInsets.zero,
+              alignment: latestStyle
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
             ).withoutPressOverlay(),
-            child: overlay
+            child: overlay || latestStyle
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
-                    spacing: 4,
+                    spacing: latestStyle ? 3 : 4,
                     children: parts,
                   )
                 : Column(
@@ -384,7 +407,11 @@ class ArtworkBookmarkControl extends ConsumerWidget {
                     bookmarkCount == null
                         ? '—'
                         : NumberFormat.decimalPattern().format(bookmarkCount),
-                    style: const TextStyle(fontSize: 11, height: 13 / 11),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      height: 16 / 11,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 ),
               ],

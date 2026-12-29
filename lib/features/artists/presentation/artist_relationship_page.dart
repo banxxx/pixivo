@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../search/presentation/search_artist_results.dart';
@@ -18,9 +19,11 @@ class ArtistRelationshipPage extends ConsumerWidget {
   const ArtistRelationshipPage({required this.initialQuery, super.key});
   final ArtistQuery initialQuery;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _RelationsBody(
-    key: ValueKey((initialQuery, ref.watch(artistInteractionScopeProvider))),
-    initialQuery: initialQuery,
+  Widget build(BuildContext context, WidgetRef ref) => ArtistBrowseTheme(
+    child: _RelationsBody(
+      key: ValueKey((initialQuery, ref.watch(artistInteractionScopeProvider))),
+      initialQuery: initialQuery,
+    ),
   );
 }
 
@@ -99,18 +102,51 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
               values: _Relation.values,
               selected: _section,
               label: label,
+              count: (section) => switch (section) {
+                _Relation.following
+                    when _visibility == BookmarkVisibility.public =>
+                  detail?.followingCount,
+                _Relation.friends => detail?.myPixivCount,
+                _ => null,
+              },
               keyFor: (v) => 'artist-relation-${v.name}',
               onChanged: (value) => setState(() => _section = value),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: TextField(
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.5,
+                  color: colors.onSurface,
+                ),
                 key: const ValueKey('artist-relation-search'),
                 controller: _text,
                 onChanged: (value) => setState(() => _filter = value),
                 decoration: InputDecoration(
                   hintText: l.artistSearchRelations,
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  isDense: true,
+                  hintStyle: TextStyle(
+                    fontSize: 10,
+                    height: 1.4,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 40,
+                  ),
+                  prefixIcon: SizedBox(
+                    width: 36,
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: AppGlyphIcon(
+                        AppGlyph.search,
+                        size: 14,
+                        color: colors.outline,
+                      ),
+                    ),
+                  ),
                   suffixIcon: _text.text.isEmpty
                       ? null
                       : IconButton(
@@ -119,17 +155,17 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
                             _text.clear();
                             setState(() => _filter = '');
                           },
-                          icon: const Icon(Icons.close, size: 16),
+                          icon: const AppGlyphIcon(AppGlyph.close, size: 14),
                         ),
                   filled: true,
-                  fillColor: colors.surfaceContainerLow,
+                  fillColor: colors.surfaceContainerHighest,
                   border: OutlineInputBorder(
                     borderSide: BorderSide.none,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 10,
+                    vertical: 11,
                   ),
                 ),
               ),
@@ -138,6 +174,8 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
+                  Icon(Icons.sort, size: 13, color: colors.onSurfaceVariant),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       l.artistRelationSource,
@@ -167,12 +205,21 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
                     Tooltip(
                       message: l.artistMutualUnavailable,
                       triggerMode: TooltipTriggerMode.longPress,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 13),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: colors.surfaceContainerLow,
+                          shape: const StadiumBorder(),
+                        ),
                         child: Text(
                           l.artistMutual,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 9,
+                            height: 1.4,
                             color: colors.onSurfaceVariant,
                           ),
                         ),
@@ -185,6 +232,7 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
               child: ArtistListView(
                 query: query,
                 localFilter: _filter,
+                showDividers: false,
                 restrictIds: _mutualOnly ? mutual : null,
                 itemBuilder: (_, item) => SearchArtistRow(preview: item),
                 emptyBuilder: (hasMore) => Padding(

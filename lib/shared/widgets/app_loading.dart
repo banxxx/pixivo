@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../theme/collection_style.dart';
+
 /// Replaces an icon without changing the label position or tap target.
 class AppInlineProgress extends StatelessWidget {
   const AppInlineProgress({
@@ -63,16 +65,13 @@ class AppSkeletonBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: theme.brightness == Brightness.dark
-            ? (surface
-                  ? theme.colorScheme.surfaceContainerLow
-                  : theme.colorScheme.surfaceContainerHighest)
-            : (surface ? const Color(0xFFF6F7F9) : const Color(0xFFEDF0F5)),
+        color: surface
+            ? CollectionStyle.panel(context)
+            : CollectionStyle.raised(context),
         borderRadius: BorderRadius.circular(radius),
       ),
       child: child,

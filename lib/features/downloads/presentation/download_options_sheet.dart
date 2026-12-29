@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/demo_interactions.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_chip_label.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../shared/theme/artwork_action_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -18,6 +20,7 @@ import '../../artworks/domain/artwork_page.dart';
 import '../application/download_action_scope.dart';
 import '../application/download_controller.dart';
 import '../domain/download_models.dart';
+import 'download_style.dart';
 import 'download_labels.dart';
 import 'download_management_components.dart';
 import 'download_scope_guard.dart';
@@ -61,16 +64,19 @@ Future<DownloadOptions?> showDownloadOptions(
     scope: scope,
     expireOnCover: true,
     isValid: current,
-    child: DownloadOptionsSheet(
-      sample: container.read(demoInteractionsProvider),
-      detail: detail,
-      currentPage: currentPage,
-      initialQuality: initialQuality,
-      isValid: current,
+    child: ArtworkActionTheme(
+      child: DownloadOptionsSheet(
+        sample: container.read(demoInteractionsProvider),
+        detail: detail,
+        currentPage: currentPage,
+        initialQuality: initialQuality,
+        isValid: current,
+      ),
     ),
   );
   return showAppBottomSheet<DownloadOptions>(
     context: context,
+    barrierColor: ArtworkActionTheme.scrim(context),
     backgroundColor: Colors.transparent,
     showDragHandle: false,
     builder: (_) => validityChanges == null
@@ -200,15 +206,20 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
   Widget _choice(String label, bool selected, VoidCallback action) {
     final buildGeneration = _buildGeneration;
     final colors = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
     return ChoiceChip(
-      label: AppChipLabel(selected: selected, child: Text(label)),
+      label: AppChipLabel(
+        selected: selected,
+        selectedBorder: DownloadStyle.dark(context) ? actions.onSoft : null,
+        child: Text(label),
+      ),
       selected: selected,
       showCheckmark: false,
       labelStyle: downloadText(
         context,
         11,
-        weight: selected ? FontWeight.w600 : FontWeight.w400,
-        color: selected ? colors.primary : colors.onSurfaceVariant,
+        weight: selected ? FontWeight.w500 : FontWeight.w400,
+        color: selected ? actions.onSoft : colors.onSurfaceVariant,
       ).copyWith(height: 16 / 11),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       onSelected: (_) => _change(buildGeneration, action),
@@ -218,7 +229,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
   Widget _section(String label, List<Widget> children) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(label, style: downloadText(context, 12, weight: FontWeight.w500)),
+      Text(label, style: downloadText(context, 12)),
       ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: AppChipWrap(runSpacing: 2, children: children),
@@ -246,6 +257,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
         ? s.storageMissingQuality(downloadQualityLabel(_quality))
         : null;
     final colors = Theme.of(context).colorScheme;
+    final actionsPalette = AppActionColors.of(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final custom = _range == _PageRange.custom;
     final summary = Text(
@@ -282,7 +294,9 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
           minimumSize: const Size(48, 48),
           shape: shape,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-          textStyle: downloadText(context, 12, weight: FontWeight.w600),
+          textStyle: downloadText(context, 12, weight: FontWeight.w500),
+          backgroundColor: actionsPalette.fill,
+          foregroundColor: actionsPalette.onFill,
         ),
         onPressed: !valid ? null : () => _close(revision: revision),
         icon: const AppGlyphIcon(AppGlyph.downloadOutline, size: 14),
@@ -298,6 +312,7 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
       child: AppFrostedModalSurface(
         key: const ValueKey('download-options-sheet'),
         sheet: true,
+        elevatedFrost: true,
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             16,
@@ -332,15 +347,11 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
                         children: [
                           Text(
                             s.downloadOptionsTitle,
-                            style: downloadText(
-                              context,
-                              24,
-                              weight: FontWeight.w600,
-                            ),
+                            style: downloadText(context, 24),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            s.downloadOptionsSheetChildren2,
+                            '${s.downloadOptionsSheetChildren2} · ${s.downloadOptionsPageCount('$_count')}',
                             style: downloadText(context, 10, secondary: true),
                           ),
                         ],
@@ -413,9 +424,42 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
               ]),
               _section(s.downloadOptionsSheetChildren3, [
                 if (_count == 1)
-                  Text(
-                    s.downloadOptionsSheetChildren4,
-                    style: downloadText(context, 10, secondary: true),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: actionsPalette.soft,
+                          borderRadius: BorderRadius.circular(20),
+                          border: DownloadStyle.dark(context)
+                              ? Border.all(
+                                  color: actionsPalette.onSoft,
+                                  width: .8,
+                                )
+                              : null,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            s.downloadOptionsSheetLabel,
+                            style: downloadText(
+                              context,
+                              11,
+                              color: actionsPalette.onSoft,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        s.downloadOptionsSheetChildren4,
+                        style: downloadText(context, 10, secondary: true),
+                      ),
+                    ],
                   )
                 else ...[
                   _choice(
@@ -513,7 +557,11 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
                 ),
                 child: Row(
                   children: [
-                    const AppGlyphIcon(AppGlyph.folder, size: 15),
+                    DownloadSymbolIcon(
+                      DownloadSymbol.folder,
+                      size: 15,
+                      color: colors.onSurfaceVariant,
+                    ),
                     const SizedBox(width: 7),
                     Expanded(
                       child: Column(
@@ -597,7 +645,9 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
     final colors = Theme.of(context).colorScheme;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide.none,
+      borderSide: DownloadStyle.dark(context)
+          ? const BorderSide(color: AppColors.commentInputDarkEdge)
+          : BorderSide.none,
     );
     return Semantics(
       label: label,
@@ -624,12 +674,14 @@ class _DownloadOptionsSheetState extends State<DownloadOptionsSheet>
           hintText: '1–$_count',
           isDense: true,
           filled: true,
-          fillColor: colors.surface,
+          fillColor: DownloadStyle.dark(context)
+              ? AppColors.commentInputDarkBackground
+              : colors.surface,
           contentPadding: const EdgeInsets.fromLTRB(0, 12, 10, 12),
           border: border,
           enabledBorder: border,
           focusedBorder: border.copyWith(
-            borderSide: BorderSide(color: colors.primary),
+            borderSide: BorderSide(color: AppActionColors.of(context).onSoft),
           ),
         ),
         onChanged: (_) => _change(buildGeneration, () {}),

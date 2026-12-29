@@ -60,7 +60,7 @@ class SettingsSection extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
               fontSize: 13,
               height: overview ? 20 / 13 : null,
-              fontWeight: overview ? FontWeight.w500 : null,
+              fontWeight: overview ? const FontWeight(440) : null,
             ),
           ),
         ),

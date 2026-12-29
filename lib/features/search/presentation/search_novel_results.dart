@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_glyph.dart';
-import '../../../shared/widgets/app_image.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../../novels/application/novel_providers.dart';
 import '../../novels/domain/novel.dart';
 import '../../novels/presentation/novel_browse_page.dart';
 import '../../novels/presentation/novel_widgets.dart';
+import '../../novels/presentation/novel_list_cover.dart';
 import 'search_empty_state.dart';
 import 'search_style.dart';
 import 'search_result_chrome.dart';
@@ -74,7 +74,21 @@ class SearchNovelResults extends StatelessWidget {
 }
 
 class SearchNovelRow extends ConsumerWidget {
-  const SearchNovelRow({required this.novel, super.key});
+  const SearchNovelRow({required this.novel, super.key})
+    : showPublication = false;
+  const SearchNovelRow.discovery({required this.novel, super.key})
+    : showPublication = true;
+  final bool showPublication;
+  String? _posted(AppLocalizations l) {
+    final date = novel.createdAt;
+    if (date == null) return null;
+    final age = DateTime.now().toUtc().difference(date);
+    if (age.isNegative) return null;
+    if (age.inDays > 0) return l.latestDaysAgo(age.inDays);
+    if (age.inHours > 0) return l.latestHoursAgo(age.inHours);
+    return l.latestJustNow;
+  }
+
   final Novel novel;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -103,9 +117,7 @@ class SearchNovelRow extends ConsumerWidget {
               key: ValueKey('search-novel-cover-${novel.id}'),
               width: 56,
               height: 76,
-              child: gate == null && novel.cover != null
-                  ? AppImage(uri: novel.cover, minDecodeWidth: 168)
-                  : const Icon(Icons.menu_book_outlined),
+              child: NovelListCover(uri: gate == null ? novel.cover : null),
             ),
           ),
           const SizedBox(width: 12),
@@ -172,11 +184,16 @@ class SearchNovelRow extends ConsumerWidget {
                   ],
                   const SizedBox(height: 3),
                   Text(
-                    novel.textLength == null
-                        ? l.novelDetailPageChildren
-                        : l.novelDetailPageChildren2(
-                            formatCount(novel.textLength!),
-                          ),
+                    [
+                      novel.textLength == null
+                          ? l.novelDetailPageChildren
+                          : l.novelDetailPageChildren2(
+                              formatCount(novel.textLength!),
+                            ),
+                      if ((showPublication ? _posted(l) : null)
+                          case final String value)
+                        value,
+                    ].join(' · '),
                     style: TextStyle(
                       fontSize: 9,
                       height: 13 / 9,
@@ -203,6 +220,9 @@ class SearchNovelRow extends ConsumerWidget {
               child: Semantics(
                 button: true,
                 toggled: saved == true,
+                value: showPublication && novel.bookmarkCount != null
+                    ? l.novelRankBookmarks(novel.bookmarkCount.toString())
+                    : null,
                 child: InkWell(
                   key: ValueKey('search-novel-bookmark-${novel.id}'),
                   onTap: action.busy
@@ -244,7 +264,8 @@ class SearchNovelRow extends ConsumerWidget {
                                 ? colors.primary
                                 : searchMuted(colors),
                           ),
-                        if (novel.bookmarkCount != null) ...[
+                        if (!showPublication &&
+                            novel.bookmarkCount != null) ...[
                           const SizedBox(height: 3),
                           Text(
                             formatCount(novel.bookmarkCount!),

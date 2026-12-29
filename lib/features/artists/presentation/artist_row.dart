@@ -54,7 +54,7 @@ class ArtistRow extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 14,
                                     height: 20 / 14,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight(480),
                                   ),
                                 ),
                                 if (preview.accountName

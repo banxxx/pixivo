@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import 'account_components.dart';
@@ -43,6 +44,7 @@ class _ConfirmationState extends State<AccountConfirmation> {
         insetPadding: const EdgeInsets.symmetric(horizontal: 25, vertical: 24),
         constraints: const BoxConstraints(maxWidth: 340),
         child: AccountModalSurface(
+          elevatedFrost: true,
           child: SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: clear ? 320 : 300),
@@ -78,10 +80,10 @@ class _ConfirmationState extends State<AccountConfirmation> {
                       child: Text(
                         title,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           height: 29 / 20,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: clear ? FontWeight.w400 : FontWeight.w600,
                         ),
                       ),
                     ),
@@ -106,6 +108,11 @@ class _ConfirmationState extends State<AccountConfirmation> {
                             children: [
                               Checkbox(
                                 key: const ValueKey('account-clear-images'),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                activeColor: AppActionColors.of(context).fill,
+                                checkColor: AppActionColors.of(context).onFill,
                                 value: _clearImages,
                                 onChanged: (value) => setState(
                                   () => _clearImages = value ?? false,
@@ -151,7 +158,9 @@ class _ConfirmationState extends State<AccountConfirmation> {
                               vertical: 8,
                             ),
                             backgroundColor: confirm
-                                ? accountDanger(context)
+                                ? (colors.brightness == Brightness.dark
+                                      ? const Color(0xFFBD3042)
+                                      : accountDanger(context))
                                 : colors.brightness == Brightness.light
                                 ? clear
                                       ? const Color(0xCCFFFFFF)
@@ -160,11 +169,15 @@ class _ConfirmationState extends State<AccountConfirmation> {
                             foregroundColor: confirm
                                 ? Colors.white
                                 : colors.onSurface,
-                            textStyle: const TextStyle(
+                            textStyle: TextStyle(
                               fontFamily: 'Noto Sans SC',
                               fontSize: 14,
                               height: 20 / 14,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: clear
+                                  ? FontWeight.w400
+                                  : confirm
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
                             ),
                           ).withoutPressOverlay(),
                           child: Text(

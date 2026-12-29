@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../content_control/application/demo_social.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -25,21 +26,48 @@ import '../domain/artwork_detail.dart';
 import '../domain/feed_query.dart';
 import 'widgets/artwork_bookmark_control.dart';
 import 'widgets/artwork_feed_view.dart';
+import 'widgets/artwork_grid.dart';
 import 'widgets/artwork_image.dart';
 import 'widgets/artwork_snapshot_notice.dart';
+import 'widgets/artwork_type_badge.dart';
 
-class ArtworkDetailContent extends ConsumerWidget {
+class ArtworkDetailContent extends ConsumerStatefulWidget {
   const ArtworkDetailContent({required this.detail, super.key});
   final ArtworkDetail detail;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final work = detail.artwork,
-        l = context.l10n,
-        colors = Theme.of(context).colorScheme;
+  ConsumerState<ArtworkDetailContent> createState() =>
+      _ArtworkDetailContentState();
+}
+
+class _ArtworkDetailContentState extends ConsumerState<ArtworkDetailContent> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = widget.detail;
+    final work = detail.artwork, l = context.l10n;
+    final theme = Theme.of(context);
+    final colors = theme.brightness == Brightness.dark
+        ? theme.colorScheme.copyWith(
+            surface: AppColors.commentDarkSurface,
+            onSurface: AppColors.commentDarkText,
+            onSurfaceVariant: AppColors.commentDarkTextSecondary,
+            outlineVariant: AppColors.commentDarkBorder,
+          )
+        : theme.colorScheme;
     final blocked = ref.watch(artistBlockedProvider(work.artist.id));
     final first = detail.pages.where((p) => p.index == 0).firstOrNull;
-    final immersive = ref.watch(immersiveArtworkProvider),
-        scope = ref.watch(artworkAccountScopeProvider);
+    final scope = ref.watch(artworkAccountScopeProvider);
+    final ratio = (first?.size ?? work.size)?.aspectRatio ?? 1.0;
+    final multiple = (work.pageCount ?? detail.pages.length) > 1;
+    final immersive = ref.watch(immersiveArtworkProvider);
     final query = FeedQuery.related(work.id),
         related = ref.watch(artworkFeedProvider(query));
     final controller = ref.read(artworkFeedProvider(query).notifier);
@@ -58,230 +86,296 @@ class ArtworkDetailContent extends ConsumerWidget {
           : '/artworks/${Uri.encodeComponent(work.id)}/view?page=0',
     );
     final title = work.title.isEmpty ? l.untitledArtwork : work.title;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value:
-          (immersive || colors.brightness == Brightness.dark
-                  ? SystemUiOverlayStyle.light
-                  : SystemUiOverlayStyle.dark)
-              .copyWith(
-                statusBarColor: immersive ? Colors.transparent : colors.surface,
-              ),
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          snackBarTheme: Theme.of(context).snackBarTheme
-              .copyWith(insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16)),
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: colors,
+        scaffoldBackgroundColor: colors.surface,
+        snackBarTheme: theme.snackBarTheme.copyWith(
+          insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         ),
-        child: Scaffold(
-          body: Stack(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  padding.left,
-                  immersive ? 0 : padding.top + 44,
-                  padding.right,
-                  0,
-                ),
-                child: ArtworkFeedView(
-                  state: related,
-                  onRefresh: controller.refresh,
-                  onLoadMore: controller.loadMore,
-                  scrollKey: PageStorageKey('artwork-${work.id}'),
-                  scrollIdentity: (work.id, controller, scope),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Stack(
-                        children: [
-                          Semantics(
-                            image: true,
-                            button: true,
-                            label: title,
-                            child: GestureDetector(
-                              onTap: view,
-                              child: Stack(
-                                children: [
-                                  AspectRatio(
-                                    key: const ValueKey('detail-main-image'),
-                                    aspectRatio:
-                                        (first?.size ?? work.size)
-                                            ?.aspectRatio ??
-                                        1,
-                                    child: ArtworkImage(
-                                      artwork: work,
-                                      page: first,
-                                      usage: ArtworkImageUsage.detail,
-                                      fit: BoxFit.contain,
-                                    ),
-                                  ),
-                                  if ((work.pageCount ?? detail.pages.length) >
-                                      1)
-                                    Positioned(
-                                      right: 14,
-                                      bottom: 14,
-                                      child: Container(
-                                        key: const ValueKey(
-                                          'detail-page-badge',
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 7,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0x99000000),
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const AppGlyphIcon(
-                                              AppGlyph.layers,
-                                              size: 12,
-                                              color: Colors.white,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              '1 / ${work.pageCount ?? detail.pages.length}',
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                height: 14 / 11,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+      ),
+      child: Scaffold(
+        body: LayoutBuilder(
+          builder: (context, bounds) {
+            final imageHeight = (bounds.maxWidth - padding.horizontal) / ratio;
+            final badgeSpace = multiple
+                ? 14 + 12 + MediaQuery.textScalerOf(context).scale(11) * 15 / 11
+                : 0;
+            // The image stays at y=0 even when a panorama is shorter than
+            // the toolbar. Reserve a separate strip below it for the counter.
+            final minimumHeight = padding.top + 48 + badgeSpace;
+            final shortImage = immersive && imageHeight <= minimumHeight;
+            final overlayLimit = shortImage ? 1.0 : imageHeight - minimumHeight;
+            return Stack(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    padding.left,
+                    immersive ? 0 : padding.top + 44,
+                    padding.right,
+                    0,
+                  ),
+                  child: ArtworkFeedView(
+                    scrollController: _scroll,
+                    state: related,
+                    onRefresh: controller.refresh,
+                    onLoadMore: controller.loadMore,
+                    scrollKey: PageStorageKey('artwork-${work.id}'),
+                    scrollIdentity: (work.id, controller, scope),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Stack(
+                          children: [
+                            Semantics(
+                              image: true,
+                              button: true,
+                              label: title,
+                              child: GestureDetector(
+                                onTap: view,
+                                child: Stack(
+                                  children: [
+                                    if (shortImage)
+                                      SizedBox(height: minimumHeight),
+                                    AspectRatio(
+                                      key: const ValueKey('detail-main-image'),
+                                      aspectRatio: ratio,
+                                      child: ArtworkImage(
+                                        artwork: work,
+                                        page: first,
+                                        usage: ArtworkImageUsage.detail,
+                                        fit: BoxFit.contain,
                                       ),
                                     ),
-                                ],
+                                    if (multiple)
+                                      Positioned(
+                                        right: 14,
+                                        bottom: 14,
+                                        child: Container(
+                                          key: const ValueKey(
+                                            'detail-page-badge',
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 6,
+                                          ),
+                                          constraints: const BoxConstraints(
+                                            minWidth: 52,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xB8151A22),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              const AppGlyphIcon(
+                                                AppGlyph.layers,
+                                                size: 12,
+                                                color: Colors.white,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                '1 / ${work.pageCount ?? detail.pages.length}',
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  height: 15 / 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          if (blocked)
-                            Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                16,
-                                (immersive ? padding.top + 44 : 0) + 8,
-                                16,
-                                8,
+                            if (blocked)
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  16,
+                                  (immersive ? padding.top + 44 : 0) + 8,
+                                  16,
+                                  8,
+                                ),
+                                child: ArtistBlockBanner(
+                                  artist: work.artist,
+                                  work: true,
+                                ),
                               ),
-                              child: ArtistBlockBanner(
-                                artist: work.artist,
-                                work: true,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (detail.snapshotSavedAt case final time?)
-                      SliverToBoxAdapter(
-                        child: ArtworkSnapshotNotice(
-                          savedAt: time,
-                          onRefresh: () =>
-                              ref.invalidate(artworkProvider(work.id)),
-                        ),
-                      ),
-                    SliverToBoxAdapter(
-                      child: _DetailInformation(
-                        detail: detail,
-                        blocked: blocked,
-                      ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Divider(height: 1),
-                            const SizedBox(height: 12),
-                            Text(
-                              l.artworkDetailPageChild,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                height: 20 / 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
                           ],
                         ),
                       ),
-                    ),
-                    ArtworkFeedSliver(
-                      state: related,
-                      onRefresh: controller.refresh,
-                      onLoadMore: controller.loadMore,
-                      retryLabel: l.artworkDetailPageRetryLabel,
-                      initialErrorTitle: l.artworkDetailPageInitialErrorTitle,
-                      emptyTitle: l.artworkDetailPageEmptyTitle,
-                      fillRemaining: false,
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: MediaQuery.viewPaddingOf(context).bottom + 24,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (immersive)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: padding.top + 80,
-                  child: const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x88000000), Colors.transparent],
+                      if (detail.snapshotSavedAt case final time?)
+                        SliverToBoxAdapter(
+                          child: ArtworkSnapshotNotice(
+                            savedAt: time,
+                            onRefresh: () =>
+                                ref.invalidate(artworkProvider(work.id)),
+                          ),
+                        ),
+                      SliverToBoxAdapter(
+                        child: _DetailInformation(
+                          detail: detail,
+                          blocked: blocked,
                         ),
                       ),
-                    ),
-                  ),
-                ),
-              Positioned(
-                top: padding.top,
-                left: padding.left,
-                right: padding.right,
-                child: Container(
-                  key: const ValueKey('detail-topbar'),
-                  height: 44,
-                  color: immersive ? Colors.transparent : colors.surface,
-                ),
-              ),
-              Positioned(
-                top: padding.top,
-                left: padding.left,
-                right: padding.right,
-                height: 48,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        key: const ValueKey('detail-back'),
-                        tooltip: l.back,
-                        onPressed: back,
-                        icon: AppGlyphIcon(
-                          AppGlyph.chevronLeft,
-                          size: 22,
-                          color: immersive ? Colors.white : colors.onSurface,
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Divider(height: 1, color: colors.outlineVariant),
+                              const SizedBox(height: 12),
+                              Text(
+                                l.artworkDetailPageChild,
+                                style: TextStyle(
+                                  color: colors.onSurface,
+                                  fontSize: 14,
+                                  height: 20 / 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      ArtworkSaveButton(
-                        detail: detail,
-                        detailStyle: true,
-                        overlay: immersive,
+                      ArtworkFeedSliver(
+                        state: related,
+                        onRefresh: controller.refresh,
+                        onLoadMore: controller.loadMore,
+                        retryLabel: l.artworkDetailPageRetryLabel,
+                        initialErrorTitle: l.artworkDetailPageInitialErrorTitle,
+                        emptyTitle: l.artworkDetailPageEmptyTitle,
+                        fillRemaining: false,
+                        artworkSliver: ArtworkGrid(
+                          artworks: related.items,
+                          cardBuilder: (artwork) => ArtworkCard(
+                            artwork: artwork,
+                            presentation: ArtworkCardPresentation.related,
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: MediaQuery.viewPaddingOf(context).bottom + 24,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: ListenableBuilder(
+                    listenable: _scroll,
+                    builder: (context, _) {
+                      final offset = _scroll.hasClients ? _scroll.offset : 0.0;
+                      final overlay = immersive && offset < overlayLimit;
+                      return AnnotatedRegion<SystemUiOverlayStyle>(
+                        value:
+                            (overlay || colors.brightness == Brightness.dark
+                                    ? SystemUiOverlayStyle.light
+                                    : SystemUiOverlayStyle.dark)
+                                .copyWith(
+                                  statusBarColor: overlay
+                                      ? Colors.transparent
+                                      : colors.surface,
+                                ),
+                        child: Stack(
+                          children: [
+                            if (overlay)
+                              SizedBox(
+                                height: padding.top + 80,
+                                width: double.infinity,
+                                child: const IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Color(0x99000000),
+                                          Color(0x77000000),
+                                          Colors.transparent,
+                                        ],
+                                        stops: [0, .65, 1],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            IgnorePointer(
+                              ignoring: overlay,
+                              child: ColoredBox(
+                                color: overlay
+                                    ? Colors.transparent
+                                    : colors.surface,
+                                child: Padding(
+                                  padding: EdgeInsets.only(top: padding.top),
+                                  child: const SizedBox(
+                                    key: ValueKey('detail-topbar'),
+                                    width: double.infinity,
+                                    height: 44,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                padding.left,
+                                padding.top,
+                                padding.right,
+                                0,
+                              ),
+                              child: SizedBox(
+                                height: 48,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      IconButton(
+                                        key: const ValueKey('detail-back'),
+                                        tooltip: l.back,
+                                        onPressed: back,
+                                        icon: AppGlyphIcon(
+                                          AppGlyph.chevronLeft,
+                                          size: 22,
+                                          color: overlay
+                                              ? Colors.white
+                                              : colors.onSurface,
+                                        ),
+                                      ),
+                                      ArtworkSaveButton(
+                                        detail: detail,
+                                        detailStyle: true,
+                                        overlay: overlay,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -315,18 +409,6 @@ class _DetailInformation extends ConsumerWidget {
     };
     String count(int? n) =>
         n == null ? '—' : NumberFormat.decimalPattern().format(n);
-    Widget badge(String text, Color color, {required Color foreground}) =>
-        Container(
-          padding: const EdgeInsets.fromLTRB(5, 1, 5, 2),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            text,
-            style: TextStyle(fontSize: 9, height: 13 / 9, color: foreground),
-          ),
-        );
     Widget stat(
       String key,
       Widget icon,
@@ -354,7 +436,11 @@ class _DetailInformation extends ConsumerWidget {
               Flexible(
                 child: Text(
                   value,
-                  style: const TextStyle(fontSize: 11, height: 13 / 11),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 16 / 11,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ),
             ],
@@ -376,17 +462,9 @@ class _DetailInformation extends ConsumerWidget {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    badge(
-                      kind,
-                      const Color(0xFFF6C453),
-                      foreground: const Color(0xFF4B3300),
-                    ),
+                    ArtworkTypeBadge(label: kind),
                     if (w.isAiGenerated)
-                      badge(
-                        l.detailAi,
-                        c.primaryContainer,
-                        foreground: c.onPrimaryContainer,
-                      ),
+                      ArtworkTypeBadge(label: l.detailAi, generated: true),
                     Text(
                       'ID ${w.id}',
                       style: TextStyle(
@@ -425,7 +503,8 @@ class _DetailInformation extends ConsumerWidget {
                 child: Text(
                   w.title.isEmpty ? l.untitledArtwork : w.title,
                   key: const ValueKey('detail-title'),
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: c.onSurface,
                     fontSize: 20,
                     height: 29 / 20,
                     fontWeight: FontWeight.w700,
@@ -507,7 +586,7 @@ class _DetailInformation extends ConsumerWidget {
               ),
               stat(
                 'artwork-comments-${w.id}',
-                const Icon(Icons.chat_bubble_outline, size: 14),
+                const AppGlyphIcon(AppGlyph.messageSquare, size: 14),
                 count(w.commentCount),
                 blocked ? l.blockDemoReason : l.artworkDetailPageLabel,
                 tap: blocked
@@ -568,7 +647,7 @@ class _ArtworkByline extends StatelessWidget {
             ),
           );
     final tags = Wrap(
-      spacing: 2,
+      spacing: 10,
       children: [
         for (final tag in w.tags)
           TextButton(
@@ -581,7 +660,11 @@ class _ArtworkByline extends StatelessWidget {
             ).withoutPressOverlay(),
             child: Text(
               '# ${tag.name}',
-              style: const TextStyle(fontSize: 11, height: 16 / 11),
+              style: const TextStyle(
+                fontSize: 11,
+                height: 16 / 11,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ),
       ],
@@ -625,7 +708,7 @@ class _ArtworkByline extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Room for the avatar and timestamp, three actions and the follow pill.
+        // Room for the avatar and author, three actions and the follow pill.
         final inline =
             constraints.maxWidth >= 144 + 3 * 48 + 68 &&
             MediaQuery.textScalerOf(context).scale(12) <= 12;
@@ -643,16 +726,14 @@ class _ArtworkByline extends StatelessWidget {
                 ArtistAvatar(artist: w.artist, size: 32),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        w.artist.name.isEmpty ? l.unknownArtist : w.artist.name,
-                        style: const TextStyle(fontSize: 13, height: 18 / 13),
-                      ),
-                      if (inline && date != null) date,
-                    ],
+                  child: Text(
+                    w.artist.name.isEmpty ? l.unknownArtist : w.artist.name,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 18 / 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.onSurface,
+                    ),
                   ),
                 ),
               ],
@@ -686,10 +767,12 @@ class _ArtworkByline extends StatelessWidget {
                   ArtistFollowButton(
                     artist: w.artist,
                     compact: true,
+                    detailStyle: true,
                     paddedTapTarget: true,
                   ),
                 ],
               ),
+              if (inline && date != null) date,
               if (!inline)
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,

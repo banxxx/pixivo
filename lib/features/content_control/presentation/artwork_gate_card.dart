@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_layout.dart';
+import '../../../shared/widgets/artwork_selection_mark.dart';
 import '../../artworks/domain/artwork.dart';
 import '../../settings/domain/artwork_display_preferences.dart';
 import '../application/content_control_providers.dart';
@@ -80,16 +81,9 @@ class ArtworkGateCard extends StatelessWidget {
               ),
               if (selecting)
                 Positioned(
-                  top: 6,
-                  left: 6,
-                  child: IgnorePointer(
-                    child: Icon(
-                      selected! ? Icons.check_circle : Icons.circle_outlined,
-                      color: selected!
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
-                    ),
-                  ),
+                  top: 7,
+                  left: 7,
+                  child: ArtworkSelectionMark(selected: selected!),
                 ),
             ],
           ),
@@ -101,7 +95,9 @@ class ArtworkGateCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: local
                         ? colors.surfaceContainerHighest
-                        : colors.errorContainer,
+                        : colors.brightness == Brightness.dark
+                        ? const Color(0xFF3B232B)
+                        : const Color(0xFFFDECEC),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Padding(
@@ -114,7 +110,11 @@ class ArtworkGateCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 9,
                         height: 13 / 9,
-                        color: local ? colors.onSurfaceVariant : colors.error,
+                        color: local
+                            ? colors.onSurfaceVariant
+                            : colors.brightness == Brightness.dark
+                            ? const Color(0xFFFF9AA1)
+                            : const Color(0xFFC92A2A),
                       ),
                     ),
                   ),

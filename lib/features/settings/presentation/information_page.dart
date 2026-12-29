@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/settings_theme.dart';
 import '../../../shared/widgets/app_surface.dart';
 import 'feedback_page.dart';
 import 'information_components.dart';
@@ -13,6 +14,10 @@ class InformationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (kind == 'feedback') return const FeedbackPage();
+    return SettingsTheme.information(child: Builder(builder: _article));
+  }
+
+  Widget _article(BuildContext context) {
     final s = context.l10n, privacy = kind == 'privacy';
     final sections = privacy
         ? [
@@ -28,6 +33,9 @@ class InformationPage extends StatelessWidget {
             (s.termsFeedbackTitle, s.termsFeedbackBody),
           ];
     final colors = Theme.of(context).colorScheme;
+    final bodyColor = colors.brightness == Brightness.light
+        ? const Color(0xFF636D7B)
+        : colors.onSurfaceVariant;
     return InformationScaffold(
       title: privacy ? s.aboutPageChildren2 : s.aboutPageChildren3,
       subtitle: privacy ? s.informationPrivacySubtitle : s.termsSubtitle,
@@ -44,7 +52,7 @@ class InformationPage extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 16,
                     height: 23 / 16,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight(460),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -55,7 +63,7 @@ class InformationPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       height: 22 / 13,
-                      color: colors.onSurfaceVariant,
+                      color: bodyColor,
                     ),
                   ),
                 ),
@@ -78,7 +86,7 @@ class InformationPage extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 16,
                       height: 23 / 16,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight(460),
                     ),
                   ),
                 ),
@@ -88,7 +96,7 @@ class InformationPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     height: 23 / 13,
-                    color: colors.onSurfaceVariant,
+                    color: bodyColor,
                   ),
                 ),
               ],

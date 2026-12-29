@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/theme/artwork_action_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../../shared/widgets/page_header.dart';
@@ -31,6 +34,7 @@ class BookmarkTagsPage extends ConsumerStatefulWidget {
 class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
   late BookmarkVisibility _visibility = widget.initialVisibility;
   final _search = TextEditingController();
+  String? _activeTag;
   @override
   void dispose() {
     _search.dispose();
@@ -42,6 +46,7 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
     ref.listen(
       favoritesScopeProvider,
       (_, _) => setState(() {
+        _activeTag = null;
         _visibility = BookmarkVisibility.public;
         _search.clear();
       }),
@@ -50,11 +55,14 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
         s = context.l10n,
         c = Theme.of(context).colorScheme;
     final userId = scope.userId;
+    final actions = AppActionColors.of(context);
     final bar = AppBar(
       toolbarHeight: 52,
       titleSpacing: 0,
       leadingWidth: 48,
-      leading: BackButton(
+      leading: IconButton(
+        tooltip: s.back,
+        icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
         onPressed: () {
           if (context.canPop()) {
             context.pop();
@@ -63,10 +71,7 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
           }
         },
       ),
-      title: Text(
-        s.bookmarkTagsPageTitle,
-        style: favoritesText(context, 17, weight: FontWeight.w600),
-      ),
+      title: Text(s.bookmarkTagsPageTitle, style: favoritesText(context, 17)),
       actions: [
         IconButton(
           key: const ValueKey('bookmark-tags-new'),
@@ -81,10 +86,10 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
             height: 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: c.primaryContainer.withValues(alpha: .35),
+              color: actions.soft,
               shape: BoxShape.circle,
             ),
-            child: AppGlyphIcon(AppGlyph.plus, size: 18, color: c.primary),
+            child: AppGlyphIcon(AppGlyph.plus, size: 18, color: actions.onSoft),
           ),
         ),
         const SizedBox(width: 16),
@@ -110,7 +115,7 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Text(
             s.tagsMenuHint,
             style: favoritesText(context, 10, secondary: true),
@@ -143,48 +148,50 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
                   child: Padding(
                     key: const ValueKey('tag-sync-banner'),
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                    child: AppSurface.frosted(
-                      cornerRadius: 12,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            AppGlyphIcon(
-                              AppGlyph.shieldCheck,
-                              size: 18,
-                              color: c.primary,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    ref.watch(
-                                              globalTagActionsProvider(
-                                                TagCollection.artworks,
-                                              ),
-                                            ) ==
-                                            null
-                                        ? s.tagsSync
-                                        : s.tagDemoScope,
-                                    style: favoritesText(context, 11),
-                                  ),
-                                  Text(
-                                    s.tagsSeparate,
-                                    style: favoritesText(
-                                      context,
-                                      9,
-                                      secondary: true,
-                                    ),
-                                  ),
-                                ],
+                    child: ArtworkActionTheme(
+                      child: AppSurface.frosted(
+                        cornerRadius: 12,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: [
+                              AppGlyphIcon(
+                                AppGlyph.shieldCheck,
+                                size: 18,
+                                color: actions.onSoft,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      ref.watch(
+                                                globalTagActionsProvider(
+                                                  TagCollection.artworks,
+                                                ),
+                                              ) ==
+                                              null
+                                          ? s.tagsSync
+                                          : s.tagDemoScope,
+                                      style: favoritesText(context, 11),
+                                    ),
+                                    Text(
+                                      s.tagsSeparate,
+                                      style: favoritesText(
+                                        context,
+                                        9,
+                                        secondary: true,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -212,36 +219,41 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
                       key: const ValueKey('tag-manager-search'),
                       controller: _search,
                       onChanged: (_) => setState(() {}),
-                      style: favoritesText(context, 12),
-                      decoration: InputDecoration(
-                        hintText: s.favoritesSearchLoadedTags,
-                        isDense: true,
-                        filled: true,
-                        fillColor: c.surfaceContainerLow,
-                        prefixIcon: const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: AppGlyphIcon(AppGlyph.search, size: 16),
-                        ),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                key: const ValueKey('tag-manager-clear'),
-                                tooltip: s.clear,
-                                onPressed: () => setState(_search.clear),
-                                icon: const AppGlyphIcon(
-                                  AppGlyph.close,
-                                  size: 16,
+                      style: favoritesText(context, 11),
+                      decoration:
+                          CollectionStyle.field(
+                            context,
+                            s.favoritesSearchLoadedTags,
+                            search: true,
+                          ).copyWith(
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 36,
+                            ),
+                            prefixIcon: Center(
+                              widthFactor: 1,
+                              heightFactor: 1,
+                              child: AppGlyphIcon(
+                                AppGlyph.search,
+                                size: 15,
+                                color: AppColors.commentMutedIconFor(
+                                  c.brightness,
                                 ),
                               ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
+                            ),
+
+                            suffixIcon: _search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    key: const ValueKey('tag-manager-clear'),
+                                    tooltip: s.clear,
+                                    onPressed: () => setState(_search.clear),
+                                    icon: Icon(
+                                      Icons.highlight_off,
+                                      size: 15,
+                                      color: c.onSurfaceVariant,
+                                    ),
+                                  ),
+                          ),
                     ),
                   ),
                 ),
@@ -308,109 +320,146 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
                       for (final tag in tags)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: InkWell(
-                            key: ValueKey('tag-manager-row-${tag.name}'),
-                            onTap: () => context.push(
-                              Uri(
-                                path: '/bookmarks/tags/view',
-                                queryParameters: {
-                                  'visibility': _visibility.name,
-                                  'tag': tag.name,
-                                },
-                              ).toString(),
-                            ),
-                            onLongPress: () async {
-                              final saved = await showBookmarkTagActions(
-                                context,
-                                ref,
-                                scope,
-                                tag,
-                                _visibility,
-                              );
-                              if (mounted &&
-                                  saved &&
-                                  scope == ref.read(favoritesScopeProvider)) {
-                                setState(_search.clear);
-                              }
-                            },
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 58),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
+                          child: Material(
+                            color: _activeTag == tag.name
+                                ? CollectionStyle.raised(context)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              key: ValueKey('tag-manager-row-${tag.name}'),
+                              onTap: () => context.push(
+                                Uri(
+                                  path: '/bookmarks/tags/view',
+                                  queryParameters: {
+                                    'visibility': _visibility.name,
+                                    'tag': tag.name,
+                                  },
+                                ).toString(),
+                              ),
+                              onLongPress: () async {
+                                setState(() => _activeTag = tag.name);
+                                try {
+                                  final saved = await showBookmarkTagActions(
+                                    context,
+                                    ref,
+                                    scope,
+                                    tag,
+                                    _visibility,
+                                  );
+                                  if (mounted &&
+                                      saved &&
+                                      scope ==
+                                          ref.read(favoritesScopeProvider)) {
+                                    setState(_search.clear);
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _activeTag = null);
+                                  }
+                                }
+                              },
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 58,
                                 ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 34,
-                                      height: 34,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: c.primaryContainer.withValues(
-                                          alpha: .35,
-                                        ),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Text(
-                                        '#',
-                                        style: favoritesText(
-                                          context,
-                                          22,
-                                        ).copyWith(color: c.primary),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            tag.name,
-                                            style: favoritesText(
-                                              context,
-                                              12,
-                                              weight: FontWeight.w500,
-                                            ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 34,
+                                        height: 34,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: actions.soft,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
                                           ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            tag.count == null
-                                                ? tagVisibilityLabel(
-                                                    context,
-                                                    _visibility,
-                                                  )
-                                                : s.tagsRowCount(
-                                                    tag.count!,
-                                                    tagVisibilityLabel(
+                                        ),
+                                        child: Icon(
+                                          Icons.tag,
+                                          size: 18,
+                                          color: actions.onSoft,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              tag.name,
+                                              style: favoritesText(
+                                                context,
+                                                12,
+                                                weight: FontWeight.w500,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              tag.count == null
+                                                  ? tagVisibilityLabel(
                                                       context,
                                                       _visibility,
+                                                    )
+                                                  : s.tagsRowCount(
+                                                      tag.count!,
+                                                      tagVisibilityLabel(
+                                                        context,
+                                                        _visibility,
+                                                      ),
                                                     ),
-                                                  ),
-                                            style: favoritesText(
-                                              context,
-                                              10,
-                                              secondary: true,
+                                              style: favoritesText(
+                                                context,
+                                                10,
+                                                secondary: true,
+                                              ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (_visibility ==
-                                        BookmarkVisibility.private)
-                                      const Padding(
-                                        padding: EdgeInsets.all(6),
-                                        child: AppGlyphIcon(
-                                          AppGlyph.lock,
-                                          size: 12,
+                                          ],
                                         ),
                                       ),
-                                    AppGlyphIcon(
-                                      AppGlyph.chevronRight,
-                                      size: 14,
-                                      color: c.onSurfaceVariant,
-                                    ),
-                                  ],
+                                      if (_visibility ==
+                                          BookmarkVisibility.private)
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                          ),
+                                          child: ExcludeSemantics(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 7,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: CollectionStyle.raised(
+                                                  context,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Text(
+                                                s.privateVisibility,
+                                                style: favoritesText(
+                                                  context,
+                                                  9,
+                                                  secondary: true,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      AppGlyphIcon(
+                                        AppGlyph.chevronRight,
+                                        size: 14,
+                                        color: c.onSurfaceVariant,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

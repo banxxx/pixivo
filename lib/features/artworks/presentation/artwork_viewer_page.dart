@@ -553,6 +553,30 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                 ),
               if (_showControls && _fullScreen)
                 Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: padding.top + topHeight + 24,
+                  child: const IgnorePointer(
+                    child: DecoratedBox(
+                      key: ValueKey('viewer-top-scrim'),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0x99000000),
+                            Color(0x80000000),
+                            Colors.transparent,
+                          ],
+                          stops: [0, .68, 1],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (_showControls && _fullScreen)
+                Positioned(
                   bottom: 0,
                   left: 0,
                   right: 0,
@@ -890,12 +914,26 @@ class _ViewerThumbnailsState extends State<_ViewerThumbnails> {
                             borderRadius: BorderRadius.circular(4),
                             child: IgnorePointer(
                               child: Opacity(
-                                opacity: selected ? 1 : .55,
+                                opacity: selected ? 1 : .5,
                                 child: AppImage(
                                   uri: page == null
                                       ? null
                                       : selectArtworkImage(page.images),
                                   sourceWidth: page?.size?.width,
+                                  stateBuilder: (context, child, phase, _) =>
+                                      phase == AppImagePhase.missing ||
+                                          phase == AppImagePhase.failed
+                                      ? const ColoredBox(
+                                          color: Color(0xFF2B323E),
+                                          child: Center(
+                                            child: AppGlyphIcon(
+                                              AppGlyph.imageOutline,
+                                              size: 16,
+                                              color: Colors.white70,
+                                            ),
+                                          ),
+                                        )
+                                      : child,
                                 ),
                               ),
                             ),

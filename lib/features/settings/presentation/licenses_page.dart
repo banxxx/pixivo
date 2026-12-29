@@ -2,17 +2,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/settings_theme.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../application/license_providers.dart';
 import '../domain/app_license.dart';
 import 'information_components.dart';
-import 'settings_row.dart';
 
-class LicensesPage extends ConsumerWidget {
+class LicensesPage extends StatelessWidget {
   const LicensesPage({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      const SettingsTheme.information(child: _LicensesPageBody());
+}
+
+class _LicensesPageBody extends ConsumerWidget {
+  const _LicensesPageBody();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.l10n;
+    final accent = AppActionColors.of(context);
     final licenses = ref.watch(appLicensesProvider);
     return InformationScaffold(
       title: s.aboutPageTitle3,
@@ -33,12 +43,13 @@ class LicensesPage extends ConsumerWidget {
                     height: 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
+                      color: accent.soft,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const SettingsIcon(
-                      glyph: AppGlyph.fileText,
-                      tone: AppIconTone.accent,
+                    child: AppGlyphIcon(
+                      AppGlyph.fileText,
+                      size: 19,
+                      color: accent.onSoft,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -51,7 +62,7 @@ class LicensesPage extends ConsumerWidget {
                           style: const TextStyle(
                             fontSize: 14,
                             height: 20 / 14,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight(460),
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -127,7 +138,13 @@ class LicensesPage extends ConsumerWidget {
             Semantics(liveRegion: true, child: Text(s.licensesLoading)),
           ],
           error: (_, _) => [
-            Text(s.licensesFailed),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                s.licensesFailed,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
             TextButton(
               onPressed: () => ref.invalidate(appLicensesProvider),
               child: Text(s.retry),
@@ -143,20 +160,24 @@ class LicenseNoticePage extends StatelessWidget {
   const LicenseNoticePage({required this.license, super.key});
   final AppLicense license;
   @override
-  Widget build(BuildContext context) => InformationScaffold(
-    title: license.name,
-    subtitle: [
-      license.version,
-      license.spdx,
-    ].where((s) => s.isNotEmpty).join(' · '),
-    children: license.notices.isEmpty
-        ? [Text(context.l10n.licensesUnavailable)]
-        : [
-            for (final notice in license.notices)
-              SelectableText(
-                notice,
-                style: const TextStyle(fontSize: 13, height: 1.7),
-              ),
-          ],
+  Widget build(BuildContext context) => SettingsTheme.information(
+    child: InformationScaffold(
+      title: license.name,
+      subtitle: license.version.isEmpty && license.spdx.isEmpty
+          ? null
+          : [
+              license.version,
+              license.spdx,
+            ].where((s) => s.isNotEmpty).join(' · '),
+      children: license.notices.isEmpty
+          ? [Text(context.l10n.licensesUnavailable)]
+          : [
+              for (final notice in license.notices)
+                SelectableText(
+                  notice,
+                  style: const TextStyle(fontSize: 13, height: 1.7),
+                ),
+            ],
+    ),
   );
 }

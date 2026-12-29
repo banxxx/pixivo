@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../artworks/application/artwork_account_scope.dart';
@@ -129,7 +130,8 @@ class ArtistNovelCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: AppSurface.frosted(
-        showBorder: false,
+        showBorder: colors.brightness == Brightness.dark,
+        cornerRadius: 16,
         child: InkWell(
           key: ValueKey('artist-novel-${novel.id}'),
           onTap: () => context.push('/novels/${Uri.encodeComponent(novel.id)}'),
@@ -146,8 +148,8 @@ class ArtistNovelCard extends ConsumerWidget {
                       width: 64,
                       height: 84,
                       child: gate == null && novel.cover != null
-                          ? AppImage(uri: novel.cover, fit: BoxFit.contain)
-                          : const Icon(Icons.menu_book_outlined),
+                          ? AppImage(uri: novel.cover, fit: BoxFit.cover)
+                          : const Center(child: AppGlyphIcon(AppGlyph.book)),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -161,9 +163,9 @@ class ArtistNovelCard extends ConsumerWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 13,
-                            height: 19 / 13,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            height: 20 / 14,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -179,7 +181,7 @@ class ArtistNovelCard extends ConsumerWidget {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: colors.surfaceContainerLow,
+                                    color: colors.surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(3),
                                   ),
                                   child: Text(
@@ -210,10 +212,10 @@ class ArtistNovelCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: colors.onSurfaceVariant,
+                  AppGlyphIcon(
+                    AppGlyph.chevronRight,
+                    size: 14,
+                    color: colors.outline,
                   ),
                 ],
               ),

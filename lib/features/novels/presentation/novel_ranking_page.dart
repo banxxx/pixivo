@@ -305,7 +305,7 @@ class _RankingViewState extends ConsumerState<_RankingView> {
                               style: TextStyle(
                                 fontSize: 17,
                                 height: 25 / 17,
-                                fontWeight: const FontWeight(460),
+                                fontWeight: FontWeight.w600,
                                 color: colors.onSurface,
                               ),
                             ),

@@ -95,7 +95,10 @@ class SearchResults extends ConsumerWidget {
                     onPressed: onFilter,
                     child: Text(
                       l.searchFilterCount(filters.activeCount.toString()),
-                      style: const TextStyle(fontSize: 10),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   )
                 : SearchSortButton(
@@ -264,7 +267,7 @@ class SearchResults extends ConsumerWidget {
                                       style: const TextStyle(
                                         fontSize: 10,
                                         height: 1.4,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ),
@@ -320,9 +323,6 @@ class SearchResults extends ConsumerWidget {
               bottomSpacing: 0,
               showAiBadge: true,
               showBlockedBadge: true,
-              typeBadgeForeground: colors.brightness == Brightness.dark
-                  ? const Color(0xFF101318)
-                  : Colors.white,
             ),
           ),
         ),

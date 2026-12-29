@@ -48,6 +48,7 @@ class CacheCleanupDialog extends ConsumerWidget {
       canPop: !state.busy,
       child: SystemDialogFrame(
         name: 'cache-dialog',
+        elevatedFrost: true,
         width: 340,
         height: 330,
         padding: 24,
@@ -66,28 +67,35 @@ class CacheCleanupDialog extends ConsumerWidget {
               child: AppGlyphIcon(
                 AppGlyph.trashOutline,
                 size: 24,
-                color: colors.primary,
+                color: colors.brightness == Brightness.dark
+                    ? colors.onPrimaryContainer
+                    : colors.primary,
               ),
             ),
             const SizedBox(height: 14),
             SystemDialogTitle(s.cacheDialogTitle),
             const SizedBox(height: 14),
-            Text(
-              state.includeHistory
-                  ? s.cacheBodyWithHistory(
-                      bytes == null ? s.cacheSizeUnknown : downloadBytes(bytes),
-                    )
-                  : s.cacheDialogBody(
-                      bytes == null ? s.cacheSizeUnknown : downloadBytes(bytes),
-                    ),
-              key: const ValueKey('cache-body'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                height: 19 / 12,
-                color: colors.onSurfaceVariant,
+            if (!state.cacheDone && !scopeExpired)
+              Text(
+                state.includeHistory
+                    ? s.cacheBodyWithHistory(
+                        bytes == null
+                            ? s.cacheSizeUnknown
+                            : downloadBytes(bytes),
+                      )
+                    : s.cacheDialogBody(
+                        bytes == null
+                            ? s.cacheSizeUnknown
+                            : downloadBytes(bytes),
+                      ),
+                key: const ValueKey('cache-body'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 19 / 12,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
-            ),
             const SizedBox(height: 2),
             // 24px visual row, 48px native checkbox hit area, using adjacent gaps.
             Semantics(
@@ -109,6 +117,8 @@ class CacheCleanupDialog extends ConsumerWidget {
                       ExcludeSemantics(
                         child: Checkbox(
                           value: state.includeHistory,
+                          activeColor: colors.primary,
+                          checkColor: colors.onPrimary,
                           side: BorderSide(
                             color: colors.brightness == Brightness.light
                                 ? const Color(0xFFB8BEC8)
@@ -158,6 +168,10 @@ class CacheCleanupDialog extends ConsumerWidget {
             ],
             SystemDialogActions(
               name: 'cache',
+              height: 48,
+              secondaryColor: colors.brightness == Brightness.dark
+                  ? colors.surfaceContainerLow
+                  : null,
               cancelLabel: state.complete || scopeExpired ? s.close : s.cancel,
               confirmLabel: state.error != null && !scopeExpired
                   ? s.retry

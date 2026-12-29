@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import 'comment_sheet.dart';
 import 'comment_labels.dart';
 
 class NovelCommentStatus extends StatelessWidget {
@@ -35,13 +37,15 @@ class NovelCommentStatus extends StatelessWidget {
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      color: colors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(32),
+                      color: colors.surfaceContainerHighest,
+                      shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.chat_bubble_outline,
-                      size: 28,
-                      color: colors.onSurfaceVariant,
+                    child: Center(
+                      child: AppGlyphIcon(
+                        AppGlyph.commentMessage,
+                        size: 28,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -66,18 +70,19 @@ class NovelCommentStatus extends StatelessWidget {
                         : commentFailureLabel(error),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 13,
-                      height: 1.6,
+                      fontSize: 10,
+                      height: 1.4,
                       color: colors.onSurfaceVariant,
                     ),
                   ),
                   if (error != null) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     SizedBox(
                       width: 220,
-                      height: 48,
+
                       child: FilledButton(
                         key: const ValueKey('nc-reload'),
+                        style: novelCommentActionStyle(context),
                         onPressed: onRetry,
                         child: Text(l.ncReload),
                       ),

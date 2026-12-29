@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
-import '../../../shared/widgets/app_button.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/series_confirmation.dart';
 import '../../../shared/widgets/app_chip_label.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
@@ -53,103 +54,17 @@ class ShelfConfirmDialog extends StatelessWidget {
   final int count;
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n, c = Theme.of(context).colorScheme;
-    final large = MediaQuery.textScalerOf(context).scale(14) > 21;
-    final safe = MediaQuery.viewPaddingOf(context);
-    Widget button(bool yes) => SizedBox(
-      height: large ? 64 : 48,
-      width: double.infinity,
-      child: FilledButton(
-        key: ValueKey(yes ? 'shelf-confirm' : 'shelf-cancel'),
-        onPressed: () => Navigator.pop(context, yes),
-        style: FilledButton.styleFrom(
-          backgroundColor: yes
-              ? const Color(0xFFFF4F5D)
-              : c.surfaceContainerLow,
-          foregroundColor: yes ? Colors.white : c.onSurface,
-        ).withoutPressOverlay(),
-        child: Text(
-          yes ? (local ? l.shelfConfirmLocal : l.shelfConfirmWatch) : l.cancel,
-        ),
-      ),
-    );
-    final text = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFEFF1),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Icon(
-            Icons.warning_amber_rounded,
-            color: Color(0xFFFF4F5D),
-            size: 24,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          local
-              ? l.shelfRemoveLocalTitle
-              : l.shelfRemoveWatchTitle(count.toString()),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          local
-              ? l.shelfRemoveLocalBody(count.toString())
-              : l.shelfRemoveWatchBody,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 13,
-            height: 1.6,
-            color: c.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 25),
-      child: AppFrostedModalSurface(
-        child: SizedBox(
-          key: const ValueKey('shelf-confirm-dialog'),
-          width: 340,
-          height: large
-              ? math.min(
-                  560,
-                  MediaQuery.sizeOf(context).height -
-                      safe.top -
-                      safe.bottom -
-                      32,
-                )
-              : 300,
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                Expanded(child: SingleChildScrollView(child: text)),
-                const SizedBox(height: 12),
-                if (large) ...[
-                  button(false),
-                  const SizedBox(height: 12),
-                  button(true),
-                ] else
-                  Row(
-                    children: [
-                      Expanded(child: button(false)),
-                      const SizedBox(width: 12),
-                      Expanded(child: button(true)),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final l = context.l10n;
+    return SeriesConfirmation(
+      keyPrefix: 'shelf',
+      login: false,
+      title: local
+          ? l.shelfRemoveLocalTitle
+          : l.shelfRemoveWatchTitle(count.toString()),
+      description: local
+          ? l.shelfRemoveLocalBody(count.toString())
+          : l.shelfRemoveWatchBody,
+      confirmLabel: local ? l.shelfConfirmLocal : l.shelfConfirmWatch,
     );
   }
 }
@@ -168,6 +83,9 @@ class _ShelfFilterSheetState extends State<ShelfFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, c = Theme.of(context).colorScheme;
+    final selectedBorder = CollectionStyle.dark(context)
+        ? AppActionColors.of(context).onSoft
+        : null;
     final large = MediaQuery.textScalerOf(context).scale(14) > 21;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final sectionStyle = TextStyle(
@@ -177,6 +95,7 @@ class _ShelfFilterSheetState extends State<ShelfFilterSheet> {
     );
     return AppFrostedModalSurface(
       sheet: true,
+      elevatedFrost: true,
       child: SizedBox(
         key: const ValueKey('shelf-filter-sheet'),
         height: math.min(
@@ -249,6 +168,8 @@ class _ShelfFilterSheetState extends State<ShelfFilterSheet> {
                         children: [
                           for (final onlyUnread in [false, true])
                             AppFilterOption(
+                              selectedBorder: selectedBorder,
+                              selectedWeight: FontWeight.w400,
                               buttonKey: ValueKey(
                                 onlyUnread
                                     ? 'shelf-filter-unread'
@@ -271,6 +192,8 @@ class _ShelfFilterSheetState extends State<ShelfFilterSheet> {
                             ShelfOrder.read,
                           ])
                             AppFilterOption(
+                              selectedBorder: selectedBorder,
+                              selectedWeight: FontWeight.w400,
                               buttonKey: ValueKey('shelf-sort-${o.name}'),
                               label: o == ShelfOrder.read
                                   ? l.shelfRead
@@ -317,7 +240,7 @@ class _ShelfFilterSheetState extends State<ShelfFilterSheet> {
                   width: double.infinity,
                   child: FilledButton(
                     key: const ValueKey('shelf-filter-apply'),
-                    style: appSheetButtonStyle(context),
+                    style: CollectionStyle.button(context, size: 12),
                     onPressed: () => Navigator.pop(
                       context,
                       ShelfFilter(unreadOnly: unread, order: order),

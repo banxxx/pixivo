@@ -7,6 +7,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/network/rate_limit_clock.dart';
 import 'app_glyph.dart';
+import 'connection_empty_state.dart';
 
 final class RateLimitStatus {
   RateLimitStatus(AppFailure failure, DateTime now)
@@ -96,7 +97,6 @@ class RateLimitEmptyState extends StatelessWidget {
     failure: failure,
     builder: (context, status) {
       final l = context.l10n;
-      final colors = Theme.of(context).colorScheme;
       final label = status.waiting
           ? status.seconds == null
                 ? l.rateLimitLongWait
@@ -104,93 +104,29 @@ class RateLimitEmptyState extends StatelessWidget {
           : status.ready
           ? l.rateLimitReload
           : l.rateLimitRetry;
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                key: ValueKey('$keyPrefix-icon'),
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: colors.brightness == Brightness.light
-                      ? const Color(0xFFEDF0F5)
-                      : colors.surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Icon(
-                    status.ready ? Icons.refresh : Icons.timer_outlined,
-                    size: 28,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                status.waiting
-                    ? l.rateLimitWaitingTitle
-                    : status.ready
-                    ? l.rateLimitReadyTitle
-                    : l.rateLimitUnknownTitle,
-                key: ValueKey('$keyPrefix-title'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  height: 26 / 18,
-                  fontWeight: FontWeight.w700,
-                  color: colors.onSurface,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: Text(
-                  status.waiting
-                      ? l.rateLimitWaitingBody
-                      : status.ready
-                      ? l.rateLimitReadyBody
-                      : unknownBody ?? l.rateLimitUnknownBody,
-                  key: ValueKey('$keyPrefix-body'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    height: 1.6,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Opacity(
-                opacity: status.waiting ? .45 : 1,
-                child: SizedBox(
-                  width: 220,
-                  child: FilledButton(
-                    key: ValueKey('$keyPrefix-retry'),
-                    onPressed: status.waiting ? null : onRetry,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(220, 48),
-                      disabledBackgroundColor: colors.primary,
-                      disabledForegroundColor: colors.onPrimary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      textStyle: Theme.of(context).textTheme.labelLarge!
-                          .copyWith(
-                            fontSize: 14,
-                            height: 20 / 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                    child: Text(label, textAlign: TextAlign.center),
-                  ),
-                ),
-              ),
-            ],
-          ),
+      return ConnectionEmptyState(
+        keyPrefix: keyPrefix,
+        primaryKey: ValueKey('$keyPrefix-retry'),
+        icon: AppGlyphIcon(
+          status.ready ? AppGlyph.rotateCw : AppGlyph.timer,
+          size: 28,
         ),
+        title: status.waiting
+            ? l.rateLimitWaitingTitle
+            : status.ready
+            ? l.rateLimitReadyTitle
+            : l.rateLimitUnknownTitle,
+        titleLineHeight: 26 / 18,
+        message: status.waiting
+            ? l.rateLimitWaitingBody
+            : status.ready
+            ? l.rateLimitReadyBody
+            : unknownBody ?? l.rateLimitUnknownBody,
+        primaryLabel: label,
+        onPrimary: status.waiting ? null : onRetry,
+        showSecondary: false,
+        secondaryLabel: '',
+        onSecondary: null,
       );
     },
   );

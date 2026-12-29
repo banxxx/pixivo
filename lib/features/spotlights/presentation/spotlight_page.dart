@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_image.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/browse_chrome.dart';
 import '../../../shared/widgets/page_header.dart';
@@ -34,10 +35,10 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
     final controller = ref.read(spotlightFeedProvider(_category).notifier);
     final demo = ref.watch(appDataModeProvider) == AppDataMode.demo;
     final scope = ref.watch(artworkAccountScopeProvider);
-    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final l = context.l10n, colors = BrowseSurface.colorsOf(context);
     void open(SpotlightArticle article) =>
         context.push('/spotlights/${article.id}', extra: article);
-    return Scaffold(
+    return BrowseSurface(
       body: SafeArea(
         child: Column(
           children: [
@@ -49,15 +50,49 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
                 PopupMenuButton<SpotlightCategory>(
                   key: const ValueKey('spotlight-category'),
                   tooltip: l.spotlightCategory,
-                  icon: const AppGlyphIcon(AppGlyph.sliders, size: 20),
+                  icon: const AppGlyphIcon(
+                    AppGlyph.slidersHorizontal,
+                    size: 20,
+                  ),
                   initialValue: _category,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   onSelected: (v) => setState(() => _category = v),
                   itemBuilder: (_) => [
                     for (final category in SpotlightCategory.values)
                       PopupMenuItem(
                         value: category,
-                        child: Text(
-                          category == SpotlightCategory.all ? l.all : l.manga,
+                        child: Semantics(
+                          selected: category == _category,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  category == SpotlightCategory.all
+                                      ? l.all
+                                      : l.manga,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: category == _category
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: category == _category
+                                        ? colors.primary
+                                        : colors.onSurface,
+                                  ),
+                                ),
+                              ),
+                              if (category == _category) ...[
+                                const SizedBox(width: 8),
+                                AppGlyphIcon(
+                                  AppGlyph.check,
+                                  size: 16,
+                                  color: colors.primary,
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       ),
                   ],
@@ -138,13 +173,15 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
                                 style: const TextStyle(
                                   fontSize: 13,
                                   height: 19 / 13,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight(470),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                        for (final article in state.items.skip(1))
+                        for (final (index, article) in state.items.indexed.skip(
+                          1,
+                        ))
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Column(
@@ -153,11 +190,12 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
                                   article: article,
                                   onTap: () => open(article),
                                 ),
-                                Divider(
-                                  height: 1,
-                                  thickness: 1,
-                                  color: colors.outlineVariant,
-                                ),
+                                if (index < state.items.length - 1)
+                                  Divider(
+                                    height: 1,
+                                    thickness: 1,
+                                    color: colors.outlineVariant,
+                                  ),
                               ],
                             ),
                           ),
@@ -173,10 +211,22 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
                         const ArtworkLoginMessage()
                       else if (state.canLoadMore || state.loadMoreError != null)
                         Padding(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
                           child: Center(
                             child: TextButton(
                               key: const ValueKey('spotlight-load-more'),
+                              style: TextButton.styleFrom(
+                                foregroundColor:
+                                    state.loadMoreError != null ||
+                                        state.items.isEmpty
+                                    ? colors.primary
+                                    : colors.onSurfaceVariant,
+                                textStyle: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(fontSize: 11),
+                              ),
                               onPressed: state.isLoadingMore
                                   ? null
                                   : () => controller.loadMore(),
@@ -234,6 +284,7 @@ class _SpotlightHero extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
+    final actions = AppActionColors.of(context);
     final scale = MediaQuery.textScalerOf(context).scale(19) / 19;
     return Semantics(
       button: true,
@@ -268,15 +319,15 @@ class _SpotlightHero extends StatelessWidget {
                   ),
                   constraints: const BoxConstraints(minHeight: 20),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: actions.fill,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     context.l10n.spotlightLatest,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9,
                       height: 16 / 9,
-                      color: Colors.white,
+                      color: actions.onFill,
                     ),
                   ),
                 ),
@@ -359,7 +410,7 @@ class _SpotlightArticleRow extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 12,
                         height: 17 / 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight(470),
                       ),
                     ),
                     if (article.publishedAt case final date?) ...[
@@ -380,7 +431,7 @@ class _SpotlightArticleRow extends StatelessWidget {
               AppGlyphIcon(
                 AppGlyph.chevronRight,
                 size: 14,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color: BrowseSurface.mutedIcon(context),
               ),
             ],
           ),

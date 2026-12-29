@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../application/artist_browse_state.dart';
@@ -145,7 +146,12 @@ class _ArtistAboutState extends ConsumerState<ArtistAbout> {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        8,
+        16,
+        MediaQuery.paddingOf(context).bottom + 12,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -204,17 +210,45 @@ class _ArtistAboutState extends ConsumerState<ArtistAbout> {
                     style: const TextStyle(fontSize: 12),
                   ),
                 for (final uri in <Uri>{?d.socialUrl, ?d.webpage})
-                  TextButton.icon(
+                  TextButton(
                     key: ValueKey('artist-link-$uri'),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: colors.onSurface,
+                      textStyle: const TextStyle(
+                        fontFamily: 'Noto Sans SC',
+                        fontSize: 12,
+                        height: 1.5,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
                     onPressed:
                         _busy || ref.watch(artistLinkActionsProvider) == null
                         ? null
                         : () => _open(uri),
-                    icon: const Icon(Icons.open_in_new, size: 16),
-                    label: Text(
-                      uri.host,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      children: [
+                        AppGlyphIcon(
+                          uri == d.socialUrl ? AppGlyph.link : AppGlyph.globe,
+                          size: 16,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            uri.host,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        AppGlyphIcon(
+                          AppGlyph.externalLink,
+                          size: 14,
+                          color: colors.outline,
+                        ),
+                      ],
                     ),
                   ),
                 if (_feedback != null)

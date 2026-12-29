@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/artwork_action_theme.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_switch.dart';
@@ -24,8 +26,11 @@ Future<void> showContentReportSheet(
   backgroundColor: Colors.transparent,
   isDismissible: false,
   enableDrag: false,
-  builder: (_) => ContentActionScopeGuard(
-    child: ContentReportSheet(artwork: artwork, artist: artist),
+  barrierColor: ArtworkActionTheme.scrim(context),
+  builder: (_) => ArtworkActionTheme(
+    child: ContentActionScopeGuard(
+      child: ContentReportSheet(artwork: artwork, artist: artist),
+    ),
   ),
 );
 
@@ -130,6 +135,41 @@ class _ContentReportSheetState extends ConsumerState<ContentReportSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final actions = AppActionColors.of(context);
+    final danger = !dark
+        ? const Color(0xFFFF4D4F)
+        : actions == AppActionColors.dark
+        ? const Color(0xFFBD3042)
+        : colors.error;
+    final onDanger = dark && actions != AppActionColors.dark
+        ? colors.onError
+        : Colors.white;
+    Widget note(String key, AppGlyph glyph, String message, double minHeight) =>
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: Row(
+            children: [
+              AppGlyphIcon(
+                glyph,
+                size: 11,
+                color: AppColors.commentMutedIconFor(colors.brightness),
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  message,
+                  key: ValueKey(key),
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.4,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
     final local = ref.watch(contentControlsProvider), rule = _artistRule;
     final savedHide = rule != null && local.value.rules.contains(rule);
     final hide = _hideAuthor ?? savedHide;
@@ -147,6 +187,7 @@ class _ContentReportSheetState extends ConsumerState<ContentReportSheet> {
       canPop: !_busy,
       child: ArtworkActionSheet(
         sheetKey: 'content-report-sheet',
+        elevatedFrost: true,
         title: l.contentReportTitle,
         subtitle: widget.artwork == null
             ? l.contentReportArtistSubtitle(_artist.name)
@@ -169,11 +210,10 @@ class _ContentReportSheetState extends ConsumerState<ContentReportSheet> {
                 key: const ValueKey('content-report-open'),
                 style: artworkSheetButtonStyle(context).copyWith(
                   backgroundColor: WidgetStateProperty.resolveWith(
-                    (s) => s.contains(WidgetState.disabled)
-                        ? colors.onSurface.withValues(alpha: .12)
-                        : colors.brightness == Brightness.light
-                        ? const Color(0xFFFF4D4F)
-                        : colors.error,
+                    (s) => s.contains(WidgetState.disabled) ? null : danger,
+                  ),
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                    (s) => s.contains(WidgetState.disabled) ? null : onDanger,
                   ),
                 ),
                 onPressed: enabled && canReport ? _report : null,
@@ -212,14 +252,30 @@ class _ContentReportSheetState extends ConsumerState<ContentReportSheet> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Row(
                           children: [
-                            AppGlyphIcon(
-                              _reason == i
-                                  ? AppGlyph.radioChecked
-                                  : AppGlyph.radioEmpty,
-                              size: 16,
-                              color: _reason == i
-                                  ? colors.primary
-                                  : colors.outlineVariant,
+                            Container(
+                              width: 16,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: _reason == i
+                                      ? actions.onSoft
+                                      : colors.outlineVariant,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: _reason == i
+                                  ? Center(
+                                      child: Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: actions.onSoft,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
                             const SizedBox(width: 9),
                             Expanded(
@@ -250,7 +306,7 @@ class _ContentReportSheetState extends ConsumerState<ContentReportSheet> {
                   child: Row(
                     children: [
                       AppGlyphIcon(
-                        AppGlyph.users,
+                        AppGlyph.userX,
                         size: 16,
                         color: colors.onSurfaceVariant,
                       ),
@@ -283,6 +339,14 @@ class _ContentReportSheetState extends ConsumerState<ContentReportSheet> {
                         key: const ValueKey('content-report-block'),
                         value: hide,
                         semanticLabel: l.contentReportLocalBlock,
+                        trackPadding: const EdgeInsetsDirectional.only(
+                          start: 4,
+                          top: 2,
+                          bottom: 2,
+                        ),
+                        inactiveBorder: dark
+                            ? AppColors.commentInputDarkEdge
+                            : null,
                         onChanged: enabled
                             ? (v) => setState(() => _hideAuthor = v)
                             : null,
@@ -297,14 +361,11 @@ class _ContentReportSheetState extends ConsumerState<ContentReportSheet> {
                     child: Text(l.contentReportSaveLocal),
                   ),
                 const SizedBox(height: 8),
-                Text(
+                note(
+                  'content-report-block-note',
+                  AppGlyph.infoOutline,
                   l.contentReportLocalHint,
-                  key: const ValueKey('content-report-block-note'),
-                  style: TextStyle(
-                    fontSize: 10,
-                    height: 14 / 10,
-                    color: colors.onSurfaceVariant,
-                  ),
+                  30,
                 ),
               ],
               if (widget.artwork case final artwork?) ...[
@@ -376,14 +437,11 @@ class _ContentReportSheetState extends ConsumerState<ContentReportSheet> {
                 ],
               ],
               const SizedBox(height: 8),
-              Text(
+              note(
+                'content-report-official-note',
+                AppGlyph.externalLink,
                 l.contentReportOfficialHint,
-                key: const ValueKey('content-report-official-note'),
-                style: TextStyle(
-                  fontSize: 10,
-                  height: 14 / 10,
-                  color: colors.onSurfaceVariant,
-                ),
+                24,
               ),
               if (local.isRestoring)
                 const Padding(

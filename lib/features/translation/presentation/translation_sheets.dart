@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/theme/settings_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../application/translation_controller.dart';
@@ -117,7 +120,9 @@ class _ProtocolState extends ConsumerState<TranslationProtocolSheet> {
         },
       ),
       children: [
-        for (final protocol in TranslationProtocol.values)
+        for (final protocol in TranslationProtocol.values) ...[
+          if (protocol != TranslationProtocol.values.first)
+            const Divider(height: 1),
           TranslationRow(
             protocolLabel(protocol),
             demo
@@ -129,14 +134,18 @@ class _ProtocolState extends ConsumerState<TranslationProtocolSheet> {
             padding: 0,
             trailing: AppGlyphIcon(
               _protocol == protocol
-                  ? AppGlyph.radioChecked
+                  ? AppGlyph.circleCheck
                   : AppGlyph.radioEmpty,
-              size: 18,
+              size: 20,
+              color: _protocol == protocol
+                  ? AppActionColors.of(context).onSoft
+                  : AppColors.commentMutedIconFor(Theme.of(context).brightness),
             ),
             onTap: demo || protocol == TranslationProtocol.chatCompletions
                 ? () => setState(() => _protocol = protocol)
                 : null,
           ),
+        ],
         const SizedBox(height: 12),
         TranslationNote(
           demo ? l.demoProtocolSwitch : l.translationProtocolChange,
@@ -205,6 +214,7 @@ class _TestState extends ConsumerState<TranslationTestPanel> {
     final c = ref.read(translationControllerProvider.notifier),
         v = state.draft!;
     final passed = state.reply != null && v.tested && !state.testing;
+    final colors = Theme.of(context).colorScheme;
     final title = state.testing
         ? l.translationTesting
         : state.failure != null
@@ -224,7 +234,7 @@ class _TestState extends ConsumerState<TranslationTestPanel> {
         subtitle: ref.watch(translationPreviewProvider) != null
             ? l.demoTestNote
             : l.translationTestSubtitle,
-        height: 510,
+        height: 512,
         onClose: state.saving ? null : _close,
         footer: state.testing
             ? TranslationButton(
@@ -277,10 +287,12 @@ class _TestState extends ConsumerState<TranslationTestPanel> {
                     : state.failure != null
                     ? AppGlyph.circleAlert
                     : AppGlyph.loaderCircle,
-                size: 22,
-                color: Theme.of(context).colorScheme.primary,
+                size: 24,
+                color: state.failure != null
+                    ? colors.error
+                    : AppActionColors.of(context).onSoft,
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: TranslationRow(
                   v.selectedModel,
@@ -297,9 +309,7 @@ class _TestState extends ConsumerState<TranslationTestPanel> {
             key: const ValueKey('translation-test-sample'),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.light
-                  ? const Color(0xFFF6F7F9)
-                  : Theme.of(context).colorScheme.surfaceContainer,
+              color: CollectionStyle.panel(context),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -321,7 +331,13 @@ class _TestState extends ConsumerState<TranslationTestPanel> {
                   state.testing
                       ? l.translationWaiting
                       : state.reply?.text ?? l.translationNoReply,
-                  style: const TextStyle(fontSize: 16, height: 1.5),
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.5,
+                    color: state.failure != null && state.reply == null
+                        ? colors.onSurfaceVariant
+                        : colors.onSurface,
+                  ),
                 ),
               ],
             ),
@@ -335,10 +351,12 @@ class _TestState extends ConsumerState<TranslationTestPanel> {
                 fontSize: 14,
                 height: 1.5,
                 color: state.failure != null
-                    ? Theme.of(context).colorScheme.error
+                    ? colors.error
                     : passed
-                    ? const Color(0xFF2F7460)
-                    : Theme.of(context).colorScheme.onSurface,
+                    ? (colors.brightness == Brightness.dark
+                          ? const Color(0xFF7AD1A3)
+                          : const Color(0xFF287451))
+                    : colors.onSurface,
               ),
             ),
           ),
@@ -402,7 +420,7 @@ class _ModelsState extends ConsumerState<TranslationModelsSheet> {
       return TranslationSheet(
         title: l.translationManualTitle,
         subtitle: l.translationManualSubtitle,
-        height: 480,
+        height: 482,
         onClose: () => setState(() => _manual = false),
         footer: TranslationButton(
           l.translationAddModel,
@@ -435,16 +453,22 @@ class _ModelsState extends ConsumerState<TranslationModelsSheet> {
         ],
       );
     }
-    final candidates = v.models.where(
-      (m) => ('${m.id} ${m.name}').toLowerCase().contains(_query.toLowerCase()),
-    );
+    final candidates = v.models
+        .where(
+          (m) => ('${m.id} ${m.name}').toLowerCase().contains(
+            _query.toLowerCase(),
+          ),
+        )
+        .toList(growable: false);
+    final actions = AppActionColors.of(context);
+    final muted = AppColors.commentMutedIconFor(Theme.of(context).brightness);
     final tested = v.testedModels.contains(_selected);
     final canConfirm =
         v.models.any((m) => m.id == _selected) && !s.busy && !s.mustReload;
     return TranslationSheet(
       title: widget.editor ? l.translationChooseTest : l.translationSwitchTitle,
       subtitle: l.translationSwitchSubtitle,
-      height: 660,
+      height: 662,
       onClose: s.saving ? null : _close,
       footer: TranslationButton(
         widget.editor
@@ -478,7 +502,9 @@ class _ModelsState extends ConsumerState<TranslationModelsSheet> {
               children: [
                 for (final vendor in s.directory.vendors)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: EdgeInsets.only(
+                      right: vendor == s.directory.vendors.last ? 0 : 8,
+                    ),
                     child: SizedBox(
                       width: s.directory.vendors.length <= 3
                           ? (MediaQuery.sizeOf(context).width -
@@ -494,13 +520,10 @@ class _ModelsState extends ConsumerState<TranslationModelsSheet> {
                             vertical: 12,
                           ),
                           backgroundColor: v.id == vendor.id
-                              ? Theme.of(context).colorScheme.primary
-                                    .withValues(alpha: .08)
-                              : Theme.of(context).brightness == Brightness.light
-                              ? const Color(0xFFF6F7F9)
-                              : Theme.of(context).colorScheme.surfaceContainer,
+                              ? actions.soft
+                              : CollectionStyle.panel(context),
                           foregroundColor: v.id == vendor.id
-                              ? Theme.of(context).colorScheme.primary
+                              ? actions.onSoft
                               : Theme.of(context).colorScheme.onSurfaceVariant,
                           textStyle: Theme.of(context).textTheme.bodyMedium!
                               .copyWith(
@@ -535,24 +558,22 @@ class _ModelsState extends ConsumerState<TranslationModelsSheet> {
         TextField(
           key: const ValueKey('translation-model-search'),
           onChanged: (value) => setState(() => _query = value),
-          decoration: InputDecoration(
+          cursorColor: actions.onSoft,
+          style: const TextStyle(fontSize: 14, height: 20 / 14),
+          decoration: SettingsTheme.field(context, inset: true).copyWith(
             hintText: l.translationSearch,
-            filled: true,
-            fillColor: Theme.of(context).brightness == Brightness.light
-                ? const Color(0xFFF6F7F9)
-                : Theme.of(context).colorScheme.surfaceContainer,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 14,
+            hintStyle: TextStyle(color: muted, fontSize: 14, height: 20 / 14),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 38,
+              minHeight: 48,
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            prefixIcon: const Padding(
-              padding: EdgeInsets.all(14),
-              child: AppGlyphIcon(AppGlyph.search, size: 16),
+            prefixIcon: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: AppGlyphIcon(AppGlyph.search, size: 18, color: muted),
+              ),
             ),
           ),
         ),
@@ -582,7 +603,8 @@ class _ModelsState extends ConsumerState<TranslationModelsSheet> {
         ),
         const SizedBox(height: 12),
         if (candidates.isEmpty) TranslationNote(l.translationEmptyModels),
-        for (final m in candidates)
+        for (final (index, m) in candidates.indexed) ...[
+          if (index > 0) const Divider(height: 1),
           TranslationRow(
             m.label,
             s.directory.active?.id == v.id &&
@@ -599,19 +621,18 @@ class _ModelsState extends ConsumerState<TranslationModelsSheet> {
             height: 74,
             padding: 0,
             trailing: AppGlyphIcon(
-              m.id == _selected ? AppGlyph.radioChecked : AppGlyph.radioEmpty,
-              size: 18,
-              color: m.id == _selected
-                  ? Theme.of(context).colorScheme.primary
-                  : null,
+              m.id == _selected ? AppGlyph.circleCheck : AppGlyph.radioEmpty,
+              size: 20,
+              color: m.id == _selected ? actions.onSoft : muted,
             ),
             onTap: s.busy ? null : () => setState(() => _selected = m.id),
           ),
-        const SizedBox(height: 16),
+        ],
+        const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: .08),
+            color: actions.soft,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(

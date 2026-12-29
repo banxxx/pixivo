@@ -12,11 +12,13 @@ class SystemDialogFrame extends StatelessWidget {
     required this.height,
     required this.padding,
     required this.child,
+    this.elevatedFrost = false,
     super.key,
   });
   final String name;
   final double width, height, padding;
   final Widget child;
+  final bool elevatedFrost;
   @override
   Widget build(BuildContext context) {
     final safe = MediaQuery.viewPaddingOf(context);
@@ -31,6 +33,7 @@ class SystemDialogFrame extends StatelessWidget {
         insetPadding: const EdgeInsets.symmetric(horizontal: 25, vertical: 24),
         constraints: BoxConstraints(maxWidth: width),
         child: AppFrostedModalSurface(
+          elevatedFrost: elevatedFrost,
           child: SingleChildScrollView(
             child: ConstrainedBox(
               key: ValueKey(name),
@@ -51,16 +54,22 @@ class SystemDialogActions extends StatelessWidget {
     required this.confirmLabel,
     required this.onCancel,
     required this.onConfirm,
+    this.secondaryColor,
     this.height = 50,
     this.gap = 12,
     this.fontSize = 14,
     this.confirmIcon,
+    this.iconGap = 4,
+    this.confirmWeight = FontWeight.w400,
     super.key,
   });
   final String name, cancelLabel, confirmLabel;
   final VoidCallback? onCancel, onConfirm;
   final double height, gap, fontSize;
   final Widget? confirmIcon;
+  final double iconGap;
+  final FontWeight confirmWeight;
+  final Color? secondaryColor;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -72,9 +81,10 @@ class SystemDialogActions extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         backgroundColor: primary
             ? colors.primary
-            : colors.brightness == Brightness.light
-            ? const Color(0xFFF6F7F9)
-            : colors.surfaceContainerHighest,
+            : secondaryColor ??
+                  (colors.brightness == Brightness.light
+                      ? const Color(0xFFF6F7F9)
+                      : colors.surfaceContainerHighest),
         foregroundColor: primary
             ? colors.onPrimary
             : fontSize == 12
@@ -85,7 +95,7 @@ class SystemDialogActions extends StatelessWidget {
           fontFamily: 'Noto Sans SC',
           fontSize: fontSize,
           height: 20 / 14,
-          fontWeight: FontWeight.w400,
+          fontWeight: primary ? confirmWeight : FontWeight.w400,
         ),
       ).withoutPressOverlay(),
       child: Row(
@@ -94,7 +104,7 @@ class SystemDialogActions extends StatelessWidget {
         children: [
           if (primary && confirmIcon != null) ...[
             confirmIcon!,
-            const SizedBox(width: 4),
+            SizedBox(width: iconGap),
           ],
           Flexible(
             child: Text(
@@ -127,7 +137,12 @@ class SystemDialogActions extends StatelessWidget {
 }
 
 class SystemDialogTitle extends StatelessWidget {
-  const SystemDialogTitle(this.title, {super.key});
+  const SystemDialogTitle(
+    this.title, {
+    this.weight = FontWeight.w400,
+    super.key,
+  });
+  final FontWeight weight;
   final String title;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -136,11 +151,7 @@ class SystemDialogTitle extends StatelessWidget {
     child: Text(
       title,
       textAlign: TextAlign.center,
-      style: const TextStyle(
-        fontSize: 20,
-        height: 29 / 20,
-        fontWeight: FontWeight.w400,
-      ),
+      style: TextStyle(fontSize: 20, height: 29 / 20, fontWeight: weight),
     ),
   );
 }

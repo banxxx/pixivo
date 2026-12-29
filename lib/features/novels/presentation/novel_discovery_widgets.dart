@@ -3,44 +3,100 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../discover/presentation/ranking_colors.dart';
+import 'novel_list_cover.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
 
+// The thumbnail opens the novel. The tag has its own 48px hit target.
+double novelRecommendationHeight(BuildContext context, bool large) {
+  final scale = MediaQuery.textScalerOf(context);
+  final title = scale.scale(11) * 16 / 11 * (large ? 2 : 1);
+  final author = scale.scale(9) * 14 / 9;
+  final tag = (scale.scale(9) * 13 / 9 + 5).clamp(48.0, double.infinity);
+  return 150 +
+      5 +
+      title.ceilToDouble() +
+      2 +
+      author.ceilToDouble() +
+      tag.ceilToDouble();
+}
+
+String? novelRecommendationTag(Novel novel) =>
+    novel.tags.where((value) => value.trim().isNotEmpty).firstOrNull;
+
 class NovelDiscoveryHeading extends StatelessWidget {
   const NovelDiscoveryHeading({
+    required this.above,
+    required this.compact,
     required this.title,
     required this.name,
     required this.action,
     required this.onAction,
     this.extra,
+    this.updating = false,
     super.key,
   });
+  final Widget above;
+  final bool compact;
   final String title, name, action;
   final VoidCallback onAction;
   final Widget? extra;
+  final bool updating;
   @override
-  Widget build(BuildContext context) => Container(
-    key: ValueKey(name),
-    constraints: const BoxConstraints(minHeight: 48),
-    padding: const EdgeInsets.only(left: 16, right: 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) {
+    final heading = Container(
+      key: ValueKey(name),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.only(left: 16, right: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: IgnorePointer(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ),
-        ),
-        ?extra,
-        TextButton(
-          key: ValueKey('$name-action'),
-          onPressed: onAction,
-          child: Text(action, style: const TextStyle(fontSize: 10)),
-        ),
+          ?extra,
+          TextButton(
+            key: ValueKey('$name-action'),
+            onPressed: updating ? null : onAction,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              foregroundColor: rankingColors(context).primary,
+              disabledForegroundColor: rankingColors(context).rankingMuted,
+              textStyle: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(fontSize: 10, fontWeight: FontWeight.w400),
+            ),
+            child: Semantics(liveRegion: updating, child: Text(action)),
+          ),
+        ],
+      ),
+    );
+    if (!compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [above, heading],
+      );
+    }
+
+    // Keep the full 48px actions inside the stack. Only the empty space
+    // at the right of the preceding content is shared with a button.
+    return Stack(
+      alignment: AlignmentDirectional.bottomStart,
+      children: [
+        Padding(padding: const EdgeInsets.only(bottom: 32), child: above),
+        heading,
       ],
-    ),
-  );
+    );
+  }
 }
 
 class NovelRecommendationCard extends ConsumerWidget {
@@ -57,7 +113,7 @@ class NovelRecommendationCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final l = context.l10n, colors = Theme.of(context).colorScheme;
-    final tag = novel.tags.firstOrNull;
+    final tag = novelRecommendationTag(novel);
     return SizedBox(
       key: ValueKey('nd-card-${novel.id}'),
       width: large ? 160 : 112,
@@ -80,7 +136,10 @@ class NovelRecommendationCard extends ConsumerWidget {
                     key: ValueKey('nd-cover-${novel.id}'),
                     width: large ? 160 : 112,
                     height: 150,
-                    child: AppImage(uri: novel.cover),
+                    child: NovelListCover(
+                      uri: novel.cover,
+                      minDecodeWidth: 336,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 5),
@@ -94,7 +153,7 @@ class NovelRecommendationCard extends ConsumerWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 2),
                 Text(
                   novel.author.name.isEmpty
                       ? l.unknownArtist
@@ -126,11 +185,12 @@ class NovelRecommendationCard extends ConsumerWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  widthFactor: 1,
+                  alignment: const Alignment(-1, -.5),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 7,
-                      vertical: 2,
+                      vertical: 2.5,
                     ),
                     decoration: BoxDecoration(
                       color: colors.surfaceContainerLow,
@@ -142,6 +202,7 @@ class NovelRecommendationCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 9,
+                        height: 13 / 9,
                         color: colors.onSurfaceVariant,
                       ),
                     ),
@@ -156,14 +217,18 @@ class NovelRecommendationCard extends ConsumerWidget {
 }
 
 class NovelRecommendationSkeleton extends StatelessWidget {
-  const NovelRecommendationSkeleton({required this.large, super.key});
+  const NovelRecommendationSkeleton({
+    required this.large,
+    required this.height,
+    super.key,
+  });
+  final double height;
   final bool large;
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: context.l10n.novelDiscoveryUpdating,
+  Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
       key: const ValueKey('nd-loading'),
-      height: large ? 304 : 242,
+      height: height,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
@@ -181,18 +246,21 @@ class NovelRecommendationSkeleton extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              const SizedBox(height: 10),
-              Container(
-                height: 12,
-                width: 80,
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
-              ),
-              const SizedBox(height: 10),
-              Container(
-                height: 10,
-                width: 45,
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
-              ),
+              for (final shape in [
+                (80.0, 12.0, 4.0),
+                (45.0, 9.0, 4.0),
+                (33.0, 18.0, 9.0),
+              ]) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: shape.$1,
+                  height: shape.$2,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(shape.$3),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -225,35 +293,52 @@ class NovelDiscoveryMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.info_outline, size: 28, color: Color(0xFFA7ADB7)),
+            AppGlyphIcon(
+              AppGlyph.circleAlert,
+              size: 28,
+              color: rankingColors(context).rankingMuted,
+            ),
             const SizedBox(height: 10),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12),
+              style: TextStyle(
+                fontSize: 12,
+                height: 17 / 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             if (detail != null) ...[
               const SizedBox(height: 6),
               Text(
                 detail!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 10),
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.4,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
             const SizedBox(height: 10),
             SizedBox(
               width: 160,
-              child: OutlinedButton(
+              child: FilledButton.tonal(
                 key: ValueKey('$name-retry'),
                 onPressed: onAction,
-                style: OutlinedButton.styleFrom(
+                style: FilledButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  textStyle: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
                   minimumSize: const Size(160, 48),
                 ),
-                child: Text(
-                  action,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12),
-                ),
+                child: Text(action, textAlign: TextAlign.center),
               ),
             ),
           ],

@@ -42,11 +42,15 @@ class InteractionFeedbackHost extends ConsumerWidget {
       final visibility = ref
           .read(bookmarkFeedbackProvider.notifier)
           .lastVisibility;
+      final detail = visibility != null && (isArtworkDetail?.call() ?? false);
       presentAppActionFeedback(
         messenger,
         appActionFeedback(
-          showCloseButton:
-              visibility != null && (isArtworkDetail?.call() ?? false),
+          showCloseButton: detail,
+          backgroundColor:
+              detail && Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF394454)
+              : null,
           message: switch (visibility) {
             BookmarkVisibility.public => context.l10n.detailPublicSaved,
             BookmarkVisibility.private => context.l10n.detailPrivateSaved,

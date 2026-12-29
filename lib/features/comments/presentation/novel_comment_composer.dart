@@ -4,7 +4,10 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/config/demo_interactions.dart';
 import 'demo_inline_picker.dart';
-import '../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import 'novel_comment_confirmation.dart';
 import '../../novels/application/novel_providers.dart';
 import '../application/comment_providers.dart';
 import '../domain/comment.dart';
@@ -97,6 +100,8 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final accent = AppActionColors.of(context).onSoft;
     final p = commentSubmissionProvider(_query);
     final s = ref.watch(p), controller = ref.read(p.notifier);
     final allowed = ref.watch(commentWriteAccessProvider(_query));
@@ -118,95 +123,20 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
     final inline = _picker && !_stamps && ref.watch(demoInteractionsProvider);
     Widget content;
     if (_discard) {
-      content = Center(
-        child: Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          constraints: const BoxConstraints(maxWidth: 340),
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 25,
-            vertical: 24,
-          ),
-          child: AppFrostedModalSurface(
-            child: SingleChildScrollView(
-              child: ConstrainedBox(
-                key: const ValueKey('nc-discard-dialog'),
-                constraints: const BoxConstraints(minHeight: 300),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: colors.errorContainer,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Icon(
-                          Icons.warning_amber_rounded,
-                          color: colors.error,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l.ncDiscardTitle,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 20, height: 1.45),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l.ncDiscardBody,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.6,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextButton(
-                              key: const ValueKey('nc-keep-editing'),
-                              style: commentButtonStyle(
-                                context,
-                                secondary: true,
-                              ),
-                              onPressed: () => setState(() => _discard = false),
-                              child: Text(l.cancel),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: FilledButton(
-                              key: const ValueKey('nc-discard-confirm'),
-                              style: commentButtonStyle(context).copyWith(
-                                backgroundColor: WidgetStatePropertyAll(
-                                  colors.error,
-                                ),
-                              ),
-                              onPressed: canEdit
-                                  ? () {
-                                      controller.discardDraft();
-                                      _exit();
-                                    }
-                                  : null,
-                              child: Text(l.ncDiscard),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+      content = NovelCommentConfirmation(
+        query: _query,
+        keyPrefix: 'nc-discard',
+        title: l.ncDiscardTitle,
+        message: l.ncDiscardBody,
+        confirmLabel: l.ncDiscard,
+        cancelKey: const ValueKey('nc-keep-editing'),
+        onCancel: () => setState(() => _discard = false),
+        onConfirm: canEdit
+            ? () {
+                controller.discardDraft();
+                _exit();
+              }
+            : null,
       );
     } else {
       content = Align(
@@ -215,10 +145,12 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
           bottom: false,
           child: CommentSheet(
             sheetKey: 'nc-composer',
+            minBottomPadding: 34,
             query: _query,
             footer: CommentSheetFooter(
               submitKey: const ValueKey('comment-submit'),
               sendIcon: true,
+              labelStyle: const TextStyle(fontWeight: FontWeight.w500),
               label: s.isBusy
                   ? l.ncSending
                   : s.phase == CommentSubmissionPhase.failed
@@ -253,6 +185,11 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 CommentSheetHeader(
+                  bottomOverlap: reply ? 2 : 0,
+                  titleStyle: TextStyle(
+                    fontWeight: const FontWeight(425),
+                    color: colors.onSurface,
+                  ),
                   trailing: DemoCommentRecovery(query: _query, text: _text),
                   title: _picker
                       ? l.ncSelectExpression
@@ -263,58 +200,83 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                   onClose: _requestClose,
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  padding: EdgeInsets.fromLTRB(16, reply ? 0 : 8, 16, 8),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (reply)
-                        Padding(
-                          padding: EdgeInsets.zero,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              key: const ValueKey('comment-reply-target'),
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                                backgroundColor: colors.primaryContainer,
-                                textStyle: const TextStyle(
-                                  fontSize: 11,
-                                  fontFamily: 'Noto Sans SC',
-                                ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            key: const ValueKey('comment-reply-target'),
+                            onPressed: !canEdit
+                                ? null
+                                : () {
+                                    _focus.unfocus();
+                                    setState(() {
+                                      _query = _query.root;
+                                      _text.text = ref
+                                          .read(
+                                            commentSubmissionProvider(_query)
+                                                .notifier,
+                                          )
+                                          .textDraft;
+                                      _stamps =
+                                          ref
+                                              .read(
+                                                commentSubmissionProvider(
+                                                  _query,
+                                                ),
+                                              )
+                                              .draft
+                                              .stampId !=
+                                          null;
+                                      _picker = _stamps;
+                                      _unknown = false;
+                                    });
+                                  },
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(48, 28),
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                              backgroundColor: colors.primaryContainer,
+                              foregroundColor: accent,
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
                               ),
-                              onPressed: !canEdit
-                                  ? null
-                                  : () {
-                                      _focus.unfocus();
-                                      setState(() {
-                                        _query = _query.root;
-                                        _text.text = ref
-                                            .read(
-                                              commentSubmissionProvider(_query)
-                                                  .notifier,
-                                            )
-                                            .textDraft;
-                                        _stamps =
-                                            ref
-                                                .read(
-                                                  commentSubmissionProvider(
-                                                    _query,
-                                                  ),
-                                                )
-                                                .draft
-                                                .stampId !=
-                                            null;
-                                        _picker = _stamps;
-                                        _unknown = false;
-                                      });
-                                    },
-                              icon: const Icon(Icons.close, size: 13),
-                              label: Text(
-                                l.commentReplyTarget(
-                                  widget.replyName ?? l.commentsPageBuild,
-                                ),
+                              textStyle: const TextStyle(
+                                fontFamily: 'Noto Sans SC',
+                                fontSize: 11,
+                                height: 16 / 11,
+                                fontWeight: FontWeight(425),
                               ),
+                            ).withoutPressOverlay(),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 5,
+                              children: [
+                                const AppGlyphIcon(
+                                  AppGlyph.commentReply,
+                                  size: 11,
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    l.commentReplyTarget(
+                                      widget.replyName ?? l.commentsPageBuild,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Tooltip(
+                                  message: l.commentRemoveReply,
+                                  child: const AppGlyphIcon(
+                                    AppGlyph.close,
+                                    size: 10,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -328,27 +290,31 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                           key: const ValueKey('comment-input-box'),
                           constraints: const BoxConstraints(minHeight: 86),
                           decoration: BoxDecoration(
-                            color:
-                                Theme.of(context).brightness == Brightness.light
-                                ? const Color(0xFFF4F6F8)
-                                : colors.surfaceContainerLow,
+                            color: dark
+                                ? AppColors.commentInputDarkBackground
+                                : const Color(0xFFF4F6F8),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          // Keep EditableText mounted while focus or submission changes.
+                          foregroundDecoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
                             border: _focus.hasFocus && canEdit && !_picker
                                 ? Border.all(
-                                    color:
-                                        Theme.of(context).brightness ==
-                                            Brightness.light
-                                        ? const Color(0xFFD5DDE7)
-                                        : colors.outlineVariant,
+                                    color: dark
+                                        ? AppColors.commentInputDarkEdge
+                                        : const Color(0xFFD5DDE7),
                                   )
                                 : null,
                           ),
                           child: Stack(
                             children: [
                               Padding(
-                                padding: inline
-                                    ? const EdgeInsets.fromLTRB(12, 10, 48, 10)
-                                    : const EdgeInsets.fromLTRB(12, 10, 12, 48),
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  10,
+                                  48,
+                                  10,
+                                ),
                                 child: Semantics(
                                   label: reply
                                       ? l.commentsPageHintText2
@@ -360,6 +326,7 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                                     autofocus: widget.autofocus && !_picker,
                                     readOnly: !canEdit || _picker,
                                     showCursor: canEdit && !_picker,
+                                    cursorColor: accent,
                                     minLines: 2,
                                     maxLines: 5,
                                     keyboardType: TextInputType.multiline,
@@ -404,11 +371,15 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                                               _focus.requestFocus();
                                             }
                                           },
-                                    icon: Icon(
-                                      Icons.emoji_emotions_outlined,
+                                    icon: AppGlyphIcon(
+                                      AppGlyph.commentSmile,
                                       size: 18,
-                                      color: _picker
-                                          ? colors.primary
+                                      color: !canEdit
+                                          ? colors.onSurfaceVariant.withValues(
+                                              alpha: .5,
+                                            )
+                                          : _picker
+                                          ? accent
                                           : colors.onSurfaceVariant,
                                     ),
                                   ),
@@ -420,7 +391,8 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                       if (_picker) ...[
                         SizedBox(height: inline ? 6 : 10),
                         NovelCommentExpressionTabs(
-                          compact: inline,
+                          compact: true,
+                          novel: true,
                           stamps: _stamps,
                           onChanged: !canEdit
                               ? null
@@ -433,6 +405,7 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                         if (inline)
                           DemoInlinePicker(
                             text: _text,
+                            novel: true,
                             onDraft: canEdit ? controller.setDraft : null,
                           )
                         else if (!_stamps)
@@ -452,7 +425,8 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                       if (s.isBusy)
                         Semantics(
                           liveRegion: true,
-                          child: Text(l.commentsPageChildren4),
+                          label: l.commentsPageChildren4,
+                          child: const SizedBox.shrink(),
                         )
                       else if (s.isUncertain) ...[
                         Text(l.commentsPageChildren2),
@@ -494,9 +468,34 @@ class _NovelCommentComposerState extends ConsumerState<NovelCommentComposer> {
                       ] else if (s.failure != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            '${l.ncFailed}\n${commentFailureLabel(s.failure)}',
-                            style: TextStyle(fontSize: 11, color: colors.error),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: AppGlyphIcon(
+                                    AppGlyph.infoOutline,
+                                    size: 11,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    '${l.ncFailed} ${commentFailureLabel(s.failure)}',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      height: 1.5,
+                                      color: dark
+                                          ? const Color(0xFFFF8490)
+                                          : colors.error,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                     ],

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../domain/manga_translation.dart';
 import '../domain/manga_typesetting.dart';
 
@@ -124,7 +125,8 @@ final class MangaTypesetter {
               punctuation[glyphs[i]] ?? glyphs[i],
               Offset(
                 (size.width - columns * cell) / 2 + visualColumn * cell,
-                2 + (i % rows) * cell,
+                (size.height - math.min(rows, glyphs.length) * cell) / 2 +
+                    (i % rows) * cell,
               ),
             ),
           );
@@ -132,6 +134,12 @@ final class MangaTypesetter {
         return MangaTextPlan(fontSize: font, vertical: true, runs: runs);
       }
       final painter = _text(region.translated, font, available.width);
+      // Avoid breaking a word into isolated letters in very narrow bubbles.
+      if (language == MangaLanguage.english &&
+          painter.minIntrinsicWidth > available.width + .01) {
+        painter.dispose();
+        continue;
+      }
       final fits =
           painter.height <= available.height &&
           painter.computeLineMetrics().every(
@@ -149,25 +157,34 @@ final class MangaTypesetter {
     return const MangaTextPlan(fallback: MangaLayoutFallback.tooSmall);
   }
 
-  static TextPainter _text(String text, double font, double width) =>
-      TextPainter(
-        text: TextSpan(
-          text: text,
-          style: TextStyle(
-            fontFamily: 'Noto Sans SC',
-            fontFamilyFallback: const ['Noto Sans JP'],
-            fontSize: font,
-            height: 1.4,
-            color: const Color(0xff161616),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        textAlign: TextAlign.center,
-      )..layout(maxWidth: width);
+  static TextPainter _text(
+    String text,
+    double font,
+    double width, {
+    Color ink = const Color(0xff161616),
+  }) => TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        fontFamily: 'Noto Sans SC',
+        fontFamilyFallback: const ['Noto Sans JP'],
+        fontSize: font,
+        height: 1.4,
+        color: ink,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+    textAlign: TextAlign.center,
+  )..layout(minWidth: width, maxWidth: width);
 }
 
 class MangaRegionPaint extends CustomPainter {
-  const MangaRegionPaint(this.plan, this.background);
+  const MangaRegionPaint(
+    this.plan,
+    this.background, {
+    this.paintBackground = true,
+  });
+  final bool paintBackground;
   final MangaTextPlan plan;
   final int background;
   @override
@@ -175,15 +192,19 @@ class MangaRegionPaint extends CustomPainter {
     if (!plan.readable) return;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = Color(0xff000000 | background),
-    );
+    final paper = Color(0xff000000 | background);
+    if (paintBackground) {
+      canvas.drawRect(Offset.zero & size, Paint()..color = paper);
+    }
+    final ink = paper.computeLuminance() < .21
+        ? AppColors.commentDarkText
+        : const Color(0xff161616);
     for (final run in plan.runs) {
       final painter = MangaTypesetter._text(
         run.text,
         plan.fontSize,
         plan.vertical ? plan.fontSize * 1.4 : size.width - 4,
+        ink: ink,
       );
       painter.paint(canvas, run.offset);
       painter.dispose();
@@ -193,7 +214,9 @@ class MangaRegionPaint extends CustomPainter {
 
   @override
   bool shouldRepaint(MangaRegionPaint oldDelegate) =>
-      oldDelegate.plan != plan || oldDelegate.background != background;
+      oldDelegate.plan != plan ||
+      oldDelegate.background != background ||
+      oldDelegate.paintBackground != paintBackground;
 }
 
 Rect mangaRegionRect(MangaTranslationRegion r, Size size) => Rect.fromLTWH(
@@ -261,7 +284,13 @@ class MangaSampleDialogue extends StatelessWidget {
       Positioned.fromRect(
         rect: rect,
         child: plan.readable
-            ? CustomPaint(painter: MangaRegionPaint(plan, 0xffffff))
+            ? CustomPaint(
+                painter: MangaRegionPaint(
+                  plan,
+                  0xffffff,
+                  paintBackground: false,
+                ),
+              )
             : FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -300,6 +329,7 @@ class MangaTranslationOverlay extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final size = Size(box.maxWidth, box.maxHeight);
+      final actions = AppActionColors.of(context);
       onSize(size);
       final rects = result.regions
           .map((r) => mangaRegionRect(r, size))
@@ -351,21 +381,21 @@ class MangaTranslationOverlay extends StatelessWidget {
                     child: plans[i].readable
                         ? const SizedBox.expand()
                         : Align(
-                            alignment: Alignment.topLeft,
+                            alignment: Alignment.topRight,
                             child: Container(
                               width: 24,
                               height: 24,
-                              decoration: const BoxDecoration(
-                                color: Color(0xff2f6bff),
+                              decoration: BoxDecoration(
+                                color: actions.fill,
                                 shape: BoxShape.circle,
                               ),
                               alignment: Alignment.center,
                               child: Text(
                                 '${i + 1}',
                                 textScaler: TextScaler.noScaling,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.white,
+                                  color: actions.onFill,
                                 ),
                               ),
                             ),
@@ -381,10 +411,7 @@ class MangaTranslationOverlay extends StatelessWidget {
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      border: Border.all(
-                        color: const Color(0xff2f6bff),
-                        width: 2,
-                      ),
+                      border: Border.all(color: actions.fill, width: 2),
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),

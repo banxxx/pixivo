@@ -40,7 +40,9 @@ class _GlyphPainter extends CustomPainter {
     canvas.translate((size.width - edge) / 2, (size.height - edge) / 2);
     canvas.scale(edge / 672);
     final paint = Paint()..color = color;
-    if (glyph == AppGlyph.lockOutline || glyph == AppGlyph.send) {
+    if (glyph == AppGlyph.lockOutline ||
+        glyph == AppGlyph.layersOutline ||
+        glyph == AppGlyph.send) {
       paint
         ..style = PaintingStyle.stroke
         ..strokeWidth = 56

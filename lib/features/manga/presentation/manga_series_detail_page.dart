@@ -1,11 +1,14 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/series_metadata.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -49,6 +52,7 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
   bool _directory = false, _oldest = false, _opening = false;
   int _tab = 0;
   String? _notice, _failedId;
+  bool _noticeSuccess = false;
   bool _failedFromStart = false;
   AppFailure? _chapterFailure;
   Timer? _noticeTimer;
@@ -131,9 +135,12 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
     }
   }
 
-  void _showNotice(String message) {
+  void _showNotice(String message, {bool success = false}) {
     _noticeTimer?.cancel();
-    setState(() => _notice = message);
+    setState(() {
+      _notice = message;
+      _noticeSuccess = success;
+    });
     _noticeTimer = Timer(const Duration(seconds: 4), () {
       if (mounted) setState(() => _notice = null);
     });
@@ -291,7 +298,7 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
           leading: IconButton(
             onPressed: _back,
             tooltip: l.back,
-            icon: const Icon(Icons.chevron_left, size: 22),
+            icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 16),
           ),
           title: Text(
             l.mangaSeriesPageTitle,
@@ -304,201 +311,269 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                     key: const ValueKey('series-top-share'),
                     tooltip: l.novelDetailShare,
                     onPressed: () => _showNotice(l.mangaSeriesShareUnavailable),
-                    icon: const AppGlyphIcon(AppGlyph.shareOutline, size: 22),
+                    icon: const AppGlyphIcon(AppGlyph.shareOutline, size: 20),
                   ),
                   IconButton(
                     key: const ValueKey('series-more'),
                     tooltip: l.novelDetailMore,
                     onPressed: () => _more(series),
-                    icon: const Icon(Icons.more_horiz, size: 22),
+                    icon: const AppGlyphIcon(AppGlyph.more, size: 20),
                   ),
                 ],
         ),
         bottomNavigationBar: usable && _failedId == null
             ? _bottom(series, large)
             : null,
-        body: Stack(
+        body: Column(
           children: [
-            if (gate == ArtworkContentGate.restoring ||
-                gate == null && series == null && state.isLoading)
-              const Center(child: CircularProgressIndicator())
-            else if (gate != null)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(l.mangaSeriesHidden),
-                      if (gate == ArtworkContentGate.restoreFailed)
-                        TextButton(
-                          onPressed: () =>
-                              ref.invalidate(contentControlsProvider),
-                          child: Text(l.reload),
-                        ),
-                    ],
-                  ),
-                ),
-              )
-            else if (_failedId != null && usable)
-              _chapterError()
-            else if (series == null)
-              _seriesError(state)
-            else
-              RefreshIndicator(
-                onRefresh: _refresh,
-                child: ListView(
-                  controller: _scroll,
-                  key: ValueKey((_directory, _tab)),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    if (_directory)
-                      _directoryHeader(series, large)
-                    else ...[
-                      _hero(series, state, large),
-                      _stats(series, state, large),
-                      _tabs(large),
-                    ],
-                    if (state.isLoading || state.isAppending || _opening)
-                      const LinearProgressIndicator(),
-                    if (library.failure != null)
-                      TextButton(
-                        key: const ValueKey('series-reading-retry'),
-                        onPressed: () => ref.invalidate(mangaReadingProvider),
-                        child: Text(l.mangaSeriesLibraryFailed),
-                      ),
-                    if (watch.needsVerification || watch.failure != null)
-                      Semantics(
-                        liveRegion: true,
-                        child: Padding(
-                          key: const ValueKey('series-watch-feedback'),
-                          padding: const EdgeInsets.all(16),
-                          child: Text(
-                            watch.needsVerification
-                                ? l.mangaSeriesPageChildren3
-                                : l.mangaSeriesWatchFailed(
-                                    mangaFailureLabel(watch.failure),
-                                  ),
-                          ),
-                        ),
-                      ),
-                    if (!_directory && _tab == 1)
-                      _synopsis(series)
-                    else ...[
-                      for (final chapter in _rows(state))
-                        MangaSeriesChapterRow(
-                          chapter: chapter,
-                          showProgress: _tab != 2 || _directory,
-                          onTap: _opening ? null : () => _open(chapter.id),
-                        ),
-                      if (state.chapters.isEmpty &&
-                          !state.isLoading &&
-                          state.failure == null)
-                        Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            l.mangaSeriesNoChapters,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      if (!_directory && _tab == 2)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          child: Text(
-                            _rows(state).isEmpty
-                                ? l.mangaSeriesNoUpdates
-                                : l.mangaSeriesLatestKnown,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 10),
-                          ),
-                        ),
-                      if (!_directory)
-                        TextButton(
-                          key: const ValueKey('series-all'),
-                          onPressed: _showDirectory,
-                          child: Text(
-                            l.mangaSeriesAllChapters,
-                            style: const TextStyle(fontSize: 10),
-                          ),
-                        ),
-                      if (_directory) ...[
-                        Text(
-                          l.mangaSeriesLoaded(state.chapters.length.toString()),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 10),
-                        ),
-                        Text(
-                          l.mangaSeriesOnlyLoaded,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 10),
-                        ),
-                        if (state.nextCursor != null)
-                          TextButton(
-                            key: const ValueKey('series-load-more'),
-                            onPressed: state.isLoading || state.isAppending
-                                ? null
-                                : ref
-                                      .read(
-                                        mangaSeriesProvider(widget.id).notifier,
-                                      )
-                                      .loadMore,
-                            child: Text(l.mangaSeriesMore),
-                          ),
-                      ],
-                    ],
-                    if (state.failure != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+            Expanded(
+              child: Builder(
+                builder: (context) {
+                  if (gate == ArtworkContentGate.restoring ||
+                      gate == null && series == null && state.isLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (gate != null) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(mangaFailureLabel(state.failure)),
-                            TextButton(
-                              key: const ValueKey('series-retry'),
-                              onPressed: state.isLoading || state.isAppending
-                                  ? null
-                                  : state.failureFromAppend
-                                  ? ref
-                                        .read(
-                                          mangaSeriesProvider(widget.id)
-                                              .notifier,
-                                        )
-                                        .loadMore
-                                  : _refresh,
-                              child: Text(l.retry),
-                            ),
+                            Text(l.mangaSeriesHidden),
+                            if (gate == ArtworkContentGate.restoreFailed)
+                              TextButton(
+                                onPressed: () =>
+                                    ref.invalidate(contentControlsProvider),
+                                child: Text(l.reload),
+                              ),
                           ],
                         ),
                       ),
-                    if (state.cursorLoop)
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(l.mangaSeriesPageChildren),
-                      ),
-                    const SizedBox(height: 12),
-                  ],
-                ),
+                    );
+                  }
+                  if (_failedId != null && usable) {
+                    return _chapterError();
+                  }
+                  if (series == null) {
+                    return _seriesError(state);
+                  }
+                  return RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: ListView(
+                      controller: _scroll,
+                      key: ValueKey((_directory, _tab)),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        if (_directory)
+                          _directoryHeader(series, large)
+                        else ...[
+                          _hero(series, state, large),
+                          _stats(series, state, large),
+                          _tabs(large),
+                        ],
+                        if (state.isLoading || state.isAppending || _opening)
+                          const LinearProgressIndicator(),
+                        if (library.failure != null)
+                          TextButton(
+                            key: const ValueKey('series-reading-retry'),
+                            onPressed: () =>
+                                ref.invalidate(mangaReadingProvider),
+                            child: Text(l.mangaSeriesLibraryFailed),
+                          ),
+                        if (watch.needsVerification || watch.failure != null)
+                          Semantics(
+                            liveRegion: true,
+                            child: Padding(
+                              key: const ValueKey('series-watch-feedback'),
+                              padding: const EdgeInsets.all(16),
+                              child: Text(
+                                watch.needsVerification
+                                    ? l.mangaSeriesPageChildren3
+                                    : l.mangaSeriesWatchFailed(
+                                        mangaFailureLabel(watch.failure),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        if (!_directory && _tab == 1)
+                          _synopsis(series)
+                        else ...[
+                          for (final chapter in _rows(state))
+                            MangaSeriesChapterRow(
+                              chapter: chapter,
+                              showProgress: _tab != 2 || _directory,
+                              onTap: _opening ? null : () => _open(chapter.id),
+                            ),
+                          if (state.chapters.isEmpty &&
+                              !state.isLoading &&
+                              state.failure == null)
+                            Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                l.mangaSeriesNoChapters,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          if (!_directory && _tab == 2)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              child: Text(
+                                _rows(state).isEmpty
+                                    ? l.mangaSeriesNoUpdates
+                                    : l.mangaSeriesLatestKnown,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          if (!_directory)
+                            TextButton(
+                              key: const ValueKey('series-all'),
+                              onPressed: _showDirectory,
+                              style: TextButton.styleFrom(
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                minimumSize: const Size(48, 48),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    l.mangaSeriesAllChapters,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const AppGlyphIcon(
+                                    AppGlyph.chevronDown,
+                                    size: 12,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (_directory) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 32,
+                                vertical: 8,
+                              ),
+                              child: Row(
+                                children: [
+                                  AppGlyphIcon(
+                                    AppGlyph.infoOutline,
+                                    size: 14,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: DefaultTextStyle.merge(
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                      child: Wrap(
+                                        spacing: 8,
+                                        children: [
+                                          Text(
+                                            l.mangaSeriesLoaded(
+                                              state.chapters.length.toString(),
+                                            ),
+                                          ),
+                                          Text(l.mangaSeriesOnlyLoaded),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (state.nextCursor != null)
+                              TextButton(
+                                key: const ValueKey('series-load-more'),
+                                onPressed: state.isLoading || state.isAppending
+                                    ? null
+                                    : ref
+                                          .read(
+                                            mangaSeriesProvider(widget.id)
+                                                .notifier,
+                                          )
+                                          .loadMore,
+                                child: Text(l.mangaSeriesMore),
+                              ),
+                          ],
+                        ],
+                        if (state.failure != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              children: [
+                                Text(mangaFailureLabel(state.failure)),
+                                TextButton(
+                                  key: const ValueKey('series-retry'),
+                                  onPressed:
+                                      state.isLoading || state.isAppending
+                                      ? null
+                                      : state.failureFromAppend
+                                      ? ref
+                                            .read(
+                                              mangaSeriesProvider(widget.id)
+                                                  .notifier,
+                                            )
+                                            .loadMore
+                                      : _refresh,
+                                  child: Text(l.retry),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (state.cursorLoop)
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(l.mangaSeriesPageChildren),
+                          ),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
+                  );
+                },
               ),
+            ),
             if (_notice != null && usable && _failedId == null)
-              AppPositionedFeedback(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Container(
-                    key: const ValueKey('series-notice'),
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1F2430),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      _notice!,
-                      style: const TextStyle(fontSize: 12, color: Colors.white),
+              SafeArea(
+                top: false,
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Container(
+                      key: const ValueKey('series-notice'),
+                      constraints: const BoxConstraints(minHeight: 48),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1F2430),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: AppActionFeedback(
+                        message: _notice!,
+                        tone: _noticeSuccess
+                            ? AppActionFeedbackTone.success
+                            : AppActionFeedbackTone.information,
+                      ),
                     ),
                   ),
                 ),
@@ -559,7 +634,7 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
           Align(
             alignment: Alignment.bottomCenter,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -587,6 +662,7 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                     ),
                   ),
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
                         child: InkWell(
@@ -596,29 +672,57 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                               : () => context.push(
                                   '/artists/${Uri.encodeComponent(series.artist.id!)}',
                                 ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              series.artist.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Colors.white,
-                              ),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            child: Row(
+                              children: [
+                                if (series.artist.avatarUrl
+                                    case final uri?) ...[
+                                  ClipOval(
+                                    child: SizedBox.square(
+                                      dimension: 20,
+                                      child: AppImage(
+                                        uri: uri,
+                                        placeholderKind:
+                                            AppImagePlaceholderKind.avatar,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    series.artist.name.isEmpty
+                                        ? l.unknownArtist
+                                        : series.artist.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      MangaWatchButton(
-                        seriesId: widget.id,
-                        series: series,
-                        compact: true,
-                        onConfirmed: (watching) => _showNotice(
-                          watching
-                              ? l.mangaSeriesFollowingAdded
-                              : l.mangaSeriesFollowingRemoved,
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * .47,
+                        ),
+                        child: MangaWatchButton(
+                          seriesId: widget.id,
+                          series: series,
+                          compact: true,
+                          onConfirmed: (watching) => _showNotice(
+                            watching
+                                ? l.mangaSeriesFollowingAdded
+                                : l.mangaSeriesFollowingRemoved,
+                            success: true,
+                          ),
                         ),
                       ),
                     ],
@@ -633,12 +737,22 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
   }
 
   Widget _badge(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .2),
-      borderRadius: BorderRadius.circular(12),
+      color: CollectionStyle.dark(context)
+          ? const Color(0x332B3340)
+          : const Color(0x33FFFFFF),
+      borderRadius: BorderRadius.circular(100),
     ),
-    child: Text(text, style: const TextStyle(fontSize: 9, color: Colors.white)),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 9,
+        height: 13 / 9,
+        fontWeight: FontWeight.w500,
+        color: Colors.white,
+      ),
+    ),
   );
   Widget _stats(MangaSeries series, MangaSeriesState state, bool large) {
     final l = context.l10n, reading = ref.watch(mangaReadingProvider);
@@ -662,7 +776,9 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
       (completed?.toString() ?? l.mangaSeriesUnknown, l.mangaSeriesReadCount),
       (l.mangaSeriesUnknown, l.mangaSeriesStatus),
       (
-        dates.isEmpty ? l.mangaSeriesUnknown : _date(dates.last),
+        dates.isEmpty
+            ? l.mangaSeriesUnknown
+            : seriesDateLabel(context, dates.last),
         l.mangaSeriesUpdated,
       ),
     ];
@@ -676,20 +792,23 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    value.$1,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: TextStyle(
-                      fontSize: value.$2 == l.mangaSeriesUpdated ? 10 : 14,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      value.$1,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   Text(
                     value.$2,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9,
-                      color: Color(0xFF656D78),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -710,39 +829,57 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
     return SizedBox(
       key: const ValueKey('series-tabs'),
       height: large ? 64 : 44,
-      child: Row(
-        children: [
-          const SizedBox(width: 8),
-          for (var i = 0; i < labels.length; i++)
-            TextButton(
-              key: ValueKey('series-tab-$i'),
-              onPressed: () {
-                setState(() => _tab = i);
-                _resetScroll();
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: _tab == i
-                    ? const Color(0xFF17181A)
-                    : const Color(0xFF656D78),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ).withoutPressOverlay(),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(labels[i], style: const TextStyle(fontSize: 13)),
-                  const SizedBox(height: 5),
-                  Container(
-                    width: 18,
-                    height: 2,
-                    color: _tab == i
-                        ? const Color(0xFF2F6BFF)
-                        : Colors.transparent,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            const SizedBox(width: 8),
+            for (var i = 0; i < labels.length; i++)
+              Semantics(
+                selected: _tab == i,
+                child: TextButton(
+                  key: ValueKey('series-tab-$i'),
+                  onPressed: () {
+                    setState(() => _tab = i);
+                    _resetScroll();
+                  },
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 44),
+                    foregroundColor: _tab == i
+                        ? Theme.of(context).colorScheme.onSurface
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ).withoutPressOverlay(),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        labels[i],
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: _tab == i
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Container(
+                        width: 18,
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: _tab == i
+                              ? AppActionColors.of(context).onSoft
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(1),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -756,7 +893,11 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
         children: [
           Expanded(
             child: Text(
-              series.title,
+              [
+                series.title,
+                if (series.workCount != null)
+                  context.l10n.mangaSeriesCount(series.workCount.toString()),
+              ].where((s) => s.isNotEmpty).join(' · '),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12),
@@ -768,11 +909,29 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
               setState(() => _oldest = !_oldest);
               _resetScroll();
             },
-            child: Text(
-              _oldest
-                  ? context.l10n.mangaChapterOldest
-                  : context.l10n.mangaChapterNewest,
-              style: const TextStyle(fontSize: 10),
+            style: TextButton.styleFrom(
+              foregroundColor: AppActionColors.of(context).onSoft,
+              padding: EdgeInsets.zero,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    _oldest
+                        ? context.l10n.mangaChapterOldest
+                        : context.l10n.mangaChapterNewest,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+                Icon(
+                  _oldest ? Icons.arrow_upward : Icons.arrow_downward,
+                  size: 12,
+                ),
+              ],
             ),
           ),
         ],
@@ -788,25 +947,50 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
         children: [
           Text(
             l.mangaSeriesSynopsisHeading,
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
           Text(
             series.caption.isEmpty ? l.mangaSeriesNoSynopsis : series.caption,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              height: 1.8,
-              color: Color(0xFF656D78),
+              height: 1.65,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 12),
           if (series.artist.id != null)
-            TextButton(
-              key: const ValueKey('series-synopsis-author'),
-              onPressed: () => context.push(
-                '/artists/${Uri.encodeComponent(series.artist.id!)}',
-              ),
-              child: Text(series.artist.name),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    series.artist.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey('series-synopsis-author'),
+                  onPressed: () => context.push(
+                    '/artists/${Uri.encodeComponent(series.artist.id!)}',
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppActionColors.of(context).onSoft,
+                    padding: EdgeInsets.zero,
+                  ),
+                  child: Text(
+                    l.mangaSeriesPageTitle2,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ],
             ),
         ],
       ),
@@ -819,7 +1003,8 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
         ? reading.library?.forSeries(widget.id)
         : null;
     final target = progress?.artwork.id ?? series.firstArtworkId;
-    Widget action(String key, IconData icon, String label, VoidCallback tap) =>
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    Widget action(String key, Widget icon, String label, VoidCallback tap) =>
         InkWell(
           key: ValueKey(key),
           onTap: tap,
@@ -829,9 +1014,9 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 19),
+                icon,
                 const SizedBox(height: 2),
-                Text(label, style: const TextStyle(fontSize: 9)),
+                Text(label, style: TextStyle(fontSize: 9, color: muted)),
               ],
             ),
           ),
@@ -841,13 +1026,13 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
       children: [
         action(
           'series-directory',
-          Icons.format_list_bulleted,
+          Icon(Icons.format_list_bulleted, size: 18, color: muted),
           l.mangaSeriesDirectory,
           _showDirectory,
         ),
         action(
           'series-share',
-          Icons.share_outlined,
+          AppGlyphIcon(AppGlyph.shareOutline, size: 18, color: muted),
           l.novelDetailShare,
           () => _showNotice(l.mangaSeriesShareUnavailable),
         ),
@@ -862,11 +1047,14 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
               reading.failure != null
           ? null
           : () => _open(target, first: progress == null),
-      style: FilledButton.styleFrom(minimumSize: const Size(153, 48)),
-      icon: const Icon(Icons.menu_book_outlined, size: 14),
+      style: CollectionStyle.button(
+        context,
+        size: 12,
+      ).copyWith(minimumSize: const WidgetStatePropertyAll(Size(153, 48))),
+      icon: const AppGlyphIcon(AppGlyph.book, size: 14),
       label: Text(
         progress == null ? l.mangaSeriesStart : l.mangaSeriesContinue,
-        style: const TextStyle(fontSize: 12),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );
     return Container(
@@ -934,14 +1122,16 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                 key: const ValueKey('series-unavailable-icon'),
                 width: 64,
                 height: 64,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF0F2F5),
+                decoration: BoxDecoration(
+                  color: CollectionStyle.raised(context),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.visibility_off_outlined,
-                  size: 28,
-                  color: Color(0xFF656D78),
+                child: Center(
+                  child: AppGlyphIcon(
+                    AppGlyph.eyeOffOutline,
+                    size: 28,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -957,7 +1147,11 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
               Text(
                 l.mangaSeriesUnavailableBody,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 10, height: 1.6),
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.6,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -965,9 +1159,7 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                 child: FilledButton(
                   key: const ValueKey('series-return-directory'),
                   onPressed: _showDirectory,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
+                  style: CollectionStyle.button(context, size: 14),
                   child: Text(l.mangaSeriesReturnDirectory),
                 ),
               ),
@@ -984,8 +1176,10 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                             first: _failedFromStart,
                             retry: true,
                           ),
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
+                    style: CollectionStyle.button(
+                      context,
+                      secondary: true,
+                      size: 14,
                     ),
                     child: Text(_opening ? l.mangaSeriesOpenPending : l.reload),
                   ),
@@ -998,9 +1192,6 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
     );
   }
 }
-
-String _date(DateTime time) =>
-    '${time.year}-${time.month.toString().padLeft(2, '0')}-${time.day.toString().padLeft(2, '0')}';
 
 class MangaSeriesChapterRow extends ConsumerWidget {
   const MangaSeriesChapterRow({
@@ -1023,85 +1214,89 @@ class MangaSeriesChapterRow extends ConsumerWidget {
         .watch(mangaReadingProvider)
         .library
         ?.forArtwork(chapter.id);
-    final height =
-        76.0 +
-        math.max(0.0, MediaQuery.textScalerOf(context).scale(13) - 13) * 4;
+    final colors = Theme.of(context).colorScheme;
+    final showBadge = allowed && progress != null && showProgress;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: InkWell(
         key: ValueKey('manga-chapter-${chapter.id}'),
         onTap: onTap,
-        child: SizedBox(
-          height: height,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 76),
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(6),
                 child: SizedBox(
                   width: 54,
                   height: 54,
                   child: allowed
                       ? ArtworkImage(artwork: artwork)
-                      : const ColoredBox(
-                          color: Color(0xFFF0F2F5),
+                      : ColoredBox(
+                          color: CollectionStyle.raised(context),
                           child: Icon(
                             Icons.hide_image_outlined,
-                            color: Color(0xFF656D78),
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      allowed ? chapter.title : l.mangaSeriesPageSubtitle4,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: allowed && progress != null && showProgress
-                            ? const Color(0xFF2F6BFF)
-                            : null,
-                      ),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          allowed ? chapter.title : l.mangaSeriesPageSubtitle4,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 16 / 11,
+                            fontWeight: FontWeight.w600,
+                            color: showBadge
+                                ? AppActionColors.of(context).onSoft
+                                : null,
+                          ),
+                        ),
+                        if (showBadge)
+                          ReadingBadge(
+                            progress.completed
+                                ? l.mangaSeriesCompleted
+                                : l.mangaSeriesReading,
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    if (allowed)
+                    if (allowed &&
+                        (artwork.createdAt != null ||
+                            artwork.pageCount != null)) ...[
+                      const SizedBox(height: 4),
                       Text(
                         [
                           if (artwork.createdAt != null)
-                            _date(artwork.createdAt!),
+                            seriesDateLabel(context, artwork.createdAt!),
                           if (artwork.pageCount != null)
                             '${artwork.pageCount}P',
                         ].join(' · '),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 9,
-                          color: Color(0xFF656D78),
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
-              if (allowed && progress != null && showProgress)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
-                    progress.completed
-                        ? l.mangaSeriesCompleted
-                        : l.mangaSeriesReading,
-                    style: const TextStyle(
-                      fontSize: 8,
-                      color: Color(0xFF2F6BFF),
-                    ),
-                  ),
-                ),
-              const Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: Color(0xFFB0B6BE),
+              AppGlyphIcon(
+                AppGlyph.chevronRight,
+                size: 14,
+                color: colors.outline,
               ),
             ],
           ),

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_glyph.dart';
+import '../../novels/application/novel_providers.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/domain/artwork.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
@@ -20,9 +22,11 @@ class FollowingPage extends ConsumerWidget {
   });
   final BookmarkVisibility initialVisibility;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _FollowingBody(
-    key: ValueKey((initialVisibility, ref.watch(artistBrowseScopeProvider))),
-    initialVisibility: initialVisibility,
+  Widget build(BuildContext context, WidgetRef ref) => ArtistBrowseTheme(
+    child: _FollowingBody(
+      key: ValueKey((initialVisibility, ref.watch(artistBrowseScopeProvider))),
+      initialVisibility: initialVisibility,
+    ),
   );
 }
 
@@ -107,6 +111,20 @@ class _FollowingBodyState extends ConsumerState<_FollowingBody> {
                   key: const ValueKey('following-visibility'),
                   value: _visibility,
                   onChanged: (value) => setState(() => _visibility = value),
+                ),
+                IconButton(
+                  key: const ValueKey('following-refresh'),
+                  tooltip: l.refresh,
+                  onPressed: _section == FollowingSection.novels
+                      ? () => ref
+                            .read(novelFeedProvider(novelQuery).notifier)
+                            .refresh()
+                      : controller.refresh,
+                  icon: AppGlyphIcon(
+                    AppGlyph.refresh,
+                    size: 19,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

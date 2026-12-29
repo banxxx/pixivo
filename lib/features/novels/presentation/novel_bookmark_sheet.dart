@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/app_button.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/series_metadata.dart';
 import '../../../shared/widgets/app_chip_label.dart';
 import '../../artworks/presentation/widgets/bookmark_editor_controls.dart';
 import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/presentation/demo_draft_action.dart';
 import '../../settings/application/bookmark_preferences.dart';
@@ -16,7 +19,12 @@ import '../domain/novel.dart';
 import 'novel_detail_modals.dart';
 
 class NovelBookmarkSheet extends ConsumerStatefulWidget {
-  const NovelBookmarkSheet({required this.novel, super.key});
+  const NovelBookmarkSheet({
+    required this.novel,
+    this.fromFavorites = false,
+    super.key,
+  });
+  final bool fromFavorites;
   final Novel novel;
   @override
   ConsumerState<NovelBookmarkSheet> createState() => _NovelBookmarkSheetState();
@@ -162,17 +170,35 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
     final state = ref.watch(novelActionProvider(_key));
     final locked = _saving || state.busy || state.uncertain || _confirmed;
     final failed = state.failure != null || _error != null;
+    final suggestions = widget.novel.tags
+        .where((t) => !_selected.contains(t))
+        .take(3);
+    final scale = MediaQuery.textScalerOf(context).scale(12);
+    final compact = MediaQuery.sizeOf(context).width < 350 || scale > 18;
+    final verification = state.uncertain
+        ? _UnknownBookmarkStatus(visibility: _visibility)
+        : null;
     return PopScope(
       canPop: !_saving && !state.busy,
       child: NovelSheetShell(
+        collection: true,
+        detailEditor: !widget.fromFavorites && !state.uncertain,
+        compactTitle: state.uncertain && compact,
         key: const ValueKey('novel-bookmark-sheet'),
         height: state.uncertain
             ? 570
             : failed
             ? 528
             : 504,
-        title: state.uncertain ? l.serviceBookmarkVerify : l.novelBookmarkEdit,
-        subtitle: '${widget.novel.title} · ${widget.novel.author.name}',
+        title: state.uncertain
+            ? l.serviceBookmarkVerify
+            : widget.fromFavorites
+            ? l.nfEdit
+            : l.novelBookmarkEdit,
+        subtitle: [
+          widget.novel.title,
+          if (widget.novel.author.name.isNotEmpty) widget.novel.author.name,
+        ].join(' · '),
         closeEnabled: !_saving && !state.busy,
         headerAction: locked
             ? null
@@ -235,7 +261,18 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        widget.novel.author.name,
+                        [
+                          if (widget.novel.author.name.isNotEmpty)
+                            widget.novel.author.name
+                          else if (widget.fromFavorites)
+                            l.nfNoAuthor,
+                          if (widget.novel.textLength case final length?)
+                            l.nfLength(
+                              widget.fromFavorites
+                                  ? length.toString()
+                                  : seriesCountLabel(context, length),
+                            ),
+                        ].join(' · '),
                         style: TextStyle(
                           fontSize: 10,
                           color: colors.onSurfaceVariant,
@@ -248,6 +285,8 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
             ),
             const SizedBox(height: 8),
             BookmarkVisibilitySelector(
+              collection: true,
+              emphasizeSelection: !widget.fromFavorites,
               selected: _visibility,
               dimmed: state.uncertain,
               onChanged: locked
@@ -263,7 +302,10 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                 Expanded(
                   child: Text(
                     l.bookmarkTagsPageTitle,
-                    style: const TextStyle(fontSize: 12),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: widget.fromFavorites ? null : FontWeight.w500,
+                    ),
                   ),
                 ),
                 Text(
@@ -281,47 +323,203 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
               controller: _input,
               enabled: !locked,
               onSubmitted: (_) => _add(),
-              decoration: InputDecoration(
-                hintText: l.novelBookmarkInput,
-                prefixIcon: const Icon(Icons.tag, size: 16),
-                suffixIcon: IconButton(
-                  tooltip: l.novelBookmarkInput,
-                  onPressed: locked ? null : _add,
-                  icon: const Icon(Icons.add, size: 18),
-                ),
-              ),
+              style: TextStyle(fontSize: widget.fromFavorites ? 10 : 11),
+              decoration: CollectionStyle.field(context, l.novelBookmarkInput)
+                  .copyWith(
+                    prefixIcon: state.uncertain
+                        ? const Center(
+                            child: AppGlyphIcon(AppGlyph.hashOutline, size: 14),
+                          )
+                        : const Icon(Icons.tag, size: 16),
+                    prefixIconConstraints: const BoxConstraints.tightFor(
+                      width: 34,
+                      height: 40,
+                    ),
+                    suffixIconConstraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 40,
+                    ),
+                    suffixIcon: IconButton(
+                      tooltip: l.novelBookmarkInput,
+                      onPressed: locked ? null : _add,
+                      icon: state.uncertain
+                          ? AppGlyphIcon(
+                              AppGlyph.plus,
+                              size: 14,
+                              color: colors.primary.withValues(alpha: .6),
+                            )
+                          : Icon(
+                              Icons.add,
+                              size: 18,
+                              color: widget.fromFavorites
+                                  ? colors.primary
+                                  : locked
+                                  ? Theme.of(context).disabledColor
+                                  : AppActionColors.of(context).onSoft,
+                            ),
+                    ),
+                  ),
             ),
-            const SizedBox(height: 6),
+            SizedBox(
+              height: state.uncertain
+                  ? 24
+                  : widget.fromFavorites
+                  ? 6
+                  : 12,
+            ),
             Text(
               l.novelBookmarkSelected,
-              style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+              style: TextStyle(
+                fontSize: 11,
+                color: colors.onSurfaceVariant,
+                fontWeight: widget.fromFavorites ? null : FontWeight.w500,
+              ),
             ),
             if (_selected.isEmpty)
-              Text(l.novelDetailNoTags, style: const TextStyle(fontSize: 10))
+              Padding(
+                padding: EdgeInsets.only(
+                  top: widget.fromFavorites ? 0 : 3,
+                  bottom: widget.fromFavorites ? 0 : 16,
+                ),
+                child: Text(
+                  l.novelDetailNoTags,
+                  style: TextStyle(
+                    fontSize: widget.fromFavorites ? 10 : 9,
+                    color: widget.fromFavorites
+                        ? null
+                        : colors.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else if (state.uncertain)
+              Padding(
+                padding: const EdgeInsets.only(top: 3, bottom: 22),
+                child: DefaultTextStyle(
+                  style: Theme.of(context).textTheme.bodySmall!
+                      .copyWith(fontSize: 9, color: colors.onSurfaceVariant),
+                  child: Wrap(
+                    spacing: 4,
+                    children: [
+                      for (final (i, tag) in _selected.indexed) ...[
+                        if (i > 0) const Text('·'),
+                        Text(tag),
+                      ],
+                    ],
+                  ),
+                ),
+              )
             else
               Wrap(
                 spacing: 5,
                 children: [
                   for (final tag in _selected)
-                    InputChip(
-                      label: Text(tag, style: const TextStyle(fontSize: 10)),
-                      onDeleted: locked
-                          ? null
-                          : () => setState(() => _selected.remove(tag)),
-                    ),
+                    if (widget.fromFavorites)
+                      TextButton.icon(
+                        key: ValueKey('nf-delete-tag-$tag'),
+                        onPressed: locked
+                            ? null
+                            : () => setState(() => _selected.remove(tag)),
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.onSurfaceVariant,
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsetsDirectional.only(end: 6),
+                          alignment: AlignmentDirectional.centerStart,
+                          textStyle: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w400,
+                              ),
+                        ),
+                        iconAlignment: IconAlignment.end,
+                        icon: Icon(
+                          Icons.close,
+                          size: 12,
+                          semanticLabel: MaterialLocalizations.of(context)
+                              .deleteButtonTooltip,
+                        ),
+                        label: Text(
+                          tag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      )
+                    else
+                      InputChip(
+                        side: BorderSide.none,
+                        shape: const StadiumBorder(),
+                        backgroundColor: CollectionStyle.panel(context),
+                        deleteIcon: const Icon(Icons.close, size: 12),
+                        label: Text(
+                          tag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 10),
+                        ),
+                        onDeleted: locked
+                            ? null
+                            : () => setState(() => _selected.remove(tag)),
+                      ),
                 ],
               ),
-            if (!failed && widget.novel.tags.any((t) => !_selected.contains(t)))
+            if (state.uncertain && suggestions.isNotEmpty)
+              Wrap(
+                key: const ValueKey('novel-bookmark-locked-suggestions'),
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    l.detailSuggestedTags,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  for (final tag in suggestions)
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: CollectionStyle.panel(context),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppGlyphIcon(
+                              AppGlyph.plus,
+                              size: 9,
+                              color: AppColors.commentMutedIconFor(
+                                colors.brightness,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                tag,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              )
+            else if (!failed && suggestions.isNotEmpty)
               AppChipWrap(
                 children: [
                   Text(
                     l.novelBookmarkSuggestions,
                     style: const TextStyle(fontSize: 10),
                   ),
-                  for (final tag
-                      in widget.novel.tags
-                          .where((t) => !_selected.contains(t))
-                          .take(3))
+                  for (final tag in suggestions)
                     BookmarkTagSuggestion(
                       tag: tag,
                       onPressed: locked
@@ -338,53 +536,91 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
               ),
             if (!state.uncertain) ...[
               const SizedBox(height: 4),
-              Text(
-                _visibility == BookmarkVisibility.private
-                    ? l.novelBookmarkPrivateNote
-                    : l.novelBookmarkPublicNote,
-                style: TextStyle(
-                  fontSize: 10,
-                  height: 1.5,
-                  color: colors.onSurfaceVariant,
-                ),
+              Row(
+                children: [
+                  AppGlyphIcon(
+                    _visibility == BookmarkVisibility.private
+                        ? AppGlyph.lockOutline
+                        : AppGlyph.globe,
+                    size: 11,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      _visibility == BookmarkVisibility.private
+                          ? l.novelBookmarkPrivateNote
+                          : l.novelBookmarkPublicNote,
+                      style: TextStyle(
+                        fontSize: 10,
+                        height: 1.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
             if (failed && !state.uncertain) ...[
               const SizedBox(height: 8),
               Semantics(
                 liveRegion: true,
-                child: Row(
-                  children: [
-                    Icon(Icons.error_outline, size: 18, color: colors.error),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _error ?? l.novelBookmarkFailed,
-                        style: const TextStyle(fontSize: 11),
+                child: Container(
+                  decoration: widget.fromFavorites
+                      ? null
+                      : BoxDecoration(
+                          color: CollectionStyle.panel(context),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                  padding: EdgeInsets.only(left: widget.fromFavorites ? 0 : 12),
+                  child: Row(
+                    children: [
+                      Icon(Icons.error_outline, size: 18, color: colors.error),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _error ?? l.novelBookmarkFailed,
+                          style: const TextStyle(fontSize: 11),
+                        ),
                       ),
-                    ),
-                    TextButton(
-                      key: const ValueKey('novel-bookmark-retry'),
-                      onPressed: _saving || state.busy ? null : _save,
-                      child: Text(l.retry),
-                    ),
-                  ],
+                      TextButton(
+                        key: const ValueKey('novel-bookmark-retry'),
+                        onPressed: _saving || state.busy ? null : _save,
+                        child: Text(
+                          l.retry,
+                          style: widget.fromFavorites
+                              ? null
+                              : TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                  color: _saving || state.busy
+                                      ? null
+                                      : AppActionColors.of(context).onSoft,
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ],
         ),
-        bodyFooter: state.uncertain ? const _UnknownBookmarkStatus() : null,
+        bodyFooter: verification,
         footer: Row(
           children: [
-            SizedBox(
-              width: 92,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 92),
               child: TextButton(
                 key: const ValueKey('novel-bookmark-later'),
                 onPressed: _saving || state.busy
                     ? null
                     : () => Navigator.pop(context),
-                style: appSheetStrongSecondaryStyle(context),
+                style: CollectionStyle.button(
+                  context,
+                  secondary: true,
+                  size: 12,
+                ),
                 child: Text(
                   state.uncertain ? l.serviceBookmarkLater : l.cancel,
                 ),
@@ -403,14 +639,18 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
                     : state.uncertain
                     ? _verify
                     : _save,
-                style: appSheetButtonStyle(context),
+                style: CollectionStyle.button(context, size: 12),
                 child: Text(
                   _saving || state.busy
-                      ? l.bookmarkSaving
+                      ? state.uncertain
+                            ? l.novelDetailPageLabel3
+                            : l.bookmarkSaving
                       : state.uncertain
                       ? l.serviceBookmarkVerify
                       : _confirmed
                       ? l.retry
+                      : widget.fromFavorites
+                      ? l.mirrorSaveChanges
                       : _visibility == BookmarkVisibility.private
                       ? l.novelBookmarkSavePrivate
                       : l.novelBookmarkSavePublic,
@@ -426,7 +666,8 @@ class _NovelBookmarkSheetState extends ConsumerState<NovelBookmarkSheet> {
 
 /// Keeps the locked intent and read-only action together while the draft scrolls.
 class _UnknownBookmarkStatus extends StatelessWidget {
-  const _UnknownBookmarkStatus();
+  const _UnknownBookmarkStatus({required this.visibility});
+  final BookmarkVisibility? visibility;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -438,7 +679,15 @@ class _UnknownBookmarkStatus extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.public, size: 12, color: colors.onSurfaceVariant),
+              AppGlyphIcon(
+                switch (visibility) {
+                  BookmarkVisibility.public => AppGlyph.globeOutline,
+                  BookmarkVisibility.private => AppGlyph.lockOutline,
+                  null => AppGlyph.infoOutline,
+                },
+                size: 11,
+                color: AppColors.commentMutedIconFor(colors.brightness),
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -461,15 +710,13 @@ class _UnknownBookmarkStatus extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: colors.brightness == Brightness.light
-                    ? const Color(0xFFF6F7F9)
-                    : colors.surfaceContainerLow,
+                color: CollectionStyle.panel(context),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.schedule,
+                  AppGlyphIcon(
+                    AppGlyph.clock3,
                     key: const ValueKey('novel-bookmark-unknown-icon'),
                     size: 16,
                     color: colors.onSurfaceVariant,

@@ -71,6 +71,9 @@ class _AppearanceState extends ConsumerState<AppearancePage> {
     final enabled = !state.busy && !state.restoreFailed;
     final viewing = ref.watch(viewingPreferencesProvider);
     final colors = Theme.of(context).colorScheme;
+    final stackLanguage =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(13) > 16;
     Widget languageRow({
       required String key,
       required String title,
@@ -81,29 +84,38 @@ class _AppearanceState extends ConsumerState<AppearancePage> {
     }) => PrivacySettingsRow(
       key: ValueKey(key),
       title: title,
-      subtitle: subtitle,
+      subtitle: stackLanguage ? '$subtitle\n$value' : subtitle,
       glyph: glyph,
       tone: AppIconTone.sky,
       onTap: enabled ? () => _language(content) : null,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 72),
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                fontSize: 13,
-                height: 19 / 13,
-                color: colors.onSurfaceVariant,
-              ),
+      chevron: stackLanguage,
+      trailing: stackLanguage
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 72),
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 19 / 13,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                AppGlyphIcon(
+                  AppGlyph.chevronRight,
+                  size: 18,
+                  color: colors.brightness == Brightness.dark
+                      ? colors.outline
+                      : const Color(0xFFA7ADB7),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 12),
-          AppGlyphIcon(AppGlyph.chevronRight, size: 18, color: colors.outline),
-        ],
-      ),
     );
     return Stack(
       children: [
@@ -127,6 +139,7 @@ class _AppearanceState extends ConsumerState<AppearancePage> {
                         tone: AppIconTone.amber,
                         control: AppSegmentedControl<AppAppearance>(
                           compact: true,
+                          outlinedSelection: true,
                           options: {
                             AppAppearance.system: s.systemAppearanceShort,
                             AppAppearance.light: s.lightAppearance,
@@ -163,6 +176,9 @@ class _AppearanceState extends ConsumerState<AppearancePage> {
                         control: Semantics(
                           label: s.appearancePageTitle4,
                           child: AppSwitch(
+                            inactiveBorder: colors.brightness == Brightness.dark
+                                ? colors.outline
+                                : null,
                             value: MediaQuery.disableAnimationsOf(context),
                             onChanged: enabled
                                 ? (value) => _save(
@@ -309,6 +325,7 @@ class _MotionSheetState extends ConsumerState<_MotionSheet> {
                 ? null
                 : () => _save(entry.key),
           ),
+        const SizedBox(height: 8),
         Text(
           s.appearancePageTitle3,
           style: Theme.of(context).textTheme.bodySmall,

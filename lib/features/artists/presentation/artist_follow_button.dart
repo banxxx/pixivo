@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+
 import '../../../shared/theme/app_press.dart';
 import '../../../core/config/app_data_mode.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -23,6 +25,8 @@ class ArtistFollowButton extends ConsumerWidget {
     this.compact = false,
     this.paddedTapTarget = false,
     this.prominent = false,
+    this.detailStyle = false,
+    this.iconOnly = false,
     super.key,
   });
 
@@ -30,6 +34,8 @@ class ArtistFollowButton extends ConsumerWidget {
   final bool compact;
   final bool paddedTapTarget;
   final bool prominent;
+  final bool detailStyle;
+  final bool iconOnly;
 
   Future<void> _chooseFollow(
     BuildContext context,
@@ -108,7 +114,25 @@ class ArtistFollowButton extends ConsumerWidget {
     if (ref.watch(currentUserIdProvider) == artistId) {
       return const SizedBox.shrink();
     }
+    Widget actionIcon(String label, Widget icon, VoidCallback? onPressed) =>
+        IconButton(
+          key: ValueKey('artist-follow-$artistId'),
+          tooltip: '${artist.name} · $label',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          color: AppActionColors.of(context).onSoft,
+          onPressed: onPressed,
+          icon: icon,
+        );
+
     if (ref.watch(artistBlockedProvider(artistId))) {
+      final colors = Theme.of(context).colorScheme;
+      if (iconOnly) {
+        return actionIcon(
+          context.l10n.blockDemoReason,
+          const AppGlyphIcon(AppGlyph.lockOutline, size: 13),
+          null,
+        );
+      }
       return Tooltip(
         message: context.l10n.blockDemoReason,
         triggerMode: TooltipTriggerMode.longPress,
@@ -116,19 +140,38 @@ class ArtistFollowButton extends ConsumerWidget {
           key: ValueKey('artist-follow-$artistId'),
           onPressed: null,
           style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 30),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            minimumSize: Size(prominent ? 92 : 80, prominent ? 34 : 30),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            disabledBackgroundColor: colors.brightness == Brightness.dark
+                ? AppColors.commentDarkRaisedSurface
+                : const Color(0xffedf0f5),
+            disabledForegroundColor: colors.onSurfaceVariant,
+            side: BorderSide.none,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(detailStyle ? 8 : 99),
+            ),
           ),
-          icon: const AppGlyphIcon(AppGlyph.lock, size: 13),
+          icon: const AppGlyphIcon(AppGlyph.lockOutline, size: 13),
           label: Text(
             context.l10n.blockDemoFollow,
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(
+              fontSize: 11,
+              height: 16 / 11,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       );
     }
     final online = ref.watch(appDataModeProvider) == AppDataMode.online;
     if (online && !ref.watch(authStateProvider).hasSession) {
+      if (iconOnly) {
+        return actionIcon(
+          context.l10n.artistFollowButtonChild2,
+          const Icon(Icons.login, size: 15),
+          () => context.push('/settings/account'),
+        );
+      }
       return TextButton(
         onPressed: () => context.push('/settings/account'),
         child: Text(context.l10n.artistFollowButtonChild2),
@@ -152,7 +195,46 @@ class ArtistFollowButton extends ConsumerWidget {
     } else {
       label = context.l10n.artistFollowButtonBuild6;
     }
+    Future<void> activate() async {
+      if (mustConfirm) {
+        final controller = ref.read(artistFollowControllerProvider.notifier);
+        controller.seed(artist);
+        await controller.reconcile(artistId);
+      } else {
+        await _chooseFollow(context, ref, artistId, followed == true);
+      }
+    }
+
+    if (iconOnly) {
+      final retry = state.error != null && !busy;
+      return actionIcon(
+        retry ? context.l10n.artistFollowButtonChild3 : label,
+        busy
+            ? const AppInlineProgress(size: 13)
+            : AppGlyphIcon(
+                mustConfirm || retry
+                    ? AppGlyph.refresh
+                    : followed == true
+                    ? AppGlyph.check
+                    : AppGlyph.plus,
+                size: 13,
+                color: followed == true && !mustConfirm && !retry
+                    ? Theme.of(context).colorScheme.onSurfaceVariant
+                    : AppActionColors.of(context).onSoft,
+              ),
+        busy
+            ? null
+            : retry
+            ? () => ref
+                  .read(artistFollowControllerProvider.notifier)
+                  .reconcile(artistId)
+            : activate,
+      );
+    }
     final double iconSize = compact ? 13 : 18;
+    final actions = AppActionColors.of(context);
+    final showIcon =
+        (!prominent && !detailStyle) || followed == true || mustConfirm || busy;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,56 +243,53 @@ class ArtistFollowButton extends ConsumerWidget {
           key: ValueKey('artist-follow-$artistId'),
           style: compact
               ? OutlinedButton.styleFrom(
-                  minimumSize: Size(followed == true ? 79 : 67, 30),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: detailStyle
+                      ? const Size(50, 30)
+                      : prominent
+                      ? const Size(52, 34)
+                      : Size(followed == true ? 79 : 67, 30),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: prominent || detailStyle ? 14 : 12,
+                  ),
                   backgroundColor: followed == true
                       ? Theme.of(context).colorScheme.surfaceContainerHighest
                       : prominent
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.primaryContainer,
+                      ? actions.fill
+                      : actions.soft,
                   foregroundColor: followed == true
                       ? Theme.of(context).colorScheme.onSurfaceVariant
                       : prominent
-                      ? Theme.of(context).colorScheme.onPrimary
-                      : Theme.of(context).colorScheme.primary,
+                      ? actions.onFill
+                      : actions.onSoft,
                   side: BorderSide.none,
                   textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(
-                    fontSize: 12,
-                    height: 17 / 12,
-                    fontWeight: FontWeight.w500,
+                    fontSize: detailStyle ? 11 : 12,
+                    height: detailStyle ? 16 / 11 : 17 / 12,
+                    fontWeight: prominent || detailStyle
+                        ? FontWeight.w600
+                        : const FontWeight(440),
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(
+                      detailStyle
+                          ? 8
+                          : prominent
+                          ? 17
+                          : 15,
+                    ),
                   ),
                   tapTargetSize: paddedTapTarget
                       ? MaterialTapTargetSize.padded
                       : MaterialTapTargetSize.shrinkWrap,
                 ).withoutPressOverlay()
               : null,
-          onPressed: busy
-              ? null
-              : () async {
-                  if (mustConfirm) {
-                    final controller = ref.read(
-                      artistFollowControllerProvider.notifier,
-                    );
-                    controller.seed(artist);
-                    await controller.reconcile(artistId);
-                  } else {
-                    await _chooseFollow(
-                      context,
-                      ref,
-                      artistId,
-                      followed == true,
-                    );
-                  }
-                },
+          onPressed: busy ? null : activate,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (busy)
                 AppInlineProgress(size: iconSize)
-              else if (compact)
+              else if (compact && showIcon)
                 AppGlyphIcon(
                   mustConfirm
                       ? AppGlyph.refresh
@@ -221,10 +300,10 @@ class ArtistFollowButton extends ConsumerWidget {
                   color: followed == true
                       ? Theme.of(context).colorScheme.onSurfaceVariant
                       : prominent
-                      ? Theme.of(context).colorScheme.onPrimary
-                      : Theme.of(context).colorScheme.primary,
+                      ? actions.onFill
+                      : actions.onSoft,
                 )
-              else
+              else if (showIcon)
                 Icon(
                   mustConfirm
                       ? Icons.sync
@@ -233,7 +312,7 @@ class ArtistFollowButton extends ConsumerWidget {
                       : Icons.add,
                   size: iconSize,
                 ),
-              SizedBox(width: compact ? 5 : 8),
+              if (showIcon) SizedBox(width: compact ? 5 : 8),
               Flexible(child: Text(label)),
             ],
           ),

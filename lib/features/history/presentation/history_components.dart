@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/artwork_action_theme.dart';
 import '../application/history_controller.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../artworks/domain/artwork.dart';
@@ -66,91 +68,99 @@ class HistoryResumeCard extends ConsumerWidget {
     final artwork = entry.artwork;
     final index = ref.watch(samplePagesProvider)[artwork.id];
     final hidden = ref.watch(artworkContentGateProvider(artwork)) != null;
-    final colors = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      child: AppSurface.frosted(
-        key: const ValueKey('history-resume-card'),
-        cornerRadius: 16,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  width: 64,
-                  height: 48,
-                  child: ArtworkImage(
-                    artwork: artwork,
-                    compactPlaceholder: true,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      index == null || hidden
-                          ? context.l10n.historyResume
-                          : '${context.l10n.samplePage} ${index + 1} / ${artwork.pageCount}',
-                      style: historyText(context, 9, secondary: true),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 2),
+      child: ArtworkActionTheme(
+        child: AppSurface.frosted(
+          key: const ValueKey('history-resume-card'),
+          cornerRadius: 16,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    width: 64,
+                    height: 48,
+                    child: ArtworkImage(
+                      artwork: artwork,
+                      compactPlaceholder: true,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      hidden ? context.l10n.historyHidden : artwork.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: historyText(context, 11, weight: FontWeight.w500),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              TextButton(
-                key: const ValueKey('history-resume'),
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(55, 48),
-                ),
-                onPressed: () => context.push(
-                  hidden || index == null
-                      ? '/artworks/${Uri.encodeComponent(artwork.id)}'
-                      : '/artworks/${Uri.encodeComponent(artwork.id)}/view?page=$index',
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 5,
                   ),
-                  decoration: BoxDecoration(
-                    color: colors.primary,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.play_arrow_rounded,
-                        size: 11,
-                        color: colors.onPrimary,
-                      ),
-                      const SizedBox(width: 3),
                       Text(
-                        context.l10n.historyContinue,
+                        index == null || hidden
+                            ? context.l10n.historyResume
+                            : '${context.l10n.samplePage} ${index + 1} / ${artwork.pageCount}',
+                        style: historyText(context, 9, secondary: true),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        hidden ? context.l10n.historyHidden : artwork.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: historyText(
                           context,
-                          10,
-                        ).copyWith(color: colors.onPrimary),
+                          11,
+                          weight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                TextButton(
+                  key: const ValueKey('history-resume'),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(55, 48),
+                  ),
+                  onPressed: () => context.push(
+                    hidden || index == null
+                        ? '/artworks/${Uri.encodeComponent(artwork.id)}'
+                        : '/artworks/${Uri.encodeComponent(artwork.id)}/view?page=$index',
+                  ),
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 55),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: actions.fill,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.play_arrow_outlined,
+                          size: 13,
+                          color: actions.onFill,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          context.l10n.historyContinue,
+                          style: historyText(
+                            context,
+                            10,
+                          ).copyWith(color: actions.onFill),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -275,9 +285,7 @@ class HistoryArtworkRow extends ConsumerWidget {
                         ? Icons.check_circle
                         : Icons.radio_button_unchecked,
                     size: 20,
-                    color: selected
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
+                    color: selected ? AppActionColors.of(context).onSoft : null,
                   ),
                 )
               else if (!hidden)
@@ -286,6 +294,9 @@ class HistoryArtworkRow extends ConsumerWidget {
                   child: ArtworkBookmarkControl(
                     artwork: artwork,
                     cardStyle: true,
+                    alignment: Alignment.centerRight,
+                    cardIconSize: 16,
+                    iconPadding: EdgeInsets.zero,
                   ),
                 ),
             ],

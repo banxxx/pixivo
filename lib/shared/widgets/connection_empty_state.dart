@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_press.dart';
+import '../../app/theme/app_theme.dart';
+import '../theme/collection_style.dart';
 
 /// Y1 empty states share layout and retain scrolling at large text sizes.
 class ConnectionEmptyState extends StatelessWidget {
@@ -35,10 +36,12 @@ class ConnectionEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
+    final large = MediaQuery.textScalerOf(context).scale(14) > 21;
     return Center(
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: horizontalPadding,
+          horizontal: large && horizontalPadding > 12 ? 12 : horizontalPadding,
           vertical: 16,
         ),
         child: Column(
@@ -49,9 +52,7 @@ class ConnectionEmptyState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: colors.brightness == Brightness.light
-                    ? const Color(0xFFEDF0F5)
-                    : colors.surfaceContainerHighest,
+                color: CollectionStyle.raised(context),
                 shape: BoxShape.circle,
               ),
               child: IconTheme(
@@ -86,25 +87,27 @@ class ConnectionEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            SizedBox(
-              width: 220,
-              child: FilledButton(
-                key: primaryKey ?? ValueKey('$keyPrefix-primary'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(220, 48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+            Opacity(
+              opacity: !busy && onPrimary == null ? .45 : 1,
+              child: SizedBox(
+                width: 220,
+                child: FilledButton(
+                  key: primaryKey ?? ValueKey('$keyPrefix-primary'),
+                  style: CollectionStyle.button(context, size: 14).copyWith(
+                    backgroundColor: WidgetStatePropertyAll(actions.fill),
+                    foregroundColor: WidgetStatePropertyAll(actions.onFill),
                   ),
-                  textStyle: Theme.of(context).textTheme.labelLarge!
-                      .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+                  onPressed: busy ? null : onPrimary,
+                  child: busy
+                      ? SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: actions.onFill,
+                          ),
+                        )
+                      : Text(primaryLabel, textAlign: TextAlign.center),
                 ),
-                onPressed: busy ? null : onPrimary,
-                child: busy
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(primaryLabel, textAlign: TextAlign.center),
               ),
             ),
             if (showSecondary) ...[
@@ -113,18 +116,11 @@ class ConnectionEmptyState extends StatelessWidget {
                 width: 220,
                 child: FilledButton.tonal(
                   key: ValueKey('$keyPrefix-secondary'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(220, 48),
-                    backgroundColor: colors.brightness == Brightness.light
-                        ? const Color(0xFFF6F7F9)
-                        : colors.surfaceContainerLow,
-                    foregroundColor: colors.onSurface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    textStyle: Theme.of(context).textTheme.labelLarge!
-                        .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-                  ).withoutPressOverlay(),
+                  style: CollectionStyle.button(
+                    context,
+                    size: 14,
+                    secondary: true,
+                  ),
                   onPressed: onSecondary,
                   child: Text(secondaryLabel, textAlign: TextAlign.center),
                 ),

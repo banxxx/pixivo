@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_layout.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import 'settings_row.dart';
@@ -11,6 +12,7 @@ class InformationScaffold extends StatelessWidget {
     required this.children,
     this.subtitle,
     this.gap = 20,
+    this.gapAfterFirst,
     this.compactHeader = false,
     this.onBack,
     super.key,
@@ -19,6 +21,7 @@ class InformationScaffold extends StatelessWidget {
   final String? subtitle;
   final List<Widget> children;
   final double gap;
+  final double? gapAfterFirst;
   final bool compactHeader;
   final VoidCallback? onBack;
   @override
@@ -58,7 +61,7 @@ class InformationScaffold extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 28,
                       height: 41 / 28,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight(460),
                     ),
                   ),
                 ),
@@ -75,7 +78,10 @@ class InformationScaffold extends StatelessWidget {
                 ],
               ],
             ),
-            for (final child in children) ...[SizedBox(height: gap), child],
+            for (final (i, child) in children.indexed) ...[
+              SizedBox(height: i == 1 ? gapAfterFirst ?? gap : gap),
+              child,
+            ],
           ],
         ),
       ),
@@ -96,6 +102,7 @@ class InformationLabel extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           height: 19 / 13,
+          fontWeight: const FontWeight(440),
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
@@ -127,9 +134,10 @@ class InformationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final large =
+    final stackValue =
         MediaQuery.textScalerOf(context).scale(14) > 18 ||
-        MediaQuery.sizeOf(context).width < 360;
+        MediaQuery.sizeOf(context).width < 360 ||
+        (value?.length ?? 0) > 16;
     final titleSize = small ? 12.0 : 14.0;
     final labels = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,7 +149,7 @@ class InformationRow extends StatelessWidget {
             fontFamily: small ? 'Inter' : null,
             fontSize: titleSize,
             height: (small ? 15 : 20) / titleSize,
-            fontWeight: FontWeight.w500,
+            fontWeight: small ? FontWeight.w500 : const FontWeight(440),
           ),
         ),
         if (!small) const SizedBox(height: 1),
@@ -154,10 +162,15 @@ class InformationRow extends StatelessWidget {
             color: colors.onSurfaceVariant,
           ),
         ),
-        if (large && value != null)
+        if (stackValue && value != null)
           Text(
             value!,
-            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+            style: TextStyle(
+              fontFamily: small ? 'Inter' : null,
+              fontSize: small ? 10 : 12,
+              height: small ? 1.3 : 17 / 12,
+              color: colors.onSurfaceVariant,
+            ),
           ),
       ],
     );
@@ -172,15 +185,18 @@ class InformationRow extends StatelessWidget {
               SettingsIcon(glyph: glyph, tone: tone),
               SizedBox(width: small ? 10 : 12),
               Expanded(child: labels),
-              if (!large && value != null) ...[
+              if (!stackValue && value != null) ...[
                 const SizedBox(width: 12),
-                Text(
-                  value!,
-                  style: TextStyle(
-                    fontFamily: small ? 'Inter' : null,
-                    fontSize: small ? 10 : 12,
-                    height: small ? 1.2 : 17 / 12,
-                    color: colors.onSurfaceVariant,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 110),
+                  child: Text(
+                    value!,
+                    style: TextStyle(
+                      fontFamily: small ? 'Inter' : null,
+                      fontSize: small ? 10 : 12,
+                      height: small ? 1.2 : 17 / 12,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -189,9 +205,7 @@ class InformationRow extends StatelessWidget {
                 AppGlyphIcon(
                   external ? AppGlyph.externalLink : AppGlyph.chevronRight,
                   size: external ? 15 : 18,
-                  color: colors.brightness == Brightness.light
-                      ? const Color(0xFFA7ADB7)
-                      : colors.onSurfaceVariant,
+                  color: AppColors.commentMutedIconFor(colors.brightness),
                 ),
               ],
             ],

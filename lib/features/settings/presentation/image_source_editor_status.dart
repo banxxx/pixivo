@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../application/image_source_editor_controller.dart';
 import '../domain/image_source_editor.dart';
@@ -98,17 +100,18 @@ class ImageSourceEditorStatus extends StatelessWidget {
               minimumSize: const Size.fromHeight(48),
               disabledBackgroundColor: colors.brightness == Brightness.light
                   ? const Color(0xFFE7EBF2)
-                  : null,
+                  : colors.surfaceContainerHigh,
               disabledForegroundColor: colors.brightness == Brightness.light
                   ? const Color(0xFF98A1AF)
-                  : null,
+                  : colors.outline,
+              foregroundColor: AppActionColors.of(context).onSoft,
               backgroundColor: colors.brightness == Brightness.light
                   ? const Color(0xFFF5F6F8)
-                  : colors.surfaceContainerHigh,
+                  : colors.surfaceContainerLow,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-            ),
+            ).withoutPressOverlay(),
             child: Text(
               state.running
                   ? s.mirrorTestCancel
@@ -118,7 +121,7 @@ class ImageSourceEditorStatus extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 15,
                 height: 22 / 15,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w400,
               ),
             ),
           ),
@@ -142,7 +145,7 @@ class ImageSourceEditorStatus extends StatelessWidget {
                             ? const Color(0xFFFF4D4F)
                             : colors.error
                       : passed
-                      ? colors.primary
+                      ? AppActionColors.of(context).onSoft
                       : colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: 10),
@@ -152,7 +155,7 @@ class ImageSourceEditorStatus extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 15,
                       height: 22 / 15,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                 ),

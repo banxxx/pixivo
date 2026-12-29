@@ -75,7 +75,7 @@ class SettingsRow extends StatelessWidget {
               style: theme.textTheme.bodyMedium!.copyWith(
                 fontSize: 15,
                 height: overview ? 22 / 15 : null,
-                fontWeight: FontWeight.w500,
+                fontWeight: overview ? const FontWeight(440) : FontWeight.w500,
               ),
             ),
             if (subtitle != null) ...[
@@ -137,6 +137,8 @@ class SettingsSwitch extends StatelessWidget {
     this.subtitle,
     this.leading,
     this.verticalPadding = 10,
+    this.inactiveBorder,
+    this.overview = false,
     super.key,
   });
   final String title;
@@ -144,6 +146,8 @@ class SettingsSwitch extends StatelessWidget {
   final Widget? leading;
   final bool value;
   final double verticalPadding;
+  final Color? inactiveBorder;
+  final bool overview;
   final ValueChanged<bool>? onChanged;
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -151,11 +155,16 @@ class SettingsSwitch extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       leading: leading,
+      overview: overview,
       verticalPadding: verticalPadding,
       onTap: onChanged == null ? null : () => onChanged!(!value),
       canRequestFocus: false,
       excludeTapSemantics: true,
-      trailing: AppSwitch(value: value, onChanged: onChanged),
+      trailing: AppSwitch(
+        value: value,
+        onChanged: onChanged,
+        inactiveBorder: inactiveBorder,
+      ),
     ),
   );
 }

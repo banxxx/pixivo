@@ -253,10 +253,15 @@ final class NovelActionState {
     this.uncertain = false,
     this.failure,
     this.pendingBookmark,
+    this.bookmarkRead = false,
   });
   final bool? value;
   final BookmarkDetail? detail;
   final bool busy, uncertain;
+
+  /// True only for a successful read, never for retained fallback detail.
+  /// The read can still disagree with a pending write.
+  final bool bookmarkRead;
   final AppFailure? failure;
   final NovelPendingBookmark? pendingBookmark;
 }
@@ -443,6 +448,7 @@ class NovelActionController extends Notifier<NovelActionState> {
       state = NovelActionState(
         value: actual,
         detail: detail,
+        bookmarkRead: detail != null,
         uncertain: unresolved,
         pendingBookmark: unresolved ? pendingBookmark : null,
         failure: matches && !unresolved

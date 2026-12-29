@@ -3,10 +3,51 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/app_surfaces.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../application/artist_browse_state.dart';
+
+class ArtistBrowseTheme extends StatelessWidget {
+  const ArtistBrowseTheme({required this.child, super.key});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = Theme.of(context);
+    if (base.brightness == Brightness.light) return child;
+    final colors = base.colorScheme.copyWith(
+      surface: AppColors.darkBackground,
+      onSurface: AppColors.commentDarkText,
+      onSurfaceVariant: AppColors.commentDarkTextSecondary,
+      outline: AppColors.commentDarkTextMuted,
+      outlineVariant: AppColors.commentDarkBorder,
+      surfaceContainerLow: AppColors.commentDarkSurface,
+      surfaceContainerHighest: AppColors.commentDarkRaisedSurface,
+    );
+    return Theme(
+      data: base.copyWith(
+        colorScheme: colors,
+        scaffoldBackgroundColor: colors.surface,
+        textTheme: base.textTheme.apply(
+          bodyColor: colors.onSurface,
+          displayColor: colors.onSurface,
+        ),
+        iconTheme: base.iconTheme.copyWith(color: colors.onSurface),
+        extensions: [
+          ...base.extensions.values,
+          AppSurfaces.of(context).copyWith(
+            panel: AppSurfaces.darkGlass,
+            panelEdge: const Color(0x14FFFFFF),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
 
 class ArtistVisibilityButton extends ConsumerWidget {
   const ArtistVisibilityButton({
@@ -124,7 +165,7 @@ class ArtistBrowseHeader extends StatelessWidget {
             style: const TextStyle(
               fontSize: 17,
               height: 25 / 17,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
@@ -143,6 +184,7 @@ class ArtistSectionTabs<T> extends StatefulWidget {
     required this.onChanged,
     required this.keyFor,
     this.distribute = false,
+    this.count,
     super.key,
   });
   final List<T> values;
@@ -150,6 +192,7 @@ class ArtistSectionTabs<T> extends StatefulWidget {
   final String Function(T) label, keyFor;
   final ValueChanged<T> onChanged;
   final bool distribute;
+  final int? Function(T)? count;
   @override
   State<ArtistSectionTabs<T>> createState() => _ArtistSectionTabsState<T>();
 }
@@ -173,6 +216,8 @@ class _ArtistSectionTabsState<T> extends State<ArtistSectionTabs<T>> {
         keyFor = widget.keyFor,
         onChanged = widget.onChanged,
         distribute = widget.distribute;
+    final palette = AppActionColors.of(context);
+    final colors = Theme.of(context).colorScheme;
     Widget tab(T value) => Semantics(
       key: value == selected ? _selectedTab : null,
       selected: value == selected,
@@ -187,19 +232,52 @@ class _ArtistSectionTabsState<T> extends State<ArtistSectionTabs<T>> {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label(value),
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 19 / 13,
-                  fontWeight: value == selected
-                      ? FontWeight.w600
-                      : FontWeight.w400,
-                  color: value == selected
-                      ? Theme.of(context).colorScheme.onSurface
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label(value),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 19 / 13,
+                      fontWeight: value == selected
+                          ? FontWeight.w500
+                          : FontWeight.w400,
+                      color: value == selected
+                          ? colors.onSurface
+                          : colors.onSurfaceVariant,
+                    ),
+                  ),
+                  if (widget.count?.call(value) case final count?) ...[
+                    const SizedBox(width: 7),
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: value == selected
+                            ? palette.soft
+                            : colors.surfaceContainerLow,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          '$count',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            height: 1.4,
+                            color: value == selected
+                                ? palette.onSoft
+                                : colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 4),
               Container(
@@ -207,7 +285,7 @@ class _ArtistSectionTabsState<T> extends State<ArtistSectionTabs<T>> {
                 height: 2,
                 decoration: BoxDecoration(
                   color: value == selected
-                      ? Theme.of(context).colorScheme.primary
+                      ? palette.onSoft
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(1),
                 ),
@@ -258,7 +336,7 @@ class _ArtistSectionTabsState<T> extends State<ArtistSectionTabs<T>> {
       });
     }
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: distribute ? 16 : 12),
+      padding: EdgeInsets.symmetric(horizontal: distribute && !large ? 10 : 16),
       child: distribute && !large
           ? Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

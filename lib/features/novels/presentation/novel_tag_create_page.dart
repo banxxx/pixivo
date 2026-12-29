@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/collection_style.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../application/novel_action_scope.dart';
@@ -69,6 +70,7 @@ class _DraftState extends ConsumerState<_Draft> {
       showAppDialog<bool>(
         context: context,
         useSafeArea: false,
+        barrierColor: CollectionStyle.scrim(context),
         builder: (_) =>
             NovelFavoriteGuard(scope: _scope, novels: entries, child: child),
       );
@@ -111,6 +113,7 @@ class _DraftState extends ConsumerState<_Draft> {
           NovelTagConfirm(
             tag: name,
             count: full.length,
+            remaining: state.entries.length - full.length,
             fullNames: [
               for (final n in targets)
                 if (full.contains(n.id)) n.title,
@@ -127,12 +130,14 @@ class _DraftState extends ConsumerState<_Draft> {
       final existing = ref
           .read(novelFavoriteTagsProvider(_visibility))
           .items
-          .any((t) => t.name == name);
+          .where((t) => t.name == name)
+          .firstOrNull;
       final accepted = await _confirm(
         NovelTagConfirm(
           tag: name,
           count: state.entries.length,
-          existing: existing,
+          existing: existing != null,
+          existingCount: existing?.count,
         ),
         state.entries,
       );
@@ -174,7 +179,19 @@ class _DraftState extends ConsumerState<_Draft> {
               onPressed: locked || _scope.user == null
                   ? null
                   : () => _save(s.items),
-              child: Text(l.tagsSave, style: const TextStyle(fontSize: 13)),
+              child: Text(
+                l.tagsSave,
+                style: TextStyle(
+                  color:
+                      !locked &&
+                          _error == l.ntNameRequired &&
+                          _name.text.trim().isEmpty
+                      ? c.onSurfaceVariant
+                      : null,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
             ),
           ],
         ),
@@ -199,14 +216,14 @@ class _DraftState extends ConsumerState<_Draft> {
                   bottom: MediaQuery.paddingOf(context).bottom,
                 ),
                 children: [
-                  SizedBox(
+                  ConstrainedBox(
                     key: const ValueKey('nt-name-wrap'),
-                    height: large ? 190 : 108,
+                    constraints: BoxConstraints(minHeight: large ? 190 : 104),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        spacing: 4,
                         children: [
                           Text(
                             l.ntName,
@@ -215,29 +232,42 @@ class _DraftState extends ConsumerState<_Draft> {
                               color: c.onSurfaceVariant,
                             ),
                           ),
-                          TextField(
-                            key: const ValueKey('nt-name'),
-                            controller: _name,
-                            enabled: !locked && !job.unresolved,
-                            style: const TextStyle(fontSize: 12),
-                            decoration: InputDecoration(
-                              hintText: l.ntNameHint,
-                              isDense: true,
-                              filled: true,
-                              fillColor: c.surfaceContainerLow,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
+                          Stack(
+                            alignment: AlignmentDirectional.centerEnd,
+                            children: [
+                              TextField(
+                                key: const ValueKey('nt-name'),
+                                controller: _name,
+                                enabled: !locked && !job.unresolved,
+                                style: const TextStyle(fontSize: 12),
+                                onChanged: (_) => setState(() => _error = null),
+                                decoration: CollectionStyle.field(
+                                  context,
+                                  l.ntNameHint,
+                                  clearable: true,
+                                ),
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide.none,
+                              SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: _name.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        tooltip: l.clear,
+                                        onPressed: locked || job.unresolved
+                                            ? null
+                                            : () => setState(() {
+                                                _name.clear();
+                                                _error = null;
+                                              }),
+                                        icon: Icon(
+                                          Icons.highlight_off,
+                                          size: 16,
+                                          color: c.onSurfaceVariant,
+                                        ),
+                                      ),
                               ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide.none,
-                              ),
-                            ),
+                            ],
                           ),
                           Text(
                             _error ?? l.ntNameNote,
@@ -245,7 +275,7 @@ class _DraftState extends ConsumerState<_Draft> {
                               fontSize: 9,
                               color: _error == null
                                   ? c.onSurfaceVariant
-                                  : c.error,
+                                  : CollectionStyle.warning(context),
                             ),
                           ),
                         ],
@@ -253,6 +283,7 @@ class _DraftState extends ConsumerState<_Draft> {
                     ),
                   ),
                   NovelTagRange(
+                    creating: true,
                     value: _visibility,
                     onChanged: locked || job.unresolved
                         ? null
@@ -270,12 +301,14 @@ class _DraftState extends ConsumerState<_Draft> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            l.ntPickTitle,
-                            style: const TextStyle(fontSize: 11),
+                          Expanded(
+                            child: Text(
+                              l.ntPickTitle,
+                              style: const TextStyle(fontSize: 11),
+                            ),
                           ),
                           Text(
-                            l.nfSelected(_selected.length.toString()),
+                            l.ntSelected(_selected.length),
                             style: TextStyle(
                               fontSize: 9,
                               color: c.onSurfaceVariant,
@@ -326,7 +359,8 @@ class _DraftState extends ConsumerState<_Draft> {
                                     }
                                   }),
                           ),
-                          const Divider(height: 1, thickness: 1),
+                          if (n != s.items.last)
+                            const Divider(height: 1, thickness: 1),
                         ],
                       ),
                     ),

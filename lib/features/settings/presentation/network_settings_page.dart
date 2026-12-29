@@ -19,13 +19,20 @@ import 'settings_sections.dart';
 import 'settings_scaffold.dart';
 import 'settings_row.dart';
 
-class NetworkSettingsPage extends ConsumerStatefulWidget {
+class NetworkSettingsPage extends StatelessWidget {
   const NetworkSettingsPage({super.key});
   @override
-  ConsumerState<NetworkSettingsPage> createState() => _NetworkSettingsState();
+  Widget build(BuildContext context) =>
+      const SettingsTheme(child: _NetworkSettingsBody());
 }
 
-class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
+class _NetworkSettingsBody extends ConsumerStatefulWidget {
+  const _NetworkSettingsBody();
+  @override
+  ConsumerState<_NetworkSettingsBody> createState() => _NetworkSettingsState();
+}
+
+class _NetworkSettingsState extends ConsumerState<_NetworkSettingsBody>
     with WidgetsBindingObserver {
   _NetworkSaveRetry? _retry;
   int _saveGeneration = 0;
@@ -171,6 +178,7 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
                             AppSegmentedControl<ListImageQuality>(
                               key: const ValueKey('network-quality-control'),
                               compact: true,
+                              outlinedSelection: true,
                               options: {
                                 ListImageQuality.adaptive: s.networkAdaptive,
                                 ListImageQuality.medium: s.networkStandard,
@@ -250,6 +258,7 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
                             AppSegmentedControl<AnimationAutoplay>(
                               key: const ValueKey('network-autoplay-control'),
                               compact: true,
+                              outlinedSelection: true,
                               options: {
                                 AnimationAutoplay.never: s.close,
                                 AnimationAutoplay.wifi:
@@ -301,6 +310,9 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettingsPage>
               child: SizeChangedLayoutNotifier(
                 child: AppNotice(
                   key: _noticeKey,
+                  backgroundColor: colors.brightness == Brightness.dark
+                      ? colors.surfaceContainerHighest
+                      : null,
                   message: s.appearancePreferenceSaveFailed,
                   action: s.retry,
                   onAction: enabled

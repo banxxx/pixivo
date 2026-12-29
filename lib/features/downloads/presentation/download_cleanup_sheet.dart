@@ -4,6 +4,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../settings/application/storage_usage_provider.dart';
 import '../domain/download_models.dart';
+import 'download_style.dart';
 import 'download_labels.dart';
 import 'download_management_components.dart';
 
@@ -69,15 +70,41 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  s.downloadManageKnownBytes,
-                  style: downloadText(context, 9, secondary: true),
-                ),
-                Text(
-                  downloadBytes(known),
-                  style: downloadText(context, 24, weight: FontWeight.w600),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.downloadManageKnownBytes,
+                          style: downloadText(context, 9, secondary: true),
+                        ),
+                        Text(
+                          downloadBytes(known),
+                          style: downloadText(context, 24),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${s.downloadsPageTitle8} · ${completed.length}',
+                          style: downloadText(context, 9, secondary: true),
+                        ),
+                        Text(
+                          '${s.downloadsPageTitle9} · ${failed.length}',
+                          style: downloadText(context, 9, secondary: true),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
                 if (_images && cacheBytes == null)
                   Text(
@@ -106,7 +133,7 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
                   }
                 },
               ),
-              const Divider(height: 1, indent: 12, endIndent: 12),
+
               _option(
                 keyName: 'cleanup-failed',
                 title: s.downloadsPageTitle9,
@@ -123,7 +150,7 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
                   }
                 },
               ),
-              const Divider(height: 1, indent: 12, endIndent: 12),
+
               _option(
                 keyName: 'cleanup-images',
                 title: s.downloadsPageTitle10,
@@ -151,7 +178,12 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
           key: const ValueKey('cleanup-confirm'),
           style: FilledButton.styleFrom(
             minimumSize: const Size(48, 48),
-            backgroundColor: downloadDangerColor(context),
+            backgroundColor: DownloadStyle.danger(context),
+            foregroundColor: Colors.white,
+            textStyle: downloadText(context, 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
           ),
           onPressed: jobs.isEmpty && !_images
               ? null
@@ -172,8 +204,12 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
                 : s.downloadsPageChild18('${jobs.length}'),
           ),
         ),
-        const SizedBox(height: 12),
-        DownloadTextAction(label: s.cancel, onPressed: () => _close(revision)),
+        const SizedBox(height: 4),
+        DownloadTextAction(
+          label: s.cancel,
+          muted: true,
+          onPressed: () => _close(revision),
+        ),
       ],
     );
   }
@@ -184,26 +220,40 @@ class _CleanupState extends ConsumerState<DownloadCleanupSheet> {
     required String amount,
     required bool value,
     required ValueChanged<bool> change,
-  }) => CheckboxListTile(
-    key: ValueKey(keyName),
-    controlAffinity: ListTileControlAffinity.leading,
-    dense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-    title: MediaQuery.textScalerOf(context).scale(11) > 15
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: downloadText(context, 11)),
-              Text(amount, style: downloadText(context, 10, secondary: true)),
-            ],
-          )
-        : Row(
-            children: [
-              Expanded(child: Text(title, style: downloadText(context, 11))),
-              Text(amount, style: downloadText(context, 10, secondary: true)),
-            ],
-          ),
-    value: value,
-    onChanged: (v) => change(v!),
+  }) => CheckboxTheme(
+    data: DownloadStyle.checks(context),
+    child: ListTileTheme(
+      data: const ListTileThemeData(horizontalTitleGap: 4, minLeadingWidth: 24),
+      child: CheckboxListTile(
+        key: ValueKey(keyName),
+        controlAffinity: ListTileControlAffinity.leading,
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+        title: MediaQuery.textScalerOf(context).scale(11) > 15
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: downloadText(context, 11)),
+                  Text(
+                    amount,
+                    style: downloadText(context, 10, secondary: true),
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(
+                    child: Text(title, style: downloadText(context, 11)),
+                  ),
+                  Text(
+                    amount,
+                    style: downloadText(context, 10, secondary: true),
+                  ),
+                ],
+              ),
+        value: value,
+        onChanged: (v) => change(v!),
+      ),
+    ),
   );
 }

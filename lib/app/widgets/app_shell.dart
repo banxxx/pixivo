@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../shared/widgets/app_glyph.dart';
+import '../../shared/widgets/app_surface_shadow.dart';
 import '../../shared/theme/app_surfaces.dart';
+import '../theme/app_theme.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
@@ -42,14 +44,9 @@ class AppShell extends StatelessWidget {
         bottomNavigationBar: Padding(
           padding: const EdgeInsets.only(top: 20),
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              boxShadow: [
-                BoxShadow(
-                  color: AppSurfaces.of(context).panelShadow,
-                  offset: const Offset(0, -3),
-                  blurRadius: 18,
-                ),
-              ],
+            position: DecorationPosition.foreground,
+            decoration: AppSurfaceShadow.navigation(
+              color: AppSurfaces.of(context).navigationShadow,
             ),
             child: ClipRect(
               child: BackdropFilter(
@@ -63,8 +60,10 @@ class AppShell extends StatelessWidget {
                     decoration: BoxDecoration(
                       border: Border(
                         top: BorderSide(
-                          color: AppSurfaces.of(context).panelEdge
-                              .withValues(alpha: .6),
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0x1FFFFFFF)
+                              : AppSurfaces.of(context).panelEdge
+                                    .withValues(alpha: .6),
                         ),
                       ),
                     ),
@@ -143,8 +142,11 @@ class _NavigationItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final color = selected
-        ? Theme.of(context).colorScheme.onSurface
+        ? theme.brightness == Brightness.dark
+              ? AppColors.commentDarkText
+              : theme.colorScheme.onSurface
         : AppSurfaces.of(context).navigationInactive;
 
     return Semantics(

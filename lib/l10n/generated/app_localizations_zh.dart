@@ -6438,7 +6438,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get latestMultiPage => '只看多图作品';
 
   @override
-  String get latestFilterNote => '时间、AI 与多图筛选仅作用于已加载作品；未知时间或 AI 标记不计入对应条件。';
+  String get latestFilterNote => '时间、AI 和多图仅筛选已加载作品，缺失信息不匹配对应条件。';
 
   @override
   String get latestApply => '应用筛选';
@@ -9073,6 +9073,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ntViewConfirmed => '查看';
+
+  @override
+  String ntSelected(int count) {
+    return '已选 $count 篇';
+  }
+
+  @override
+  String ntAfterExclude(int count) {
+    return '取消勾选后，仍可为其余 $count 篇小说添加。';
+  }
+
+  @override
+  String get ntEditing => '正在逐篇更新收藏标签';
+
+  @override
+  String get ntVerifying => '正在逐篇核对收藏标签';
+
+  @override
+  String get ntResumeHint => '停止后，未完成项会保留在本次会话中，可稍后继续。';
+
+  @override
+  String get ntNoChanges => '本次尚未修改任何标签。';
+
+  @override
+  String get ntAwaitingLogin => '操作待完成 · 尚未修改标签';
+
+  @override
+  String get ntUnconfirmed => '结果待核对';
+
+  @override
+  String get ntNotAdded => '未能添加标签';
 
   @override
   String get ntJobEmpty => '没有待处理的标签操作';

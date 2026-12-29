@@ -251,10 +251,9 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                     child: Text(
                       _oldest ? s.mangaChapterOldest : s.mangaChapterNewest,
                       key: const ValueKey('manga-chapter-sort-label'),
-                      style: mangaText(
-                        13,
-                        color: const Color(0xff656d78),
-                      ).copyWith(height: 19 / 13),
+                      style: context
+                          .mangaText(13, color: context.mangaSecondary)
+                          .copyWith(height: 19 / 13),
                     ),
                   ),
                 ),
@@ -271,10 +270,9 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                   child: Text(
                     s.mangaLocateCurrent,
                     key: const ValueKey('manga-chapter-locate-label'),
-                    style: mangaText(
-                      13,
-                      color: const Color(0xff2f6bff),
-                    ).copyWith(height: 19 / 13),
+                    style: context
+                        .mangaText(13, color: context.mangaAccent)
+                        .copyWith(height: 19 / 13),
                   ),
                 ),
               ],
@@ -287,7 +285,7 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
               child: Text(
                 s.mangaChapterOpenFailed,
                 key: const ValueKey('manga-chapter-open-failed'),
-                style: mangaText(12, color: const Color(0xffff4d4f)),
+                style: context.mangaText(12, color: context.mangaError),
               ),
             ),
           Expanded(
@@ -317,10 +315,9 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                               key: const ValueKey(
                                 'manga-chapter-summary-label',
                               ),
-                              style: mangaText(
-                                12,
-                                color: const Color(0xff656d78),
-                              ).copyWith(height: 17 / 12),
+                              style: context
+                                  .mangaText(12, color: context.mangaSecondary)
+                                  .copyWith(height: 17 / 12),
                               textAlign: TextAlign.center,
                             ),
                           ),
@@ -333,14 +330,21 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                         if (state.failure != null)
                           Text(
                             mangaFailureLabel(state.failure),
-                            style: mangaText(13),
+                            style: context.mangaText(13),
                             textAlign: TextAlign.center,
                           ),
                         if (state.cursorLoop)
-                          Text(s.mangaSeriesPageChildren, style: mangaText(12)),
+                          Text(
+                            s.mangaSeriesPageChildren,
+                            style: context.mangaText(12),
+                          ),
                         if (state.failure != null || state.nextCursor != null)
                           TextButton(
                             key: const ValueKey('manga-chapter-load'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: context.mangaSecondary,
+                              textStyle: context.mangaText(12),
+                            ),
                             onPressed: state.isLoading || state.isAppending
                                 ? null
                                 : _guard(revision, () {
@@ -360,7 +364,10 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                         if (rows.isEmpty &&
                             !state.isLoading &&
                             state.failure == null)
-                          Text(s.mangaSeriesPageChild10, style: mangaText(13)),
+                          Text(
+                            s.mangaSeriesPageChild10,
+                            style: context.mangaText(13),
+                          ),
                       ],
                     ),
                   );
@@ -398,11 +405,11 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         backgroundColor: current
-                            ? const Color(0xffeaf0ff)
+                            ? context.mangaActions.soft
                             : Colors.transparent,
-                        foregroundColor: const Color(0xff17181a),
+                        foregroundColor: context.mangaInk,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ).withoutPressOverlay(),
                       onPressed: available && !_busy
@@ -422,15 +429,19 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                                   key: ValueKey(
                                     'manga-chapter-title-${chapter.id}',
                                   ),
-                                  style: mangaText(
-                                    14,
-                                    weight: current
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                    color: current
-                                        ? const Color(0xff2f6bff)
-                                        : const Color(0xff17181a),
-                                  ).copyWith(height: 20 / 14),
+                                  style: context
+                                      .mangaText(
+                                        14,
+                                        weight: current
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                        color: current
+                                            ? context.mangaActions.onSoft
+                                            : available
+                                            ? context.mangaInk
+                                            : context.mangaMuted,
+                                      )
+                                      .copyWith(height: 20 / 14),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -442,10 +453,12 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                                   key: ValueKey(
                                     'manga-chapter-progress-${chapter.id}',
                                   ),
-                                  style: mangaText(
-                                    12,
-                                    color: const Color(0xff656d78),
-                                  ).copyWith(height: 17 / 12),
+                                  style: context
+                                      .mangaText(
+                                        12,
+                                        color: context.mangaSecondary,
+                                      )
+                                      .copyWith(height: 17 / 12),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -459,8 +472,8 @@ class _MangaChapterSheetState extends ConsumerState<MangaChapterSheet>
                                 : MangaChapterGlyph.next,
                             key: ValueKey('manga-chapter-icon-${chapter.id}'),
                             color: current
-                                ? const Color(0xff2f6bff)
-                                : const Color(0xffa7adb7),
+                                ? context.mangaActions.onSoft
+                                : context.mangaMuted,
                           ),
                         ],
                       ),
@@ -564,9 +577,11 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet>
           : 48,
       child: TextButton(
         key: ValueKey(key),
-        style: mangaActionStyle(primary: primary).copyWith(
+        style: mangaActionStyle(context, primary: primary).copyWith(
           textStyle: WidgetStatePropertyAll(
-            mangaText(14, weight: FontWeight.w600).copyWith(height: 20 / 14),
+            context
+                .mangaText(14, weight: FontWeight.w600)
+                .copyWith(height: 20 / 14),
           ),
         ),
         onPressed: _busy || onPressed == null
@@ -605,10 +620,10 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet>
               constraints: const BoxConstraints(minHeight: 32),
               child: Row(
                 children: [
-                  const MangaChapterIcon(
+                  MangaChapterIcon(
                     MangaChapterGlyph.complete,
-                    key: ValueKey('manga-completion-icon'),
-                    color: Color(0xff2f6bff),
+                    key: const ValueKey('manga-completion-icon'),
+                    color: context.mangaAccent,
                   ),
                   const SizedBox(width: 8),
                   Flexible(
@@ -622,7 +637,7 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet>
                             )
                           : s.mangaReaderPageChildren4,
                       key: const ValueKey('manga-completion-info-label'),
-                      style: mangaText(14).copyWith(height: 20 / 14),
+                      style: context.mangaText(14).copyWith(height: 20 / 14),
                     ),
                   ),
                 ],
@@ -633,19 +648,17 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet>
               Text(
                 s.mangaNextChapterLabel,
                 key: const ValueKey('manga-next-chapter-label'),
-                style: mangaText(
-                  12,
-                  color: const Color(0xff656d78),
-                ).copyWith(height: 17 / 12),
+                style: context
+                    .mangaText(12, color: context.mangaSecondary)
+                    .copyWith(height: 17 / 12),
               ),
               const SizedBox(height: 4),
               Text(
                 next.title,
                 key: const ValueKey('manga-next-chapter-title'),
-                style: mangaText(
-                  15,
-                  weight: FontWeight.w500,
-                ).copyWith(height: 22 / 15),
+                style: context
+                    .mangaText(15, weight: FontWeight.w500)
+                    .copyWith(height: 22 / 15),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -655,28 +668,29 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet>
                     ? s.mangaSeriesPageSubtitle2
                     : s.mangaChapterPages('${next.artwork!.pageCount}'),
                 key: const ValueKey('manga-next-chapter-pages'),
-                style: mangaText(
-                  12,
-                  color: const Color(0xff656d78),
-                ).copyWith(height: 17 / 12),
+                style: context
+                    .mangaText(12, color: context.mangaSecondary)
+                    .copyWith(height: 17 / 12),
               ),
             ] else if (latest || series == null)
               Text(
                 series == null ? s.mangaStandalone : s.mangaChapterLatestHint,
                 key: const ValueKey('manga-completion-hint'),
-                style: mangaText(
-                  13,
-                  color: const Color(0xff656d78),
-                ).copyWith(height: 19 / 13),
+                style: context
+                    .mangaText(13, color: context.mangaSecondary)
+                    .copyWith(height: 19 / 13),
               )
             else if (candidate != null)
-              Text(s.mangaChapterUnavailable, style: mangaText(13))
+              Text(s.mangaChapterUnavailable, style: context.mangaText(13))
             else if (state?.isLoading == true || state?.isAppending == true)
               const Center(child: CircularProgressIndicator())
             else
-              Text(s.mangaChapterUnconfirmed, style: mangaText(13)),
+              Text(s.mangaChapterUnconfirmed, style: context.mangaText(13)),
             if (state?.failure != null)
-              Text(mangaFailureLabel(state!.failure), style: mangaText(13)),
+              Text(
+                mangaFailureLabel(state!.failure),
+                style: context.mangaText(13),
+              ),
             if (state?.failure != null ||
                 confirmed && index < 0 && state.nextCursor != null)
               TextButton(
@@ -714,7 +728,7 @@ class _MangaCompletionSheetState extends ConsumerState<MangaCompletionSheet>
                 child: Text(
                   s.mangaChapterOpenFailed,
                   key: const ValueKey('manga-chapter-open-failed'),
-                  style: mangaText(12, color: const Color(0xffff4d4f)),
+                  style: context.mangaText(12, color: context.mangaError),
                 ),
               ),
             ),

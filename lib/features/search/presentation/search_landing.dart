@@ -100,7 +100,7 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
                 style: const TextStyle(
                   fontSize: 14,
                   height: 20 / 14,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -441,7 +441,7 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 10,
-                                      fontWeight: FontWeight.w500,
+                                      fontWeight: FontWeight.w600,
                                       height: 1.4,
                                     ),
                                   ),

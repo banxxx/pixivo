@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../domain/ugoira.dart';
 
@@ -59,6 +60,7 @@ class UgoiraControls extends StatelessWidget {
     final s = context.l10n, metadata = clip.metadata;
     final index = metadata.frameAt(position);
     final scale = MediaQuery.textScalerOf(context);
+    final actions = AppActionColors.of(context);
     final numeric = Theme.of(context).textTheme.bodySmall!.copyWith(
       fontFamily: 'Inter',
       fontSize: 9,
@@ -83,15 +85,13 @@ class UgoiraControls extends StatelessWidget {
         height: 34,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: onPlay == null
-              ? const Color(0xff343a46)
-              : const Color(0xff2f6bff),
+          color: onPlay == null ? const Color(0xff343a46) : actions.fill,
         ),
         alignment: Alignment.center,
         child: AppGlyphIcon(
           playing ? AppGlyph.pauseFilled : AppGlyph.playFilled,
           size: 16,
-          color: Colors.white,
+          color: actions.onFill,
         ),
       ),
     );
@@ -103,7 +103,7 @@ class UgoiraControls extends StatelessWidget {
     final timeline = SliderTheme(
       data: SliderTheme.of(context).copyWith(
         trackHeight: 4,
-        activeTrackColor: const Color(0xff2f6bff),
+        activeTrackColor: actions.fill,
         inactiveTrackColor: const Color(0x26ffffff),
         disabledActiveTrackColor: const Color(0xff5b6474),
         disabledInactiveTrackColor: const Color(0x26ffffff),
@@ -249,7 +249,7 @@ class UgoiraControls extends StatelessWidget {
                           '${clip.width} × ${clip.height}',
                           key: const ValueKey('ugoira-resolution'),
                           style: numeric.copyWith(
-                            color: const Color(0x59ffffff),
+                            color: const Color(0xb3ffffff),
                           ),
                         ),
                       ],
@@ -282,14 +282,14 @@ class UgoiraControls extends StatelessWidget {
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xff2f6bff),
+                  color: actions.fill,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
                   'GIF',
                   style: numeric.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: actions.onFill,
                   ),
                 ),
               ),
@@ -297,7 +297,7 @@ class UgoiraControls extends StatelessWidget {
               Text(
                 s.ugoiraFrameCount('${metadata.frames.length}'),
                 key: const ValueKey('ugoira-total-frames'),
-                style: label.copyWith(color: const Color(0x59ffffff)),
+                style: label.copyWith(color: const Color(0xb3ffffff)),
               ),
             ],
           ),
@@ -319,13 +319,14 @@ class UgoiraFrameTicks extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
       key: const ValueKey('ugoira-frame-ticks'),
-      painter: _TicksPainter(count, current),
+      painter: _TicksPainter(count, current, AppActionColors.of(context).fill),
     ),
   );
 }
 
 class _TicksPainter extends CustomPainter {
-  const _TicksPainter(this.count, this.current);
+  const _TicksPainter(this.count, this.current, this.active);
+  final Color active;
   final int count, current;
   @override
   void paint(Canvas canvas, Size size) {
@@ -340,15 +341,12 @@ class _TicksPainter extends CustomPainter {
           Rect.fromLTWH(x, (size.height - height) / 2, width, height),
           const Radius.circular(1),
         ),
-        Paint()
-          ..color = selected
-              ? const Color(0xff2f6bff)
-              : const Color(0x33ffffff),
+        Paint()..color = selected ? active : const Color(0x33ffffff),
       );
     }
   }
 
   @override
   bool shouldRepaint(_TicksPainter old) =>
-      count != old.count || current != old.current;
+      count != old.count || current != old.current || active != old.active;
 }

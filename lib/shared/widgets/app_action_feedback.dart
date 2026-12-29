@@ -34,11 +34,12 @@ SnackBar appActionFeedback({
   required String message,
   AppActionFeedbackTone tone = AppActionFeedbackTone.success,
   bool showCloseButton = false,
+  Color? backgroundColor,
   SnackBarAction? action,
   EdgeInsetsGeometry? margin,
 }) => SnackBar(
   behavior: SnackBarBehavior.floating,
-  backgroundColor: const Color(0xFF1F2430),
+  backgroundColor: backgroundColor ?? const Color(0xFF1F2430),
   elevation: 0,
   showCloseIcon: false,
   padding: EdgeInsets.zero,
@@ -75,6 +76,11 @@ class AppActionFeedback extends StatelessWidget {
   final String message;
   final AppActionFeedbackTone tone;
   final bool showCloseButton;
+
+  static Color surface(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF394454)
+      : const Color(0xFF1F2430);
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(

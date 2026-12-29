@@ -51,6 +51,13 @@ class CommentActionsSheet extends ConsumerWidget {
       String? hint,
       String? tooltip,
     }) {
+      final foreground = action == null
+          ? colors.onSurfaceVariant
+          : action == CommentMenuAction.delete
+          ? (colors.brightness == Brightness.light
+                ? const Color(0xFFFF4D4F)
+                : const Color(0xFFFF8490))
+          : colors.onSurface;
       final content = Container(
         constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
@@ -65,11 +72,7 @@ class CommentActionsSheet extends ConsumerWidget {
               ),
               child: Center(
                 child: IconTheme.merge(
-                  data: IconThemeData(
-                    color: action == null
-                        ? colors.onSurfaceVariant
-                        : colors.onSurface,
-                  ),
+                  data: IconThemeData(color: foreground),
                   child: icon,
                 ),
               ),
@@ -84,9 +87,7 @@ class CommentActionsSheet extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 13,
                       height: 19 / 13,
-                      color: action == null
-                          ? colors.onSurfaceVariant
-                          : colors.onSurface,
+                      color: foreground,
                     ),
                   ),
                   if (hint != null)
@@ -116,7 +117,7 @@ class CommentActionsSheet extends ConsumerWidget {
     return CommentSheet(
       query: query,
       sheetKey: 'comment-more-sheet',
-      minBottomPadding: artwork ? 34 : 14,
+      minBottomPadding: 34,
       footer: SizedBox(
         width: double.infinity,
         child: TextButton(
@@ -125,9 +126,7 @@ class CommentActionsSheet extends ConsumerWidget {
           onPressed: () => Navigator.pop(context),
           child: Text(
             l.cancel,
-            style: artwork
-                ? const TextStyle(fontSize: 13, height: 19 / 13)
-                : null,
+            style: const TextStyle(fontSize: 13, height: 19 / 13),
           ),
         ),
       ),
@@ -147,7 +146,9 @@ class CommentActionsSheet extends ConsumerWidget {
           if (own)
             row(
               'comment-menu-delete',
-              const Icon(Icons.delete_outline, size: 16),
+              artwork
+                  ? const Icon(Icons.delete_outline, size: 16)
+                  : const AppGlyphIcon(AppGlyph.trashOutline, size: 16),
               l.naDelete,
               demo && !pending ? CommentMenuAction.delete : null,
               hint: !demo
@@ -159,9 +160,7 @@ class CommentActionsSheet extends ConsumerWidget {
           else ...[
             row(
               'comment-menu-report',
-              artwork
-                  ? const AppGlyphIcon(AppGlyph.flag, size: 16)
-                  : const Icon(Icons.outlined_flag, size: 16),
+              const AppGlyphIcon(AppGlyph.flag, size: 16),
               l.commentReport,
               report ? CommentMenuAction.report : null,
               hint: !report
@@ -173,9 +172,7 @@ class CommentActionsSheet extends ConsumerWidget {
             ),
             row(
               'comment-menu-hide',
-              artwork
-                  ? const AppGlyphIcon(AppGlyph.userX, size: 16)
-                  : const Icon(Icons.person_off_outlined, size: 16),
+              const AppGlyphIcon(AppGlyph.userX, size: 16),
               controls.restoreFailed
                   ? l.commentRulesRetry
                   : hidden

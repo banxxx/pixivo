@@ -4,19 +4,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 
 class HistoryConfirmation extends StatelessWidget {
-  const HistoryConfirmation({required this.browsing, super.key});
+  const HistoryConfirmation({
+    required this.browsing,
+    this.fromSettings = false,
+    super.key,
+  });
+  final bool fromSettings;
   final bool browsing;
 
   @override
   Widget build(BuildContext context) {
     final strings = context.l10n;
     final colors = Theme.of(context).colorScheme;
-    final light = colors.brightness == Brightness.light;
-    final danger = light ? const Color(0xFFFF4D4F) : colors.error;
+    final danger = CollectionStyle.danger(context);
     final safe = MediaQuery.viewPaddingOf(context);
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -29,6 +34,7 @@ class HistoryConfirmation extends StatelessWidget {
         insetPadding: const EdgeInsets.symmetric(horizontal: 25, vertical: 24),
         constraints: const BoxConstraints(maxWidth: 340),
         child: AppFrostedModalSurface(
+          elevatedFrost: true,
           child: SingleChildScrollView(
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 320),
@@ -46,15 +52,13 @@ class HistoryConfirmation extends StatelessWidget {
                       height: 48,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: light
-                            ? const Color(0xFFFDECEC)
-                            : colors.errorContainer,
+                        color: CollectionStyle.warningSurface(context),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: AppGlyphIcon(
-                        AppGlyph.trash,
+                        fromSettings ? AppGlyph.trash : AppGlyph.trashOutline,
                         size: 23,
-                        color: danger,
+                        color: CollectionStyle.warning(context),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -101,13 +105,9 @@ class HistoryConfirmation extends StatelessWidget {
                             ),
                             backgroundColor: confirm
                                 ? danger
-                                : light
-                                ? const Color(0xFFF6F7F9)
-                                : colors.surfaceContainerHighest,
+                                : CollectionStyle.panel(context),
                             foregroundColor: confirm
-                                ? light
-                                      ? Colors.white
-                                      : colors.onError
+                                ? Colors.white
                                 : colors.onSurface,
                             textStyle: const TextStyle(
                               fontFamily: 'Noto Sans SC',

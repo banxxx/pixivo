@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../app/theme/app_theme.dart';
+import '../../../../shared/theme/collection_style.dart';
 import '../../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../../../shared/widgets/app_modal.dart';
 import '../../../content_control/application/content_control_providers.dart';
@@ -20,70 +23,6 @@ String tagVisibilityLabel(BuildContext c, BookmarkVisibility v) =>
     ? c.l10n.publicVisibility
     : c.l10n.privateVisibility;
 
-class TagVisibilityTabs extends StatelessWidget {
-  const TagVisibilityTabs({
-    required this.value,
-    required this.onChanged,
-    super.key,
-  });
-  final BookmarkVisibility value;
-  final ValueChanged<BookmarkVisibility>? onChanged;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: Wrap(
-      spacing: 16,
-      children: [
-        for (final v in BookmarkVisibility.values)
-          TextButton(
-            key: ValueKey('tag-visibility-${v.name}'),
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              padding: EdgeInsets.zero,
-            ),
-            onPressed: onChanged == null ? null : () => onChanged!(v),
-            child: Semantics(
-              selected: value == v,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (v == BookmarkVisibility.private) ...[
-                        const AppGlyphIcon(AppGlyph.lock, size: 12),
-                        const SizedBox(width: 4),
-                      ],
-                      Text(
-                        tagVisibilityLabel(context, v),
-                        style: favoritesText(
-                          context,
-                          13,
-                          secondary: value != v,
-                          weight: value == v
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 18,
-                    height: 2,
-                    color: value == v
-                        ? Theme.of(context).colorScheme.primary
-                        : Colors.transparent,
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
 Future<bool> showBookmarkTagActions(
   BuildContext context,
   WidgetRef ref,
@@ -94,64 +33,139 @@ Future<bool> showBookmarkTagActions(
   final provider = globalTagActionsProvider(TagCollection.artworks);
   final actions = ref.read(provider);
   final canEdit = actions != null && actions.pendingFor(visibility) == null;
+  final palette = AppActionColors.of(context);
   final result = await showAppBottomSheet<TagOperation>(
     context: context,
     showDragHandle: false,
     backgroundColor: Colors.transparent,
+    barrierColor: CollectionStyle.scrim(context),
     builder: (context) => FavoritesScopeGuard(
       scope: scope,
       child: AppFrostedModalSurface(
         sheet: true,
+        elevatedFrost: true,
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
             key: const ValueKey('tag-actions'),
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  tag.name,
-                  style: favoritesText(context, 18, weight: FontWeight.w600),
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                 ),
-                Text(
-                  tag.count == null
-                      ? tagVisibilityLabel(context, visibility)
-                      : context.l10n.tagsRowCount(
-                          tag.count!,
-                          tagVisibilityLabel(context, visibility),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(tag.name, style: favoritesText(context, 17)),
+                          Text(
+                            tag.count == null
+                                ? tagVisibilityLabel(context, visibility)
+                                : context.l10n.tagsRowCount(
+                                    tag.count!,
+                                    tagVisibilityLabel(context, visibility),
+                                  ),
+                            style: favoritesText(context, 10, secondary: true),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AppSheetCloseButton(
+                      tooltip: context.l10n.close,
+                      elevatedFrost: true,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Material(
+                  color: CollectionStyle.panel(context),
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (final op in TagOperation.values)
+                        ListTile(
+                          key: ValueKey(
+                            op == TagOperation.rename
+                                ? 'tag-rename'
+                                : 'tag-delete',
+                          ),
+                          enabled: canEdit,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                          ),
+                          minTileHeight: 52,
+                          horizontalTitleGap: 10,
+                          minLeadingWidth: 34,
+                          onTap: !canEdit
+                              ? null
+                              : () => Navigator.pop(context, op),
+                          leading: Container(
+                            width: 34,
+                            height: 34,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: !canEdit
+                                  ? CollectionStyle.raised(context)
+                                  : op == TagOperation.rename
+                                  ? palette.soft
+                                  : CollectionStyle.warningSurface(context),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: AppGlyphIcon(
+                              op == TagOperation.rename
+                                  ? AppGlyph.edit
+                                  : AppGlyph.trashOutline,
+                              size: 17,
+                              color: !canEdit
+                                  ? null
+                                  : op == TagOperation.rename
+                                  ? palette.onSoft
+                                  : CollectionStyle.warning(context),
+                            ),
+                          ),
+                          title: Text(
+                            op == TagOperation.rename
+                                ? context.l10n.tagsRename
+                                : context.l10n.tagsDelete,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
+                              color: canEdit && op == TagOperation.delete
+                                  ? CollectionStyle.warning(context)
+                                  : null,
+                            ),
+                          ),
                         ),
-                  style: favoritesText(context, 11, secondary: true),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 12),
-                ListTile(
-                  key: const ValueKey('tag-rename'),
-                  enabled: canEdit,
-                  onTap: !canEdit
-                      ? null
-                      : () => Navigator.pop(context, TagOperation.rename),
-                  leading: const AppGlyphIcon(AppGlyph.edit),
-                  title: Text(context.l10n.tagsRename),
-                ),
-                ListTile(
-                  key: const ValueKey('tag-delete'),
-                  enabled: canEdit,
-                  onTap: !canEdit
-                      ? null
-                      : () => Navigator.pop(context, TagOperation.delete),
-                  leading: const AppGlyphIcon(AppGlyph.trash),
-                  title: Text(context.l10n.tagsDelete),
-                ),
+                const SizedBox(height: 10),
                 Text(
                   actions == null
                       ? context.l10n.tagsGlobalUnavailable
                       : !canEdit
                       ? context.l10n.tagDemoUnknown
                       : context.l10n.tagDemoScope,
-                  style: favoritesText(context, 11, secondary: true),
+                  style: favoritesText(context, 9, secondary: true),
                 ),
-                TextButton(
+                const SizedBox(height: 10),
+                FilledButton(
+                  style: CollectionStyle.button(context, secondary: true),
                   key: const ValueKey('tag-actions-close'),
                   onPressed: () => Navigator.pop(context),
                   child: Text(context.l10n.cancel),
@@ -210,17 +224,32 @@ class BookmarkTagConfirm extends StatelessWidget {
     extra: existing == null
         ? null
         : Container(
-            padding: const EdgeInsets.all(12),
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer
-                  .withValues(alpha: .3),
-              borderRadius: BorderRadius.circular(12),
+              color: AppActionColors.of(context).soft,
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Text(
-              existing!.count == null
-                  ? name
-                  : context.l10n.tagsRowCount(existing!.count!, name),
-              style: favoritesText(context, 12),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.tag,
+                  size: 16,
+                  color: AppActionColors.of(context).onSoft,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(name, style: favoritesText(context, 11))),
+                if (existing!.count != null) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    context.l10n.tagsRowCount(
+                      existing!.count!,
+                      tagVisibilityLabel(context, visibility),
+                    ),
+                    style: favoritesText(context, 9, secondary: true),
+                  ),
+                ],
+              ],
             ),
           ),
   );
@@ -247,21 +276,50 @@ class BookmarkTagLimit extends ConsumerWidget {
       children: [
         for (final work in works)
           Container(
-            padding: const EdgeInsets.all(10),
-            margin: const EdgeInsets.only(bottom: 6),
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.errorContainer
-                  .withValues(alpha: .3),
+              color: CollectionStyle.warningSurface(context),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Text(
-              '${ref.watch(artworkContentGateProvider(work)) == null ? work.title : context.l10n.tagsHiddenWork} · 10/10',
-              style: favoritesText(context, 12),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.sell_outlined,
+                  size: 16,
+                  color: CollectionStyle.warning(context),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text:
+                              ref.watch(artworkContentGateProvider(work)) ==
+                                  null
+                              ? work.title
+                              : context.l10n.tagsHiddenWork,
+                        ),
+                        TextSpan(
+                          text: ' · 10/10',
+                          style: favoritesText(
+                            context,
+                            9,
+                          ).copyWith(color: CollectionStyle.warning(context)),
+                        ),
+                      ],
+                    ),
+                    style: favoritesText(context, 11),
+                  ),
+                ),
+              ],
             ),
           ),
         Text(
           context.l10n.tagsAfterUnselect(remaining),
-          style: favoritesText(context, 11, secondary: true),
+          style: favoritesText(context, 9, secondary: true),
           textAlign: TextAlign.center,
         ),
       ],
@@ -284,27 +342,18 @@ class _TagDialog extends StatelessWidget {
   final bool danger;
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
     Widget button(bool yes) => SizedBox(
       width: double.infinity,
-      child: yes
-          ? FilledButton(
-              key: ValueKey(actionKey),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 12,
-                ),
-                textStyle: favoritesText(context, 13, weight: FontWeight.w600),
-              ),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(label, textAlign: TextAlign.center),
-            )
-          : TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(context.l10n.cancel),
-            ),
+      child: FilledButton(
+        key: yes ? ValueKey(actionKey) : null,
+        style: CollectionStyle.button(context, secondary: !yes),
+        onPressed: () => Navigator.pop(context, yes),
+        child: Text(
+          yes ? label : context.l10n.cancel,
+          textAlign: TextAlign.center,
+        ),
+      ),
     );
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -312,6 +361,7 @@ class _TagDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       constraints: const BoxConstraints(maxWidth: 320),
       child: AppFrostedModalSurface(
+        elevatedFrost: true,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -324,46 +374,42 @@ class _TagDialog extends StatelessWidget {
                   height: 48,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: (danger ? c.errorContainer : c.primaryContainer)
-                        .withValues(alpha: .4),
+                    color: danger
+                        ? CollectionStyle.warningSurface(context)
+                        : actions.soft,
                   ),
-                  child: AppGlyphIcon(
-                    danger ? AppGlyph.circleAlert : AppGlyph.tag,
-                    size: 24,
-                    color: danger ? c.error : c.primary,
+                  alignment: Alignment.center,
+                  child: Icon(
+                    danger ? Icons.priority_high : Icons.sell_outlined,
+                    size: 22,
+                    color: danger
+                        ? CollectionStyle.warning(context)
+                        : actions.onSoft,
                   ),
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 title,
-                style: favoritesText(context, 20, weight: FontWeight.w500),
+                style: favoritesText(context, 20),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
                 message,
-                style: favoritesText(context, 13, secondary: true),
+                style: favoritesText(
+                  context,
+                  11,
+                  secondary: true,
+                ).copyWith(height: 17 / 11),
                 textAlign: TextAlign.center,
               ),
-              if (extra != null) ...[const SizedBox(height: 12), extra!],
-              const SizedBox(height: 12),
-              if (MediaQuery.textScalerOf(context).scale(14) > 21)
-                Column(
-                  children: [
-                    button(false),
-                    const SizedBox(height: 8),
-                    button(true),
-                  ],
-                )
-              else
-                Row(
-                  children: [
-                    Expanded(child: button(false)),
-                    const SizedBox(width: 12),
-                    Expanded(child: button(true)),
-                  ],
-                ),
+              if (extra != null) ...[const SizedBox(height: 10), extra!],
+              const SizedBox(height: 10),
+              CollectionDialogActions(
+                cancel: button(false),
+                confirm: button(true),
+              ),
             ],
           ),
         ),

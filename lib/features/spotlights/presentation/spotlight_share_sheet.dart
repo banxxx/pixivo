@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/modal_action_session.dart';
@@ -19,6 +21,9 @@ Future<void> showSpotlightShare(
 ) => showAppBottomSheet<void>(
   context: context,
   showDragHandle: false,
+  barrierColor: CollectionStyle.dark(context)
+      ? const Color(0x8F000000)
+      : const Color(0x4D000000),
   backgroundColor: Colors.transparent,
   builder: (_) => SpotlightShareSheet(article: article, session: session),
 );
@@ -142,7 +147,7 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
     Widget tile(
       String key,
       String label,
-      IconData icon,
+      AppGlyph icon,
       SpotlightLinkAction action,
     ) => SizedBox(
       width: large ? 96 : 64,
@@ -160,16 +165,23 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: colors.surfaceContainerLow,
+                color: CollectionStyle.panel(context),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 19),
+              alignment: Alignment.center,
+              child: AppGlyphIcon(icon, size: 19),
             ),
             const SizedBox(height: 5),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w400,
+                color: enabled
+                    ? colors.onSurfaceVariant
+                    : Theme.of(context).disabledColor,
+              ),
             ),
           ],
         ),
@@ -178,8 +190,13 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
     return AppFrostedModalSurface(
       key: const ValueKey('spot-share-sheet'),
       sheet: true,
+      elevatedFrost: true,
       child: SizedBox(
-        height: large ? MediaQuery.sizeOf(context).height * .86 : 378,
+        height: large
+            ? MediaQuery.sizeOf(context).height * .86
+            : _message != null
+            ? 410
+            : 378,
         child: Column(
           children: [
             SizedBox(
@@ -195,30 +212,34 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                 ),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.spotDetailShareTitle,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  AppSheetCloseButton(
+                    buttonKey: const ValueKey('spot-share-close'),
+                    elevatedFrost: true,
+                    tooltip: l.close,
+                    onPressed: close,
+                  ),
+                ],
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l.spotDetailShareTitle,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        AppSheetCloseButton(
-                          buttonKey: const ValueKey('spot-share-close'),
-                          tooltip: l.close,
-                          onPressed: close,
-                        ),
-                      ],
-                    ),
                     Row(
                       key: const ValueKey('spot-share-preview'),
                       children: [
@@ -257,7 +278,7 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     Wrap(
                       spacing: 24,
                       runSpacing: 8,
@@ -267,19 +288,23 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                           child: tile(
                             'spot-share-system',
                             l.detailSystemShare,
-                            Icons.ios_share,
+                            AppGlyph.shareUp,
                             SpotlightLinkAction.share,
                           ),
                         ),
                         tile(
                           'spot-share-copy',
                           l.detailCopyLink,
-                          Icons.link,
+                          AppGlyph.link,
                           SpotlightLinkAction.copy,
                         ),
                       ],
                     ),
-                    const Divider(height: 24),
+                    Divider(
+                      height: 36,
+                      thickness: 1,
+                      color: colors.outlineVariant,
+                    ),
                     TextButton(
                       key: const ValueKey('spot-share-browser'),
                       style: TextButton.styleFrom(
@@ -291,7 +316,11 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                           : null,
                       child: Row(
                         children: [
-                          const Icon(Icons.open_in_new, size: 16),
+                          AppGlyphIcon(
+                            AppGlyph.externalLink,
+                            size: 16,
+                            color: enabled ? colors.onSurfaceVariant : null,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Column(
@@ -299,19 +328,29 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                               children: [
                                 Text(
                                   l.detailOpenBrowser,
-                                  style: const TextStyle(fontSize: 12),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w400,
+                                  ),
                                 ),
                                 Text(
                                   l.spotDetailShareBrowserBody,
                                   style: TextStyle(
                                     fontSize: 10,
-                                    color: colors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w400,
+                                    color: enabled
+                                        ? colors.onSurfaceVariant
+                                        : Theme.of(context).disabledColor,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right, size: 16),
+                          AppGlyphIcon(
+                            AppGlyph.chevronRight,
+                            size: 14,
+                            color: colors.outline,
+                          ),
                         ],
                       ),
                     ),
@@ -321,10 +360,32 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Semantics(
                           liveRegion: true,
-                          child: Text(
-                            _message!,
-                            key: const ValueKey('spot-share-feedback'),
-                            style: const TextStyle(fontSize: 12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AppGlyphIcon(
+                                _message == l.spotDetailActionFailed
+                                    ? AppGlyph.circleAlert
+                                    : AppGlyph.circleCheck,
+                                size: 16,
+                                color: _message == l.spotDetailActionFailed
+                                    ? CollectionStyle.warning(context)
+                                    : CollectionStyle.dark(context)
+                                    ? const Color(0xFF34D399)
+                                    : const Color(0xFF047857),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  _message!,
+                                  key: const ValueKey('spot-share-feedback'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colors.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -346,11 +407,11 @@ class _SpotlightShareSheetState extends ConsumerState<SpotlightShareSheet> {
                 child: TextButton(
                   key: const ValueKey('spot-share-cancel'),
                   onPressed: close,
-                  style: TextButton.styleFrom(
-                    minimumSize: Size.fromHeight(large ? 64 : 48),
-                    backgroundColor: colors.surfaceContainerLow,
-                    foregroundColor: colors.onSurface,
-                  ).withoutPressOverlay(),
+                  style: CollectionStyle.button(
+                    context,
+                    secondary: true,
+                    size: 12,
+                  ),
                   child: Text(l.cancel),
                 ),
               ),

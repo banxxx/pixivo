@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -266,18 +267,22 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
     context: context,
     showDragHandle: false,
     backgroundColor: Colors.transparent,
-    barrierColor: const Color(0x5217181a),
+    barrierColor: Theme.of(context).brightness == Brightness.dark
+        ? const Color(0x80000000)
+        : const Color(0x5217181a),
     builder: (context) => NovelReaderScopeGuard(
       scope: _scope,
       novel: widget.novel,
-      child: Theme(
-        data: novelReaderTheme(
-          context,
-          ref.read(novelReadingProvider).library?.preferences.theme ??
-              NovelTheme.paper,
-        ),
-        child: child,
-      ),
+      child: child is ReaderSettingsSheet
+          ? child
+          : Theme(
+              data: novelReaderTheme(
+                context,
+                ref.read(novelReadingProvider).library?.preferences.theme ??
+                    NovelTheme.paper,
+              ),
+              child: child,
+            ),
     ),
   );
   Future<void> _toc({bool fromContent = false}) async {
@@ -490,7 +495,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
     final buttonText = readerText(
       context,
       12,
-      weight: FontWeight.w600,
+      weight: FontWeight.w400,
     ).copyWith(height: 17 / 12);
     return Padding(
       key: const ValueKey('reader-end'),
@@ -525,7 +530,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                         style: readerText(
                           context,
                           13,
-                          weight: FontWeight.w600,
+                          weight: FontWeight.w400,
                         ).copyWith(height: 19 / 13),
                       ),
                       if (widget.novel.seriesTitle?.isNotEmpty == true) ...[
@@ -668,7 +673,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
     final buttonText = readerText(
       context,
       14,
-      weight: FontWeight.w600,
+      weight: FontWeight.w400,
     ).copyWith(height: 20 / 14);
     final reading = ref.watch(novelReadingProvider);
     return ReaderStatus(
@@ -767,7 +772,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
       )),
     );
     return Theme(
-      data: novelReaderTheme(context, p.theme),
+      data: novelReaderTheme(context, p.theme, statusPage: _latest),
       child: Builder(
         builder: (context) {
           final s = context.l10n, c = Theme.of(context).colorScheme;
@@ -809,7 +814,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                           context,
                           _latest ? 17 : 11,
                           secondary: !_latest,
-                          weight: _latest ? FontWeight.w600 : FontWeight.w500,
+                          weight: FontWeight.w400,
                         ).copyWith(height: _latest ? 25 / 17 : 16 / 11),
                       ),
                       actions: !_latest
@@ -818,8 +823,8 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                                 key: const ValueKey('reader-toc'),
                                 tooltip: s.novelReaderPageTooltip,
                                 onPressed: _toc,
-                                icon: AppGlyphIcon(
-                                  AppGlyph.listCheck,
+                                icon: Icon(
+                                  Icons.format_list_bulleted_rounded,
                                   size: 18,
                                   color: c.onSurfaceVariant,
                                 ),
@@ -998,10 +1003,10 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                                   key: const ValueKey('reader-track'),
                                   value: _fraction.clamp(0, 1),
                                   minHeight: 2,
-                                  color: c.primary,
-                                  backgroundColor: p.theme == NovelTheme.night
-                                      ? const Color(0xff202329)
-                                      : const Color(0xffedf0f5),
+                                  color: AppActionColors.of(context).fill,
+                                  backgroundColor: c.surfaceContainerHighest,
+                                  trackGap: 0,
+                                  stopIndicatorRadius: 0,
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -1016,6 +1021,10 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                                         AppGlyph.listCheck,
                                         s.readerDirectory,
                                         _toc,
+                                        alignment: const AlignmentDirectional(
+                                          -.6,
+                                          0,
+                                        ),
                                       ),
                                       _tool(
                                         context,
@@ -1122,6 +1131,10 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
                                         AppGlyph.type,
                                         s.readerSettings,
                                         _settings,
+                                        alignment: const AlignmentDirectional(
+                                          .6,
+                                          0,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1145,6 +1158,7 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
     String label,
     VoidCallback? action, {
     String? tooltip,
+    AlignmentGeometry alignment = Alignment.center,
   }) => Expanded(
     child: Tooltip(
       message: tooltip ?? label,
@@ -1152,23 +1166,34 @@ class _ReaderState extends ConsumerState<_Reader> with WidgetsBindingObserver {
         key: ValueKey(key),
         onPressed: action,
         style: TextButton.styleFrom(
+          alignment: alignment,
           padding: const EdgeInsets.symmetric(horizontal: 2),
           minimumSize: const Size(48, 48),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppGlyphIcon(
-              icon,
-              size: key == 'reader-previous' ? 22 : 18,
-              color: action == null
-                  ? Theme.of(c).disabledColor
-                  : Theme.of(c).colorScheme.onSurfaceVariant,
-            ),
+            if (icon == AppGlyph.listCheck)
+              Icon(
+                Icons.format_list_bulleted_rounded,
+                size: 18,
+                color: Theme.of(c).colorScheme.onSurfaceVariant,
+              )
+            else
+              AppGlyphIcon(
+                icon,
+                size: 18,
+                color: action == null
+                    ? Theme.of(c).disabledColor
+                    : Theme.of(c).colorScheme.onSurfaceVariant,
+              ),
             const SizedBox(height: 2),
             Text(
               label,
-              style: readerText(c, 9, secondary: true).copyWith(height: 13 / 9),
+              style: readerText(c, 9, secondary: true).copyWith(
+                height: 13 / 9,
+                color: action == null ? Theme.of(c).disabledColor : null,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -1371,7 +1396,7 @@ class _ReadingSectionState extends State<_ReadingSection> {
                                 key: const ValueKey('reader-title-divider'),
                                 width: 36,
                                 height: 2,
-                                color: Theme.of(context).colorScheme.primary,
+                                color: AppActionColors.of(context).fill,
                               ),
                             ),
                             if (widget.document.blocks[index].kind !=

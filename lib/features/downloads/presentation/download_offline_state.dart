@@ -17,7 +17,7 @@ class DownloadOfflineNotice extends StatelessWidget {
       child: Row(
         children: [
           AppGlyphIcon(
-            AppGlyph.download,
+            AppGlyph.infoOutline,
             size: 14,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -41,7 +41,7 @@ class DownloadOfflineEmpty extends StatelessWidget {
   Widget build(BuildContext context) => ConnectionEmptyState(
     key: const ValueKey('downloads-offline-empty'),
     keyPrefix: 'downloads-offline',
-    icon: const AppGlyphIcon(AppGlyph.download, size: 28),
+    icon: const AppGlyphIcon(AppGlyph.downloadOutline, size: 28),
     title: context.l10n.downloadOfflineEmptyTitle,
     message: context.l10n.downloadOfflineEmptyBody,
     primaryLabel: context.l10n.downloadOfflineHome,

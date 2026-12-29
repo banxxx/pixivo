@@ -80,6 +80,32 @@ class AppIconPalette extends ThemeExtension<AppIconPalette> {
     });
   }
 
+  AppIconPalette withDarkNavigationTiles({
+    required Color accent,
+    required Color accentBackground,
+  }) => copyWith(
+    tones: {
+      ...tones,
+      AppIconTone.accent: (foreground: accent, background: accentBackground),
+      AppIconTone.sage: (
+        foreground: const Color(0xFFA2C894),
+        background: const Color(0xFF26342A),
+      ),
+      AppIconTone.sky: (
+        foreground: const Color(0xFF88BCCB),
+        background: const Color(0xFF20323C),
+      ),
+      AppIconTone.violet: (
+        foreground: const Color(0xFFB5A4FF),
+        background: const Color(0xFF2D2A46),
+      ),
+      AppIconTone.green: (
+        foreground: const Color(0xFF7AD1A3),
+        background: const Color(0xFF20372D),
+      ),
+    },
+  );
+
   static AppIconPalette of(BuildContext context) =>
       Theme.of(context).extension<AppIconPalette>() ??
       AppIconPalette.fromScheme(Theme.of(context).colorScheme);

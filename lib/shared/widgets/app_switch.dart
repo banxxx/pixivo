@@ -49,7 +49,10 @@ class _AppSwitchState extends State<AppSwitch> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final enabled = widget.onChanged != null;
-    final outlined = !widget.value && enabled && widget.inactiveBorder != null;
+    final outlined =
+        !widget.value &&
+        (enabled || widget.disabledOpacity != null) &&
+        widget.inactiveBorder != null;
     final motion = AppMotion.of(context);
     final duration = motion.resolve(context, motion.feedback);
     final inactive = colors.brightness == Brightness.light

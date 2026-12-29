@@ -23,7 +23,9 @@ import '../../content_control/domain/content_controls.dart';
 import '../../content_control/presentation/artwork_content_guard.dart';
 import '../../content_control/presentation/demo_social_sheet.dart';
 import '../../discover/presentation/ranking_colors.dart';
+import '../../novels/application/novel_providers.dart';
 import '../../novels/domain/novel.dart';
+import '../../novels/presentation/novel_list_cover.dart';
 import '../../novels/presentation/novel_browse_page.dart';
 import '../../search/application/search_filters.dart';
 import '../../search/presentation/search_artist_results.dart';
@@ -73,7 +75,6 @@ class TagDetailPage extends ConsumerWidget {
           AppSurfaces.of(context).copyWith(
             panel: const Color(0xF2202630),
             panelEdge: const Color(0x14FFFFFF),
-            panelShadow: const Color(0x30000000),
           ),
         ],
         textTheme: theme.textTheme.apply(
@@ -238,6 +239,24 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
       target: SearchTarget.exactMatchForTags,
     );
     final artworkKind = _kind == _Resource.artworks || _kind == _Resource.manga;
+    final novels = _kind == _Resource.novels;
+    final novelsQuery = NovelQuery(
+      kind: NovelFeedKind.search,
+      word: widget.tag,
+      target: NovelSearchTarget.exactMatchForTags,
+    );
+    final novelCover = novels
+        ? ref
+              .watch(novelFeedProvider(novelsQuery))
+              .items
+              .where(
+                (item) =>
+                    item.cover != null &&
+                    ref.watch(novelGateProvider(item)) == null,
+              )
+              .firstOrNull
+              ?.cover
+        : null;
     final source = artworkKind ? ref.watch(artworkFeedProvider(query)) : null;
     final controller = artworkKind
         ? ref.read(artworkFeedProvider(query).notifier)
@@ -262,6 +281,8 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
         _TagHeader(
           tag: widget.tag,
           artwork: preview,
+          novels: novels,
+          novelCover: novelCover,
           count:
               ref.watch(demoSocialOwnerProvider) != null &&
                   source != null &&
@@ -367,7 +388,11 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
             ),
             IconButton(
               key: const ValueKey('tag-view-toggle'),
-              tooltip: _list ? l.tagGridView : l.tagListView,
+              tooltip: novels
+                  ? l.novelDiscoveryTagWorks
+                  : _list
+                  ? l.tagGridView
+                  : l.tagListView,
               style: IconButton.styleFrom(
                 padding: const EdgeInsetsDirectional.only(start: 6, top: 8),
                 foregroundColor: colors.rankingMuted,
@@ -375,7 +400,9 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
               onPressed: artworkKind
                   ? () => setState(() => _list = !_list)
                   : null,
-              icon: const AppGlyphIcon(AppGlyph.layoutGrid),
+              icon: novels
+                  ? const Icon(Icons.format_list_bulleted_rounded, size: 18)
+                  : const AppGlyphIcon(AppGlyph.layoutGrid),
             ),
             const SizedBox(width: 4),
           ],
@@ -492,13 +519,11 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
                     )
                   : _kind == _Resource.novels
                   ? NovelFeedList(
-                      query: NovelQuery(
-                        kind: NovelFeedKind.search,
-                        word: widget.tag,
-                        target: NovelSearchTarget.exactMatchForTags,
-                      ),
+                      query: novelsQuery,
+                      moreLabelSize: 9,
                       header: intro,
-                      itemBuilder: (_, novel) => SearchNovelRow(novel: novel),
+                      itemBuilder: (_, novel) =>
+                          SearchNovelRow.discovery(novel: novel),
                     )
                   : ArtistListView(
                       query: ArtistQuery.search(widget.tag),
@@ -519,17 +544,7 @@ class _TagGridCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
       ref.watch(artworkContentGateProvider(artwork)) == null
-      ? ArtworkCard(
-          artwork: artwork,
-          bottomSpacing: 0,
-          showAiBadge: true,
-          typeBadgeForeground: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF101318)
-              : Colors.white,
-          typeBadgeBackground: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF23365A)
-              : null,
-        )
+      ? ArtworkCard(artwork: artwork, bottomSpacing: 0, showAiBadge: true)
       : SizedBox(
           height: 180,
           child: ArtworkContentGuard(
@@ -544,9 +559,13 @@ class _TagHeader extends ConsumerWidget {
     required this.tag,
     required this.description,
     this.artwork,
+    required this.novels,
+    this.novelCover,
     this.count,
   });
   final int? count;
+  final bool novels;
+  final Uri? novelCover;
   final String tag, description;
   final Artwork? artwork;
   @override
@@ -556,11 +575,13 @@ class _TagHeader extends ConsumerWidget {
     final identity = Row(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(8),
           child: SizedBox.square(
             key: const ValueKey('tag-header-thumb'),
             dimension: 40,
-            child: artwork == null
+            child: novels
+                ? NovelListCover(uri: novelCover, minDecodeWidth: 120)
+                : artwork == null
                 ? const AppGlyphIcon(AppGlyph.tag, size: 24)
                 : ArtworkImage(artwork: artwork!, compactPlaceholder: true),
           ),
@@ -582,7 +603,9 @@ class _TagHeader extends ConsumerWidget {
                 ),
               ),
               Text(
-                count == null
+                novels
+                    ? '${l.novels} · ${l.searchFiltersSheetSearchTargetLabel2}'
+                    : count == null
                     ? l.tagStatsUnavailable
                     : '${l.samplePeriod} · ${l.historyCount(count!)}',
                 style: TextStyle(
@@ -616,8 +639,8 @@ class _TagHeader extends ConsumerWidget {
           tapTargetSize: MaterialTapTargetSize.padded,
           backgroundColor: colors.rankingAction,
           foregroundColor: colors.onRankingAction,
-          disabledBackgroundColor: colors.rankingAction,
-          disabledForegroundColor: colors.onRankingAction,
+          disabledBackgroundColor: colors.surfaceContainerHighest,
+          disabledForegroundColor: colors.onSurfaceVariant,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -638,7 +661,7 @@ class _TagHeader extends ConsumerWidget {
     );
     return Container(
       key: const ValueKey('tag-header'),
-      constraints: const BoxConstraints(minHeight: 97),
+      constraints: BoxConstraints(minHeight: novels ? 80 : 97),
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -654,7 +677,7 @@ class _TagHeader extends ConsumerWidget {
                 follow,
               ],
             ),
-          const SizedBox(height: 8),
+          SizedBox(height: novels ? 4 : 8),
           Text(
             description,
             style: TextStyle(

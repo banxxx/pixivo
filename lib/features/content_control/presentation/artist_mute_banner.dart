@@ -7,6 +7,7 @@ import '../../../shared/widgets/app_surface.dart';
 import '../application/official_mute_provider.dart';
 import '../application/blocking_scope.dart';
 import '../domain/official_mute.dart';
+import 'blocking_components.dart' show blockingWarning;
 import 'blocking_dialogs.dart';
 
 class ArtistMuteBanner extends ConsumerWidget {
@@ -20,6 +21,7 @@ class ArtistMuteBanner extends ConsumerWidget {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     final busy = state.isLoading || state.isSaving;
     final verify = state.needsVerification;
+    final dark = colors.brightness == Brightness.dark;
     return AppSurface.frosted(
       key: const ValueKey('artist-mute-banner'),
       cornerRadius: 16,
@@ -37,7 +39,7 @@ class ArtistMuteBanner extends ConsumerWidget {
                       children: [
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: colors.error,
+                            color: blockingWarning(context),
                             shape: BoxShape.circle,
                           ),
                           child: const SizedBox.square(dimension: 6),
@@ -88,8 +90,10 @@ class ArtistMuteBanner extends ConsumerWidget {
               ),
               style: TextButton.styleFrom(
                 minimumSize: const Size(48, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                foregroundColor: colors.error,
+                padding: EdgeInsets.zero,
+                foregroundColor: dark
+                    ? const Color(0xFFFF9AA1)
+                    : const Color(0xFFC92A2A),
               ).withoutPressOverlay(),
               onPressed: busy
                   ? null
@@ -115,9 +119,25 @@ class ArtistMuteBanner extends ConsumerWidget {
                             : l.reload,
                       ),
                     )
-                  : Text(
-                      verify ? l.reload : l.contentMuteRemove,
-                      style: const TextStyle(fontSize: 11),
+                  : Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: dark
+                            ? const Color(0xFF3B232B)
+                            : const Color(0xFFFDECEC),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        verify ? l.reload : l.contentMuteRemove,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          height: 16 / 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
             ),
           ],

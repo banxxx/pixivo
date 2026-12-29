@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -26,7 +26,9 @@ TextStyle ugoiraText(BuildContext c, double size, {bool secondary = false}) =>
     Theme.of(c).textTheme.bodySmall!.copyWith(
       fontSize: size,
       height: 1.4,
-      color: secondary ? const Color(0xff656d78) : const Color(0xff17181a),
+      color: secondary
+          ? Theme.of(c).colorScheme.onSurfaceVariant
+          : Theme.of(c).colorScheme.onSurface,
     );
 
 class UgoiraScopeGuard extends ConsumerWidget {
@@ -74,6 +76,7 @@ class UgoiraSheet extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 640),
       child: AppFrostedModalSurface(
+        elevatedFrost: true,
         sheet: true,
         child: SizedBox(
           height: math.min(
@@ -90,7 +93,9 @@ class UgoiraSheet extends StatelessWidget {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xffe6eaf0),
+                      color: CollectionStyle.dark(context)
+                          ? AppColors.commentDarkBorder
+                          : AppColors.line,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -111,7 +116,7 @@ class UgoiraSheet extends StatelessWidget {
                             key: const ValueKey('ugoira-sheet-title'),
                             style: ugoiraText(context, 24).copyWith(
                               height: 35 / 24,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -124,6 +129,7 @@ class UgoiraSheet extends StatelessWidget {
                       ),
                     ),
                     AppSheetCloseButton(
+                      elevatedFrost: true,
                       key: const ValueKey('ugoira-sheet-close'),
                       tooltip: context.l10n.readerClose,
                       onPressed: onClose,
@@ -177,19 +183,12 @@ class UgoiraAction extends StatelessWidget {
   final double fontSize;
   @override
   Widget build(BuildContext context) => FilledButton(
-    style: FilledButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      backgroundColor: primary
-          ? (danger ? const Color(0xffff4d4f) : const Color(0xff2f6bff))
-          : const Color(0xfff6f7f9),
-      foregroundColor: primary ? Colors.white : const Color(0xff17181a),
-      textStyle: ugoiraText(context, fontSize).copyWith(
-        height: fontSize == 14 ? 20 / 14 : 1.4,
-        fontWeight: FontWeight.w600,
-      ),
-    ).withoutPressOverlay(),
+    style: CollectionStyle.button(
+      context,
+      secondary: !primary,
+      destructive: danger,
+      size: fontSize,
+    ),
     onPressed: onPressed,
     child: Text(label, textAlign: TextAlign.center),
   );
@@ -289,7 +288,7 @@ class _UgoiraSpeedSheetState extends State<UgoiraSpeedSheet> {
                             key: ValueKey('ugoira-speed-label-$speed'),
                             style: ugoiraText(context, 12).copyWith(
                               height: 1.6,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
                           if (_speed == speed) ...[
@@ -309,11 +308,11 @@ class _UgoiraSpeedSheetState extends State<UgoiraSpeedSheet> {
                     ),
                     if (_speed == speed) ...[
                       const SizedBox(width: 12),
-                      const AppGlyphIcon(
+                      AppGlyphIcon(
                         AppGlyph.check,
-                        key: ValueKey('ugoira-speed-check'),
+                        key: const ValueKey('ugoira-speed-check'),
                         size: 20,
-                        color: Color(0xff656d78),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ],
@@ -357,10 +356,12 @@ class _UgoiraExportSheetState extends ConsumerState<UgoiraExportSheet> {
       final confirmed = await showAppDialog<bool>(
         context: context,
         useSafeArea: false,
+        // The export route already dims the player during confirmation.
+        barrierColor: Colors.transparent,
         builder: (c) => UgoiraScopeGuard(
           scope: widget.scope,
           detail: widget.detail,
-          child: Theme(data: AppTheme.light, child: const UgoiraCancelDialog()),
+          child: const UgoiraCancelDialog(),
         ),
       );
       if (!current) return;
@@ -385,13 +386,14 @@ class _UgoiraExportSheetState extends ConsumerState<UgoiraExportSheet> {
         !ref.read(ugoiraProvider(widget.detail.artwork.id)).albumDenied) {
       return;
     }
+    final theme = Theme.of(context);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => UgoiraScopeGuard(
           scope: widget.scope,
           detail: widget.detail,
           child: Theme(
-            data: AppTheme.light,
+            data: theme,
             child: UgoiraAlbumPermissionPage(id: widget.detail.artwork.id),
           ),
         ),
@@ -463,10 +465,10 @@ class _UgoiraExportSheetState extends ConsumerState<UgoiraExportSheet> {
           UgoiraExportNotice(
             name: 'ugoira-export-retained',
             message: s.ugoiraFileRetained,
-            icon: const AppGlyphIcon(
+            icon: AppGlyphIcon(
               AppGlyph.circleCheck,
               size: 16,
-              color: Color(0xff656d78),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 10),
@@ -483,7 +485,7 @@ class _UgoiraExportSheetState extends ConsumerState<UgoiraExportSheet> {
               style: ugoiraText(
                 context,
                 12,
-              ).copyWith(color: const Color(0xffff4d4f)),
+              ).copyWith(color: CollectionStyle.warning(context)),
             ),
           if (state.shareOutcome != null &&
               state.shareOutcome != DownloadShareOutcome.dismissed)
@@ -502,6 +504,7 @@ class _UgoiraExportSheetState extends ConsumerState<UgoiraExportSheet> {
                   style: TextButton.styleFrom(
                     minimumSize: const Size(48, 48),
                     padding: EdgeInsets.zero,
+                    foregroundColor: AppActionColors.of(context).onSoft,
                     textStyle: ugoiraText(context, 12),
                   ),
                   onPressed: state.isBusy
@@ -521,6 +524,7 @@ class _UgoiraExportSheetState extends ConsumerState<UgoiraExportSheet> {
                   style: TextButton.styleFrom(
                     minimumSize: const Size(48, 48),
                     padding: EdgeInsets.zero,
+                    foregroundColor: AppActionColors.of(context).onSoft,
                     textStyle: ugoiraText(context, 12),
                   ),
                   onPressed: state.isBusy
@@ -543,8 +547,8 @@ class _UgoiraExportSheetState extends ConsumerState<UgoiraExportSheet> {
               AppGlyph.circleAlert,
               size: 16,
               color: state.canceled
-                  ? const Color(0xff656d78)
-                  : const Color(0xffff4d4f),
+                  ? Theme.of(context).colorScheme.onSurfaceVariant
+                  : CollectionStyle.warning(context),
             ),
           ),
         ],
@@ -609,18 +613,21 @@ class _UgoiraExportSheetState extends ConsumerState<UgoiraExportSheet> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
-      child: UgoiraSheet(
-        key: const ValueKey('ugoira-export-sheet'),
-        title: title,
-        subtitle: subtitle,
-        height: settings
-            ? 440
-            : exporting
-            ? 286
-            : 270,
-        onClose: _close,
-        body: body,
-        footer: footer,
+      child: Offstage(
+        offstage: _confirming,
+        child: UgoiraSheet(
+          key: const ValueKey('ugoira-export-sheet'),
+          title: title,
+          subtitle: subtitle,
+          height: settings
+              ? 440
+              : exporting
+              ? 286
+              : 270,
+          onClose: _close,
+          body: body,
+          footer: footer,
+        ),
       ),
     );
   }
@@ -652,6 +659,7 @@ class UgoiraCancelDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 340),
         child: AppFrostedModalSurface(
+          elevatedFrost: true,
           key: const ValueKey('ugoira-cancel-surface'),
           child: LayoutBuilder(
             builder: (context, constraints) => SingleChildScrollView(
@@ -673,15 +681,15 @@ class UgoiraCancelDialog extends StatelessWidget {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: const Color(0xfffdecec),
+                            color: CollectionStyle.warningSurface(context),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           alignment: Alignment.center,
-                          child: const AppGlyphIcon(
+                          child: AppGlyphIcon(
                             AppGlyph.triangleAlert,
-                            key: ValueKey('ugoira-cancel-icon'),
+                            key: const ValueKey('ugoira-cancel-icon'),
                             size: 23,
-                            color: Color(0xffff4d4f),
+                            color: CollectionStyle.warning(context),
                           ),
                         ),
                       ),
@@ -694,7 +702,7 @@ class UgoiraCancelDialog extends StatelessWidget {
                           key: const ValueKey('ugoira-cancel-title'),
                           style: ugoiraText(context, 20).copyWith(
                             height: 29 / 20,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w400,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -801,9 +809,14 @@ class _UgoiraAlbumPermissionPageState
         state.albumDenied;
     return Scaffold(
       key: const ValueKey('ugoira-permission-page'),
+      backgroundColor: CollectionStyle.dark(context)
+          ? AppColors.darkBackground
+          : Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         key: const ValueKey('ugoira-permission-header'),
-        backgroundColor: Colors.white,
+        backgroundColor: CollectionStyle.dark(context)
+            ? AppColors.darkBackground
+            : Theme.of(context).colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         toolbarHeight: math.max(
@@ -831,7 +844,7 @@ class _UgoiraAlbumPermissionPageState
           style: ugoiraText(
             context,
             17,
-          ).copyWith(height: 25 / 17, fontWeight: FontWeight.w600),
+          ).copyWith(height: 25 / 17, fontWeight: FontWeight.w400),
         ),
       ),
       body: SafeArea(
@@ -854,16 +867,16 @@ class _UgoiraAlbumPermissionPageState
                       key: const ValueKey('ugoira-permission-icon-tile'),
                       width: 64,
                       height: 64,
-                      decoration: const BoxDecoration(
-                        color: Color(0xffedf0f5),
+                      decoration: BoxDecoration(
+                        color: CollectionStyle.raised(context),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: const AppGlyphIcon(
-                        AppGlyph.image,
+                      child: AppGlyphIcon(
+                        AppGlyph.imageOutline,
                         size: 28,
-                        key: ValueKey('ugoira-permission-icon'),
-                        color: Color(0xff656d78),
+                        key: const ValueKey('ugoira-permission-icon'),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),

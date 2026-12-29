@@ -40,6 +40,7 @@ class DownloadMissingDialog extends StatelessWidget {
           ? s.downloadMissingPartial('$availablePages')
           : s.downloadMissingNote,
       icon: AppGlyph.image,
+      missing: true,
       danger: true,
       minHeight: 330,
       actions: [

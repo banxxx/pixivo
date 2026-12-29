@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/theme/settings_theme.dart';
+import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../core/images/image_source.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -26,8 +30,16 @@ Future<void> openImageSourceEditor(BuildContext context, {String? sourceId}) =>
       ),
     );
 
-class ImageSourceEditorPage extends ConsumerWidget {
+class ImageSourceEditorPage extends StatelessWidget {
   const ImageSourceEditorPage({this.sourceId, super.key});
+  final String? sourceId;
+  @override
+  Widget build(BuildContext context) =>
+      SettingsTheme(child: _EditorBody(sourceId));
+}
+
+class _EditorBody extends ConsumerWidget {
+  const _EditorBody(this.sourceId);
   final String? sourceId;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -196,6 +208,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
         .where((s) => s.kind == ImageSourceKind.custom)
         .length;
     final s = context.l10n, colors = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
     final editing = widget.sourceId != null,
         disabled = state.saving || state.running;
     final using =
@@ -227,51 +240,37 @@ class _EditorFormState extends ConsumerState<_EditorForm>
       required ValueChanged<String> onChanged,
       bool url = false,
       bool multiline = false,
-    }) => TextField(
-      key: ValueKey(key),
-      controller: controller,
-      readOnly: disabled || (demo && url),
-      maxLength: maxLength,
-      minLines: multiline ? 2 : 1,
-      maxLines: multiline ? 2 : 1,
-      keyboardType: url ? TextInputType.url : TextInputType.text,
-      autocorrect: false,
-      enableSuggestions: !url,
-      style: TextStyle(
-        fontFamily: url ? 'Inter' : null,
-        fontSize: 13,
-        height: 20 / 13,
-        fontWeight: FontWeight.w400,
-      ),
-      decoration: InputDecoration(
-        hintText: placeholder,
-        hintStyle: TextStyle(
+    }) => Opacity(
+      opacity: disabled ? .6 : 1,
+      child: TextField(
+        key: ValueKey(key),
+        controller: controller,
+        readOnly: disabled || (demo && url),
+        maxLength: maxLength,
+        minLines: multiline ? 2 : 1,
+        maxLines: multiline ? 2 : 1,
+        keyboardType: url ? TextInputType.url : TextInputType.text,
+        autocorrect: false,
+        enableSuggestions: !url,
+        style: TextStyle(
           fontFamily: url ? 'Inter' : null,
-          color: colors.brightness == Brightness.light
-              ? const Color(0xFFA7ADB7)
-              : colors.outline,
+          fontSize: 13,
+          height: 20 / 13,
+          fontWeight: FontWeight.w400,
         ),
-        labelText: null,
-        counterText: '',
-        filled: true,
-        fillColor: colors.brightness == Brightness.light
-            ? const Color(0xFFF3F5F8)
-            : colors.surfaceContainerHigh,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
+        cursorColor: actions.onSoft,
+        decoration: SettingsTheme.field(context, mirror: true).copyWith(
+          hintText: placeholder,
+          hintStyle: TextStyle(
+            fontFamily: url ? 'Inter' : null,
+            color: colors.brightness == Brightness.light
+                ? const Color(0xFFA7ADB7)
+                : colors.outline,
+          ),
+          counterText: '',
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
+        onChanged: onChanged,
       ),
-      onChanged: onChanged,
     );
     Widget panel(String key, Widget child) =>
         AppSurface.frosted(key: ValueKey(key), child: child);
@@ -305,7 +304,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                         style: TextStyle(
                           fontSize: 28,
                           height: 41 / 28,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: const FontWeight(460),
                           color: colors.onSurface,
                         ),
                       ),
@@ -359,6 +358,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                             AppSegmentedControl<ImageMappingMode>(
                               key: const ValueKey('mirror-mapping'),
                               compact: true,
+                              outlinedSelection: true,
                               compactTrackHeight: 40,
                               options: {
                                 ImageMappingMode.base: s.mirrorBase,
@@ -426,7 +426,7 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                                 decoration: BoxDecoration(
                                   color: colors.brightness == Brightness.light
                                       ? const Color(0xFFF3F5F8)
-                                      : colors.surfaceContainerHigh,
+                                      : colors.surfaceContainerLow,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Column(
@@ -519,6 +519,12 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                             const SizedBox(width: 8),
                             AppSwitch(
                               key: const ValueKey('mirror-backup'),
+                              inactiveBorder:
+                                  colors.brightness == Brightness.dark
+                                  ? colors.outline
+                                  : null,
+                              disabledOpacity: 1,
+                              alignTrackToEnd: true,
                               value: draft.allowBackup,
                               semanticLabel: s.mirrorBackup,
                               onChanged: disabled
@@ -592,21 +598,26 @@ class _EditorFormState extends ConsumerState<_EditorForm>
                   onPressed: _controller.canSave ? _save : null,
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    backgroundColor: actions.fill,
+                    foregroundColor: actions.onFill,
                     disabledBackgroundColor:
                         colors.brightness == Brightness.light
                         ? const Color(0xFFE7EBF2)
-                        : null,
+                        : colors.surfaceContainerHigh,
                     disabledForegroundColor:
                         colors.brightness == Brightness.light
                         ? const Color(0xFF98A1AF)
-                        : null,
-                  ),
+                        : colors.outline,
+                  ).withoutPressOverlay(),
                   child: Text(
                     editing ? s.mirrorSaveChanges : s.mirrorSaveUse,
                     style: const TextStyle(
                       fontSize: 15,
                       height: 22 / 15,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                 ),
@@ -651,11 +662,12 @@ class ImageSourceRemoveDialog extends StatelessWidget {
     return Dialog(
       insetPadding: const EdgeInsets.all(24),
       backgroundColor: Colors.transparent,
+      elevation: 0,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 340),
-        child: AppSurface.frosted(
+        child: AppFrostedModalSurface(
           key: const ValueKey('mirror-remove-dialog'),
-          cornerRadius: 22,
+          elevatedFrost: true,
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 42),
             child: Column(
@@ -667,7 +679,7 @@ class ImageSourceRemoveDialog extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: colors.brightness == Brightness.light
                         ? const Color(0xFFFAE8E8)
-                        : colors.error.withValues(alpha: .08),
+                        : colors.errorContainer,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Center(
@@ -686,7 +698,7 @@ class ImageSourceRemoveDialog extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 20,
                     height: 29 / 20,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -700,46 +712,29 @@ class ImageSourceRemoveDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          foregroundColor: colors.onSurface,
-                        ).withoutPressOverlay(),
-                        child: Text(
-                          s.cancel,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                CollectionDialogActions(
+                  cancel: TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    style: CollectionStyle.button(
+                      context,
+                      secondary: true,
+                      size: 14,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        key: const ValueKey('mirror-remove-confirm'),
-                        onPressed: () => Navigator.pop(context, true),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          backgroundColor: colors.brightness == Brightness.light
-                              ? const Color(0xFFFF4D4F)
-                              : colors.error,
-                          foregroundColor: colors.onError,
-                        ).withoutPressOverlay(),
-                        child: Text(
-                          switching ? s.mirrorRemoveSwitch : s.mirrorRemove,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
+                    child: Text(s.cancel),
+                  ),
+                  confirm: FilledButton(
+                    key: const ValueKey('mirror-remove-confirm'),
+                    onPressed: () => Navigator.pop(context, true),
+                    style: CollectionStyle.button(
+                      context,
+                      destructive: true,
+                      size: 14,
                     ),
-                  ],
+                    child: Text(
+                      switching ? s.mirrorRemoveSwitch : s.mirrorRemove,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ),
               ],
             ),

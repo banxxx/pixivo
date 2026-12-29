@@ -6,9 +6,11 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../shared/theme/app_icon_palette.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
+import '../../../shared/widgets/app_surface_shadow.dart';
 import '../../artists/domain/artist_detail.dart';
 import '../../artists/presentation/artist_avatar.dart';
 import '../../artworks/domain/artist.dart';
+import '../../auth/presentation/account_theme.dart';
 
 /// Shared Q1/Q4 geometry. Identity and statistics always come from a repository.
 class ProfileIdentity extends StatelessWidget {
@@ -30,24 +32,24 @@ class ProfileIdentity extends StatelessWidget {
         : fallbackName ?? context.l10n.signedIn;
     final account = detail?.accountName;
     final colors = Theme.of(context).colorScheme;
+    final raised = colors.brightness == Brightness.dark
+        ? AccountTheme.raised
+        : colors.surface;
     final identity = Row(
       children: [
         DecoratedBox(
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x1A1F2023),
-                offset: Offset(0, 4),
-                blurRadius: 12,
-              ),
-            ],
+          position: DecorationPosition.foreground,
+          decoration: const AppSurfaceShadow(
+            borderRadius: BorderRadius.all(Radius.circular(29)),
+            color: Color(0x1A1F2023),
+            dy: 4,
+            blur: 12,
           ),
           child: ClipOval(
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: ColoredBox(
-                color: colors.surface.withAlpha(0xD9),
+                color: raised.withAlpha(0xD9),
                 child: Padding(
                   padding: const EdgeInsets.all(3),
                   child: ArtistAvatar(artist: artist, size: 52),
@@ -68,7 +70,7 @@ class ProfileIdentity extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 20,
                   height: 1.45,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               if (account != null || artist.id != null) ...[
@@ -121,14 +123,13 @@ class ProfileIdentity extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(13),
-                  color: colors.surface.withAlpha(0xE6),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0A17181A),
-                      offset: Offset(0, 2),
-                      blurRadius: 6,
-                    ),
-                  ],
+                  color: raised.withAlpha(0xE6),
+                ),
+                foregroundDecoration: const AppSurfaceShadow(
+                  borderRadius: BorderRadius.all(Radius.circular(13)),
+                  color: Color(0x0A17181A),
+                  dy: 2,
+                  blur: 6,
                 ),
                 child: const AppGlyphIcon(AppGlyph.edit, size: 16),
               ),
@@ -164,7 +165,7 @@ class ProfileSection extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               height: 19 / 13,
-              fontWeight: local ? FontWeight.w400 : FontWeight.w500,
+              fontWeight: local ? FontWeight.w400 : const FontWeight(440),
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
@@ -233,7 +234,7 @@ class ProfileEntry extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         height: 20 / 14,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: const FontWeight(440),
                         color: colors.onSurface,
                       ),
                     ),

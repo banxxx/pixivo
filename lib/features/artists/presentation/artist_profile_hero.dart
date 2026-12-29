@@ -26,38 +26,59 @@ class ArtistProfileHero extends ConsumerWidget {
     final artist = detail.artist;
     final hasBackground = detail.backgroundImageUrl != null;
     final foreground = hasBackground ? Colors.white : colors.onSurface;
+    final textShadows = hasBackground
+        ? const [
+            Shadow(
+              color: Color(0xA6000000),
+              blurRadius: 6,
+              offset: Offset(0, 1),
+            ),
+          ]
+        : null;
     final id = artist.id;
     final owner = ref.watch(demoSocialOwnerProvider);
+    final blocked = ref.watch(artistBlockedProvider(id));
+    Widget messageIcon({required bool enabled}) => Container(
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: hasBackground
+            ? (colors.brightness == Brightness.dark
+                  ? const Color(0x262B3340)
+                  : const Color(0x26FFFFFF))
+            : colors.surfaceContainerHighest,
+      ),
+      child: AppGlyphIcon(
+        AppGlyph.commentMessage,
+        size: 16,
+        color: enabled ? foreground : foreground.withValues(alpha: .55),
+      ),
+    );
     final actions = Wrap(
-      spacing: 4,
+      spacing: 0,
       alignment: WrapAlignment.end,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (owner != null &&
-            id != null &&
-            id != owner.$2 &&
-            !ref.watch(artistBlockedProvider(id)))
+        if (owner != null && id != null && id != owner.$2 && !blocked)
           IconButton(
             key: const ValueKey('artist-message-demo'),
             tooltip: context.l10n.sampleMessage,
-            icon: Icon(Icons.chat_bubble_outline, size: 18, color: foreground),
+            padding: const EdgeInsets.all(7),
+            icon: messageIcon(enabled: true),
             onPressed: () => showDemoSocialSheet(context, (
               SampleAction.message,
               id,
             ), artist.name),
           )
-        else
+        else if (!blocked)
           Tooltip(
             message: context.l10n.artistMessagesUnavailable,
             triggerMode: TooltipTriggerMode.longPress,
-            child: const SizedBox(
-              width: 48,
-              height: 48,
-              child: Icon(
-                Icons.chat_bubble_outline,
-                size: 18,
-                color: Colors.grey,
-              ),
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(child: messageIcon(enabled: false)),
             ),
           ),
         ArtistFollowButton(
@@ -85,10 +106,11 @@ class ArtistProfileHero extends ConsumerWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     Color(0x80000000),
-                    Color(0x18000000),
+                    Color(0x48000000),
+                    Color(0xAC000000),
                     Color(0xDB000000),
                   ],
-                  stops: [0, .45, 1],
+                  stops: [0, .4, .78, 1],
                 ),
               ),
             ),
@@ -126,8 +148,8 @@ class ArtistProfileHero extends ConsumerWidget {
                       Container(
                         key: const ValueKey('artist-avatar-ring'),
                         padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
+                        decoration: BoxDecoration(
+                          color: colors.surface,
                           shape: BoxShape.circle,
                         ),
                         child: ArtistAvatar(artist: artist, size: 80),
@@ -164,6 +186,7 @@ class ArtistProfileHero extends ConsumerWidget {
                             height: 1.2,
                             fontWeight: FontWeight.w700,
                             color: foreground,
+                            shadows: textShadows,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -178,6 +201,7 @@ class ArtistProfileHero extends ConsumerWidget {
                             fontSize: 12,
                             height: 1.25,
                             color: foreground.withValues(alpha: .78),
+                            shadows: textShadows,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -194,6 +218,7 @@ class ArtistProfileHero extends ConsumerWidget {
                             fontSize: 11,
                             height: 1.4,
                             color: foreground.withValues(alpha: .85),
+                            shadows: textShadows,
                           ),
                         ),
                       ],

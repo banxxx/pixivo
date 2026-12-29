@@ -1,11 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -176,6 +176,7 @@ class _InteractionPageState extends ConsumerState<InteractionPage> {
                             AppSegmentedControl<DefaultBookmarkRange>(
                               key: const ValueKey('interaction-range'),
                               compact: true,
+                              outlinedSelection: true,
                               options: {
                                 DefaultBookmarkRange.public: s.publicVisibility,
                                 DefaultBookmarkRange.private:
@@ -255,12 +256,7 @@ class _InteractionPageState extends ConsumerState<InteractionPage> {
                       color: colors.onSurfaceVariant,
                     ),
                   ),
-                  TextButton(
-                    key: const ValueKey('open-bookmark-behavior'),
-                    onPressed: () =>
-                        context.push('/settings/bookmark-behavior'),
-                    child: Text(s.detailBookmarkBehavior),
-                  ),
+                  if (_retry != null) const SizedBox(height: 64),
                 ],
               ),
             ),
@@ -273,6 +269,9 @@ class _InteractionPageState extends ConsumerState<InteractionPage> {
             bottom: MediaQuery.paddingOf(context).bottom + 16,
             child: AppNotice(
               key: const ValueKey('interaction-save-error'),
+              backgroundColor: colors.brightness == Brightness.dark
+                  ? AppColors.commentDarkBorder
+                  : null,
               message: s.interactionSaveFailed,
               action: s.retry,
               onAction: enabled ? () => _save(_retry!) : null,
@@ -336,218 +335,193 @@ class _StartupChoiceSheetState extends ConsumerState<StartupChoiceSheet> {
     );
     return PopScope(
       canPop: !busy,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Material(
-            color: light ? const Color(0xEBFFFFFF) : colors.surface,
-            child: Container(
-              key: const ValueKey('startup-sheet'),
-              height: height,
-              decoration: BoxDecoration(
-                gradient: light
-                    ? const LinearGradient(
-                        begin: Alignment(-.57, -.82),
-                        end: Alignment(.57, .82),
-                        colors: [
-                          Color(0x99FFFFFF),
-                          Color(0x26FFFFFF),
-                          Color(0x28D5DCE5),
-                        ],
-                        stops: [0, .5, 1],
-                      )
-                    : null,
+      child: AppFrostedModalSurface(
+        sheet: true,
+        elevatedFrost: true,
+        child: SizedBox(
+          key: const ValueKey('startup-sheet'),
+          height: height,
+          child: Column(
+            children: [
+              SizedBox(
+                height: 24,
+                child: Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
               ),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 24,
-                    child: Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(2),
+              ConstrainedBox(
+                key: const ValueKey('startup-sheet-header'),
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            s.startupTitle,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              height: 1.45,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  ConstrainedBox(
-                    key: const ValueKey('startup-sheet-header'),
-                    constraints: const BoxConstraints(minHeight: 52),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Semantics(
-                              header: true,
-                              child: Text(
-                                s.startupTitle,
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  height: 1.45,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ),
-                          AppSheetCloseButton(
-                            tooltip: s.close,
-                            onPressed: busy
-                                ? null
-                                : () => Navigator.pop(context),
-                          ),
-                        ],
+                      AppSheetCloseButton(
+                        elevatedFrost: true,
+                        tooltip: s.close,
+                        onPressed: busy ? null : () => Navigator.pop(context),
                       ),
-                    ),
+                    ],
                   ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 4,
-                            ),
-                            child: Column(
-                              children: [
-                                for (final d in StartupDestination.values)
-                                  MergeSemantics(
-                                    child: Semantics(
-                                      checked:
-                                          state.value.interaction.startup == d,
-                                      inMutuallyExclusiveGroup: true,
-                                      child: InkWell(
-                                        key: ValueKey('startup-${d.name}'),
-                                        onTap: busy || state.restoreFailed
-                                            ? null
-                                            : () => _choose(d),
-                                        child: ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            minHeight: 64,
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 20,
-                                              vertical: 8,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Text(
-                                                        startupLabel(s, d),
-                                                        style: const TextStyle(
-                                                          fontSize: 15,
-                                                          height: 22 / 15,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(height: 2),
-                                                      Text(
-                                                        _startupHelp(s, d),
-                                                        style: TextStyle(
-                                                          fontSize: 12,
-                                                          height: 17 / 12,
-                                                          color: colors
-                                                              .onSurfaceVariant,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 12),
-                                                SizedBox.square(
-                                                  dimension: 44,
-                                                  child: Center(
-                                                    child: AppGlyphIcon(
-                                                      state
-                                                                  .value
-                                                                  .interaction
-                                                                  .startup ==
-                                                              d
-                                                          ? AppGlyph
-                                                                .radioChecked
-                                                          : AppGlyph.radioEmpty,
-                                                      size: 22,
-                                                      color:
-                                                          state
-                                                                  .value
-                                                                  .interaction
-                                                                  .startup ==
-                                                              d
-                                                          ? colors.primary
-                                                          : light
-                                                          ? const Color(
-                                                              0xFFA7ADB7,
-                                                            )
-                                                          : colors.outline,
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 4,
+                        ),
+                        child: Column(
+                          children: [
+                            for (final d in StartupDestination.values)
+                              MergeSemantics(
+                                child: Semantics(
+                                  checked: state.value.interaction.startup == d,
+                                  inMutuallyExclusiveGroup: true,
+                                  child: InkWell(
+                                    key: ValueKey('startup-${d.name}'),
+                                    onTap: busy || state.restoreFailed
+                                        ? null
+                                        : () => _choose(d),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 64,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 20,
+                                          vertical: 8,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    startupLabel(s, d),
+                                                    style: const TextStyle(
+                                                      fontSize: 15,
+                                                      height: 22 / 15,
                                                     ),
                                                   ),
-                                                ),
-                                              ],
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    _startupHelp(s, d),
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      height: 17 / 12,
+                                                      color: colors
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                          ),
+                                            const SizedBox(width: 12),
+                                            SizedBox.square(
+                                              dimension: 44,
+                                              child: Center(
+                                                child: AppGlyphIcon(
+                                                  state
+                                                              .value
+                                                              .interaction
+                                                              .startup ==
+                                                          d
+                                                      ? AppGlyph.radioChecked
+                                                      : AppGlyph.radioEmpty,
+                                                  size: 22,
+                                                  color:
+                                                      state
+                                                              .value
+                                                              .interaction
+                                                              .startup ==
+                                                          d
+                                                      ? AppActionColors.of(
+                                                          context,
+                                                        ).onSoft
+                                                      : light
+                                                      ? const Color(0xFFA7ADB7)
+                                                      : colors.outline,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
                                   ),
-                              ],
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              20,
-                              20,
-                              20,
-                              math.max(
-                                34,
-                                MediaQuery.paddingOf(context).bottom,
-                              ),
-                            ),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                s.startupExplanation,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  height: 17 / 12,
-                                  color: colors.onSurfaceVariant,
                                 ),
                               ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          20,
+                          20,
+                          math.max(34, MediaQuery.paddingOf(context).bottom),
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            s.startupExplanation,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 17 / 12,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                  if (_retry != null)
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        8,
-                        16,
-                        MediaQuery.paddingOf(context).bottom + 16,
-                      ),
-                      child: AppNotice(
-                        key: const ValueKey('startup-save-error'),
-                        message: s.interactionSaveFailed,
-                        action: s.retry,
-                        onAction: busy || state.restoreFailed
-                            ? null
-                            : () => _choose(_retry!),
-                      ),
-                    ),
-                ],
+                ),
               ),
-            ),
+              if (_retry != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    MediaQuery.paddingOf(context).bottom + 16,
+                  ),
+                  child: AppNotice(
+                    key: const ValueKey('startup-save-error'),
+                    backgroundColor: light ? null : AppColors.commentDarkBorder,
+                    message: s.interactionSaveFailed,
+                    action: s.retry,
+                    onAction: busy || state.restoreFailed
+                        ? null
+                        : () => _choose(_retry!),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

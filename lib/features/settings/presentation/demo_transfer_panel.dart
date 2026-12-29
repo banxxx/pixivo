@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../core/images/image_source.dart';
 import '../../../shared/widgets/app_segmented_control.dart';
 import '../application/demo_image_transfer.dart';
@@ -38,6 +39,7 @@ class DemoTransferPanel extends ConsumerWidget {
               const SizedBox(height: 6),
               AppSegmentedControl<String>(
                 compact: true,
+                outlinedSelection: true,
                 value: selection,
                 options: {
                   for (final source in routing.registry.sources)
@@ -114,7 +116,7 @@ class DemoTransferPanel extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.5,
-                    color: colors.primary,
+                    color: AppActionColors.of(context).onSoft,
                   ),
                 ),
             ],

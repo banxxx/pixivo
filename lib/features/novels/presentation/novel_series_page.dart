@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/series_metadata.dart';
 import '../../../core/config/app_data_mode.dart';
-import '../../../core/config/demo_interactions.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_glyph.dart';
-import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../../content_control/application/official_mute_provider.dart';
@@ -171,6 +171,9 @@ class _SeriesState extends ConsumerState<_Series> {
       setState(() => _confirming = true);
       final yes = await showAppDialog<bool>(
         context: context,
+        barrierColor: CollectionStyle.dark(context)
+            ? const Color(0x8F000000)
+            : const Color(0x4D000000),
         useSafeArea: false,
         builder: (_) => NovelSeriesModalGuard(
           scope: _scope,
@@ -270,7 +273,9 @@ class _SeriesState extends ConsumerState<_Series> {
         !blocked && (!online || ref.watch(officialMuteProvider).verified);
     final summary = canSummarize ? s.summary(available.length) : null;
     final complete = summary != null;
-    final demo = ref.watch(demoInteractionsProvider);
+    final characters = summary?.characters;
+    final hasProblem = action.uncertain || action.failure != null;
+    final actions = AppActionColors.of(context);
     final latest = summary?.lastPost;
     final progress = reading.library?.forSeries(widget.id);
     final resume =
@@ -288,7 +293,7 @@ class _SeriesState extends ConsumerState<_Series> {
           key: const ValueKey('ns-back'),
           tooltip: l.back,
           onPressed: _back,
-          icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+          icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 16),
         ),
         title: Text(
           l.novelSeriesHeading,
@@ -300,335 +305,416 @@ class _SeriesState extends ConsumerState<_Series> {
               key: const ValueKey('ns-menu'),
               tooltip: l.novelDetailMore,
               onPressed: _menu,
-              icon: const Icon(Icons.more_horiz, size: 22),
+              icon: const AppGlyphIcon(AppGlyph.more, size: 20),
             ),
         ],
       ),
       bottomNavigationBar: usable ? _bottom(series, resume, large, s) : null,
-      body: Stack(
+      body: Column(
         children: [
-          if (blocked)
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(l.novelSeriesBlocked),
-                  TextButton(
-                    key: const ValueKey('ns-blocked-retry'),
-                    onPressed: s.loading
-                        ? null
-                        : () {
-                            ref.invalidate(contentControlsProvider);
-                            unawaited(_refresh());
-                          },
-                    child: Text(l.reload),
-                  ),
-                ],
-              ),
-            )
-          else if (series == null && s.loading)
-            const Center(child: CircularProgressIndicator())
-          else if (series == null)
-            NovelSeriesStatus(
-              title: l.novelSeriesLoadFailed,
-              message: l.novelSeriesLoadFailedHint,
-              error: s.failure,
-              onRetry: _refresh,
-            )
-          else
-            RefreshIndicator(
-              onRefresh: _refresh,
-              child: ListView(
-                key: const ValueKey('ns-scroll'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  NovelSeriesHero(
-                    series: series,
-                    large: large,
-                    cover: available.firstOrNull?.cover,
-                  ),
-                  NovelSeriesStats(
-                    series: series,
-                    large: large,
-                    total: summary?.characters?.toString(),
-                    updated: (demo ? latest : latest?.toLocal())
-                        ?.toIso8601String()
-                        .substring(0, 10),
-                    chapterSources: online,
-                  ),
-                  Padding(
-                    key: const ValueKey('ns-actions'),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: complete ? 1 : 7,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            key: const ValueKey('ns-watch'),
-                            style: FilledButton.styleFrom(
-                              shape: const StadiumBorder(),
-                            ),
-                            icon: Icon(
-                              (action.value ?? series.watching) == true
-                                  ? Icons.check
-                                  : Icons.add,
-                              size: 16,
-                            ),
-                            onPressed: action.busy || _confirming
-                                ? null
-                                : _watch,
-                            label: Text(
-                              action.busy
-                                  ? l.novelSeriesWatchingBusy
-                                  : action.uncertain ||
-                                        (action.value ?? series.watching) ==
-                                            null
-                                  ? l.novelSeriesVerify
-                                  : (action.value ?? series.watching) == true
-                                  ? l.novelSeriesWatching
-                                  : l.novelSeriesWatch,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        IconButton(
-                          key: const ValueKey('ns-share'),
-                          tooltip: l.novelDetailShare,
-                          onPressed: () => _show(l.novelSeriesShareUnavailable),
-                          icon: const AppGlyphIcon(
-                            AppGlyph.shareOutline,
-                            size: 20,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  InkWell(
-                    key: const ValueKey('ns-caption'),
-                    onTap: () => setState(() => _expanded = !_expanded),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: complete ? 12 : 4,
-                      ),
-                      child: Text(
-                        series.caption.isEmpty
-                            ? l.novelSeriesCaptionEmpty
-                            : series.caption,
-                        maxLines: _expanded ? null : 2,
-                        overflow: _expanded ? null : TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          height: 16 / 11,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    key: const ValueKey('ns-order'),
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            complete
-                                ? '${l.novelSeriesFullDirectory} · ${l.novelSeriesCount(available.length.toString())}'
-                                : l.novelSeriesLoadedDirectory(
-                                    s.chapters.length.toString(),
-                                  ),
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                        TextButton(
-                          key: const ValueKey('ns-reverse'),
-                          onPressed: s.chapters.isEmpty
-                              ? null
-                              : () => setState(() => _reverse = !_reverse),
-                          child: Text(
-                            _reverse
-                                ? l.novelSeriesAscending
-                                : l.novelSeriesDescending,
-                            style: const TextStyle(fontSize: 10),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!complete)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        l.novelSeriesOrderHint,
-                        style: TextStyle(
-                          fontSize: 9,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  if (s.loading || s.appending || _opening)
-                    const LinearProgressIndicator(),
-                  if (reading.loadFailure != null)
-                    TextButton(
-                      key: const ValueKey('ns-library-retry'),
-                      onPressed: () => ref.invalidate(novelReadingProvider),
-                      child: Text(l.novelSeriesLibraryFailed),
-                    ),
-                  if (_openFailure != null)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          Text(l.novelSeriesChapterFailed),
-                          Text(novelFailureLabel(_openFailure)),
-                          TextButton(
-                            key: const ValueKey('ns-open-retry'),
-                            onPressed: () => _open(
-                              _failedId!,
-                              first: _failedFirst,
-                              retry: true,
-                            ),
-                            child: Text(l.retry),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (s.failure != null)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          Text(novelFailureLabel(s.failure)),
-                          TextButton(
-                            key: const ValueKey('ns-page-retry'),
-                            onPressed: s.appendFailure
-                                ? ref
-                                      .read(
-                                        novelSeriesDetailProvider(widget.id)
-                                            .notifier,
-                                      )
-                                      .loadMore
-                                : _refresh,
-                            child: Text(l.retry),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (s.chapters.isEmpty && !s.loading && s.failure == null)
-                    SizedBox(
-                      height: large ? 390 : 260,
-                      child: NovelSeriesStatus(
-                        empty: true,
-                        title: l.novelSeriesEmpty,
-                        message: s.next == null
-                            ? l.novelSeriesEmptyHint
-                            : l.novelSeriesLoadedEmpty,
-                        onRetry: _refresh,
-                      ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                if (blocked) {
+                  return Center(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        for (final (i, n)
-                            in (_reverse ? s.chapters.reversed : s.chapters)
-                                .indexed)
-                          NovelSeriesChapterRow(
-                            novel: n,
-                            index: _reverse ? s.chapters.length - i : i + 1,
-                            large: large,
-                            current:
-                                resume?.novel.id == n.id &&
-                                resume?.completed != true,
-                            completed:
-                                reading.library?.forNovel(n.id)?.completed ==
-                                true,
-                            onTap: _opening ? null : () => _open(n.id),
-                          ),
+                        Text(l.novelSeriesBlocked),
+                        TextButton(
+                          key: const ValueKey('ns-blocked-retry'),
+                          onPressed: s.loading
+                              ? null
+                              : () {
+                                  ref.invalidate(contentControlsProvider);
+                                  unawaited(_refresh());
+                                },
+                          child: Text(l.reload),
+                        ),
                       ],
                     ),
-                  ),
-                  if (s.next != null)
-                    TextButton(
-                      key: const ValueKey('ns-load-more'),
-                      onPressed: s.loading || s.appending
-                          ? null
-                          : ref
-                                .read(
-                                  novelSeriesDetailProvider(widget.id).notifier,
-                                )
-                                .loadMore,
-                      child: Text(l.loadMore),
-                    ),
-                  if (s.loop)
-                    TextButton(
-                      key: const ValueKey('ns-loop-reload'),
-                      onPressed: _refresh,
-                      child: Text(l.reload),
-                    ),
-                  const SizedBox(height: 60),
-                ],
-              ),
-            ),
-          if (usable &&
-              (_notice != null || action.failure != null || action.uncertain))
-            AppPositionedFeedback(
-              child: Semantics(
-                liveRegion: true,
-                child: Container(
-                  key: const ValueKey('ns-notice'),
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1F2430),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
+                  );
+                }
+                if (series == null && s.loading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (series == null) {
+                  return NovelSeriesStatus(
+                    title: l.novelSeriesLoadFailed,
+                    message: l.novelSeriesLoadFailedHint,
+                    error: s.failure,
+                    onRetry: _refresh,
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: ListView(
+                    key: const ValueKey('ns-scroll'),
+                    physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      Icon(
-                        action.uncertain || action.failure != null
-                            ? Icons.error_outline
-                            : _noticeSuccess
-                            ? Icons.check_circle_outline
-                            : Icons.info_outline,
-                        size: 16,
-                        color: Colors.white,
+                      NovelSeriesHero(
+                        series: series,
+                        large: large,
+                        cover: available.firstOrNull?.cover,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          action.uncertain
-                              ? l.novelSeriesWatchUnknown
-                              : action.failure != null
-                              ? l.novelSeriesWatchFailed
-                              : _notice!,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.white,
-                          ),
+                      NovelSeriesStats(
+                        series: series,
+                        large: large,
+                        total: characters,
+                        updated: latest == null
+                            ? null
+                            : seriesDateLabel(context, latest),
+                        chapterSources: online,
+                      ),
+                      Padding(
+                        key: const ValueKey('ns-actions'),
+                        padding: const EdgeInsets.fromLTRB(16, 1, 10, 1),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton.icon(
+                                key: const ValueKey('ns-watch'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: actions.fill,
+                                  foregroundColor: actions.onFill,
+                                  minimumSize: const Size(48, 36),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  tapTargetSize: MaterialTapTargetSize.padded,
+                                  shape: const StadiumBorder(),
+                                  textStyle: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(
+                                        fontSize: 12,
+                                        height: 17 / 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                                icon: AppGlyphIcon(
+                                  (action.value ?? series.watching) == true
+                                      ? AppGlyph.check
+                                      : AppGlyph.plus,
+                                  size: 13,
+                                ),
+                                onPressed: action.busy || _confirming
+                                    ? null
+                                    : _watch,
+                                label: Text(
+                                  action.busy
+                                      ? l.novelSeriesWatchingBusy
+                                      : action.uncertain ||
+                                            (action.value ?? series.watching) ==
+                                                null
+                                      ? l.novelSeriesVerify
+                                      : (action.value ?? series.watching) ==
+                                            true
+                                      ? l.novelSeriesWatching
+                                      : l.novelSeriesWatch,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              key: const ValueKey('ns-share'),
+                              tooltip: l.novelDetailShare,
+                              onPressed: () =>
+                                  _show(l.novelSeriesShareUnavailable),
+                              icon: Container(
+                                alignment: Alignment.center,
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: CollectionStyle.panel(context),
+                                ),
+                                child: const AppGlyphIcon(
+                                  AppGlyph.shareOutline,
+                                  size: 16,
+                                ),
+                              ),
+                              padding: EdgeInsets.zero,
+                            ),
+                          ],
                         ),
                       ),
-                      if (action.uncertain || action.failure != null)
-                        TextButton(
-                          key: const ValueKey('ns-watch-retry'),
-                          onPressed: action.busy
-                              ? null
-                              : () => _watch(retryDesired: _failedDesired),
-                          child: Text(
-                            action.uncertain ? l.novelSeriesVerify : l.retry,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Color(0xFFA6BFFF),
+                      InkWell(
+                        key: const ValueKey('ns-caption'),
+                        onTap: () => setState(() => _expanded = !_expanded),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 32),
+                            child: Text(
+                              series.caption.isEmpty
+                                  ? l.novelSeriesCaptionEmpty
+                                  : series.caption,
+                              maxLines: _expanded ? null : 2,
+                              overflow: _expanded
+                                  ? null
+                                  : TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 16 / 11,
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
+                      ),
+                      Container(
+                        key: const ValueKey('ns-order'),
+                        constraints: const BoxConstraints(minHeight: 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                complete
+                                    ? '${l.novelSeriesFullDirectory} · ${l.novelSeriesCount(available.length.toString())}'
+                                    : l.novelSeriesLoadedDirectory(
+                                        s.chapters.length.toString(),
+                                      ),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (s.chapters.isNotEmpty)
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(48, 48),
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  foregroundColor: actions.onSoft,
+                                ),
+                                key: const ValueKey('ns-reverse'),
+                                onPressed: s.chapters.isEmpty
+                                    ? null
+                                    : () =>
+                                          setState(() => _reverse = !_reverse),
+                                child: Text(
+                                  _reverse
+                                      ? l.novelSeriesAscending
+                                      : l.novelSeriesDescending,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (!complete && s.chapters.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(
+                            l.novelSeriesOrderHint,
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      if (s.loading || s.appending || _opening)
+                        const LinearProgressIndicator(),
+                      if (reading.loadFailure != null)
+                        TextButton(
+                          key: const ValueKey('ns-library-retry'),
+                          onPressed: () => ref.invalidate(novelReadingProvider),
+                          child: Text(l.novelSeriesLibraryFailed),
+                        ),
+                      if (_openFailure != null)
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            children: [
+                              Text(l.novelSeriesChapterFailed),
+                              Text(novelFailureLabel(_openFailure)),
+                              TextButton(
+                                key: const ValueKey('ns-open-retry'),
+                                onPressed: () => _open(
+                                  _failedId!,
+                                  first: _failedFirst,
+                                  retry: true,
+                                ),
+                                child: Text(l.retry),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (s.failure != null)
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            children: [
+                              Text(novelFailureLabel(s.failure)),
+                              TextButton(
+                                key: const ValueKey('ns-page-retry'),
+                                onPressed: s.appendFailure
+                                    ? ref
+                                          .read(
+                                            novelSeriesDetailProvider(widget.id)
+                                                .notifier,
+                                          )
+                                          .loadMore
+                                    : _refresh,
+                                child: Text(l.retry),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (s.chapters.isEmpty && !s.loading && s.failure == null)
+                        SizedBox(
+                          height: large ? 390 : 260,
+                          child: NovelSeriesStatus(
+                            empty: true,
+                            title: l.novelSeriesEmpty,
+                            message: s.next == null
+                                ? l.novelSeriesEmptyHint
+                                : l.novelSeriesLoadedEmpty,
+                            onRetry: _refresh,
+                          ),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          children: [
+                            for (final (i, n)
+                                in (_reverse ? s.chapters.reversed : s.chapters)
+                                    .indexed)
+                              NovelSeriesChapterRow(
+                                novel: n,
+                                index: _reverse ? s.chapters.length - i : i + 1,
+                                large: large,
+                                current:
+                                    resume?.novel.id == n.id &&
+                                    resume?.completed != true,
+                                completed:
+                                    reading.library
+                                        ?.forNovel(n.id)
+                                        ?.completed ==
+                                    true,
+                                onTap: _opening ? null : () => _open(n.id),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (s.next != null)
+                        TextButton(
+                          key: const ValueKey('ns-load-more'),
+                          onPressed: s.loading || s.appending
+                              ? null
+                              : ref
+                                    .read(
+                                      novelSeriesDetailProvider(widget.id)
+                                          .notifier,
+                                    )
+                                    .loadMore,
+                          child: Text(l.loadMore),
+                        ),
+                      if (s.loop)
+                        TextButton(
+                          key: const ValueKey('ns-loop-reload'),
+                          onPressed: _refresh,
+                          child: Text(l.reload),
+                        ),
+                      const SizedBox(height: 16),
                     ],
+                  ),
+                );
+              },
+            ),
+          ),
+          if (usable && (_notice != null || hasProblem))
+            SafeArea(
+              top: false,
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    key: const ValueKey('ns-notice'),
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: EdgeInsetsDirectional.only(
+                      start: 14,
+                      end: hasProblem ? 6 : 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: hasProblem && CollectionStyle.dark(context)
+                          ? const Color(0xFF394352)
+                          : const Color(0xFF1F2430),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        AppGlyphIcon(
+                          hasProblem
+                              ? AppGlyph.circleAlert
+                              : _noticeSuccess
+                              ? AppGlyph.circleCheck
+                              : AppGlyph.infoOutline,
+                          size: 16,
+                          color: hasProblem
+                              ? const Color(0xFFFF6B6B)
+                              : _noticeSuccess
+                              ? const Color(0xFF34D399)
+                              : Colors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Text(
+                              action.uncertain
+                                  ? l.novelSeriesWatchUnknown
+                                  : action.failure != null
+                                  ? l.novelSeriesWatchFailed
+                                  : _notice!,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (hasProblem)
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width * .37,
+                            ),
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                minimumSize: const Size(48, 48),
+                              ),
+                              key: const ValueKey('ns-watch-retry'),
+                              onPressed: action.busy
+                                  ? null
+                                  : () => _watch(retryDesired: _failedDesired),
+                              child: Text(
+                                action.uncertain
+                                    ? l.novelSeriesVerify
+                                    : l.retry,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: Color(0xFFA6BFFF),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -657,18 +743,17 @@ class _SeriesState extends ConsumerState<_Series> {
         16,
         MediaQuery.paddingOf(context).bottom,
       ),
-      child: SizedBox(
-        height: large ? 72 : 48,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: large ? 72 : 48,
+          minWidth: double.infinity,
+        ),
         child: FilledButton.tonalIcon(
           key: const ValueKey('ns-read'),
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-            foregroundColor: Theme.of(context).colorScheme.onSurface,
-          ).withoutPressOverlay(),
-          icon: Icon(
-            empty ? Icons.arrow_back : Icons.menu_book_outlined,
-            size: 18,
-          ),
+          style: CollectionStyle.button(context, secondary: true, size: 14),
+          icon: empty
+              ? const Icon(Icons.arrow_back, size: 16)
+              : const AppGlyphIcon(AppGlyph.book, size: 15),
           onPressed: _opening
               ? null
               : id != null
@@ -687,7 +772,7 @@ class _SeriesState extends ConsumerState<_Series> {
                 ? l.novelSeriesReturnRecommendations
                 : l.novelSeriesStartUnknown,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
         ),
       ),

@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/widgets/app_surface.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/settings_theme.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/app_surface.dart';
 import '../application/about_providers.dart';
 import '../domain/app_release.dart';
 import 'information_components.dart';
@@ -15,11 +18,19 @@ import 'settings_sections.dart';
 import 'release_update_dialog.dart';
 export 'information_page.dart' show InformationPage;
 
-class AboutPage extends ConsumerWidget {
+class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      const SettingsTheme.information(child: _AboutPageBody());
+}
+
+class _AboutPageBody extends ConsumerWidget {
+  const _AboutPageBody();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final version = ref.watch(appBuildInfoProvider), s = context.l10n;
+    final accent = AppActionColors.of(context);
     final colors = Theme.of(context).colorScheme;
     void open(String path) => context.push('/settings/$path');
     return InformationScaffold(
@@ -41,7 +52,7 @@ class AboutPage extends ConsumerWidget {
                     height: 56,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: colors.primaryContainer,
+                      color: accent.soft,
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Text(
@@ -51,7 +62,7 @@ class AboutPage extends ConsumerWidget {
                         fontSize: 26,
                         height: 31 / 26,
                         fontWeight: FontWeight.bold,
-                        color: colors.primary,
+                        color: accent.onSoft,
                       ),
                     ),
                   ),
@@ -66,7 +77,7 @@ class AboutPage extends ConsumerWidget {
                             fontFamily: 'Inter',
                             fontSize: 22,
                             height: 27 / 22,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -161,13 +172,20 @@ class AboutPage extends ConsumerWidget {
   }
 }
 
-class UpdatePage extends ConsumerStatefulWidget {
+class UpdatePage extends StatelessWidget {
   const UpdatePage({super.key});
   @override
-  ConsumerState<UpdatePage> createState() => _UpdatePageState();
+  Widget build(BuildContext context) =>
+      const SettingsTheme.information(child: _UpdatePageBody());
 }
 
-class _UpdatePageState extends ConsumerState<UpdatePage>
+class _UpdatePageBody extends ConsumerStatefulWidget {
+  const _UpdatePageBody();
+  @override
+  ConsumerState<_UpdatePageBody> createState() => _UpdatePageState();
+}
+
+class _UpdatePageState extends ConsumerState<_UpdatePageBody>
     with WidgetsBindingObserver {
   bool _dialogOpen = false;
   bool _current = true, _resumed = true;
@@ -280,7 +298,24 @@ class _UpdatePageState extends ConsumerState<UpdatePage>
     final current = ReleaseVersion.parse(build.asData?.value.version ?? '');
     final release = state.release;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.aboutPageChildren)),
+      appBar: AppBar(
+        toolbarHeight: 52,
+        leading: Navigator.of(context).canPop()
+            ? IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            : null,
+        title: Text(
+          context.l10n.aboutPageChildren,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: const FontWeight(460),
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -299,7 +334,12 @@ class _UpdatePageState extends ConsumerState<UpdatePage>
             ),
           const SizedBox(height: 12),
           if (state.busy) ...[
-            const LinearProgressIndicator(),
+            LinearProgressIndicator(
+              color: Theme.of(context).colorScheme.primary,
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest,
+            ),
             TextButton(
               onPressed: () => apply(() {
                 if (identical(pending, _pendingCheck)) _cancelCheck();
@@ -311,11 +351,24 @@ class _UpdatePageState extends ConsumerState<UpdatePage>
               onPressed: () => apply(_check),
               child: Text(context.l10n.aboutPageChildren),
             ),
-          if (state.error != null)
-            Text(switch (state.error!) {
-              ReleaseCheckError.canceled => context.l10n.releaseCheckCanceled,
-              ReleaseCheckError.failed => context.l10n.releaseCheckFailed,
-            }),
+          if (state.error != null) ...[
+            const SizedBox(height: 16),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                switch (state.error!) {
+                  ReleaseCheckError.canceled =>
+                    context.l10n.releaseCheckCanceled,
+                  ReleaseCheckError.failed => context.l10n.releaseCheckFailed,
+                },
+                style: TextStyle(
+                  color: state.error == ReleaseCheckError.failed
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
           if (state.checked && release == null)
             Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
@@ -329,15 +382,23 @@ class _UpdatePageState extends ConsumerState<UpdatePage>
                   : release.version.compareTo(current) > 0
                   ? context.l10n.aboutPageChildren9((release.tag).toString())
                   : context.l10n.aboutPageChildren10,
-              style: Theme.of(context).textTheme.titleLarge,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: const FontWeight(460)),
             ),
             const SizedBox(height: 12),
-            Text(release.notes),
+            Text(
+              release.notes.trim().isEmpty
+                  ? context.l10n.releaseNoNotes
+                  : release.notes,
+            ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () =>
                   apply(() => openSettingsLink(context, ref, release.url)),
-              icon: const Icon(Icons.open_in_new),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppActionColors.of(context).onSoft,
+              ),
+              icon: const AppGlyphIcon(AppGlyph.externalLink, size: 16),
               label: Text(context.l10n.aboutPageLabel),
             ),
           ],

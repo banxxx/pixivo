@@ -30,6 +30,7 @@ import '../features/artists/presentation/following_page.dart';
 import '../features/content_control/application/blocking_scope.dart';
 import '../features/content_control/presentation/blocking_add_page.dart';
 import '../features/auth/presentation/account_page.dart';
+import '../features/auth/presentation/account_theme.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/auth/application/auth_providers.dart';
 import '../features/auth/application/auth_state.dart';
@@ -48,6 +49,7 @@ import '../features/downloads/presentation/download_viewer_page.dart';
 import '../features/profile/presentation/profile_page.dart';
 import '../features/profile/presentation/profile_login_page.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/settings/presentation/settings_scaffold.dart';
 import '../features/translation/presentation/translation_settings_page.dart';
 import '../features/search/presentation/search_page.dart';
 import '../features/tags/presentation/tag_detail_page.dart';
@@ -96,15 +98,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final continuation = safeStartupContinuation(
             state.uri.queryParameters['next'],
           );
-          return continuation == '/profile'
-              ? const ProfileLoginPage()
-              : LoginPage(continueLocation: continuation);
+          return AccountTheme(
+            child: continuation == '/profile'
+                ? const ProfileLoginPage()
+                : LoginPage(continueLocation: continuation),
+          );
         },
       ),
       GoRoute(
         path: '/profile/edit',
-        builder: (context, state) =>
-            _NovelAccountPage(builder: () => const ProfileEditPage()),
+        builder: (context, state) => _NovelAccountPage(
+          builder: () => const AccountTheme(child: ProfileEditPage()),
+        ),
       ),
       GoRoute(
         path: '/spotlights',
@@ -150,7 +155,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/profile',
-                builder: (context, state) => const ProfilePage(),
+                builder: (context, state) =>
+                    const AccountTheme(child: Material(child: ProfilePage())),
               ),
             ],
           ),
@@ -470,11 +476,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'appearance',
-            builder: (context, state) => const AppearancePage(),
+            builder: (context, state) =>
+                const SettingsTheme(child: AppearancePage()),
           ),
           GoRoute(
             path: 'display',
-            builder: (context, state) => const ArtworkDisplayPage(),
+            builder: (context, state) =>
+                const SettingsTheme(child: ArtworkDisplayPage()),
           ),
           GoRoute(
             path: 'language',
@@ -482,7 +490,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'interaction',
-            builder: (context, state) => const InteractionPage(),
+            builder: (context, state) =>
+                const SettingsTheme(child: InteractionPage()),
           ),
           GoRoute(
             path: 'bookmark-behavior',
@@ -506,7 +515,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'storage',
-            builder: (context, state) => const StorageSettingsPage(),
+            builder: (context, state) =>
+                const SettingsTheme(child: StorageSettingsPage()),
           ),
           GoRoute(
             path: 'about',
@@ -527,7 +537,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           GoRoute(
             path: 'content',
-            builder: (context, state) => const ContentPreferencesPage(),
+            builder: (context, state) =>
+                const SettingsTheme(child: ContentPreferencesPage()),
             routes: [
               GoRoute(
                 path: 'hidden',
@@ -546,11 +557,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'account',
-            builder: (context, state) => const AccountPage(),
+            builder: (context, state) =>
+                const AccountTheme(child: AccountPage()),
           ),
           GoRoute(
             path: 'history',
-            builder: (context, state) => const HistorySettingsPage(),
+            builder: (context, state) =>
+                const SettingsTheme(child: HistorySettingsPage()),
           ),
           GoRoute(
             path: 'downloads',

@@ -51,7 +51,11 @@ class _BookmarkTagDetailPageState extends ConsumerState<BookmarkTagDetailPage> {
       return Scaffold(
         appBar: AppBar(
           title: Text(s.bookmarkTagsPageTitle),
-          leading: BackButton(onPressed: back),
+          leading: IconButton(
+            tooltip: s.back,
+            onPressed: back,
+            icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+          ),
         ),
         body: scope.userId == null
             ? const ArtworkLoginMessage()
@@ -76,12 +80,16 @@ class _BookmarkTagDetailPageState extends ConsumerState<BookmarkTagDetailPage> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 52,
-        leadingWidth: 46,
+        leadingWidth: 48,
         titleSpacing: 0,
-        leading: BackButton(onPressed: back),
+        leading: IconButton(
+          tooltip: s.back,
+          onPressed: back,
+          icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+        ),
         title: Text(
           widget.tag,
-          style: favoritesText(context, 17, weight: FontWeight.w600),
+          style: favoritesText(context, 17, weight: FontWeight.w400),
         ),
         actions: [
           IconButton(

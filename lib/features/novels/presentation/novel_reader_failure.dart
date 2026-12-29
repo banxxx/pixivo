@@ -66,14 +66,14 @@ class _NovelReaderFailureState extends ConsumerState<NovelReaderFailure> {
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: novelReaderTheme(context, widget.theme),
+    data: novelReaderTheme(context, widget.theme, statusPage: true),
     child: Builder(
       builder: (context) {
         final s = context.l10n, colors = Theme.of(context).colorScheme;
         final buttonText = readerText(
           context,
           14,
-          weight: FontWeight.w600,
+          weight: FontWeight.w400,
         ).copyWith(height: 20 / 14);
         final note = switch (widget.request.error) {
           AppFailure(kind: AppFailureKind.network || AppFailureKind.timeout) =>
@@ -103,7 +103,7 @@ class _NovelReaderFailureState extends ConsumerState<NovelReaderFailure> {
                     style: readerText(
                       context,
                       17,
-                      weight: FontWeight.w600,
+                      weight: FontWeight.w400,
                     ).copyWith(height: 25 / 17),
                   ),
                 ),

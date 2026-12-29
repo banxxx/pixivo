@@ -89,7 +89,9 @@ class ContentSettingsRow extends StatelessWidget {
         style: TextStyle(
           fontSize: 10,
           height: 1.4,
-          color: colors.primary,
+          color: colors.brightness == Brightness.dark
+              ? colors.onPrimaryContainer
+              : colors.primary,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -118,7 +120,7 @@ class ContentSettingsRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       height: 22 / 15,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w400,
                       color: colors.onSurface,
                     ),
                   ),
@@ -185,6 +187,11 @@ class ContentSettingsRow extends StatelessWidget {
                             maxWidth: 48,
                             child: AppSwitch(
                               value: value!,
+                              inactiveBorder:
+                                  colors.brightness == Brightness.dark
+                                  ? colors.outline
+                                  : null,
+                              disabledOpacity: .55,
                               onChanged: onChanged,
                             ),
                           ),

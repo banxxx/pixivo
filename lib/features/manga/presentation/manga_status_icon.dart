@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_theme.dart';
 import 'manga_status_paths.dart';
 
 /// Current Pen geometry; animation never implies measured download progress.
@@ -54,14 +55,26 @@ class _MangaStatusIconState extends State<MangaStatusIcon>
       dimension: widget.size,
       child: RotationTransition(
         turns: _turn,
-        child: CustomPaint(painter: _StatusPainter(widget.loading)),
+        child: CustomPaint(
+          painter: _StatusPainter(
+            widget.loading,
+            widget.loading
+                ? (Theme.of(context).brightness == Brightness.dark
+                      ? AppActionColors.of(context).onSoft
+                      : AppActionColors.of(context).fill)
+                : Theme.of(context).brightness == Brightness.dark
+                ? AppColors.commentDarkTextMuted
+                : const Color(0xffaeb5c0),
+          ),
+        ),
       ),
     ),
   );
 }
 
 class _StatusPainter extends CustomPainter {
-  const _StatusPainter(this.loading);
+  const _StatusPainter(this.loading, this.color);
+  final Color color;
   final bool loading;
   @override
   void paint(Canvas canvas, Size size) {
@@ -73,13 +86,12 @@ class _StatusPainter extends CustomPainter {
       mangaStatusPaths[loading
           ? MangaStatusGlyph.loading
           : MangaStatusGlyph.failed]!,
-      Paint()
-        ..color = loading ? const Color(0xff2f6bff) : const Color(0xffaeb5c0),
+      Paint()..color = color,
     );
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_StatusPainter oldDelegate) =>
-      loading != oldDelegate.loading;
+      loading != oldDelegate.loading || color != oldDelegate.color;
 }

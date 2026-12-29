@@ -135,7 +135,9 @@ class AccountRow extends StatelessWidget {
                         AppGlyphIcon(
                           AppGlyph.chevronRight,
                           size: 18,
-                          color: colors.outline.withValues(alpha: .55),
+                          color: colors.brightness == Brightness.dark
+                              ? colors.outline
+                              : colors.outline.withValues(alpha: .55),
                         ),
                   ],
                 );

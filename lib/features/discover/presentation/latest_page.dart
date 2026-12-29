@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_switch.dart';
@@ -31,6 +32,9 @@ class _LatestPageState extends ConsumerState<LatestPage> {
     final selected = await showAppBottomSheet<LatestFilters>(
       context: context,
       showDragHandle: false,
+      barrierColor: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0x8F000000)
+          : null,
       backgroundColor: Colors.transparent,
       builder: (_) =>
           LatestFilterSheet(initial: ref.read(latestFiltersProvider)),
@@ -47,19 +51,20 @@ class _LatestPageState extends ConsumerState<LatestPage> {
     final view = ref.watch(latestBrowseProvider), filters = view.filters;
     final actions = ref.watch(latestBrowseActionsProvider);
     final scope = ref.watch(artworkAccountScopeProvider);
-    final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final l = context.l10n, colors = BrowseSurface.colorsOf(context);
     String typeLabel(LatestKind type) => switch (type) {
       LatestKind.all => l.all,
       LatestKind.illustration => l.illustrations,
       LatestKind.manga => l.manga,
       LatestKind.ugoira => l.displayAnimation,
     };
-    return Scaffold(
+    return BrowseSurface(
       body: SafeArea(
         child: Column(
           children: [
             BrowseBackHeader(
               key: const ValueKey('latest-header'),
+              height: 48,
               title: l.discoverPageLabel2,
               homeWhenDirect: true,
               actions: [
@@ -67,7 +72,10 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                   key: const ValueKey('latest-open-filter'),
                   tooltip: l.latestFilterTitle,
                   onPressed: _filters,
-                  icon: const AppGlyphIcon(AppGlyph.sliders, size: 22),
+                  icon: const AppGlyphIcon(
+                    AppGlyph.slidersHorizontal,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 4),
               ],
@@ -80,7 +88,7 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                       .clamp(48.0, double.infinity),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
                 child: Row(
                   children: [
                     for (final type in LatestKind.values)
@@ -111,7 +119,7 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                                       fontSize: 13,
                                       height: 19 / 13,
                                       fontWeight: type == filters.kind
-                                          ? FontWeight.w600
+                                          ? const FontWeight(480)
                                           : FontWeight.w400,
                                       color: type == filters.kind
                                           ? colors.onSurface
@@ -141,7 +149,11 @@ class _LatestPageState extends ConsumerState<LatestPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  const Icon(Icons.schedule_outlined, size: 12),
+                  Icon(
+                    Icons.schedule_outlined,
+                    size: 12,
+                    color: colors.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
@@ -152,7 +164,11 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                       ),
                     ),
                   ),
-                  const AppGlyphIcon(AppGlyph.sparkles, size: 14),
+                  AppGlyphIcon(
+                    AppGlyph.sparklesOutline,
+                    size: 14,
+                    color: colors.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 7),
                   Text(
                     l.latestHideAi,
@@ -161,18 +177,30 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                       color: colors.onSurfaceVariant,
                     ),
                   ),
-                  AppSwitch(
-                    key: const ValueKey('latest-hide-ai'),
-                    compact: true,
-                    value: filters.ai == LatestAi.nonAi,
-                    semanticLabel: l.latestHideAi,
-                    onChanged: (v) => ref
-                        .read(latestFiltersProvider.notifier)
-                        .apply(
-                          filters.copyWith(
-                            ai: v ? LatestAi.nonAi : LatestAi.all,
+                  Theme(
+                    data: Theme.of(context).copyWith(
+                      colorScheme: colors.copyWith(
+                        primary: AppActionColors.of(context).fill,
+                        onPrimary: AppActionColors.of(context).onFill,
+                        surfaceContainerHighest: colors.outlineVariant,
+                      ),
+                    ),
+                    child: AppSwitch(
+                      inactiveBorder: colors.brightness == Brightness.dark
+                          ? const Color(0xFF526175)
+                          : colors.outlineVariant,
+                      key: const ValueKey('latest-hide-ai'),
+                      compact: true,
+                      value: filters.ai == LatestAi.nonAi,
+                      semanticLabel: l.latestHideAi,
+                      onChanged: (v) => ref
+                          .read(latestFiltersProvider.notifier)
+                          .apply(
+                            filters.copyWith(
+                              ai: v ? LatestAi.nonAi : LatestAi.all,
+                            ),
                           ),
-                        ),
+                    ),
                   ),
                 ],
               ),
@@ -198,7 +226,6 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                     key: PageStorageKey(('latest-scroll', scope, filters.kind)),
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
-                      const SliverToBoxAdapter(child: SizedBox(height: 8)),
                       for (final entry in view.selected) ...[
                         if (entry.value.snapshotSavedAt case final savedAt?)
                           SliverToBoxAdapter(
@@ -256,6 +283,8 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                         ArtworkGrid(
                           artworks: view.items,
                           selectionEnabled: false,
+                          // The statistics action includes the gap below each card.
+                          mainAxisSpacing: 0,
                           cardBuilder: (a) =>
                               LatestArtworkCard(artwork: a, now: view.now),
                         )

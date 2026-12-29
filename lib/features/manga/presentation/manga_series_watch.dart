@@ -1,12 +1,12 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
-import '../../../shared/widgets/app_frosted_modal_surface.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/series_confirmation.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/manga_providers.dart';
@@ -51,117 +51,14 @@ class MangaSeriesConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final safe = MediaQuery.viewPaddingOf(context);
-    final large = MediaQuery.textScalerOf(context).scale(14) > 21;
-    Widget action(bool yes) => SizedBox(
-      width: double.infinity,
-      height: large ? 64 : 48,
-      child: FilledButton(
-        key: ValueKey(yes ? 'series-confirm' : 'series-cancel'),
-        onPressed: () => Navigator.pop(context, yes),
-        style: FilledButton.styleFrom(
-          backgroundColor: yes
-              ? login
-                    ? const Color(0xFF2F6BFF)
-                    : const Color(0xFFFF4F5D)
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: yes
-              ? Colors.white
-              : Theme.of(context).colorScheme.onSurface,
-        ).withoutPressOverlay(),
-        child: Text(
-          yes
-              ? login
-                    ? l.novelGoLogin
-                    : l.mangaSeriesPageChild16
-              : l.cancel,
-        ),
-      ),
-    );
-    final content = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: login ? const Color(0xFFEFF1FF) : const Color(0xFFFFEFF1),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Icon(
-            login ? Icons.help_outline : Icons.warning_amber_outlined,
-            color: login ? const Color(0xFF2F6BFF) : const Color(0xFFFF4F5D),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          login ? l.mangaSeriesLoginTitle : l.mangaSeriesUnfollowTitle,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 20,
-            height: 1.45,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          login
-              ? l.mangaSeriesLoginBody
-              : l.mangaSeriesUnfollowBody(
-                  series?.title ?? l.mangaSeriesPageTitle,
-                ),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, height: 1.6),
-        ),
-      ],
-    );
-    final standard = SingleChildScrollView(
-      child: ConstrainedBox(
-        key: const ValueKey('series-confirm-dialog'),
-        constraints: const BoxConstraints(minHeight: 300),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              content,
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(child: action(false)),
-                  const SizedBox(width: 12),
-                  Expanded(child: action(true)),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    final enlarged = Padding(
-      key: const ValueKey('series-confirm-dialog'),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: SingleChildScrollView(child: content)),
-          const SizedBox(height: 16),
-          action(false),
-          const SizedBox(height: 12),
-          action(true),
-        ],
-      ),
-    );
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: math.max(safe.top, safe.bottom)),
-      child: Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        constraints: const BoxConstraints(maxWidth: 340),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 25, vertical: 24),
-        child: AppFrostedModalSurface(child: large ? enlarged : standard),
-      ),
+    return SeriesConfirmation(
+      keyPrefix: 'series',
+      login: login,
+      title: login ? l.mangaSeriesLoginTitle : l.mangaSeriesUnfollowTitle,
+      description: login
+          ? l.mangaSeriesLoginBody
+          : l.mangaSeriesUnfollowBody(series?.title ?? l.mangaSeriesPageTitle),
+      confirmLabel: login ? l.novelGoLogin : l.mangaSeriesPageChild16,
     );
   }
 }
@@ -208,6 +105,9 @@ class _MangaWatchButtonState extends ConsumerState<MangaWatchButton> {
       setState(() => _confirming = true);
       final yes = await showAppDialog<bool>(
         context: context,
+        barrierColor: CollectionStyle.dark(context)
+            ? const Color(0x8F000000)
+            : const Color(0x4D000000),
         useSafeArea: false,
         builder: (_) => MangaSeriesModalGuard(
           scope: scope,
@@ -265,8 +165,11 @@ class _MangaWatchButtonState extends ConsumerState<MangaWatchButton> {
         ? const MangaWatchState()
         : ref.watch(mangaWatchProvider(widget.seriesId));
     final l = context.l10n;
+    final shortWatch = widget.compact
+        ? l.novelSeriesWatch
+        : l.mangaSeriesPageLabel6;
     final label = user == null
-        ? l.mangaSeriesPageLabel6
+        ? shortWatch
         : s.isBusy
         ? l.mangaSeriesPageLabel2
         : s.needsVerification
@@ -275,26 +178,64 @@ class _MangaWatchButtonState extends ConsumerState<MangaWatchButton> {
         ? l.mangaSeriesPageLabel4
         : s.watching!
         ? l.mangaSeriesPageLabel5
-        : l.mangaSeriesPageLabel6;
+        : shortWatch;
     final blocked =
         widget.series != null &&
         ref.watch(mangaSeriesGateProvider(widget.series!)) != null;
+    final disabled = _confirming || s.isBusy || blocked;
+    if (widget.compact) {
+      final colors = Theme.of(context).colorScheme;
+      return TextButton(
+        key: ValueKey('manga-watch-${widget.seriesId}'),
+        onPressed: disabled ? null : act,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(58, 48),
+          padding: EdgeInsets.zero,
+          foregroundColor: colors.onSurface,
+        ).withoutPressOverlay(),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 58, minHeight: 21),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: CollectionStyle.dark(context)
+                ? CollectionStyle.panel(context)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(100),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AppGlyphIcon(
+                s.watching == true ? AppGlyph.check : AppGlyph.plus,
+                size: 10,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    height: 13 / 9,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final button = TextButton.icon(
       key: ValueKey('manga-watch-${widget.seriesId}'),
-      onPressed: _confirming || s.isBusy || blocked ? null : act,
+      onPressed: disabled ? null : act,
       style: TextButton.styleFrom(
-        backgroundColor: widget.compact ? Colors.white : null,
-        foregroundColor: widget.compact ? const Color(0xFF17181A) : null,
-        minimumSize: Size(widget.compact ? 58 : 100, 48),
-        padding: EdgeInsets.symmetric(horizontal: widget.compact ? 10 : 16),
+        minimumSize: const Size(100, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
       ).withoutPressOverlay(),
-      icon: Icon(
-        s.watching == true ? Icons.check : Icons.add,
-        size: widget.compact ? 12 : 18,
-      ),
-      label: Text(label, style: TextStyle(fontSize: widget.compact ? 10 : 14)),
+      icon: Icon(s.watching == true ? Icons.check : Icons.add, size: 18),
+      label: Text(label, style: const TextStyle(fontSize: 14)),
     );
-    if (widget.compact) return button;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

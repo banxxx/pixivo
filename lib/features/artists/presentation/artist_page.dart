@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../artworks/domain/artwork.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/domain/feed_query.dart';
 import '../../artworks/presentation/widgets/artwork_feed_view.dart';
@@ -30,14 +32,16 @@ class ArtistPage extends ConsumerWidget {
   final String artistId;
   final ArtistSection initialSection;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _ArtistBody(
-    key: ValueKey((
-      artistId,
-      initialSection,
-      ref.watch(artistBrowseScopeProvider),
-    )),
-    artistId: artistId,
-    initialSection: initialSection,
+  Widget build(BuildContext context, WidgetRef ref) => ArtistBrowseTheme(
+    child: _ArtistBody(
+      key: ValueKey((
+        artistId,
+        initialSection,
+        ref.watch(artistBrowseScopeProvider),
+      )),
+      artistId: artistId,
+      initialSection: initialSection,
+    ),
   );
 }
 
@@ -84,6 +88,15 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
         ),
       );
     }
+    final now = ref.watch(followingClockProvider)();
+    String? published(DateTime? date) {
+      if (date == null || date.isAfter(now)) return null;
+      final age = now.difference(date);
+      if (age.inDays > 0) return l.latestDaysAgo(age.inDays);
+      if (age.inHours > 0) return l.latestHoursAgo(age.inHours);
+      return l.latestJustNow;
+    }
+
     final detail = ref.watch(artistDetailProvider(widget.artistId));
     final profile = detail.asData?.value;
     final blocked = ref.watch(artistBlockedProvider(widget.artistId));
@@ -194,6 +207,11 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
             );
       final feed = ref.watch(artworkFeedProvider(query)),
           ctl = ref.read(artworkFeedProvider(query).notifier);
+      final headerNamesArtist =
+          _section == ArtistSection.illustration &&
+          profile != null &&
+          profile.artist.id == widget.artistId &&
+          profile.artist.name.trim().isNotEmpty;
       final total = switch (_section) {
         ArtistSection.manga => profile?.mangaCount,
         ArtistSection.bookmarks => profile?.publicBookmarkCount,
@@ -213,8 +231,18 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
             state: feed,
             artworkSliver: ArtworkGrid(
               artworks: feed.items,
-              cardBuilder: (artwork) =>
-                  ArtworkCard(artwork: artwork, preserveAspectRatio: true),
+              cardBuilder: (artwork) => ArtworkCard(
+                artwork: artwork,
+                authorInHeader:
+                    headerNamesArtist && artwork.artist.id == widget.artistId,
+                blockedAuthorAnnounced:
+                    blocked && artwork.artist.id == widget.artistId,
+                preserveAspectRatio: artwork.kind == ArtworkKind.manga,
+                authorTime: _section == ArtistSection.illustration
+                    ? published(artwork.createdAt)
+                    : null,
+                showAiBadge: true,
+              ),
             ),
             onRefresh: ctl.refresh,
             onLoadMore: ctl.loadMore,
@@ -227,16 +255,38 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                _section == ArtistSection.bookmarks
-                    ? l.artistPublicBookmarksCount(total?.toString() ?? '—')
-                    : l.artistItemTotal(total?.toString() ?? '—'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                10,
+                16,
+                MediaQuery.paddingOf(context).bottom + 8,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (_section == ArtistSection.bookmarks) ...[
+                    AppGlyphIcon(
+                      AppGlyph.globe,
+                      size: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      _section == ArtistSection.bookmarks
+                          ? l.artistPublicBookmarksCount(
+                              total?.toString() ?? '—',
+                            )
+                          : l.artistItemTotal(total?.toString() ?? '—'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

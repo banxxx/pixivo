@@ -176,6 +176,8 @@ class _StorageState extends ConsumerState<StorageSettingsPage>
       if (metadata) {
         await showAppBottomSheet<void>(
           context: context,
+          backgroundColor: Colors.transparent,
+          showDragHandle: false,
           builder: (_) => const StorageCacheSheet(),
         );
       } else {
@@ -429,6 +431,7 @@ class _StorageState extends ConsumerState<StorageSettingsPage>
     final controls = AppSegmentedControl<int>(
       key: const ValueKey('storage-concurrent-control'),
       compact: true,
+      outlinedSelection: true,
       options: const {1: '1', 2: '2', 3: '3', 4: '4'},
       value: p.maxConcurrent,
       onChanged: enabled
@@ -523,6 +526,7 @@ class _StorageState extends ConsumerState<StorageSettingsPage>
                               AppSegmentedControl<DownloadQuality>(
                                 key: const ValueKey('storage-quality'),
                                 compact: true,
+                                outlinedSelection: true,
                                 options: {
                                   for (final q in DownloadQuality.values)
                                     q: downloadQualityLabel(q),
@@ -712,6 +716,9 @@ class _StorageState extends ConsumerState<StorageSettingsPage>
               key: _noticeKey,
               child: AppNotice(
                 key: const ValueKey('storage-save-error'),
+                backgroundColor: colors.brightness == Brightness.dark
+                    ? colors.surfaceContainerHighest
+                    : null,
                 message: s.interactionSaveFailed,
                 action: s.retry,
                 onAction: enabled

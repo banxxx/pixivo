@@ -12,6 +12,7 @@ import '../../../shared/widgets/connection_empty_state.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/rate_limit_state.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/browse_chrome.dart';
 import '../../../shared/widgets/connection_recovery_notice.dart';
 import '../../discover/application/discovery_providers.dart';
 import '../../discover/presentation/trending_tags_page.dart';
@@ -26,6 +27,7 @@ import '../../novels/presentation/novel_browse_page.dart' show NovelFeedList;
 import '../../novels/application/novel_providers.dart';
 import '../../novels/domain/novel.dart';
 import '../../artworks/presentation/widgets/artwork_feed_view.dart';
+import '../../artworks/presentation/widgets/artwork_grid.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({this.category = StartupDestination.recommended, super.key});
@@ -195,6 +197,13 @@ class _HomePageState extends ConsumerState<HomePage> {
       setState(_reset);
     });
     final recovery = ref.watch(homeConnectionRecoveryProvider(category));
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    // Leave the final pagination action reachable above floating feedback.
+    final noticeSpace = recovery || _serviceUpdated
+        ? 24 +
+              (24 + MediaQuery.textScalerOf(context).scale(12) * 19 / 12 * 2)
+                  .clamp(48.0, double.infinity)
+        : 0.0;
     if (category == StartupDestination.novel) {
       const query = NovelQuery(kind: NovelFeedKind.recommended);
       final feed = ref.watch(novelFeedProvider(query));
@@ -209,7 +218,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 Expanded(
                   child: NovelFeedList(
                     query: query,
-                    bottomPadding: MediaQuery.paddingOf(context).bottom,
+                    bottomPadding: bottomInset + noticeSpace,
                   ),
                 ),
               ],
@@ -245,8 +254,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       0.0,
       double.infinity,
     );
-    return SafeArea(
-      bottom: false,
+    return BrowseSurface.embedded(
       child: Stack(
         children: [
           ArtworkFeedView(
@@ -273,7 +281,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     child: ConnectionEmptyState(
                       key: const ValueKey('home-offline'),
                       keyPrefix: 'home-offline',
-                      icon: const Icon(Icons.wifi_off_outlined),
+                      icon: const AppGlyphIcon(AppGlyph.wifiOff, size: 28),
                       title: context.l10n.homeOfflineTitle,
                       titleLineHeight: 26 / 18,
                       message: context.l10n.homeOfflineBody,
@@ -294,7 +302,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     child: ConnectionEmptyState(
                       key: const ValueKey('home-service'),
                       keyPrefix: 'home-service',
-                      icon: const Icon(Icons.cloud_off_outlined),
+                      icon: const AppGlyphIcon(AppGlyph.cloudOff, size: 28),
                       title: context.l10n.serviceHomeTitle,
                       titleLineHeight: 26 / 18,
                       message: context.l10n.serviceHomeBody,
@@ -324,6 +332,18 @@ class _HomePageState extends ConsumerState<HomePage> {
                 const SliverToBoxAdapter(child: _TrendingStrip()),
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
                 ArtworkFeedSliver(
+                  // Move the leading gap below the action without changing
+                  // the grid position or the footer's total scroll extent.
+                  loadMorePadding: recovery || _serviceUpdated
+                      ? const EdgeInsets.fromLTRB(12, 0, 12, 24)
+                      : const EdgeInsets.all(12),
+                  artworkSliver: ArtworkGrid(
+                    artworks: feed.items,
+                    cardBuilder: (artwork) => ArtworkCard(
+                      artwork: artwork,
+                      presentation: ArtworkCardPresentation.home,
+                    ),
+                  ),
                   state: feed,
                   loadingWidget: const HomeArtworkSkeleton(
                     key: ValueKey('home-loading-skeleton'),
@@ -334,8 +354,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: MediaQuery.paddingOf(context).bottom
-                        .clamp(110.0, double.infinity),
+                    height: (bottomInset + noticeSpace).clamp(
+                      110.0,
+                      double.infinity,
+                    ),
                   ),
                 ),
               ],
@@ -348,7 +370,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 liveRegion: true,
                 child: Material(
                   key: const ValueKey('home-service-updated'),
-                  color: const Color(0xFF1F2430),
+                  color: AppActionFeedback.surface(context),
                   borderRadius: BorderRadius.circular(12),
                   child: AppActionFeedback(
                     message: context.l10n.serviceHomeUpdated,
@@ -418,7 +440,7 @@ class _HomeHeader extends StatelessWidget {
                                           ? 30 / 18
                                           : 19 / 13,
                                       fontWeight: category == destination
-                                          ? FontWeight.w600
+                                          ? const FontWeight(500)
                                           : FontWeight.w400,
                                       color: category == destination
                                           ? colors.onSurface
@@ -502,7 +524,7 @@ class _TrendingStrip extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 10,
                         height: 14 / 10,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: const FontWeight(440),
                         color: colors.onSurfaceVariant,
                       ),
                     ),
@@ -570,9 +592,7 @@ class _TrendingStrip extends ConsumerWidget {
                   icon: AppGlyphIcon(
                     AppGlyph.chevronRight,
                     size: 13,
-                    color: colors.brightness == Brightness.light
-                        ? const Color(0xFFA7ADB7)
-                        : colors.outline,
+                    color: BrowseSurface.mutedIcon(context),
                   ),
                 ),
               ),

@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../manga/application/manga_reading_providers.dart';
@@ -21,10 +22,29 @@ class ReadingShelfPage extends ConsumerWidget {
   const ReadingShelfPage({this.initialTab = ShelfTab.local, super.key});
   final ShelfTab initialTab;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _Shelf(
-    key: ValueKey(ref.watch(shelfScopeProvider)),
-    initialTab: initialTab,
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context), actions = AppActionColors.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final palette = theme.colorScheme.copyWith(
+      primary: actions.onSoft,
+      primaryContainer: actions.soft,
+      surface: dark ? AppColors.darkBackground : null,
+      onSurface: dark ? AppColors.commentDarkText : null,
+      onSurfaceVariant: dark ? AppColors.commentDarkTextSecondary : null,
+      outlineVariant: dark ? AppColors.commentDarkBorder : null,
+      surfaceContainerLow: CollectionStyle.panel(context),
+    );
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: palette,
+        scaffoldBackgroundColor: palette.surface,
+      ),
+      child: _Shelf(
+        key: ValueKey(ref.watch(shelfScopeProvider)),
+        initialTab: initialTab,
+      ),
+    );
+  }
 }
 
 class _Shelf extends ConsumerStatefulWidget {
@@ -77,9 +97,13 @@ class _ShelfState extends ConsumerState<_Shelf> {
     });
   }
 
+  Color? get _scrim =>
+      CollectionStyle.dark(context) ? const Color(0x8F000000) : null;
+
   Future<void> _filter() async {
     final value = await showAppBottomSheet<ShelfFilter>(
       context: context,
+      barrierColor: _scrim,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (_) => ShelfModalGuard(
@@ -147,6 +171,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
       setState(() => _confirming = true);
       final yes = await showAppDialog<bool>(
         context: context,
+        barrierColor: _scrim,
         useSafeArea: false,
         builder: (_) => ShelfModalGuard(
           scope: _scope,
@@ -226,7 +251,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
         return ShelfStatus(
           title: l.shelfLoginTitle,
           message: l.shelfLoginHint,
-          icon: Icons.login,
+          icon: const Icon(Icons.login),
           action: l.novelGoLogin,
           onAction: () => context.push(
             Uri(
@@ -245,7 +270,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
           message: novelFailureLabel(
             local ? m.failure ?? n.loadFailure : remote!.initialError,
           ),
-          icon: Icons.error_outline,
+          icon: const AppGlyphIcon(AppGlyph.circleAlert, size: 28),
           action: l.reload,
           onAction: _refresh,
           secondary: local ? l.shelfBack : l.shelfShowLocal,
@@ -287,21 +312,18 @@ class _ShelfState extends ConsumerState<_Shelf> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          if (local)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                l.shelfLocalHint,
-                style: TextStyle(fontSize: 10, color: c.onSurfaceVariant),
+          if (local) ShelfNotice(l.shelfLocalHint),
+          if (loading) const LinearProgressIndicator(),
+          if (localError && local) ...[
+            ShelfNotice(l.shelfLocalFailed, warning: true),
+            Center(
+              child: TextButton(
+                key: const ValueKey('shelf-local-retry'),
+                onPressed: active ? null : _retryLocal,
+                child: Text(l.retry),
               ),
             ),
-          if (loading) const LinearProgressIndicator(),
-          if (localError && local)
-            TextButton(
-              key: const ValueKey('shelf-local-retry'),
-              onPressed: _retryLocal,
-              child: Text(l.shelfLocalFailed),
-            ),
+          ],
           if (local && (m.unsavedIds.isNotEmpty || n.unsavedIds.isNotEmpty))
             TextButton(
               key: const ValueKey('shelf-save-retry'),
@@ -311,10 +333,11 @@ class _ShelfState extends ConsumerState<_Shelf> {
           if (remote?.refreshError != null || remote?.loadMoreError != null)
             Column(
               children: [
-                Text(
+                ShelfNotice(
                   novelFailureLabel(
                     remote!.refreshError ?? remote.loadMoreError,
                   ),
+                  warning: true,
                 ),
                 TextButton(
                   key: const ValueKey('shelf-page-retry'),
@@ -351,15 +374,12 @@ class _ShelfState extends ConsumerState<_Shelf> {
                   : () => _open(e),
               onContinue: active ? null : () => _open(e, resume: true),
             ),
-            if (!local)
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: c.outlineVariant.withValues(alpha: .6),
-              ),
+            if (_tab == ShelfTab.novels && !_managing && e != rows.last)
+              Divider(height: 1, thickness: 1, color: c.outlineVariant),
           ],
           if (!local &&
               remote!.nextCursor != null &&
+              remote.loadMoreError == null &&
               !remote.cursorLoopDetected)
             TextButton(
               key: const ValueKey('shelf-load-more'),
@@ -385,19 +405,118 @@ class _ShelfState extends ConsumerState<_Shelf> {
         remote?.nextCursor != null &&
         failed == false &&
         loading == false;
+    final editTitle = _managing && !local;
+    final compact = !large && MediaQuery.sizeOf(context).width >= 350;
+    final tabs = SizedBox(
+      key: const ValueKey('shelf-tabs'),
+      width: double.infinity,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          children: [
+            for (final tab in ShelfTab.values)
+              Semantics(
+                selected: _tab == tab,
+                inMutuallyExclusiveGroup: true,
+                child: TextButton(
+                  key: ValueKey('shelf-tab-${tab.name}'),
+                  onPressed: active ? null : () => _switch(tab),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        switch (tab) {
+                          ShelfTab.local => l.shelfLocal,
+                          ShelfTab.manga => l.shelfManga,
+                          ShelfTab.novels => l.shelfNovels,
+                        },
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 19 / 13,
+                          fontWeight: _tab == tab
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: _tab == tab ? c.onSurface : c.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        width: 18,
+                        height: 2,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(1),
+                          color: _tab == tab ? c.primary : Colors.transparent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    final orderLabel = switch (filter.order) {
+      ShelfOrder.source => l.shelfSource,
+      ShelfOrder.updated => l.shelfUpdated,
+      ShelfOrder.read => l.shelfRead,
+    };
+    final summary = local
+        ? '${l.shelfRead} · ${l.shelfLocal}'
+        : '$orderLabel · ${filter.unreadOnly ? l.shelfUnread : l.shelfFilter}';
+    final manage = TextButton(
+      key: const ValueKey('shelf-manage'),
+      style: TextButton.styleFrom(
+        alignment: compact ? const Alignment(1, .45) : Alignment.centerRight,
+        minimumSize: const Size(48, 48),
+        padding: EdgeInsets.zero,
+        foregroundColor: c.primary,
+      ),
+      onPressed: active || selectable.isEmpty && !_managing
+          ? null
+          : () => _manage(!_managing),
+      child: Text(
+        _managing ? l.shelfDone : l.shelfManage,
+        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w400),
+      ),
+    );
+    final controls = Text(
+      summary,
+      key: const ValueKey('shelf-controls'),
+      style: TextStyle(fontSize: 10, height: 1.4, color: c.onSurfaceVariant),
+    );
+
     return PopScope(
       canPop: !active,
       child: Scaffold(
         appBar: AppBar(
           key: const ValueKey('shelf-header'),
           toolbarHeight: 52,
+          centerTitle: editTitle,
+          backgroundColor: c.surface,
+          foregroundColor: c.onSurface,
           titleSpacing: 0,
           leadingWidth: _managing && !local ? 64 : 48,
           leading: _managing && !local
               ? TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    foregroundColor: c.primary,
+                  ),
                   key: const ValueKey('shelf-exit'),
                   onPressed: active ? null : () => _manage(false),
-                  child: Text(l.cancel),
+                  child: Text(
+                    l.cancel,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
                 )
               : IconButton(
                   tooltip: l.back,
@@ -408,12 +527,21 @@ class _ShelfState extends ConsumerState<_Shelf> {
             _managing && !local
                 ? l.shelfSelected(picked.length.toString())
                 : l.shelfTitle,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: editTitle ? 15 : 17,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           actions: [
             if (_managing)
               TextButton(
                 key: const ValueKey('shelf-all'),
+                style: TextButton.styleFrom(
+                  foregroundColor: c.primary,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
                 onPressed: active || remaining.isNotEmpty
                     ? null
                     : () => setState(
@@ -421,7 +549,10 @@ class _ShelfState extends ConsumerState<_Shelf> {
                       ),
                 child: Text(
                   l.shelfSelectAll,
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               )
             else if (!local && !guest)
@@ -429,108 +560,67 @@ class _ShelfState extends ConsumerState<_Shelf> {
                 key: const ValueKey('shelf-filter'),
                 tooltip: l.shelfFilter,
                 onPressed: active ? null : _filter,
-                icon: const Icon(Icons.tune, size: 22),
+                icon: const AppGlyphIcon(AppGlyph.slidersHorizontal, size: 22),
               ),
           ],
         ),
         body: Column(
           children: [
-            SizedBox(
-              key: const ValueKey('shelf-tabs'),
-              width: double.infinity,
-              height: large ? 64 : 48,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final tab in ShelfTab.values)
-                      TextButton(
-                        key: ValueKey('shelf-tab-${tab.name}'),
-                        onPressed: active ? null : () => _switch(tab),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              switch (tab) {
-                                ShelfTab.local => l.shelfLocal,
-                                ShelfTab.manga => l.shelfManga,
-                                ShelfTab.novels => l.shelfNovels,
-                              },
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: _tab == tab
-                                    ? c.onSurface
-                                    : c.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              width: 18,
-                              height: 2,
-                              color: _tab == tab
-                                  ? c.primary
-                                  : Colors.transparent,
-                            ),
-                          ],
+            if (guest)
+              tabs
+            else if (compact)
+              // The trailing action has its own 48 px target beside the tab strip.
+              Stack(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 68),
+                        child: tabs,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 16, right: 84),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 32),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: controls,
+                          ),
                         ),
                       ),
-                  ],
-                ),
-              ),
-            ),
-            if (!guest)
-              Container(
-                key: const ValueKey('shelf-controls'),
-                constraints: const BoxConstraints(minHeight: 48),
+                    ],
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 16,
+                    child: SizedBox(width: 56, child: manage),
+                  ),
+                ],
+              )
+            else ...[
+              tabs,
+              Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        local
-                            ? '${l.shelfRead} · ${l.shelfLocal}'
-                            : '${filter.order == ShelfOrder.source
-                                  ? l.shelfSource
-                                  : filter.order == ShelfOrder.updated
-                                  ? l.shelfUpdated
-                                  : l.shelfRead} · ${l.shelfLoaded(rows.length.toString())}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: c.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      key: const ValueKey('shelf-manage'),
-                      onPressed:
-                          active || guest || selectable.isEmpty && !_managing
-                          ? null
-                          : () => _manage(!_managing),
-                      child: Text(
-                        _managing ? l.shelfDone : l.shelfManage,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ),
+                    Expanded(child: controls),
+                    manage,
                   ],
                 ),
               ),
+            ],
             if (_managing && results.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   children: [
-                    Text(
+                    ShelfNotice(
                       l.shelfResult(
                         (results.length - remaining.length).toString(),
                         remaining.length.toString(),
                       ),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: remaining.isEmpty ? c.primary : c.error,
-                      ),
+                      warning: remaining.isNotEmpty,
                     ),
                     if (uncertain)
                       Text(
@@ -553,18 +643,23 @@ class _ShelfState extends ConsumerState<_Shelf> {
           color: c.surface,
           padding: EdgeInsets.fromLTRB(
             16,
-            _managing ? 2 : 0,
+            _managing ? 6 : 0,
             16,
             MediaQuery.paddingOf(context).bottom,
           ),
           child: _managing
-              ? SizedBox(
-                  height: large ? 72 : 48,
+              ? ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
                   child: remaining.isNotEmpty
                       ? Row(
                           children: [
                             Expanded(
-                              child: TextButton(
+                              child: FilledButton(
+                                style: CollectionStyle.button(
+                                  context,
+                                  secondary: true,
+                                  size: 12,
+                                ),
                                 key: const ValueKey('shelf-results-done'),
                                 onPressed: active ? null : () => _manage(false),
                                 child: Text(l.shelfDone),
@@ -573,6 +668,10 @@ class _ShelfState extends ConsumerState<_Shelf> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: FilledButton(
+                                style: CollectionStyle.button(
+                                  context,
+                                  size: 12,
+                                ),
                                 key: const ValueKey('shelf-retry-failed'),
                                 onPressed: active
                                     ? null
@@ -600,12 +699,23 @@ class _ShelfState extends ConsumerState<_Shelf> {
                           onPressed: active || picked.isEmpty
                               ? null
                               : () => _remove(picked),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFFF4F5D),
-                            foregroundColor: Colors.white,
-                          ).withoutPressOverlay(),
+                          style:
+                              CollectionStyle.button(
+                                context,
+                                destructive: true,
+                                size: local ? 14 : 12,
+                              ).copyWith(
+                                backgroundColor: _confirming
+                                    ? WidgetStatePropertyAll(
+                                        CollectionStyle.danger(context),
+                                      )
+                                    : null,
+                                foregroundColor: _confirming
+                                    ? const WidgetStatePropertyAll(Colors.white)
+                                    : null,
+                              ),
                           child: Text(
-                            active
+                            batch.busy
                                 ? l.shelfBusy
                                 : local
                                 ? l.shelfRemoveLocal(picked.length.toString())
@@ -619,7 +729,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
                     child: Text(
                       local
                           ? l.shelfLocalFooter
-                          : guest
+                          : guest || rows.isEmpty
                           ? ''
                           : l.shelfLoaded(rows.length.toString()),
                       style: TextStyle(fontSize: 9, color: c.onSurfaceVariant),

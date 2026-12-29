@@ -300,7 +300,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           child: SearchNovelFiltersSheet(
             choice: (
               target: _novelTarget,
-              order: _novelOldest ? SearchFilterOrder.oldest : SearchFilterOrder.latest,
+              order: _novelOldest
+                  ? SearchFilterOrder.oldest
+                  : SearchFilterOrder.latest,
             ),
             scope: owner,
           ),
@@ -462,7 +464,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                                 child: Padding(
                                   padding: const EdgeInsetsDirectional.only(
                                     start: 12,
-                                    end: 8,
+                                    // Material 3 adds 4 more before the input.
+                                    end: 4,
                                   ),
                                   child: AppGlyphIcon(
                                     AppGlyph.search,
@@ -599,7 +602,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                                                 ? colors.onSurface
                                                 : colors.onSurfaceVariant,
                                             fontWeight: _kind == entry.$1
-                                                ? const FontWeight(500)
+                                                ? FontWeight.w500
                                                 : FontWeight.w400,
                                           ),
                                         ),

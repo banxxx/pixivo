@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_layout.dart';
+import '../../../shared/theme/app_surfaces.dart';
 import '../../../shared/widgets/app_surface.dart';
+import '../../../shared/widgets/app_surface_shadow.dart';
 
 /// A decorative illustration of the two themes; selection stays in the control.
 class ThemePreview extends StatelessWidget {
@@ -77,16 +79,17 @@ class _PreviewTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF17181A) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: dark
-            ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x0C29313D),
-                  offset: Offset(0, 2),
-                  blurRadius: 6,
-                ),
-              ],
       ),
+      foregroundDecoration: dark
+          ? null
+          : AppSurfaceShadow(
+              borderRadius: BorderRadius.circular(16),
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? AppSurfaces.darkRaisedShadow
+                  : const Color(0x0C29313D),
+              dy: 2,
+              blur: 6,
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

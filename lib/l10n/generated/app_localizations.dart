@@ -12228,7 +12228,7 @@ abstract class AppLocalizations {
   /// S21 B1-B3 latest artworks and spotlight browsing
   ///
   /// In zh, this message translates to:
-  /// **'时间、AI 与多图筛选仅作用于已加载作品；未知时间或 AI 标记不计入对应条件。'**
+  /// **'时间、AI 和多图仅筛选已加载作品，缺失信息不匹配对应条件。'**
   String get latestFilterNote;
 
   /// S21 B1-B3 latest artworks and spotlight browsing
@@ -17024,6 +17024,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'查看'**
   String get ntViewConfirmed;
+
+  /// Number of selected bookmarked novels
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 篇'**
+  String ntSelected(int count);
+
+  /// Eligible novels after removing full entries
+  ///
+  /// In zh, this message translates to:
+  /// **'取消勾选后，仍可为其余 {count} 篇小说添加。'**
+  String ntAfterExclude(int count);
+
+  /// Novel tag write in progress
+  ///
+  /// In zh, this message translates to:
+  /// **'正在逐篇更新收藏标签'**
+  String get ntEditing;
+
+  /// Read-only novel tag verification
+  ///
+  /// In zh, this message translates to:
+  /// **'正在逐篇核对收藏标签'**
+  String get ntVerifying;
+
+  /// Stop after current novel, keep the rest in memory
+  ///
+  /// In zh, this message translates to:
+  /// **'停止后，未完成项会保留在本次会话中，可稍后继续。'**
+  String get ntResumeHint;
+
+  /// Demo web sign-in has not changed tags
+  ///
+  /// In zh, this message translates to:
+  /// **'本次尚未修改任何标签。'**
+  String get ntNoChanges;
+
+  /// Pending demo login
+  ///
+  /// In zh, this message translates to:
+  /// **'操作待完成 · 尚未修改标签'**
+  String get ntAwaitingLogin;
+
+  /// Unconfirmed tag operation
+  ///
+  /// In zh, this message translates to:
+  /// **'结果待核对'**
+  String get ntUnconfirmed;
+
+  /// Failed novel tag action
+  ///
+  /// In zh, this message translates to:
+  /// **'未能添加标签'**
+  String get ntNotAdded;
 
   /// W2 novel bookmark tags ntJobEmpty
   ///

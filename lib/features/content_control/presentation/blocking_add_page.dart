@@ -48,8 +48,9 @@ class BlockingAddPage extends StatelessWidget {
   const BlockingAddPage({this.section = BlockingSection.local, super.key});
   final BlockingSection section;
   @override
-  Widget build(BuildContext context) =>
-      BlockingScopeGuard(child: _BlockingAddBody(section: section));
+  Widget build(BuildContext context) => BlockingTheme(
+    child: BlockingScopeGuard(child: _BlockingAddBody(section: section)),
+  );
 }
 
 class _BlockingAddBody extends ConsumerStatefulWidget {
@@ -248,32 +249,62 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
               key: const ValueKey('blocking-add-header'),
               title: title,
               actions: [
-                PopupMenuButton<BlockingTarget>(
-                  key: const ValueKey('blocking-target-menu'),
-                  tooltip: strings.blockingTargetMenu,
-                  enabled: !controlsBusy && _section != BlockingSection.block,
-                  icon: const AppGlyphIcon(AppGlyph.sliders, size: 20),
-                  initialValue: _target,
-                  onSelected: _setTarget,
-                  itemBuilder: (_) => [
-                    for (final t in BlockingTarget.values)
-                      if (_section == BlockingSection.local ||
-                          t != BlockingTarget.artwork)
-                        PopupMenuItem(
-                          value: t,
-                          child: BlockingScopeGuard(
-                            expectedScope: _scope,
-                            child: Text(_targetLabel(t)),
+                if (_section != BlockingSection.block)
+                  PopupMenuButton<BlockingTarget>(
+                    key: const ValueKey('blocking-target-menu'),
+                    tooltip: strings.blockingTargetMenu,
+                    enabled: !controlsBusy,
+                    color: colors.brightness == Brightness.dark
+                        ? colors.surfaceContainerHighest
+                        : colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    icon: const AppGlyphIcon(AppGlyph.sliders, size: 20),
+                    initialValue: _target,
+                    onSelected: _setTarget,
+                    itemBuilder: (_) => [
+                      for (final t in BlockingTarget.values)
+                        if (_section == BlockingSection.local ||
+                            t != BlockingTarget.artwork)
+                          PopupMenuItem(
+                            value: t,
+                            child: BlockingScopeGuard(
+                              expectedScope: _scope,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      _targetLabel(t),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: t == _target
+                                            ? colors.primary
+                                            : colors.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  if (t == _target)
+                                    AppGlyphIcon(
+                                      AppGlyph.check,
+                                      size: 16,
+                                      color: colors.primary,
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
             Expanded(
               child: ListView(
                 controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 children: [
                   BlockingSearch(
                     key: const ValueKey('blocking-add-search'),
@@ -287,13 +318,18 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
                     onChanged: _changed,
                     onSubmitted: _submit,
                   ),
-                  const SizedBox(height: 6),
                   if (_section == BlockingSection.block)
-                    Text(
-                      previewBlock
-                          ? strings.blockDemoHint
-                          : strings.blockingBlockUnavailable,
-                      style: const TextStyle(fontSize: 11),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        previewBlock
+                            ? strings.blockDemoHint
+                            : strings.blockingBlockUnavailable,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                     )
                   else if (_section == BlockingSection.local) ...[
                     Padding(
@@ -304,13 +340,29 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
                         runSpacing: 4,
                         alignment: WrapAlignment.spaceBetween,
                         children: [
-                          Text(
-                            strings.blockingLocalDescription,
-                            style: TextStyle(
-                              fontSize: 10,
-                              height: 14 / 10,
-                              color: colors.onSurfaceVariant,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: colors.outline,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  strings.blockingLocalDescription,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    height: 14 / 10,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           Text(
                             strings.blockingAddedCount(
@@ -329,6 +381,25 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
                     BlockingInfoCard(
                       key: const ValueKey('blocking-add-info'),
                       title: strings.blockingManagementPageText,
+                      action: mute.value == null
+                          ? null
+                          : Text(
+                              limited
+                                  ? '${mute.value!.count} / ${mute.value!.limit}'
+                                  : strings.blockingAddedCount(
+                                      mute.value!.count,
+                                    ),
+                              style: TextStyle(
+                                fontSize: 10,
+                                height: 1.4,
+                                color: limited
+                                    ? colors.error
+                                    : colors.onSurfaceVariant,
+                                fontWeight: limited
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                            ),
                       description: mute.value == null
                           ? strings.blockingManagementPageChildren
                           : strings.blockingQuota(
@@ -511,13 +582,31 @@ class _BlockingAddBodyState extends ConsumerState<_BlockingAddBody> {
                   if (limited)
                     TextButton(
                       key: const ValueKey('blocking-add-local-fallback'),
+                      style: TextButton.styleFrom(
+                        alignment: Alignment.centerLeft,
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(48, 48),
+                      ),
                       onPressed: controlsBusy
                           ? null
                           : () {
                               setState(() => _section = BlockingSection.local);
                               if (_scroll.hasClients) _scroll.jumpTo(0);
                             },
-                      child: Text(strings.blockingManagementPageChild4),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              strings.blockingManagementPageChild4,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const AppGlyphIcon(AppGlyph.chevronRight, size: 12),
+                        ],
+                      ),
                     ),
                 ],
               ),

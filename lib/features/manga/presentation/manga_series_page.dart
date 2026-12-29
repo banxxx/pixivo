@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_glyph.dart';
+import '../../artists/presentation/artist_browse_chrome.dart';
 import '../application/manga_providers.dart';
 import '../domain/manga_repository.dart';
 import 'manga_labels.dart';
@@ -17,73 +19,109 @@ class ArtistMangaSeriesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(artistMangaSeriesProvider(artistId));
     final controller = ref.read(artistMangaSeriesProvider(artistId).notifier);
-    return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.artistPageTooltip)),
-      body: RefreshIndicator(
-        onRefresh: controller.refresh,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (state.isInitialLoading || state.isRefreshing)
-              const Center(child: CircularProgressIndicator()),
-            for (final series in state.items)
-              ListTile(
-                leading: const Icon(Icons.library_books_outlined),
-                title: Text(
-                  series.title.isEmpty
-                      ? context.l10n.mangaSeriesPageTitle
-                      : series.title,
-                ),
-                subtitle: series.workCount == null
-                    ? null
-                    : Text(
-                        context.l10n.mangaSeriesPageSubtitle(
-                          (series.workCount).toString(),
+    return ArtistBrowseTheme(
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              ArtistBrowseHeader(title: context.l10n.artistPageTooltip),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: controller.refresh,
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
+                      if (state.isInitialLoading || state.isRefreshing)
+                        const Center(child: CircularProgressIndicator()),
+                      for (final series in state.items)
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                          ),
+                          leading: const AppGlyphIcon(
+                            AppGlyph.layersOutline,
+                            size: 20,
+                          ),
+                          titleTextStyle: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                          subtitleTextStyle: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                fontSize: 11,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                          title: Text(
+                            series.title.isEmpty
+                                ? context.l10n.mangaSeriesPageTitle
+                                : series.title,
+                          ),
+                          subtitle: series.workCount == null
+                              ? null
+                              : Text(
+                                  context.l10n.mangaSeriesPageSubtitle(
+                                    (series.workCount).toString(),
+                                  ),
+                                ),
+                          trailing: const AppGlyphIcon(
+                            AppGlyph.chevronRight,
+                            size: 14,
+                          ),
+                          onTap: () => context.push(
+                            '/manga/series/${Uri.encodeComponent(series.id)}',
+                          ),
                         ),
-                      ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(
-                  '/manga/series/${Uri.encodeComponent(series.id)}',
+                      if (state.hasLoaded && state.items.isEmpty)
+                        Padding(
+                          padding: EdgeInsets.all(32),
+                          child: Text(
+                            context.l10n.mangaSeriesPageChild,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      if (state.initialError != null ||
+                          state.refreshError != null ||
+                          state.loadMoreError != null)
+                        Text(
+                          mangaFailureLabel(
+                            state.initialError ??
+                                state.refreshError ??
+                                state.loadMoreError,
+                          ),
+                        ),
+                      if (state.initialError != null ||
+                          state.refreshError != null)
+                        TextButton(
+                          onPressed: controller.refresh,
+                          child: Text(context.l10n.mangaSeriesPageChild2),
+                        ),
+                      if (state.nextCursor != null)
+                        TextButton(
+                          onPressed: state.canLoadMore
+                              ? controller.loadMore
+                              : null,
+                          child: Text(
+                            state.isLoadingMore
+                                ? context.l10n.mangaSeriesPageChild3
+                                : context.l10n.mangaSeriesPageChild4,
+                          ),
+                        ),
+                      if (state.cursorLoopDetected)
+                        TextButton(
+                          onPressed: controller.refresh,
+                          child: Text(context.l10n.mangaSeriesPageChild5),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            if (state.hasLoaded && state.items.isEmpty)
-              Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  context.l10n.mangaSeriesPageChild,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            if (state.initialError != null ||
-                state.refreshError != null ||
-                state.loadMoreError != null)
-              Text(
-                mangaFailureLabel(
-                  state.initialError ??
-                      state.refreshError ??
-                      state.loadMoreError,
-                ),
-              ),
-            if (state.initialError != null || state.refreshError != null)
-              TextButton(
-                onPressed: controller.refresh,
-                child: Text(context.l10n.mangaSeriesPageChild2),
-              ),
-            if (state.nextCursor != null)
-              TextButton(
-                onPressed: state.canLoadMore ? controller.loadMore : null,
-                child: Text(
-                  state.isLoadingMore
-                      ? context.l10n.mangaSeriesPageChild3
-                      : context.l10n.mangaSeriesPageChild4,
-                ),
-              ),
-            if (state.cursorLoopDetected)
-              TextButton(
-                onPressed: controller.refresh,
-                child: Text(context.l10n.mangaSeriesPageChild5),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

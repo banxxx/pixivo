@@ -42,7 +42,7 @@ class _ArtistListPageState extends ConsumerState<ArtistListPage> {
   Widget build(BuildContext context) {
     final query = _query;
     if (query is RecommendedArtistsQuery) {
-      return Scaffold(
+      return BrowseSurface(
         body: SafeArea(
           child: Column(
             children: [
@@ -81,6 +81,7 @@ class ArtistListView extends ConsumerWidget {
     this.localFilter = '',
     this.restrictIds,
     this.footer,
+    this.showDividers = true,
     super.key,
   });
 
@@ -91,6 +92,7 @@ class ArtistListView extends ConsumerWidget {
   final String localFilter;
   final Set<String>? restrictIds;
   final Widget? footer;
+  final bool showDividers;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -216,7 +218,8 @@ class ArtistListView extends ConsumerWidget {
                             preview: state.items[index],
                             compact: recommended,
                           ),
-                      if ((recommended || itemBuilder != null) &&
+                      if (showDividers &&
+                          (recommended || itemBuilder != null) &&
                           index < state.items.length - 1)
                         const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 16),

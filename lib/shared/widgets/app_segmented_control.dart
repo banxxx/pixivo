@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../theme/app_press.dart';
 
 /// Compact selection that reflows instead of truncating large text.
@@ -11,6 +12,8 @@ class AppSegmentedControl<T> extends StatelessWidget {
     this.compact = false,
     this.compactMinimumOptionWidth = 48,
     this.compactTrackHeight = 36,
+    this.filledSelection = false,
+    this.outlinedSelection = false,
     super.key,
   });
 
@@ -21,6 +24,12 @@ class AppSegmentedControl<T> extends StatelessWidget {
   /// A 36px track inside a 48px target. Callers can use 4px layout gaps to
   /// retain the design's 10px visual gaps without shrinking touch targets.
   final bool compact;
+
+  /// Draw the selected compact option with the primary action colors.
+  final bool filledSelection;
+
+  /// Subtle selection with an outline on dark compact tracks.
+  final bool outlinedSelection;
 
   /// Narrow numeric choices can retain the design width; targets remain 48 high.
   final double compactMinimumOptionWidth;
@@ -35,6 +44,8 @@ class AppSegmentedControl<T> extends StatelessWidget {
         onChanged: onChanged,
         minimumOptionWidth: compactMinimumOptionWidth,
         trackHeight: compactTrackHeight,
+        filledSelection: filledSelection,
+        outlinedSelection: outlinedSelection,
       );
     }
     final theme = Theme.of(context);
@@ -130,6 +141,8 @@ class _CompactSegments<T> extends StatelessWidget {
     required this.onChanged,
     required this.minimumOptionWidth,
     required this.trackHeight,
+    required this.filledSelection,
+    required this.outlinedSelection,
   });
   final Map<T, String> options;
   final T value;
@@ -137,6 +150,8 @@ class _CompactSegments<T> extends StatelessWidget {
 
   final double minimumOptionWidth;
   final double trackHeight;
+  final bool filledSelection;
+  final bool outlinedSelection;
 
   @override
   Widget build(BuildContext context) {
@@ -170,15 +185,24 @@ class _CompactSegments<T> extends StatelessWidget {
             constraints.maxWidth;
         final hitHeight = visualHeight < 48 ? 48.0 : visualHeight;
         final enabled = onChanged != null;
-        final inactive = colors.brightness == Brightness.light
+        final actions = AppActionColors.of(context);
+        final inactive = filledSelection
+            ? colors.surface
+            : colors.brightness == Brightness.light
             ? const Color(0xFFF6F7F9)
             : colors.surfaceContainerLow;
-        final selected = colors.brightness == Brightness.light
+        final selected = filledSelection
+            ? actions.fill
+            : colors.brightness == Brightness.light
             ? Color.alphaBlend(
                 colors.primary.withValues(alpha: .10),
                 colors.surface,
               )
             : colors.primaryContainer;
+        final outlined =
+            outlinedSelection &&
+            !filledSelection &&
+            colors.brightness == Brightness.dark;
         final buttons = [
           for (final entry in options.entries)
             MergeSemantics(
@@ -203,6 +227,9 @@ class _CompactSegments<T> extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: entry.key == value ? selected : null,
+                        border: outlined && enabled && entry.key == value
+                            ? Border.all(color: actions.onSoft, width: .75)
+                            : null,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -210,10 +237,16 @@ class _CompactSegments<T> extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: style.copyWith(
                           fontWeight: entry.key == value
-                              ? FontWeight.w600
+                              ? (outlinedSelection
+                                    ? FontWeight.w400
+                                    : FontWeight.w600)
                               : FontWeight.w400,
                           color: entry.key == value
-                              ? colors.primary
+                              ? (filledSelection
+                                    ? actions.onFill
+                                    : outlinedSelection
+                                    ? actions.onSoft
+                                    : colors.primary)
                               : colors.onSurfaceVariant,
                         ),
                       ),

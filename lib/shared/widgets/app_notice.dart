@@ -8,17 +8,19 @@ class AppNotice extends StatelessWidget {
   const AppNotice({
     required this.message,
     this.action,
+    this.backgroundColor,
     this.onAction,
     super.key,
   });
   final String message;
   final String? action;
+  final Color? backgroundColor;
   final VoidCallback? onAction;
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
     child: Material(
-      color: const Color(0xFF1F2430),
+      color: backgroundColor ?? const Color(0xFF1F2430),
       borderRadius: BorderRadius.circular(12),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),

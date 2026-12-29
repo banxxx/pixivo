@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../shared/theme/artwork_action_theme.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../shared/widgets/app_chip_label.dart';
 import '../../../../shared/widgets/page_header.dart';
@@ -53,12 +55,15 @@ Future<void> showBookmarkEditor(
       context: context,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
-      builder: (_) => ArtworkActionScopeGuard(
-        child: BookmarkEditSheet(
-          artwork: artwork,
-          editing: editing,
-          initialVisibility: initialVisibility,
-          session: session,
+      barrierColor: ArtworkActionTheme.scrim(context),
+      builder: (_) => ArtworkActionTheme(
+        child: ArtworkActionScopeGuard(
+          child: BookmarkEditSheet(
+            artwork: artwork,
+            editing: editing,
+            initialVisibility: initialVisibility,
+            session: session,
+          ),
         ),
       ),
     );
@@ -300,6 +305,13 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
     final stackActions =
         MediaQuery.sizeOf(context).width < 360 &&
         MediaQuery.textScalerOf(context).scale(12) > 18;
+    final dark = c.brightness == Brightness.dark;
+    final actions = AppActionColors.of(context);
+    final accent = actions.onSoft;
+    OutlineInputBorder tagBorder(BorderSide side) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: side,
+    );
     final cancel = TextButton(
       key: const ValueKey('bookmark-cancel'),
       style: artworkSheetButtonStyle(context, secondary: true),
@@ -344,6 +356,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
       title: l.detailCustomBookmark,
       subtitle: '${widget.artwork.title} · ${widget.artwork.artist.name}',
       sheetKey: 'bookmark-editor-sheet',
+      elevatedFrost: true,
       busy: busy,
       onClose: guard(_close),
       headerAction: locked
@@ -402,11 +415,13 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
               metadata: [
                 widget.artwork.artist.name,
                 if (bookmarkCount != null)
-                  l.detailBookmarkCount(bookmarkCount).replaceFirst(
-                    '$bookmarkCount',
-                    NumberFormat.decimalPattern(l.localeName)
-                        .format(bookmarkCount),
-                  ),
+                  l
+                      .detailBookmarkCount(bookmarkCount)
+                      .replaceFirst(
+                        '$bookmarkCount',
+                        NumberFormat.decimalPattern(l.localeName)
+                            .format(bookmarkCount),
+                      ),
                 if (widget.artwork.pageCount != null)
                   '${widget.artwork.pageCount}P',
               ].join(' · '),
@@ -431,7 +446,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                     style: const TextStyle(
                       fontSize: 12,
                       height: 18 / 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight(440),
                     ),
                   ),
                 ),
@@ -450,31 +465,49 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                 hintText: l.detailTagInput,
                 isDense: true,
                 prefixIconConstraints: const BoxConstraints(minWidth: 33),
-                prefixIconColor: c.brightness == Brightness.light
-                    ? const Color(0xFFA7ADB7)
-                    : c.onSurfaceVariant,
+                prefixIconColor: AppColors.commentMutedIconFor(c.brightness),
+                hintStyle: TextStyle(
+                  color: c.onSurfaceVariant,
+                  fontSize: 11,
+                  height: 16 / 11,
+                ),
                 filled: true,
-                fillColor: c.surfaceContainerLow,
+                fillColor: dark
+                    ? AppColors.commentInputDarkBackground
+                    : c.surfaceContainerLow,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 10,
                 ),
                 prefixIcon: const Padding(
                   padding: EdgeInsetsDirectional.only(start: 12, end: 7),
-                  child: Icon(Icons.tag, size: 14),
+                  child: AppGlyphIcon(AppGlyph.hashOutline, size: 14),
                 ),
                 suffixIcon: IconButton(
                   key: const ValueKey('bookmark-add-tag'),
                   highlightColor: Colors.transparent,
                   tooltip: l.bookmarkEditSheetLabel,
                   onPressed: locked ? null : guard(_addTag),
-                  color: c.primary,
+                  color: accent,
                   icon: const AppGlyphIcon(AppGlyph.plus, size: 14),
                 ),
                 errorText: _inputError,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
+                errorMaxLines: 4,
+                errorStyle: TextStyle(
+                  fontSize: 11,
+                  height: 16 / 11,
+                  color: c.error,
+                ),
+                border: tagBorder(BorderSide.none),
+                enabledBorder: tagBorder(
+                  dark
+                      ? const BorderSide(color: AppColors.commentInputDarkEdge)
+                      : BorderSide.none,
+                ),
+                focusedBorder: tagBorder(BorderSide(color: accent, width: 1.5)),
+                errorBorder: tagBorder(BorderSide(color: c.error)),
+                focusedErrorBorder: tagBorder(
+                  BorderSide(color: c.error, width: 1.5),
                 ),
               ),
               style: const TextStyle(fontSize: 11, height: 16 / 11),
@@ -493,7 +526,7 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                       style: TextStyle(
                         fontSize: 11,
                         height: 16 / 11,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: const FontWeight(440),
                         color: c.onSurfaceVariant,
                       ),
                     ),
@@ -518,7 +551,12 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                     InputChip(
                       key: ValueKey('bookmark-tag-$tag'),
                       label: Text(tag),
-                      labelStyle: const TextStyle(
+                      backgroundColor: actions.soft,
+                      shape: const StadiumBorder(),
+                      side: BorderSide.none,
+                      deleteIconColor: accent,
+                      labelStyle: TextStyle(
+                        color: accent,
                         fontFamily: 'Noto Sans SC',
                         fontSize: 10,
                         height: 1.4,
@@ -563,8 +601,8 @@ class _BookmarkEditorState extends ConsumerState<_BookmarkEditor> {
                   else
                     AppGlyphIcon(
                       _visibility == BookmarkVisibility.private
-                          ? AppGlyph.lock
-                          : AppGlyph.globe,
+                          ? AppGlyph.lockOutline
+                          : AppGlyph.globeOutline,
                       size: 11,
                       color: c.onSurfaceVariant,
                     ),

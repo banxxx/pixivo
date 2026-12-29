@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../core/images/image_source.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -104,7 +105,7 @@ class NetworkSourceRow extends ConsumerWidget {
                       fontSize: 12,
                       height: 18 / 12,
                       color: selected
-                          ? colors.primary
+                          ? AppActionColors.of(context).onSoft
                           : colors.onSurfaceVariant,
                     ),
                   ),
@@ -130,7 +131,10 @@ class NetworkSourceRow extends ConsumerWidget {
                   ),
                   child: Text(
                     s.networkEditSource,
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 ),
               ),
@@ -155,7 +159,7 @@ class NetworkSourceRow extends ConsumerWidget {
                     ? AppGlyphIcon(
                         AppGlyph.circleCheck,
                         size: 22,
-                        color: colors.primary,
+                        color: AppActionColors.of(context).onSoft,
                       )
                     : AppGlyphIcon(
                         AppGlyph.radioEmpty,
@@ -236,9 +240,14 @@ class NetworkRouteStatus extends ConsumerWidget {
               onPressed: controller.reloadImages,
               style: TextButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
+                textStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  fontSize: 13,
+                  height: 19 / 13,
+                  fontWeight: FontWeight.w400,
+                ),
                 backgroundColor: colors.brightness == Brightness.light
                     ? const Color(0xFFF5F6F8)
-                    : colors.surfaceContainerHigh,
+                    : colors.surfaceContainerLow,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -263,7 +272,11 @@ class NetworkRouteStatus extends ConsumerWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AppGlyphIcon(AppGlyph.infoOutline, size: 18, color: colors.primary),
+            AppGlyphIcon(
+              AppGlyph.infoOutline,
+              size: 18,
+              color: AppActionColors.of(context).onSoft,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(

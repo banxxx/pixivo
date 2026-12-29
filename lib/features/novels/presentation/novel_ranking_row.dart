@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_glyph.dart';
 import '../../discover/presentation/ranking_colors.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
+import 'novel_list_cover.dart';
 
 class NovelRankingRow extends ConsumerWidget {
   const NovelRankingRow({
@@ -17,11 +18,12 @@ class NovelRankingRow extends ConsumerWidget {
     required this.order,
     required this.hero,
     required this.large,
+    this.weeklyPreview = false,
     super.key,
   });
   final Novel novel;
   final int order;
-  final bool hero, large;
+  final bool hero, large, weeklyPreview;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(novelGateProvider(novel)) != null) {
@@ -40,7 +42,7 @@ class NovelRankingRow extends ConsumerWidget {
         : novel.author.name;
     final count = novel.bookmarkCount;
     final textLength = novel.textLength;
-    Widget cover() => AppImage(uri: novel.cover);
+
     String format(int value) =>
         (value < 10000
                 ? NumberFormat.decimalPattern(l.localeName)
@@ -92,6 +94,11 @@ class NovelRankingRow extends ConsumerWidget {
         .where((item) => item.trim().isNotEmpty && item != l.rankingNovels)
         .firstOrNull;
     final metadata = [author, ?tag, l.rankingNovels].join(' · ');
+    final details = weeklyPreview && tag != null
+        ? tag
+        : textLength == null
+        ? null
+        : l.novelRankLength(format(textLength));
     final displayOrder = order.toString().padLeft(2, '0');
     if (hero) {
       return InkWell(
@@ -101,84 +108,122 @@ class NovelRankingRow extends ConsumerWidget {
           borderRadius: BorderRadius.circular(8),
           child: Stack(
             children: [
-              Positioned.fill(child: cover()),
               const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0x330B0C0E), Color(0xD90B0C0E)],
-                    ),
-                  ),
-                ),
+                child: ColoredBox(color: Color(0xFF202631)),
               ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 96),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 18, 17),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        key: const ValueKey('nr-first-badge'),
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 20,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
+              if (novel.cover != null)
+                Positioned.fill(
+                  child: AppImage(
+                    uri: novel.cover,
+                    minDecodeWidth: 540,
+                    foreground: const IgnorePointer(
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: colors.rankingAction,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          ref.watch(demoInteractionsProvider)
-                              ? 'TOP $order'
-                              : l.novelRankOrder(displayOrder),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 9,
-                            height: 14 / 9,
-                            fontWeight: const FontWeight(460),
-                            color: colors.onRankingAction,
+                          gradient: LinearGradient(
+                            colors: [Color(0x880B0C0E), Color(0xC00B0C0E)],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        novel.title,
-                        maxLines: large ? 2 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          height: 25 / 17,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              metadata,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                height: 1.4,
-                                color: Color(0xB3FFFFFF),
-                              ),
+                    ),
+                    stateBuilder: (context, child, phase, retry) =>
+                        switch (phase) {
+                          AppImagePhase.ready => child,
+                          AppImagePhase.failed ||
+                          AppImagePhase.retrying => Align(
+                            alignment: Alignment.topRight,
+                            child: IconButton(
+                              key: const ValueKey('nr-cover-retry'),
+                              tooltip: l.retryImage,
+                              onPressed: retry,
+                              color: Colors.white,
+                              icon: retry == null
+                                  ? const SizedBox.square(
+                                      dimension: 18,
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const AppGlyphIcon(
+                                      AppGlyph.refresh,
+                                      size: 18,
+                                    ),
                             ),
                           ),
-                          if (count != null) ...[
-                            const SizedBox(width: 8),
-                            stat(overlay: true),
+                          _ => const SizedBox.shrink(),
+                        },
+                  ),
+                ),
+              IgnorePointer(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 96),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 18, 17),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          key: const ValueKey('nr-first-badge'),
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 20,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.rankingAction,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            ref.watch(demoInteractionsProvider)
+                                ? 'TOP $order'
+                                : l.novelRankOrder(displayOrder),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 9,
+                              height: 14 / 9,
+                              fontWeight: FontWeight.w600,
+                              color: colors.onRankingAction,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          novel.title,
+                          maxLines: large ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            height: 25 / 17,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                metadata,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  height: 1.4,
+                                  color: Color(0xB3FFFFFF),
+                                ),
+                              ),
+                            ),
+                            if (count != null) ...[
+                              const SizedBox(width: 8),
+                              stat(overlay: true),
+                            ],
                           ],
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -196,13 +241,17 @@ class NovelRankingRow extends ConsumerWidget {
       key: ValueKey('nr-row-${novel.id}'),
       onTap: open,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 88),
+        constraints: BoxConstraints(minHeight: weeklyPreview ? 84 : 88),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: EdgeInsets.symmetric(vertical: weeklyPreview ? 4 : 6),
           child: Row(
             children: [
               SizedBox(
-                width: large ? 56 : 36,
+                width: large
+                    ? 56
+                    : weeklyPreview
+                    ? 28
+                    : 36,
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: FittedBox(
@@ -211,8 +260,8 @@ class NovelRankingRow extends ConsumerWidget {
                       displayOrder,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 18,
-                        height: 22 / 18,
+                        fontSize: weeklyPreview ? 16 : 18,
+                        height: weeklyPreview ? 20 / 16 : 22 / 18,
                         fontFamily: 'Inter',
                         fontWeight: FontWeight.w700,
                         color: order <= 3
@@ -229,10 +278,10 @@ class NovelRankingRow extends ConsumerWidget {
                   key: ValueKey('nr-cover-${novel.id}'),
                   width: 56,
                   height: 76,
-                  child: cover(),
+                  child: NovelListCover(uri: novel.cover),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: weeklyPreview ? 10 : 12),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -246,7 +295,7 @@ class NovelRankingRow extends ConsumerWidget {
                         fontSize: 13,
                         height: 19 / 13,
                         color: colors.onSurface,
-                        fontWeight: const FontWeight(460),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -256,10 +305,10 @@ class NovelRankingRow extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: detailStyle,
                     ),
-                    if (textLength != null) ...[
+                    if (details != null) ...[
                       const SizedBox(height: 3),
                       Text(
-                        l.novelRankLength(format(textLength)),
+                        details,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: detailStyle.copyWith(

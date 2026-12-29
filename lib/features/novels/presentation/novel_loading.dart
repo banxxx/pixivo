@@ -231,7 +231,21 @@ class NovelDetailSkeleton extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 5),
-                  const AppSkeletonBlock(width: 118),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 4,
+                    children: [
+                      for (final width in [19.0, 19.0, 15.0])
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const AppSkeletonBlock(width: 12),
+                            const SizedBox(width: 3),
+                            AppSkeletonBlock(width: width),
+                          ],
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

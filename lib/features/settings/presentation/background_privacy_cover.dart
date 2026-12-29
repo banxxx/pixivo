@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../application/app_preferences_provider.dart';
 import '../application/background_privacy_provider.dart';
@@ -63,61 +64,71 @@ class _CoverState extends ConsumerState<BackgroundPrivacyCover>
 class PrivacyCoverContent extends StatelessWidget {
   const PrivacyCoverContent({super.key});
   @override
-  Widget build(BuildContext context) => Material(
-    key: const ValueKey('privacy-cover'),
-    color: Colors.white,
-    textStyle: const TextStyle(
-      fontFamily: 'Noto Sans SC',
-      fontFamilyFallback: ['Noto Sans JP', 'Inter'],
-      fontSize: 13,
-      color: Color(0xFF656D78),
-      decoration: TextDecoration.none,
-    ),
-    child: Center(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF6F7F9),
-                  borderRadius: BorderRadius.circular(16),
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final secondary = dark
+        ? AppColors.commentDarkTextSecondary
+        : const Color(0xFF656D78);
+    return Material(
+      key: const ValueKey('privacy-cover'),
+      color: dark ? AppColors.darkBackground : Colors.white,
+      textStyle: TextStyle(
+        fontFamily: 'Noto Sans SC',
+        fontFamilyFallback: const ['Noto Sans JP', 'Inter'],
+        fontSize: 13,
+        color: secondary,
+        decoration: TextDecoration.none,
+      ),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? AppColors.commentDarkSurface
+                        : const Color(0xFFF6F7F9),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: AppGlyphIcon(
+                    AppGlyph.eyeOff,
+                    size: 28,
+                    color: secondary,
+                  ),
                 ),
-                child: const AppGlyphIcon(
-                  AppGlyph.eyeOff,
-                  size: 28,
-                  color: Color(0xFF656D78),
+                const SizedBox(height: 16),
+                Text(
+                  'Pixivo',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 20,
+                    height: 24 / 20,
+                    fontWeight: FontWeight.w500,
+                    color: dark
+                        ? AppColors.commentDarkText
+                        : const Color(0xFF17181A),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Pixivo',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 20,
-                  height: 24 / 20,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF17181A),
+                const SizedBox(height: 16),
+                Text(
+                  context.l10n.privacyContentHidden,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 19 / 13,
+                    color: secondary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                context.l10n.privacyContentHidden,
-                style: const TextStyle(
-                  fontSize: 13,
-                  height: 19 / 13,
-                  color: Color(0xFF656D78),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

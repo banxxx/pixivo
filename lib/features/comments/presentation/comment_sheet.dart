@@ -73,6 +73,46 @@ ThemeData commentSheetTheme(BuildContext context) {
   return theme.copyWith(colorScheme: colors);
 }
 
+ThemeData novelCommentTheme(BuildContext context) {
+  final base = commentSheetTheme(context);
+  final actions = AppActionColors.of(context);
+  return base.copyWith(
+    colorScheme: base.colorScheme.copyWith(
+      surface: base.brightness == Brightness.dark
+          ? AppColors.commentDarkBackground
+          : AppColors.background,
+      primary: actions.fill,
+      onPrimary: actions.onFill,
+      primaryContainer: actions.soft,
+      onPrimaryContainer: actions.onSoft,
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: base.textButtonTheme.style?.copyWith(
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.disabled) ? null : actions.onSoft,
+        ),
+      ),
+    ),
+  );
+}
+
+ButtonStyle novelCommentActionStyle(BuildContext context) {
+  final actions = AppActionColors.of(context);
+  return FilledButton.styleFrom(
+    backgroundColor: actions.fill,
+    foregroundColor: actions.onFill,
+    minimumSize: const Size(48, 48),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    textStyle: const TextStyle(
+      fontFamily: 'Noto Sans SC',
+      fontSize: 14,
+      height: 20 / 14,
+      fontWeight: FontWeight.w500,
+    ),
+  ).withoutPressOverlay();
+}
+
 class CommentSheet extends StatelessWidget {
   const CommentSheet({
     required this.child,

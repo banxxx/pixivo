@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/artwork_action_theme.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_surface.dart';
@@ -10,16 +12,24 @@ import '../../../shared/widgets/app_switch.dart';
 import '../application/app_preferences_provider.dart';
 import '../domain/interaction_preferences.dart';
 
-class BookmarkBehaviorPage extends ConsumerStatefulWidget {
+class BookmarkBehaviorPage extends StatelessWidget {
   const BookmarkBehaviorPage({super.key});
   @override
-  ConsumerState<BookmarkBehaviorPage> createState() =>
+  Widget build(BuildContext context) =>
+      const ArtworkActionTheme(child: _BookmarkBehaviorBody());
+}
+
+class _BookmarkBehaviorBody extends ConsumerStatefulWidget {
+  const _BookmarkBehaviorBody();
+
+  @override
+  ConsumerState<_BookmarkBehaviorBody> createState() =>
       _BookmarkBehaviorPageState();
 }
 
 typedef _Change = InteractionPreferences Function(InteractionPreferences);
 
-class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
+class _BookmarkBehaviorPageState extends ConsumerState<_BookmarkBehaviorBody>
     with WidgetsBindingObserver {
   _Change? _retry;
   int _generation = 0, _version = 0;
@@ -82,6 +92,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
     final state = ref.watch(appPreferencesProvider),
         l = context.l10n,
         c = Theme.of(context).colorScheme;
+    final accent = AppActionColors.of(context).onSoft;
     final p = state.value.interaction,
         enabled = _active && !state.busy && !state.restoreFailed;
     final version = ++_version, generation = _generation, retry = _retry;
@@ -181,7 +192,11 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
         ),
         title: Text(
           l.detailBookmarkBehavior,
-          style: const TextStyle(fontSize: 17, height: 25 / 17),
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 17,
+            height: 25 / 17,
+          ),
         ),
       ),
       body: SafeArea(
@@ -219,6 +234,7 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                             Text(
                               l.detailBookmarkBehavior,
                               style: const TextStyle(
+                                fontWeight: FontWeight.w600,
                                 fontSize: 20,
                                 height: 29 / 20,
                               ),
@@ -290,8 +306,8 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                             : AppGlyph.radioEmpty,
                         size: 20,
                         color: p.bookmarkRange == item.$1
-                            ? c.primary
-                            : const Color(0xFFA7ADB7),
+                            ? accent
+                            : AppColors.commentMutedIconFor(c.brightness),
                       ),
                       selected: p.bookmarkRange == item.$1,
                       tap: enabled
@@ -314,7 +330,14 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                     AppGlyph.pointerClick,
                     AppSwitch(
                       value: p.directBookmark,
-                      alignTrackToEnd: true,
+                      trackPadding: const EdgeInsetsDirectional.only(
+                        start: 4,
+                        top: 2,
+                        bottom: 2,
+                      ),
+                      inactiveBorder: c.brightness == Brightness.dark
+                          ? AppColors.commentInputDarkEdge
+                          : null,
                       onChanged: enabled
                           ? (v) => save((p) => p.copyWith(directBookmark: v))
                           : null,
@@ -339,7 +362,14 @@ class _BookmarkBehaviorPageState extends ConsumerState<BookmarkBehaviorPage>
                     AppGlyph.bell,
                     AppSwitch(
                       value: p.bookmarkNotice,
-                      alignTrackToEnd: true,
+                      trackPadding: const EdgeInsetsDirectional.only(
+                        start: 4,
+                        top: 2,
+                        bottom: 2,
+                      ),
+                      inactiveBorder: c.brightness == Brightness.dark
+                          ? AppColors.commentInputDarkEdge
+                          : null,
                       onChanged: enabled
                           ? (v) => save((p) => p.copyWith(bookmarkNotice: v))
                           : null,

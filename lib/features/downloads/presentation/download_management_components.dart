@@ -1,21 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/theme/artwork_action_theme.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
+import '../../../shared/widgets/app_surface_shadow.dart';
 import '../application/download_manager.dart';
 import '../domain/download_models.dart';
+import 'download_style.dart';
 import 'download_labels.dart';
 
 enum DownloadTab { active, completed, failed }
-
-Color downloadDangerColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.light
-    ? const Color(0xFFFF4D4F)
-    : Theme.of(context).colorScheme.error;
 
 DownloadTab downloadTabFor(DownloadJob job) {
   if (job.isCompleted) return DownloadTab.completed;
@@ -45,21 +44,63 @@ class DownloadTextAction extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.danger = false,
+    this.icon,
+    this.semanticLabel,
+    this.muted = false,
+    this.alignEnd = false,
+    this.size = 11,
+    this.alignTop = false,
     super.key,
   });
   final String label;
   final VoidCallback? onPressed;
-  final bool danger;
+  final bool danger, muted, alignEnd, alignTop;
+  final Widget? icon;
+  final String? semanticLabel;
+  final double size;
   @override
   Widget build(BuildContext context) => TextButton(
     style: TextButton.styleFrom(
       minimumSize: const Size(48, 48),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      textStyle: downloadText(context, 11),
-      foregroundColor: danger ? Theme.of(context).colorScheme.error : null,
+      padding: EdgeInsets.fromLTRB(
+        alignEnd ? 0 : 2,
+        alignTop ? 5 : 0,
+        alignEnd ? 0 : 2,
+        0,
+      ),
+      alignment: alignTop
+          ? Alignment.topRight
+          : alignEnd
+          ? Alignment.centerRight
+          : Alignment.center,
+      textStyle: downloadText(context, size),
+      foregroundColor: danger
+          ? DownloadStyle.warning(context)
+          : muted
+          ? Theme.of(context).colorScheme.onSurfaceVariant
+          : AppActionColors.of(context).onSoft,
     ).withoutPressOverlay(),
     onPressed: onPressed,
-    child: Text(label, textAlign: TextAlign.center),
+    child: icon == null
+        ? Text(
+            label,
+            semanticsLabel: semanticLabel,
+            textAlign: TextAlign.center,
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              icon!,
+              const SizedBox(width: 3),
+              Flexible(
+                child: Text(
+                  label,
+                  semanticsLabel: semanticLabel,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
   );
 }
 
@@ -73,8 +114,17 @@ class DownloadStorageCard extends StatelessWidget {
   final VoidCallback? onCleanup;
   @override
   Widget build(BuildContext context) {
-    final s = context.l10n, colors = Theme.of(context).colorScheme;
+    final s = context.l10n, actions = AppActionColors.of(context);
     final available = state.usageKnown ? state.usage.availableBytes : null;
+    final share = state.usageKnown
+        ? downloadStorageShare(state.usage.usedBytes, available)
+        : null;
+    final usedLabel = s.downloadsPageChildren(
+      state.usageKnown ? downloadBytes(state.usage.usedBytes) : '—',
+    );
+    final availableLabel = available == null
+        ? s.downloadsPageChildren2
+        : s.downloadsPageChildren3(downloadBytes(available));
     return Padding(
       key: const ValueKey('downloads-storage-wrap'),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -91,56 +141,92 @@ class DownloadStorageCard extends StatelessWidget {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: .08),
+                    color: actions.soft,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
-                    child: AppGlyphIcon(
-                      AppGlyph.database,
-                      color: colors.primary,
+                    child: DownloadSymbolIcon(
+                      DownloadSymbol.drive,
+                      color: actions.onSoft,
                       size: 18,
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Stack(
+                    alignment: Alignment.topRight,
                     children: [
-                      Text(
-                        s.downloadManageStorage,
-                        style: downloadText(context, 12),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          Text(
-                            s.downloadsPageChildren(
-                              state.usageKnown
-                                  ? downloadBytes(state.usage.usedBytes)
-                                  : '—',
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(right: 52),
+                              child: Text(
+                                s.downloadManageStorage,
+                                style: downloadText(context, 12),
+                              ),
                             ),
-                            style: downloadText(context, 9, secondary: true),
-                          ),
-                          Text(
-                            available == null
-                                ? s.downloadsPageChildren2
-                                : s.downloadsPageChildren3(
-                                    downloadBytes(available),
+                            const SizedBox(height: 5),
+                            ExcludeSemantics(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: ColoredBox(
+                                  color: DownloadStyle.track(context),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: FractionallySizedBox(
+                                      widthFactor: share ?? 0,
+                                      child: ColoredBox(
+                                        key: const ValueKey(
+                                          'downloads-storage-used',
+                                        ),
+                                        color: actions.fill,
+                                        child: const SizedBox(height: 4),
+                                      ),
+                                    ),
                                   ),
-                            style: downloadText(context, 9, secondary: true),
-                          ),
-                        ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                Text(
+                                  usedLabel,
+                                  style: downloadText(
+                                    context,
+                                    9,
+                                    secondary: true,
+                                  ),
+                                ),
+                                Text(
+                                  availableLabel,
+                                  style: downloadText(
+                                    context,
+                                    9,
+                                    secondary: true,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      DownloadTextAction(
+                        label: s.downloadsPageChild4,
+                        size: 10,
+                        alignEnd: true,
+                        alignTop: true,
+                        onPressed: onCleanup,
                       ),
                     ],
                   ),
-                ),
-                DownloadTextAction(
-                  label: s.downloadsPageChild4,
-                  onPressed: onCleanup,
                 ),
               ],
             ),
@@ -165,7 +251,7 @@ class DownloadTabs extends StatelessWidget {
   Widget build(BuildContext context) => SingleChildScrollView(
     key: const ValueKey('downloads-tabs'),
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 6),
     child: Row(
       children: [
         for (final tab in DownloadTab.values)
@@ -174,9 +260,9 @@ class DownloadTabs extends StatelessWidget {
             child: TextButton(
               key: ValueKey('downloads-tab-${tab.name}'),
               style: TextButton.styleFrom(
-                minimumSize: const Size(48, 44),
+                minimumSize: const Size(48, 48),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
               onPressed: onChanged == null ? null : () => onChanged!(tab),
               child: Column(
@@ -207,7 +293,7 @@ class DownloadTabs extends StatelessWidget {
                           9,
                           secondary: selected != tab,
                           color: selected == tab
-                              ? Theme.of(context).colorScheme.primary
+                              ? AppActionColors.of(context).onSoft
                               : null,
                         ),
                       ),
@@ -218,7 +304,7 @@ class DownloadTabs extends StatelessWidget {
                     width: 18,
                     height: 2,
                     color: selected == tab
-                        ? Theme.of(context).colorScheme.primary
+                        ? AppActionColors.of(context).onSoft
                         : Colors.transparent,
                   ),
                 ],
@@ -235,7 +321,7 @@ class DownloadGroupLabel extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
     child: Text(label, style: downloadText(context, 10, secondary: true)),
   );
 }
@@ -251,65 +337,74 @@ class DownloadSheetFrame extends StatelessWidget {
   final List<Widget> children;
   final VoidCallback? onClose;
   @override
-  Widget build(BuildContext context) => AppFrostedModalSurface(
-    sheet: true,
-    child: SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        10,
-        20,
-        MediaQuery.paddingOf(context).bottom.clamp(16.0, double.infinity) +
-            MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: downloadText(context, 24, weight: FontWeight.w600),
+  Widget build(BuildContext context) => ArtworkActionTheme(
+    child: AppFrostedModalSurface(
+      sheet: true,
+      elevatedFrost: true,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          10,
+          20,
+          MediaQuery.paddingOf(context).bottom.clamp(16.0, double.infinity) +
+              MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              AppSheetCloseButton(
-                tooltip: context.l10n.close,
-                onPressed: onClose ?? () => Navigator.pop(context),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ...children,
-        ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: Text(title, style: downloadText(context, 24))),
+                AppSheetCloseButton(
+                  tooltip: context.l10n.close,
+                  onPressed: onClose ?? () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...children,
+          ],
+        ),
       ),
     ),
   );
 }
 
 class DownloadInsetPanel extends StatelessWidget {
-  const DownloadInsetPanel({required this.child, super.key});
+  const DownloadInsetPanel({
+    required this.child,
+    this.showShadow = false,
+    super.key,
+  });
   final Widget child;
+  final bool showShadow;
   @override
-  Widget build(BuildContext context) => Material(
-    borderRadius: BorderRadius.circular(16),
-    clipBehavior: Clip.antiAlias,
-    color: Theme.of(context).brightness == Brightness.light
-        ? const Color(0xFFF6F7F9)
-        : Theme.of(context).colorScheme.surfaceContainerLow,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final panel = Material(
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      color: DownloadStyle.panel(context),
+      child: child,
+    );
+    if (!showShadow) return panel;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: AppSurfaceShadow.card(context),
+      child: panel,
+    );
+  }
 }
 
 class DownloadEditActions extends StatelessWidget {
@@ -351,10 +446,14 @@ class DownloadEditActions extends StatelessWidget {
       FilledButton(
         key: const ValueKey('downloads-delete-selected'),
         style: style.copyWith(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.disabled) ? null : Colors.white,
+          ),
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.disabled)
                 ? null
-                : downloadDangerColor(context),
+                : DownloadStyle.danger(context),
           ),
         ),
         onPressed: onDelete,

@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_image.dart';
-import '../../../shared/widgets/app_surface.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../artworks/domain/artist.dart';
 import '../../artworks/domain/artwork.dart';
 import '../../artworks/presentation/widgets/artwork_image.dart';
@@ -16,6 +17,7 @@ import '../application/artist_list_controller.dart';
 import '../domain/artist_query.dart';
 import 'artist_avatar.dart';
 import 'artist_failure_message.dart';
+import 'artist_follow_button.dart';
 
 String followingDateLabel(BuildContext context, DateTime? value, DateTime now) {
   if (value == null) return context.l10n.followingDateUnknown;
@@ -82,13 +84,16 @@ class FollowingArtworkEntry extends ConsumerWidget {
           artist: artwork.artist,
           title: gated ? context.l10n.novelWidgetsTitle : artwork.title,
           date: artwork.createdAt,
+          glyph: artwork.kind == ArtworkKind.manga
+              ? AppGlyph.layoutGrid
+              : AppGlyph.commentBrush,
           kind: artwork.kind == ArtworkKind.manga
               ? context.l10n.manga
               : context.l10n.illustrations,
           route: '/artworks/${Uri.encodeComponent(artwork.id)}',
           thumbnail: ArtworkImage(
             artwork: artwork,
-            fit: BoxFit.contain,
+            fit: BoxFit.cover,
             compactPlaceholder: true,
           ),
         ),
@@ -117,11 +122,12 @@ class FollowingNovelEntry extends ConsumerWidget {
           artist: novel.author,
           title: gated ? context.l10n.novelWidgetsTitle : novel.title,
           date: novel.createdAt,
+          glyph: AppGlyph.book,
           kind: context.l10n.novels,
           route: '/novels/${Uri.encodeComponent(novel.id)}',
           thumbnail: gated || novel.cover == null
-              ? const Icon(Icons.menu_book_outlined, size: 20)
-              : AppImage(uri: novel.cover, fit: BoxFit.contain),
+              ? const Center(child: AppGlyphIcon(AppGlyph.book, size: 16))
+              : AppImage(uri: novel.cover, fit: BoxFit.cover),
         ),
       ],
     );
@@ -134,12 +140,14 @@ class FollowingTimelineTile extends StatelessWidget {
     required this.title,
     required this.date,
     required this.kind,
+    required this.glyph,
     required this.route,
     required this.thumbnail,
     super.key,
   });
   final Artist artist;
   final String title, kind, route;
+  final AppGlyph glyph;
   final DateTime? date;
   final Widget thumbnail;
   @override
@@ -152,7 +160,7 @@ class FollowingTimelineTile extends StatelessWidget {
               .formatTimeOfDay(TimeOfDay.fromDateTime(date!.toLocal()));
     void open() => context.push(route);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(16, 10, 20, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -189,7 +197,7 @@ class FollowingTimelineTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       Text(
@@ -210,7 +218,7 @@ class FollowingTimelineTile extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 12,
                                 height: 1.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
@@ -225,22 +233,44 @@ class FollowingTimelineTile extends StatelessWidget {
                         ],
                       ),
                     const SizedBox(height: 4),
-                    Text(
-                      '$kind · $title',
-                      maxLines: large ? 3 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10,
-                        height: 1.4,
-                        color: colors.onSurfaceVariant,
-                      ),
+                    Row(
+                      children: [
+                        AppGlyphIcon(
+                          glyph,
+                          size: 12,
+                          color: switch (glyph) {
+                            AppGlyph.book =>
+                              colors.brightness == Brightness.dark
+                                  ? const Color(0xFFFFD57A)
+                                  : const Color(0xFF986715),
+                            AppGlyph.layoutGrid =>
+                              colors.brightness == Brightness.dark
+                                  ? const Color(0xFFB69BFF)
+                                  : const Color(0xFF7959C7),
+                            _ => AppActionColors.of(context).onSoft,
+                          },
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            '$kind · $title',
+                            maxLines: large ? 3 : 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              height: 1.4,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           InkWell(
             key: ValueKey('following-thumbnail-$route'),
             onTap: open,
@@ -263,85 +293,155 @@ class FollowingRecommendations extends ConsumerWidget {
     final state = ref.watch(artistListProvider(query)),
         controller = ref.read(artistListProvider(query).notifier),
         l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.all(16),
-      child: AppSurface.frosted(
-        key: const ValueKey('following-recommendations'),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      key: const ValueKey('following-recommendations'),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.recommendedArtists,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+              Expanded(
+                child: Text(
+                  l.recommendedArtists,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colors.onSurfaceVariant,
                   ),
-                  TextButton(
-                    onPressed: () => context.push('/artists/recommended'),
-                    child: Text(
-                      l.followingMoreArtists,
-                      style: const TextStyle(fontSize: 10),
-                    ),
-                  ),
-                ],
+                ),
               ),
-              if (state.isInitialLoading)
-                const LinearProgressIndicator()
-              else if (state.initialError != null)
-                ArtistFailureMessage(
-                  error: state.initialError!,
-                  onRetry: controller.refresh,
-                )
-              else if (state.items.isEmpty)
-                Text(
-                  l.artistListPageTitle4,
-                  style: const TextStyle(fontSize: 11),
-                )
-              else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final item in state.items.take(3))
-                      InkWell(
-                        onTap: item.artist.id == null
-                            ? null
-                            : () => context.push(
-                                '/artists/${Uri.encodeComponent(item.artist.id!)}',
-                              ),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48),
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  alignment: Alignment.centerRight,
+                  foregroundColor: AppActionColors.of(context).onSoft,
+                ),
+                onPressed: () => context.push('/artists/recommended'),
+                child: Text(
+                  l.followingMoreArtists,
+                  style: const TextStyle(fontSize: 10),
+                ),
+              ),
+            ],
+          ),
+          if (state.isInitialLoading)
+            const LinearProgressIndicator()
+          else if (state.initialError != null)
+            ArtistFailureMessage(
+              error: state.initialError!,
+              onRetry: controller.refresh,
+            )
+          else if (state.items.isEmpty)
+            Text(l.artistListPageTitle4, style: const TextStyle(fontSize: 11))
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scaled = MediaQuery.textScalerOf(context).scale(10);
+                // Reserve an independent 48 px action without squeezing names
+                // into the avatar or reducing the author's tap target.
+                final width = ((constraints.maxWidth - 16) / 3).clamp(
+                  96 + scaled * 4.8,
+                  double.infinity,
+                );
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final (index, item)
+                          in state.items.take(3).indexed) ...[
+                        if (index != 0) const SizedBox(width: 8),
+                        Material(
+                          color: colors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(12),
+                          clipBehavior: Clip.antiAlias,
                           child: SizedBox(
-                            width: 94,
+                            width: width,
                             child: Row(
                               children: [
-                                ArtistAvatar(artist: item.artist, size: 28),
-                                const SizedBox(width: 6),
                                 Expanded(
-                                  child: Text(
-                                    item.artist.name,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 10),
+                                  child: InkWell(
+                                    key: ValueKey(
+                                      'following-recommendation-${item.artist.id}',
+                                    ),
+                                    onTap: item.artist.id == null
+                                        ? null
+                                        : () => context.push(
+                                            '/artists/${Uri.encodeComponent(item.artist.id!)}',
+                                          ),
+                                    child: Container(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 54,
+                                      ),
+                                      padding: const EdgeInsets.only(
+                                        left: 8,
+                                        top: 6,
+                                        bottom: 6,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          ArtistAvatar(
+                                            artist: item.artist,
+                                            size: 28,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  item.artist.name.isEmpty
+                                                      ? l.unknownArtist
+                                                      : item.artist.name,
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 10,
+                                                    height: 1.4,
+                                                  ),
+                                                ),
+                                                if (item
+                                                        .accountName
+                                                        ?.isNotEmpty ==
+                                                    true)
+                                                  Text(
+                                                    '@${item.accountName}',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 9,
+                                                      height: 1.4,
+                                                      color: colors
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
+                                ),
+                                ArtistFollowButton(
+                                  artist: item.artist,
+                                  iconOnly: true,
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-            ],
-          ),
-        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+        ],
       ),
     );
   }

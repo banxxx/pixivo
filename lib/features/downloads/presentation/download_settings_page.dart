@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_switch.dart';
 import '../application/download_action_scope.dart';
 import '../application/download_controller.dart';
 import '../domain/download_models.dart';
+import 'download_style.dart';
 import 'download_labels.dart';
 import 'download_management_components.dart';
 import 'download_scope_guard.dart';
@@ -34,6 +35,7 @@ Future<void> showDownloadSettings(BuildContext context) async {
   try {
     await showAppBottomSheet<void>(
       context: context,
+      barrierColor: DownloadStyle.scrim(context),
       backgroundColor: Colors.transparent,
       showDragHandle: false,
       builder: (_) => DownloadScopeGuard(
@@ -278,14 +280,15 @@ class _SettingsState extends ConsumerState<DownloadSettingsContent>
               const Divider(height: 1),
               _row(
                 context,
-                AppGlyph.layers,
+                AppGlyph.layersOutline,
                 s.downloadSettingsPageChildren,
                 s.downloadManageQueueHint,
                 SizedBox(
-                  width: double.infinity,
+                  width: large ? double.infinity : 204,
                   child: AppSegmentedControl<int>(
                     key: const ValueKey('downloads-concurrent'),
                     compact: true,
+                    filledSelection: true,
                     compactMinimumOptionWidth: 48,
                     compactTrackHeight: 28,
                     options: const {1: '1', 2: '2', 3: '3', 4: '4'},
@@ -299,12 +302,12 @@ class _SettingsState extends ConsumerState<DownloadSettingsContent>
                         : null,
                   ),
                 ),
-                stacked: true,
+                stacked: large,
               ),
               const Divider(height: 1),
               _row(
                 context,
-                AppGlyph.image,
+                AppGlyph.imageOutline,
                 s.downloadSettingsPageChildren2,
                 s.downloadManageQualityHint,
                 SizedBox(
@@ -312,6 +315,7 @@ class _SettingsState extends ConsumerState<DownloadSettingsContent>
                   child: AppSegmentedControl<DownloadQuality>(
                     key: const ValueKey('downloads-quality'),
                     compact: true,
+                    filledSelection: true,
                     compactTrackHeight: 28,
                     compactMinimumOptionWidth: 48,
                     options: {
@@ -397,7 +401,11 @@ class _SettingsState extends ConsumerState<DownloadSettingsContent>
   }) {
     final body = Row(
       children: [
-        AppGlyphIcon(icon, size: 18),
+        AppGlyphIcon(
+          icon,
+          size: 18,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: Column(

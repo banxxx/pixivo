@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../search/application/demo_search_order.dart';
+import '../../search/presentation/search_style.dart';
+import '../../discover/presentation/ranking_colors.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_loading.dart';
 import '../application/novel_providers.dart';
@@ -44,202 +46,239 @@ class NovelBrowsePage extends ConsumerWidget {
           (novel: weekly.items[i], order: i + 1),
     ].take(5).toList();
     final updating = state.isInitialLoading || state.isRefreshing;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 52,
-        leadingWidth: 48,
-        titleSpacing: 0,
-        centerTitle: false,
-        leading: IconButton(
-          key: const ValueKey('nd-back'),
-          tooltip: l.back,
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/discover'),
-          icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+    final colors = rankingColors(context);
+    final cardHeight = novelRecommendationHeight(context, large);
+    final shortcutStyle = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      minimumSize: const Size(48, 48),
+      foregroundColor: colors.primary,
+      textStyle: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(fontSize: 12, fontWeight: FontWeight.w400),
+    );
+    Widget recommendations() {
+      if (updating) {
+        return NovelRecommendationSkeleton(large: large, height: cardHeight);
+      }
+      if (state.initialError != null) {
+        return NovelDiscoveryMessage(
+          name: 'nd-recommend-error',
+          title: l.novelDiscoveryFailed,
+          detail: novelFailureLabel(state.initialError),
+          action: l.novelDiscoveryRetry,
+          onAction: controller.refresh,
+          height: cardHeight,
+        );
+      }
+      if (visible.isEmpty) {
+        return NovelDiscoveryMessage(
+          name: 'nd-recommend-empty',
+          title: state.items.isEmpty
+              ? l.novelDiscoveryEmpty
+              : l.novelDiscoveryHidden,
+          action: state.canLoadMore ? l.novelBrowsePageChild8 : l.retry,
+          onAction: state.canLoadMore
+              ? controller.loadMore
+              : controller.refresh,
+          height: cardHeight,
+        );
+      }
+      return SizedBox(
+        key: const ValueKey('nd-cards'),
+        height: cardHeight,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: visible.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 11),
+          itemBuilder: (_, i) =>
+              NovelRecommendationCard(novel: visible[i], large: large),
         ),
-        title: Text(
-          l.novelDiscoveryTitle,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        ),
-        actions: [
-          IconButton(
-            key: const ValueKey('novel-search'),
-            tooltip: l.novelBrowsePageTooltip2,
-            onPressed: () => context.push('/search?type=novel'),
-            icon: const AppGlyphIcon(AppGlyph.search, size: 22),
+      );
+    }
+
+    // At regular size the actions fit beside the shortcuts and short tags.
+    // Keep separate rows whenever the cards scroll or a tag needs more room.
+    final width = MediaQuery.sizeOf(context).width;
+    final regular =
+        !large &&
+        width >= 390 &&
+        MediaQuery.textScalerOf(context).scale(12) <= 13;
+    final trailingTag = visible.length < 3
+        ? null
+        : novelRecommendationTag(visible.last);
+    final shareTagSpace = regular && (trailingTag?.length ?? 0) <= 2;
+    return Theme(
+      data: searchTheme(context),
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: colors.surface,
+          foregroundColor: colors.onSurface,
+          toolbarHeight: 52,
+          leadingWidth: 48,
+          titleSpacing: 0,
+          centerTitle: false,
+          leading: IconButton(
+            key: const ValueKey('nd-back'),
+            tooltip: l.back,
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/discover'),
+            icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
           ),
-        ],
-      ),
-      bottomNavigationBar: Container(
-        key: const ValueKey('nd-footer'),
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        child: SizedBox(
-          height: large ? 36 : 23,
-          child: Center(
-            child: Text(
-              l.novelRankSourceOrder,
-              style: TextStyle(
-                fontSize: 9,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+          title: Text(
+            l.novelDiscoveryTitle,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          ),
+          actions: [
+            IconButton(
+              key: const ValueKey('novel-search'),
+              tooltip: l.novelBrowsePageTooltip2,
+              onPressed: () => context.push('/search?type=novel'),
+              icon: const AppGlyphIcon(AppGlyph.search, size: 22),
+            ),
+          ],
+        ),
+        bottomNavigationBar: Container(
+          key: const ValueKey('nd-footer'),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom,
+          ),
+          child: SizedBox(
+            height: large ? 36 : 23,
+            child: Center(
+              child: Text(
+                l.novelRankSourceOrder,
+                style: TextStyle(fontSize: 9, color: colors.onSurfaceVariant),
               ),
             ),
           ),
         ),
-      ),
-      body: Stack(
-        children: [
-          RefreshIndicator(
-            onRefresh: controller.refresh,
-            child: ListView(
-              key: PageStorageKey(('novel-discovery', scope)),
-              padding: EdgeInsets.zero,
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                SingleChildScrollView(
-                  key: const ValueKey('nd-shortcuts'),
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    children: [
-                      TextButton(
-                        key: const ValueKey('nd-rankings'),
-                        onPressed: () => context.push('/novels/rankings'),
-                        child: Text(
-                          l.novelDiscoveryRanking,
-                          style: const TextStyle(fontSize: 12),
+        body: Stack(
+          children: [
+            RefreshIndicator(
+              onRefresh: controller.refresh,
+              child: ListView(
+                key: PageStorageKey(('novel-discovery', scope)),
+                padding: EdgeInsets.zero,
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  NovelDiscoveryHeading(
+                    compact: regular,
+                    above: Padding(
+                      padding: EdgeInsets.only(right: regular ? 132 : 0),
+                      child: SingleChildScrollView(
+                        key: const ValueKey('nd-shortcuts'),
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Row(
+                          children: [
+                            TextButton(
+                              key: const ValueKey('nd-rankings'),
+                              style: shortcutStyle,
+                              onPressed: () => context.push('/novels/rankings'),
+                              child: Text(l.novelDiscoveryRanking),
+                            ),
+                            TextButton(
+                              key: const ValueKey('nd-bookmarks'),
+                              style: shortcutStyle,
+                              onPressed: () =>
+                                  context.push('/novels/bookmarks'),
+                              child: Text(l.novelBookmarksPageTitle2),
+                            ),
+                            TextButton(
+                              key: const ValueKey('nd-shelf'),
+                              style: shortcutStyle,
+                              onPressed: () =>
+                                  context.push('/reading?type=novel'),
+                              child: Text(l.novelDiscoveryShelf),
+                            ),
+                          ],
                         ),
-                      ),
-                      TextButton(
-                        key: const ValueKey('nd-bookmarks'),
-                        onPressed: () => context.push('/novels/bookmarks'),
-                        child: Text(
-                          l.novelBookmarksPageTitle2,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      TextButton(
-                        key: const ValueKey('nd-shelf'),
-                        onPressed: () => context.push('/reading?type=novel'),
-                        child: Text(
-                          l.novelDiscoveryShelf,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                NovelDiscoveryHeading(
-                  title: l.novelDiscoveryForYou,
-                  name: 'nd-recommend-heading',
-                  action: l.novelDiscoveryMore,
-                  onAction: () => context.push('/novels/recommended'),
-                  extra: IconButton(
-                    key: const ValueKey('nd-refresh'),
-                    tooltip: l.novelDiscoveryRefresh,
-                    onPressed: updating ? null : controller.refresh,
-                    icon: const AppGlyphIcon(AppGlyph.refresh, size: 18),
-                  ),
-                ),
-                if (state.refreshError != null && state.items.isNotEmpty)
-                  NovelError(state.refreshError, controller.refresh),
-                if (updating)
-                  NovelRecommendationSkeleton(large: large)
-                else if (state.initialError != null)
-                  NovelDiscoveryMessage(
-                    name: 'nd-recommend-error',
-                    title: l.novelDiscoveryFailed,
-                    detail: novelFailureLabel(state.initialError),
-                    action: l.novelDiscoveryRetry,
-                    onAction: controller.refresh,
-                    height: large ? 320 : 242,
-                  )
-                else if (visible.isEmpty)
-                  NovelDiscoveryMessage(
-                    name: 'nd-recommend-empty',
-                    title: state.items.isEmpty
-                        ? l.novelDiscoveryEmpty
-                        : l.novelDiscoveryHidden,
-                    action: state.canLoadMore
-                        ? l.novelBrowsePageChild8
-                        : l.retry,
-                    onAction: state.canLoadMore
-                        ? controller.loadMore
-                        : controller.refresh,
-                    height: large ? 320 : 242,
-                  )
-                else
-                  SizedBox(
-                    key: const ValueKey('nd-cards'),
-                    height: large ? 304 : 242,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: visible.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 11),
-                      itemBuilder: (_, i) => NovelRecommendationCard(
-                        novel: visible[i],
-                        large: large,
                       ),
                     ),
+                    title: l.novelDiscoveryForYou,
+                    name: 'nd-recommend-heading',
+                    action: updating
+                        ? l.novelDiscoveryUpdating
+                        : l.novelDiscoveryMore,
+                    updating: updating,
+                    onAction: () => context.push('/novels/recommended'),
+                    extra: IconButton(
+                      key: const ValueKey('nd-refresh'),
+                      tooltip: l.novelDiscoveryRefresh,
+                      color: colors.primary,
+                      disabledColor: colors.rankingMuted,
+                      onPressed: updating ? null : controller.refresh,
+                      icon: const AppGlyphIcon(AppGlyph.refresh, size: 18),
+                    ),
                   ),
-                NovelDiscoveryHeading(
-                  title: l.novelDiscoveryWeekly,
-                  name: 'nd-week-heading',
-                  action: l.novelDiscoveryWeekAction,
-                  onAction: () => context.push('/novels/rankings?mode=week'),
-                ),
-                if (weekly.isInitialLoading)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (weekly.initialError != null)
-                  NovelDiscoveryMessage(
-                    name: 'nd-week-error',
-                    title: l.novelDiscoveryWeekFailed,
-                    detail: novelFailureLabel(weekly.initialError),
-                    action: l.retry,
-                    onAction: weeklyController.refresh,
-                    height: 180,
-                  )
-                else ...[
-                  if (weekly.refreshError != null)
-                    NovelError(weekly.refreshError, weeklyController.refresh),
-                  if (hot.isEmpty)
+                  if (state.refreshError != null && state.items.isNotEmpty)
+                    NovelError(state.refreshError, controller.refresh),
+                  NovelDiscoveryHeading(
+                    compact: shareTagSpace,
+                    above: recommendations(),
+                    title: l.novelDiscoveryWeekly,
+                    name: 'nd-week-heading',
+                    action: l.novelDiscoveryWeekAction,
+                    onAction: () => context.push('/novels/rankings?mode=week'),
+                  ),
+                  if (weekly.isInitialLoading)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (weekly.initialError != null)
                     NovelDiscoveryMessage(
-                      name: 'nd-week-empty',
-                      title: weekly.items.isEmpty
-                          ? l.novelDiscoveryEmpty
-                          : l.novelDiscoveryHidden,
-                      action: l.novelDiscoveryWeekAction,
-                      onAction: () =>
-                          context.push('/novels/rankings?mode=week'),
+                      name: 'nd-week-error',
+                      title: l.novelDiscoveryWeekFailed,
+                      detail: novelFailureLabel(weekly.initialError),
+                      action: l.retry,
+                      onAction: weeklyController.refresh,
                       height: 180,
-                    ),
-                  for (final entry in hot)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        children: [
-                          NovelRankingRow(
-                            novel: entry.novel,
-                            order: entry.order,
-                            hero: false,
-                            large: large,
-                          ),
-                          const Divider(height: 1, thickness: 1),
-                        ],
+                    )
+                  else ...[
+                    if (weekly.refreshError != null)
+                      NovelError(weekly.refreshError, weeklyController.refresh),
+                    if (hot.isEmpty)
+                      NovelDiscoveryMessage(
+                        name: 'nd-week-empty',
+                        title: weekly.items.isEmpty
+                            ? l.novelDiscoveryEmpty
+                            : l.novelDiscoveryHidden,
+                        action: l.novelDiscoveryWeekAction,
+                        onAction: () =>
+                            context.push('/novels/rankings?mode=week'),
+                        height: 180,
                       ),
-                    ),
+                    for (final entry in hot)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          children: [
+                            NovelRankingRow(
+                              novel: entry.novel,
+                              order: entry.order,
+                              hero: false,
+                              weeklyPreview: true,
+                              large: large,
+                            ),
+                            Divider(
+                              height: 1,
+                              thickness: 1,
+                              color: colors.outlineVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          NovelConnectionRecoveryNotice(
-            query: recommendation,
-            buttonKey: const ValueKey('novel-browse-connection-refresh'),
-          ),
-        ],
+            NovelConnectionRecoveryNotice(
+              query: recommendation,
+              buttonKey: const ValueKey('novel-browse-connection-refresh'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -250,6 +289,7 @@ class NovelFeedList extends ConsumerWidget {
     required this.query,
     this.header,
     this.bottomPadding = 0,
+    this.moreLabelSize,
     this.emptyBuilder,
     this.itemBuilder,
     super.key,
@@ -257,11 +297,14 @@ class NovelFeedList extends ConsumerWidget {
   final NovelQuery query;
   final Widget? header;
   final double bottomPadding;
+  final double? moreLabelSize;
   final Widget Function(bool hasMore)? emptyBuilder;
   final Widget Function(BuildContext, Novel)? itemBuilder;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(novelFeedProvider(query));
+    final size =
+        moreLabelSize ?? (query.kind == NovelFeedKind.search ? 11.0 : null);
     final sampleOrder = query.kind == NovelFeedKind.search
         ? ref.watch(demoSearchOrderProvider(query))
         : null;
@@ -334,6 +377,20 @@ class NovelFeedList extends ConsumerWidget {
                 TextButton(
                   key: const ValueKey('nf-more'),
                   onPressed: controller.loadMore,
+                  style: size != null && state.loadMoreError == null
+                      ? TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant,
+                          textStyle: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                fontSize: size,
+                                height: 13 / size,
+                                fontWeight: FontWeight.w400,
+                              ),
+                        )
+                      : null,
                   child: Text(
                     state.loadMoreError != null
                         ? context.l10n.retryLoadMore

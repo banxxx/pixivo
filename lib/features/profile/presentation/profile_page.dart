@@ -317,30 +317,35 @@ class _SignedOutPanel extends ConsumerWidget {
         padding: EdgeInsets.fromLTRB(20, 20, 20, guest ? 20 : 18),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final compact =
-                constraints.maxWidth < 290 ||
-                MediaQuery.textScalerOf(context).scale(12) > 16;
+            final narrow = constraints.maxWidth < 290;
+            final enlarged = MediaQuery.textScalerOf(context).scale(12) > 16;
+            final compact = narrow || enlarged;
+            final stackAvatar = expired && narrow && enlarged;
+            final avatar = Container(
+              key: const ValueKey('profile-default-avatar'),
+              width: 58,
+              height: 58,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: guest ? tint.background : neutral.background,
+              ),
+              child: AppGlyphIcon(
+                guest ? AppGlyph.compass : AppGlyph.userRound,
+                size: guest ? 26 : 27,
+                color: guest ? tint.foreground : neutral.foreground,
+              ),
+            );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (stackAvatar) ...[
+                  Align(alignment: Alignment.centerLeft, child: avatar),
+                  const SizedBox(height: 8),
+                ],
                 Row(
                   children: [
-                    Container(
-                      key: const ValueKey('profile-default-avatar'),
-                      width: 58,
-                      height: 58,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: guest ? tint.background : neutral.background,
-                      ),
-                      child: AppGlyphIcon(
-                        guest ? AppGlyph.compass : AppGlyph.userRound,
-                        size: guest ? 26 : 27,
-                        color: guest ? tint.foreground : neutral.foreground,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
+                    if (!stackAvatar) ...[avatar, const SizedBox(width: 14)],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

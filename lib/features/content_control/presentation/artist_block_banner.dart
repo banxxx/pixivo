@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/widgets/app_surface.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -21,8 +23,10 @@ Future<bool> confirmDemoBlock(
   final scope = ref.read(blockingScopeProvider), l = context.l10n;
   final name = artist.name.trim().isEmpty ? l.unknownArtist : artist.name;
   final title = block ? l.blockDemoConfirm : l.blockDemoUndo;
+  final actions = AppActionColors.of(context);
   final accepted = await showAppDialog<bool>(
     context: context,
+    barrierColor: blockingScrim(context),
     builder: (context) => BlockingScopeGuard(
       expectedScope: scope,
       child: Dialog(
@@ -32,6 +36,7 @@ Future<bool> confirmDemoBlock(
         child: SizedBox(
           width: 340,
           child: AppFrostedModalSurface(
+            elevatedFrost: true,
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -83,6 +88,12 @@ Future<bool> confirmDemoBlock(
                       FilledButton.tonal(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(120, 48),
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onSurface,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerLow,
                         ),
                         onPressed: () => Navigator.pop(context, false),
                         child: Text(l.cancel),
@@ -92,11 +103,11 @@ Future<bool> confirmDemoBlock(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(120, 48),
                           backgroundColor: block
-                              ? Theme.of(context).colorScheme.error
-                              : null,
+                              ? blockingWarning(context)
+                              : actions.fill,
                           foregroundColor: block
-                              ? Theme.of(context).colorScheme.onError
-                              : null,
+                              ? Colors.white
+                              : actions.onFill,
                         ).withoutPressOverlay(),
                         onPressed: () => Navigator.pop(context, true),
                         child: Text(title),
@@ -129,8 +140,9 @@ class ArtistBlockBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = Theme.of(context).colorScheme, l = context.l10n;
-    return AppFrostedModalSurface(
-      borderRadius: BorderRadius.circular(16),
+    final actions = AppActionColors.of(context);
+    return AppSurface.frosted(
+      cornerRadius: 16,
       child: Container(
         key: ValueKey(work ? 'block-work-banner' : 'block-artist-banner'),
         constraints: const BoxConstraints(minHeight: 48),
@@ -196,9 +208,7 @@ class ArtistBlockBanner extends ConsumerWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: c.brightness == Brightness.light
-                      ? const Color(0xffeaf0ff)
-                      : c.primaryContainer,
+                  color: actions.soft,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
@@ -207,9 +217,7 @@ class ArtistBlockBanner extends ConsumerWidget {
                     fontSize: 11,
                     height: 16 / 11,
                     fontWeight: FontWeight.w500,
-                    color: c.brightness == Brightness.light
-                        ? c.primary
-                        : c.onPrimaryContainer,
+                    color: actions.onSoft,
                   ),
                 ),
               ),

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../domain/ugoira.dart';
 
 /// Read-only settings for the supported encoder; preview speed is not exported.
@@ -15,7 +17,7 @@ class UgoiraExportSettings extends StatelessWidget {
       fontSize: 12,
       height: 1.6,
       fontWeight: FontWeight.w400,
-      color: const Color(0xff656d78),
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
     Widget row(String key, String label, String value) => Container(
       key: ValueKey('ugoira-export-$key'),
@@ -30,7 +32,7 @@ class UgoiraExportSettings extends StatelessWidget {
             key: ValueKey('ugoira-export-$key-label'),
             style: body.copyWith(
               fontWeight: FontWeight.w500,
-              color: const Color(0xff17181a),
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 2),
@@ -53,18 +55,23 @@ class UgoiraExportSettings extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Container(
             key: const ValueKey('ugoira-export-gif'),
-            padding: const EdgeInsets.fromLTRB(12, 3, 12, 5),
+            padding: CollectionStyle.dark(context)
+                ? const EdgeInsets.fromLTRB(11, 2, 11, 4)
+                : const EdgeInsets.fromLTRB(12, 3, 12, 5),
             decoration: BoxDecoration(
-              color: const Color(0xffeaf0ff),
+              color: AppActionColors.of(context).soft,
               borderRadius: BorderRadius.circular(99),
+              border: CollectionStyle.dark(context)
+                  ? Border.all(color: AppActionColors.of(context).onSoft)
+                  : null,
             ),
             child: Text(
               'GIF',
               style: body.copyWith(
                 fontSize: 11,
                 height: 16 / 11,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xff2f6bff),
+                fontWeight: FontWeight.w500,
+                color: AppActionColors.of(context).onSoft,
               ),
             ),
           ),
@@ -87,11 +94,11 @@ class UgoiraExportSettings extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.info_outline,
-                key: ValueKey('ugoira-export-info'),
+                key: const ValueKey('ugoira-export-info'),
                 size: 16,
-                color: Color(0xff656d78),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
               Expanded(

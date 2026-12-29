@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_surface_shadow.dart';
 import '../../../shared/widgets/modal_action_session.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/presentation/widgets/artwork_image.dart';
@@ -260,7 +263,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
           leading: IconButton(
             onPressed: _guard(_back),
             tooltip: l.back,
-            icon: const Icon(Icons.chevron_left, size: 22),
+            icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 16),
           ),
           title: Text(
             _works ? l.spotDetailWorks : 'Pixivision',
@@ -273,13 +276,13 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                     key: const ValueKey('spot-top-browser'),
                     tooltip: l.spotDetailBrowser,
                     onPressed: _busy ? null : _guard(() => _browser(article)),
-                    icon: const Icon(Icons.open_in_new, size: 22),
+                    icon: const AppGlyphIcon(AppGlyph.externalLink, size: 20),
                   ),
                   IconButton(
                     key: const ValueKey('spot-more'),
                     tooltip: l.novelDetailMore,
                     onPressed: _guard(() => _share(article)),
-                    icon: const Icon(Icons.more_horiz, size: 22),
+                    icon: const AppGlyphIcon(AppGlyph.more, size: 20),
                   ),
                 ],
         ),
@@ -320,7 +323,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 16),
                                   Text(
                                     _ids(a).isEmpty
                                         ? l.spotDetailWorksUnknown
@@ -339,7 +342,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                             ),
                             if (_ids(a).isNotEmpty) _grid(a, large),
                             Padding(
-                              padding: const EdgeInsets.all(24),
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                               child: Text(
                                 l.spotDetailKnownOnly,
                                 textAlign: TextAlign.center,
@@ -368,18 +371,20 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                       constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1F2430),
+                        color: CollectionStyle.dark(context)
+                            ? const Color(0xFF394352)
+                            : const Color(0xFF1F2430),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
-                          Icon(
+                          AppGlyphIcon(
                             _retry
-                                ? Icons.error_outline
-                                : Icons.check_circle_outline,
+                                ? AppGlyph.circleAlert
+                                : AppGlyph.circleCheck,
                             color: _retry
-                                ? const Color(0xFFFF4F5D)
-                                : const Color(0xFF3BC7AA),
+                                ? const Color(0xFFFF6B6B)
+                                : const Color(0xFF34D399),
                             size: 16,
                           ),
                           const SizedBox(width: 8),
@@ -402,6 +407,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                                 l.retry,
                                 style: const TextStyle(
                                   fontSize: 11,
+                                  fontWeight: FontWeight.w400,
                                   color: Color(0xFF92B1FF),
                                 ),
                               ),
@@ -422,17 +428,17 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
       a.relatedArtworkIds.where((id) => id.trim().isNotEmpty).toSet().toList();
   Widget _hero(SpotlightArticle a, bool large) {
     final l = context.l10n;
-    return SizedBox(
+    final actions = AppActionColors.of(context);
+    return Stack(
       key: const ValueKey('spot-detail-hero'),
-      height: large ? 340 : 250,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (a.thumbnail != null)
-            AppImage(uri: a.thumbnail)
-          else
-            const ColoredBox(color: Color(0xFF656D78)),
-          const DecoratedBox(
+      children: [
+        Positioned.fill(
+          child: a.thumbnail != null
+              ? AppImage(uri: a.thumbnail)
+              : const ColoredBox(color: Color(0xFF656D78)),
+        ),
+        const Positioned.fill(
+          child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -441,10 +447,13 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
               ),
             ),
           ),
-          Align(
+        ),
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: large ? 340 : 250),
+          child: Align(
             alignment: Alignment.bottomLeft,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 28, 16, 14),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,20 +464,24 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
+                          horizontal: 8,
+                          vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2F6BFF),
-                          borderRadius: BorderRadius.circular(12),
+                          color: actions.fill,
+                          borderRadius: BorderRadius.circular(100),
                         ),
                         child: Text(
                           a.category.isEmpty
                               ? l.spotDetailCategory
                               : a.category,
-                          style: const TextStyle(
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
                             fontSize: 10,
-                            color: Colors.white,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                            color: actions.onFill,
                           ),
                         ),
                       ),
@@ -477,7 +490,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                           _date(a.publishedAt!),
                           style: const TextStyle(
                             fontSize: 9,
-                            color: Colors.white,
+                            color: Colors.white70,
                           ),
                         ),
                     ],
@@ -495,24 +508,42 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Pixivision',
-                    style: TextStyle(fontSize: 9, color: Colors.white),
+                  const Row(
+                    children: [
+                      AppGlyphIcon(
+                        AppGlyph.globe,
+                        size: 18,
+                        color: Colors.white70,
+                      ),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Pixivision',
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: Color(0xCCFFFFFF),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _body(SpotlightArticle a, bool large) {
     final l = context.l10n, ids = _ids(a);
+    final actions = AppActionColors.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final dark = CollectionStyle.dark(context);
     return Padding(
       key: const ValueKey('spot-detail-body'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -526,46 +557,73 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Icon(
-                Icons.public,
-                size: 28,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+          const SizedBox(height: 10),
+          Container(
+            constraints: const BoxConstraints(minHeight: 58),
+            padding: const EdgeInsetsDirectional.only(start: 12),
+            decoration: BoxDecoration(
+              color: dark ? CollectionStyle.panel(context) : colors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: dark ? colors.outlineVariant : const Color(0xFFEFF1F5),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Pixivision',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (a.publishedAt != null)
-                      Text(
-                        _date(a.publishedAt!),
+            ),
+            foregroundDecoration: AppSurfaceShadow.card(context),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: CollectionStyle.raised(context),
+                  ),
+                  child: AppGlyphIcon(
+                    AppGlyph.globe,
+                    size: 17,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Pixivision',
                         style: TextStyle(
                           fontSize: 10,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                  ],
+                      if (a.publishedAt != null)
+                        Text(
+                          _date(a.publishedAt!),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              IconButton(
-                key: const ValueKey('spot-original'),
-                tooltip: l.spotDetailBrowser,
-                onPressed: _busy ? null : _guard(() => _browser(a)),
-                icon: const Icon(Icons.open_in_new, size: 16),
-              ),
-            ],
+                IconButton(
+                  key: const ValueKey('spot-original'),
+                  tooltip: l.spotDetailBrowser,
+                  onPressed: _busy ? null : _guard(() => _browser(a)),
+                  icon: AppGlyphIcon(
+                    AppGlyph.externalLink,
+                    size: 14,
+                    color: _busy ? null : actions.onSoft,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
           Row(
             children: [
               Expanded(
@@ -579,10 +637,20 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
               ),
               TextButton(
                 key: const ValueKey('spot-all-works'),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerEnd,
+                  foregroundColor: actions.onSoft,
+                ),
                 onPressed: _guard(_showWorks),
                 child: Text(
-                  l.spotDetailAllWorks,
-                  style: const TextStyle(fontSize: 10),
+                  ids.isEmpty
+                      ? l.spotDetailAllWorks
+                      : '${l.spotDetailAllWorks} ${ids.length}',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ),
             ],
@@ -612,15 +680,29 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                 ],
               ],
             ),
-          const SizedBox(height: 18),
-          Text(
-            l.spotDetailKnownOnly,
-            style: TextStyle(
-              fontSize: 10,
-              height: 1.4,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          if (ids.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                AppGlyphIcon(
+                  AppGlyph.infoOutline,
+                  size: 12,
+                  color: colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    l.spotDetailKnownOnly,
+                    style: TextStyle(
+                      fontSize: 10,
+                      height: 1.4,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -659,7 +741,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
 
   Widget _bottom(SpotlightArticle a, bool large) {
     final l = context.l10n;
-    Widget action(String key, String text, IconData icon, VoidCallback onTap) =>
+    Widget action(String key, String text, AppGlyph icon, VoidCallback onTap) =>
         TextButton(
           key: ValueKey(key),
           onPressed: onTap,
@@ -670,7 +752,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              AppGlyphIcon(
                 icon,
                 size: 19,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -679,6 +761,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                 text,
                 style: TextStyle(
                   fontSize: 10,
+                  fontWeight: FontWeight.w400,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -691,13 +774,13 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
         action(
           'spot-works',
           l.spotDetailWorksAction,
-          Icons.photo_library_outlined,
+          AppGlyph.images,
           _guard(_showWorks),
         ),
         action(
           'spot-share',
           l.novelDetailShare,
-          Icons.share_outlined,
+          AppGlyph.shareOutline,
           _guard(() => _share(a)),
         ),
       ],
@@ -705,19 +788,19 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
     final browser = FilledButton(
       key: const ValueKey('spot-browser'),
       onPressed: _busy ? null : _guard(() => _browser(a)),
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(97, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-      ),
+      style: CollectionStyle.button(
+        context,
+        size: 12,
+      ).copyWith(minimumSize: const WidgetStatePropertyAll(Size(97, 48))),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.open_in_new, size: 14),
+          const AppGlyphIcon(AppGlyph.externalLink, size: 14),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               _busy ? l.spotDetailOpening : l.spotDetailBrowser,
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -757,14 +840,14 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
               Container(
                 width: 64,
                 height: 64,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEDF0F5),
+                decoration: BoxDecoration(
+                  color: CollectionStyle.raised(context),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.cloud_off_outlined,
                   size: 28,
-                  color: Color(0xFF656D78),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 12),
@@ -779,7 +862,10 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
               Text(
                 l.spotDetailFailedBody,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 10),
+                style: TextStyle(
+                  fontSize: 10,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 16),
               SizedBox(
@@ -787,9 +873,7 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                 child: FilledButton(
                   key: const ValueKey('spot-reload'),
                   onPressed: () => _reload(generation),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
+                  style: CollectionStyle.button(context, size: 14),
                   child: Text(l.novelReload),
                 ),
               ),
@@ -799,13 +883,11 @@ class _SpotlightDetailState extends ConsumerState<_SpotlightDetail>
                 child: TextButton(
                   key: const ValueKey('spot-discover'),
                   onPressed: _guard(() => context.go('/discover')),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerLow,
-                    foregroundColor: Theme.of(context).colorScheme.onSurface,
-                  ).withoutPressOverlay(),
+                  style: CollectionStyle.button(
+                    context,
+                    size: 14,
+                    secondary: true,
+                  ),
                   child: Text(l.spotDetailDiscover),
                 ),
               ),
@@ -864,7 +946,7 @@ class SpotlightWorkCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(compact ? 6 : 8),
                     child: SizedBox(
                       width: double.infinity,
                       height: compact ? 78 : 178,
@@ -876,18 +958,22 @@ class SpotlightWorkCard extends ConsumerWidget {
                     work.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: compact ? 9 : 14),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    work.artist.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: compact ? 10 : 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: compact ? 9 : 14,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  if (work.artist.name.isNotEmpty)
+                    Text(
+                      work.artist.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 10 : 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                 ],
               ),
             );

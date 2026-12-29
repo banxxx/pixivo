@@ -219,7 +219,12 @@ void main() {
     await p.open(const NovelSeriesPage(id: '810200'));
     final chapters = p.c.read(novelSeriesDetailProvider('810200')).chapters;
     expect(chapters.length, 12);
-    expect(find.text('148000'), findsOneWidget);
+    final total = find.descendant(
+      of: k('ns-stats'),
+      matching: find.text('14.8万'),
+    );
+    expect(total, findsOneWidget);
+    expect(t.widget<Text>(total).semanticsLabel, '148000');
     await p.tap('ns-reverse');
     expect(k('ns-chapter-810012'), findsOneWidget);
     await p.shot('series-final', [

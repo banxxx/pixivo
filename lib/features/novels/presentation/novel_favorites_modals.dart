@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../application/novel_action_scope.dart';
@@ -58,12 +60,12 @@ class NovelFavoriteConfirm extends StatelessWidget {
       child: FilledButton(
         key: ValueKey(yes ? 'nf-confirm' : 'nf-confirm-cancel'),
         onPressed: () => Navigator.pop(context, yes),
-        style: FilledButton.styleFrom(
-          backgroundColor: yes
-              ? const Color(0xFFFF4F5D)
-              : c.surfaceContainerLow,
-          foregroundColor: yes ? Colors.white : c.onSurface,
-        ).withoutPressOverlay(),
+        style: CollectionStyle.button(
+          context,
+          secondary: !yes,
+          destructive: yes,
+          size: 14,
+        ),
         child: Text(yes ? l.removeBookmark : l.cancel),
       ),
     );
@@ -71,6 +73,7 @@ class NovelFavoriteConfirm extends StatelessWidget {
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 25),
       child: AppFrostedModalSurface(
+        elevatedFrost: true,
         child: SizedBox(
           key: const ValueKey('nf-confirm-dialog'),
           width: 340,
@@ -78,7 +81,10 @@ class NovelFavoriteConfirm extends StatelessWidget {
               ? math.min(560, MediaQuery.sizeOf(context).height - 80)
               : 300,
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: large ? 24 : 42,
+            ),
             child: Column(
               children: [
                 Expanded(
@@ -89,13 +95,15 @@ class NovelFavoriteConfirm extends StatelessWidget {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFEFF1),
+                            color: CollectionStyle.warningSurface(context),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Icon(
-                            Icons.warning_amber_rounded,
-                            color: Color(0xFFFF4F5D),
-                            size: 24,
+                          child: Center(
+                            child: AppGlyphIcon(
+                              AppGlyph.triangleAlert,
+                              color: CollectionStyle.warning(context),
+                              size: 24,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -104,10 +112,10 @@ class NovelFavoriteConfirm extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 20,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w400,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
                         Text(
                           l.nfConfirmBody,
                           textAlign: TextAlign.center,
@@ -166,8 +174,47 @@ class _NovelFavoriteTagSheetState extends ConsumerState<NovelFavoriteTagSheet> {
     final tags = s.items
         .where((t) => t.name.toLowerCase().contains(_search.toLowerCase()))
         .toList();
+    final editing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final management = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextButton(
+          key: const ValueKey('nf-manage-tags'),
+          onPressed: () {
+            final router = GoRouter.of(context);
+            Navigator.pop(context);
+            router.push(
+              '/novels/bookmarks/tags?visibility=${widget.visibility.name}',
+            );
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l.ntManage,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const AppGlyphIcon(AppGlyph.chevronRight, size: 11),
+            ],
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            l.nfTagNote,
+            style: TextStyle(fontSize: 9, color: c.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
     return NovelSheetShell(
       key: const ValueKey('nf-tag-sheet'),
+      collection: true,
+      roomyHeader: true,
       height: 530,
       title: l.nfTagTitle,
       subtitle: l.nfTagScope(
@@ -180,41 +227,88 @@ class _NovelFavoriteTagSheetState extends ConsumerState<NovelFavoriteTagSheet> {
         children: [
           TextField(
             key: const ValueKey('nf-tag-search'),
-            onChanged: (v) => setState(() => _search = v),
-            decoration: InputDecoration(
-              hintText: l.nfTagSearch,
-              prefixIcon: const Icon(Icons.search, size: 18),
-            ),
+            onChanged: (v) => setState(() => _search = v.trim()),
+            style: const TextStyle(fontSize: 10),
+            decoration:
+                CollectionStyle.field(
+                  context,
+                  l.nfTagSearch,
+                  search: true,
+                  inset: true,
+                ).copyWith(
+                  prefixIcon: Center(
+                    child: AppGlyphIcon(
+                      AppGlyph.search,
+                      size: 14,
+                      color: c.onSurfaceVariant,
+                    ),
+                  ),
+                  prefixIconConstraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 36,
+                  ),
+                ),
           ),
           const SizedBox(height: 8),
           if (s.isInitialLoading || s.isRefreshing)
             const LinearProgressIndicator(),
-          ListTile(
-            key: const ValueKey('nf-tag-all'),
-            title: Text(
-              l.bookmarkTagsSheetTitle2,
-              style: const TextStyle(fontSize: 11),
-            ),
-            trailing: widget.selected == null
-                ? Icon(Icons.check, size: 16, color: c.primary)
-                : null,
-            onTap: () => Navigator.pop(context, ''),
-          ),
-          for (final tag in tags)
-            ListTile(
-              key: ValueKey('nf-tag-${tag.name}'),
-              dense: true,
-              title: Text(tag.name, style: const TextStyle(fontSize: 11)),
-              trailing: tag.name == widget.selected
-                  ? Icon(Icons.check, size: 16, color: c.primary)
-                  : tag.count == null
-                  ? null
-                  : Text(
-                      '${tag.count}',
-                      style: TextStyle(fontSize: 10, color: c.onSurfaceVariant),
+          Material(
+            color: CollectionStyle.panel(context),
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                ListTile(
+                  minTileHeight: 45,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                  key: const ValueKey('nf-tag-all'),
+                  title: Text(
+                    l.bookmarkTagsSheetTitle2,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  trailing: widget.selected == null
+                      ? AppGlyphIcon(
+                          AppGlyph.check,
+                          size: 14,
+                          color: AppActionColors.of(context).onSoft,
+                        )
+                      : null,
+                  onTap: () => Navigator.pop(context, ''),
+                ),
+                for (final tag in tags)
+                  ListTile(
+                    key: ValueKey('nf-tag-${tag.name}'),
+                    minTileHeight: 45,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                    title: Text(tag.name, style: const TextStyle(fontSize: 11)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (tag.count != null)
+                          Text(
+                            '${tag.count}',
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: c.onSurfaceVariant,
+                            ),
+                          ),
+                        SizedBox(
+                          width: 22,
+                          child: tag.name == widget.selected
+                              ? AppGlyphIcon(
+                                  AppGlyph.check,
+                                  size: 14,
+                                  color: AppActionColors.of(context).onSoft,
+                                )
+                              : null,
+                        ),
+                      ],
                     ),
-              onTap: () => Navigator.pop(context, tag.name),
+                    onTap: () => Navigator.pop(context, tag.name),
+                  ),
+              ],
             ),
+          ),
           if (s.initialError != null || s.refreshError != null)
             NovelError(s.initialError ?? s.refreshError, controller.refresh),
           if (s.loadMoreError != null) Text(novelFailureLabel(s.loadMoreError)),
@@ -226,28 +320,10 @@ class _NovelFavoriteTagSheetState extends ConsumerState<NovelFavoriteTagSheet> {
               onPressed: s.isLoadingMore ? null : controller.loadMore,
               child: Text(l.nfLoadMore),
             ),
+          if (editing) management,
         ],
       ),
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextButton(
-            key: const ValueKey('nf-manage-tags'),
-            onPressed: () {
-              final router = GoRouter.of(context);
-              Navigator.pop(context);
-              router.push(
-                '/novels/bookmarks/tags?visibility=${widget.visibility.name}',
-              );
-            },
-            child: Text(l.ntManage),
-          ),
-          Text(
-            l.nfTagNote,
-            style: TextStyle(fontSize: 9, color: c.onSurfaceVariant),
-          ),
-        ],
-      ),
+      footer: editing ? null : management,
     );
   }
 }

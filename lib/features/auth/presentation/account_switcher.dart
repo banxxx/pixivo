@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../core/images/image_cache_service_provider.dart';
+import '../../../shared/theme/app_surfaces.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -17,13 +19,14 @@ import '../application/auth_providers.dart';
 import '../application/auth_state.dart';
 import 'account_components.dart';
 import 'account_confirmation.dart';
+import 'account_theme.dart';
 
 Future<void> showAccountSwitcher(BuildContext context) =>
     showAppBottomSheet<void>(
       context: context,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
-      builder: (_) => const AccountSwitcher(),
+      builder: (_) => const AccountTheme(sheet: true, child: AccountSwitcher()),
     );
 
 class AccountSwitcher extends ConsumerWidget {
@@ -62,7 +65,11 @@ class AccountSwitcher extends ConsumerWidget {
       final epoch = state.accountEpoch;
       final action = await showAppDialog<String>(
         context: context,
+        barrierColor: Colors.transparent,
         builder: (dialogContext) => SimpleDialog(
+          backgroundColor: colors.brightness == Brightness.dark
+              ? colors.surfaceContainerLow
+              : colors.surface,
           title: Text(strings.accountSwitcherTooltip),
           children: [
             if (state.authorizationAvailable)
@@ -101,10 +108,22 @@ class AccountSwitcher extends ConsumerWidget {
     final desiredHeight = large
         ? availableHeight
         : 296.0 + state.accounts.length * 96;
-    return SizedBox(
+    // The page already has a scrim. When a dialog covers the switcher,
+    // only its sheet still needs dimming.
+    final covered = ModalRoute.isCurrentOf(context) == false;
+    return Container(
+      foregroundDecoration: covered
+          ? BoxDecoration(
+              color: AppSurfaces.of(context).scrim,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(22),
+              ),
+            )
+          : null,
       height: math.min(availableHeight, math.max(392.0, desiredHeight)),
       child: AccountModalSurface(
         sheet: true,
+        elevatedFrost: true,
         child: Column(
           children: [
             SizedBox(
@@ -135,7 +154,7 @@ class AccountSwitcher extends ConsumerWidget {
                             style: const TextStyle(
                               fontSize: 24,
                               height: 35 / 24,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -221,7 +240,7 @@ class AccountSwitcher extends ConsumerWidget {
                                                 style: const TextStyle(
                                                   fontSize: 15,
                                                   height: 22 / 15,
-                                                  fontWeight: FontWeight.w400,
+                                                  fontWeight: FontWeight.w600,
                                                 ),
                                               ),
                                               if (selected)
@@ -235,7 +254,7 @@ class AccountSwitcher extends ConsumerWidget {
                                                     color: colors.primary,
                                                     borderRadius:
                                                         BorderRadius.circular(
-                                                          6,
+                                                          99,
                                                         ),
                                                   ),
                                                   child: Text(
@@ -243,6 +262,8 @@ class AccountSwitcher extends ConsumerWidget {
                                                     style: TextStyle(
                                                       fontSize: 9,
                                                       height: 13 / 9,
+                                                      fontWeight:
+                                                          FontWeight.w600,
                                                       color: colors.onPrimary,
                                                     ),
                                                   ),
@@ -266,7 +287,8 @@ class AccountSwitcher extends ConsumerWidget {
                                       AppGlyphIcon(
                                         AppGlyph.circleCheck,
                                         size: 22,
-                                        color: colors.primary,
+                                        color: AppActionColors.of(context)
+                                            .onSoft,
                                       )
                                     else
                                       Padding(
@@ -277,6 +299,7 @@ class AccountSwitcher extends ConsumerWidget {
                                         child: Text(
                                           strings.accountSwitchAction,
                                           style: TextStyle(
+                                            fontWeight: FontWeight.w600,
                                             fontSize: 12,
                                             height: 17 / 12,
                                             color: colors.onSurfaceVariant,
@@ -378,7 +401,9 @@ class _Option extends StatelessWidget {
                         borderRadius: BorderRadius.circular(11),
                       ),
                       child: IconTheme(
-                        data: IconThemeData(color: colors.primary),
+                        data: IconThemeData(
+                          color: AppActionColors.of(context).onSoft,
+                        ),
                         child: icon!,
                       ),
                     ),
@@ -386,14 +411,20 @@ class _Option extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(fontSize: 14, height: 20 / 14),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    height: 20 / 14,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
               AppGlyphIcon(
                 AppGlyph.chevronRight,
                 size: 16,
-                color: colors.outline.withValues(alpha: .55),
+                color: colors.brightness == Brightness.dark
+                    ? colors.outline
+                    : colors.outline.withValues(alpha: .55),
               ),
             ],
           ),
@@ -409,9 +440,13 @@ Future<void> _confirmRemove(
   SavedAccount account,
 ) async {
   final epoch = ref.read(authStateProvider).accountEpoch;
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
+    barrierColor: Colors.transparent,
     builder: (context) => AlertDialog(
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Theme.of(context).colorScheme.surfaceContainerLow
+          : Theme.of(context).colorScheme.surface,
       title: Text(context.l10n.accountSwitcherChild3),
       content: Text(
         context.l10n.accountSwitcherContent((account.id).toString()),
@@ -423,6 +458,7 @@ Future<void> _confirmRemove(
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
+          style: TextButton.styleFrom(foregroundColor: accountDanger(context)),
           child: Text(context.l10n.accountSwitcherChild5),
         ),
       ],

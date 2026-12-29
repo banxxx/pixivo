@@ -6,15 +6,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/theme/app_surfaces.dart';
 import '../../../core/config/app_data_mode.dart';
 import '../../../core/network/pixiv_hosts.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
+import '../../../shared/widgets/app_surface_shadow.dart';
 import '../../settings/application/service_probe_providers.dart';
 import '../../settings/presentation/connection_diagnostics_dialog.dart';
 import '../application/auth_providers.dart';
 import '../application/auth_state.dart';
 import 'account_status.dart';
+import 'account_theme.dart';
 
 /// P1 uses bundled, explicitly approved decorative artwork, never account data.
 class LoginPage extends ConsumerWidget {
@@ -159,7 +162,7 @@ class LoginPage extends ConsumerWidget {
                             style: const TextStyle(
                               fontSize: 30,
                               height: 1.3,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -219,7 +222,7 @@ class LoginPage extends ConsumerWidget {
                                         style: const TextStyle(
                                           fontSize: 14,
                                           height: 20 / 14,
-                                          fontWeight: FontWeight.w400,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
                                     ),
@@ -267,7 +270,7 @@ class LoginPage extends ConsumerWidget {
                                         style: const TextStyle(
                                           fontSize: 14,
                                           height: 20 / 14,
-                                          fontWeight: FontWeight.w400,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
                                     ),
@@ -326,8 +329,10 @@ class LoginPage extends ConsumerWidget {
                                         .textTheme
                                         .bodySmall,
                                   ),
-                                if (account.isBusy)
+                                if (account.isBusy) ...[
+                                  const SizedBox(height: 8),
                                   const LinearProgressIndicator(),
+                                ],
                                 if (account.canCancelAuthorization)
                                   TextButton(
                                     onPressed: controller.cancelSignIn,
@@ -357,10 +362,10 @@ class LoginPage extends ConsumerWidget {
                             color: colors.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 4),
+
                         Wrap(
                           alignment: WrapAlignment.center,
-                          spacing: 12,
+                          spacing: 8,
                           children: [
                             for (final link in [
                               ('terms', strings.loginTerms),
@@ -379,7 +384,7 @@ class LoginPage extends ConsumerWidget {
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 4,
                                     ),
-                                    alignment: Alignment.topCenter,
+                                    alignment: Alignment.center,
                                     minimumSize: const Size(48, 48),
                                   ),
                                   child: Text(
@@ -458,20 +463,23 @@ class _WelcomeGallery extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, constraints) {
         final scale = math.min(1.0, constraints.maxWidth / 350);
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final radius = BorderRadius.circular(16);
         Widget artwork(String asset, double width, double height) => Container(
           width: width,
           height: height,
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: const Color(0xE6FFFFFF),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0629313D),
-                offset: Offset(0, 7),
-                blurRadius: 22,
-              ),
-            ],
+            color: dark
+                ? AccountTheme.raised.withAlpha(0xE6)
+                : const Color(0xE6FFFFFF),
+            borderRadius: radius,
+          ),
+          foregroundDecoration: AppSurfaceShadow.panel(
+            borderRadius: radius,
+            color: dark
+                ? AppSurfaces.darkRaisedShadow
+                : AppSurfaces.of(context).panelShadow,
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10),

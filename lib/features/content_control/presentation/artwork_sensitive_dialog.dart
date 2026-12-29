@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/artwork_action_theme.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -25,8 +27,10 @@ Future<bool?> showSensitiveArtworkDialog(
   final result = await showAppDialog<(bool, bool)>(
     context: context,
     useSafeArea: false,
-    builder: (_) =>
-        SensitiveArtworkDialog(artwork: artwork, leaveLabel: leaveLabel),
+    barrierColor: ArtworkActionTheme.scrim(context),
+    builder: (_) => ArtworkActionTheme(
+      child: SensitiveArtworkDialog(artwork: artwork, leaveLabel: leaveLabel),
+    ),
   );
   if (!context.mounted ||
       scope != ref.read(sensitiveContentScopeProvider) ||
@@ -73,6 +77,7 @@ class _SensitiveArtworkDialogState
           constraints: const BoxConstraints(maxWidth: 330),
           child: AppFrostedModalSurface(
             key: const ValueKey('sensitive-dialog'),
+            elevatedFrost: true,
             child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.all(20),
@@ -86,14 +91,16 @@ class _SensitiveArtworkDialogState
                       decoration: BoxDecoration(
                         color: colors.brightness == Brightness.light
                             ? const Color(0xFFFFF6E5)
-                            : colors.surfaceContainerHigh,
+                            : const Color(0xFF353024),
                         shape: BoxShape.circle,
                       ),
-                      child: const Center(
+                      child: Center(
                         child: AppGlyphIcon(
                           AppGlyph.eyeOffOutline,
                           size: 22,
-                          color: Color(0xFFB7791F),
+                          color: colors.brightness == Brightness.light
+                              ? const Color(0xFFB7791F)
+                              : const Color(0xFFE6BC6D),
                         ),
                       ),
                     ),
@@ -137,7 +144,9 @@ class _SensitiveArtworkDialogState
                           AppGlyphIcon(
                             AppGlyph.shieldCheck,
                             size: 13,
-                            color: colors.onSurfaceVariant,
+                            color: AppColors.commentMutedIconFor(
+                              colors.brightness,
+                            ),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -162,6 +171,8 @@ class _SensitiveArtworkDialogState
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Checkbox(
+                              activeColor: colors.primary,
+                              checkColor: colors.onPrimary,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(4),
                               ),
@@ -185,36 +196,58 @@ class _SensitiveArtworkDialogState
                       ),
                     ),
                     const SizedBox(height: 9),
-                    Row(
+                    LayoutBuilder(
                       key: const ValueKey('sensitive-buttons'),
-                      children: [
-                        Expanded(
-                          child: TextButton(
-                            key: const ValueKey('sensitive-leave'),
-                            style: artworkSheetButtonStyle(
-                              context,
-                              secondary: true,
-                            ),
-                            onPressed: () =>
-                                Navigator.pop(context, (false, false)),
-                            child: Text(widget.leaveLabel ?? l.cancel),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton.icon(
-                            key: const ValueKey('sensitive-continue'),
-                            style: artworkSheetButtonStyle(context),
-                            onPressed: () =>
-                                Navigator.pop(context, (true, _forSession)),
-                            icon: const Icon(
-                              Icons.visibility_outlined,
-                              size: 14,
-                            ),
-                            label: Text(l.contentSensitiveContinue),
-                          ),
-                        ),
-                      ],
+                      builder: (context, constraints) {
+                        final leave = TextButton(
+                          key: const ValueKey('sensitive-leave'),
+                          style:
+                              artworkSheetButtonStyle(
+                                context,
+                                secondary: true,
+                              ).copyWith(
+                                textStyle: const WidgetStatePropertyAll(
+                                  TextStyle(
+                                    fontFamily: 'Noto Sans SC',
+                                    fontSize: 12,
+                                    height: 17 / 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                          onPressed: () =>
+                              Navigator.pop(context, (false, false)),
+                          child: Text(widget.leaveLabel ?? l.cancel),
+                        );
+                        final proceed = FilledButton.icon(
+                          key: const ValueKey('sensitive-continue'),
+                          style: artworkSheetButtonStyle(context),
+                          onPressed: () =>
+                              Navigator.pop(context, (true, _forSession)),
+                          icon: const Icon(Icons.visibility_outlined, size: 14),
+                          label: Text(l.contentSensitiveContinue),
+                        );
+                        // Leave room for four characters, the eye icon and button padding.
+                        final labelWidth =
+                            MediaQuery.textScalerOf(context).scale(12) * 4;
+                        if ((constraints.maxWidth - 10) / 2 < labelWidth + 38) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              leave,
+                              const SizedBox(height: 10),
+                              proceed,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: leave),
+                            const SizedBox(width: 10),
+                            Expanded(child: proceed),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),

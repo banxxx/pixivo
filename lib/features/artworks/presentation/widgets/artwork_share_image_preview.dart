@@ -226,11 +226,15 @@ class _ArtworkShareImagePreviewState
     } finally {
       if (_isCurrent(owner, operation)) {
         setState(() => _busy = false);
-        if (copied) {
+        if (copied && mounted) {
+          final surface = AppActionFeedback.surface(context);
           widget.session.close(_route);
           presentAppActionFeedback(
             messenger,
-            appActionFeedback(message: l.detailLinkCopied),
+            appActionFeedback(
+              message: l.detailLinkCopied,
+              backgroundColor: surface,
+            ),
           );
         }
       }

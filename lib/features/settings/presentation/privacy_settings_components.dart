@@ -131,6 +131,9 @@ class PrivacySettingsRow extends StatelessWidget {
                     offset: const Offset(2, 0),
                     child: AppSwitch(
                       value: value!,
+                      inactiveBorder: colors.brightness == Brightness.dark
+                          ? colors.outline
+                          : null,
                       onChanged: onChanged,
                       disabledOpacity: paused ? .65 : null,
                       mutedWhenDisabled: paused,

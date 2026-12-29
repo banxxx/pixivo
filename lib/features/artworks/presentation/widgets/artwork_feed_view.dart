@@ -79,6 +79,7 @@ class ArtworkFeedSliver extends StatelessWidget {
     this.initialErrorTitle,
     this.retryLabel,
     this.fillRemaining = true,
+    this.loadMorePadding = const EdgeInsets.all(12),
     this.artworkSliver,
     this.emptyWidget,
     this.loadingWidget,
@@ -93,6 +94,7 @@ class ArtworkFeedSliver extends StatelessWidget {
   final String? initialErrorTitle;
   final String? retryLabel;
   final bool fillRemaining;
+  final EdgeInsetsGeometry loadMorePadding;
   final Widget? artworkSliver;
   final Widget? emptyWidget;
   final Widget? loadingWidget;
@@ -178,6 +180,7 @@ class ArtworkFeedSliver extends StatelessWidget {
           artworkSliver ?? ArtworkGrid(artworks: visible),
         SliverToBoxAdapter(
           child: _ArtworkFeedFooter(
+            loadMorePadding: loadMorePadding,
             state: state,
             onRefresh: onRefresh,
             onLoadMore: onLoadMore,
@@ -190,11 +193,13 @@ class ArtworkFeedSliver extends StatelessWidget {
 
 class _ArtworkFeedFooter extends StatelessWidget {
   const _ArtworkFeedFooter({
+    required this.loadMorePadding,
     required this.state,
     required this.onRefresh,
     required this.onLoadMore,
   });
 
+  final EdgeInsetsGeometry loadMorePadding;
   final ArtworkFeedState state;
   final Future<void> Function() onRefresh;
   final Future<void> Function({bool automatic}) onLoadMore;
@@ -230,7 +235,7 @@ class _ArtworkFeedFooter extends StatelessWidget {
     }
     if (state.canLoadMore) {
       return Padding(
-        padding: const EdgeInsets.all(12),
+        padding: loadMorePadding,
         child: Center(
           child: TextButton(
             onPressed: () => onLoadMore(),

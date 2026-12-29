@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../shared/theme/artwork_action_theme.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../../shared/theme/app_press.dart';
 import '../../../../core/images/image_cache_service_provider.dart';
 
@@ -64,10 +66,13 @@ Future<void> showArtworkShareSheet(
       context: context,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
-      builder: (_) => ArtworkShareSheet(
-        detail: detail,
-        session: session,
-        feedbackMessenger: feedbackMessenger,
+      barrierColor: ArtworkActionTheme.scrim(context),
+      builder: (_) => ArtworkActionTheme(
+        child: ArtworkShareSheet(
+          detail: detail,
+          session: session,
+          feedbackMessenger: feedbackMessenger,
+        ),
       ),
     );
   } finally {
@@ -227,10 +232,14 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
         if (copied) {
           final messenger =
               widget.feedbackMessenger ?? ScaffoldMessenger.maybeOf(context);
+          final surface = AppActionFeedback.surface(context);
           widget.session.close(_route);
           presentAppActionFeedback(
             messenger,
-            appActionFeedback(message: l.detailLinkCopied),
+            appActionFeedback(
+              message: l.detailLinkCopied,
+              backgroundColor: surface,
+            ),
           );
         } else {
           setState(() {
@@ -273,6 +282,8 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       ArtworkKind.ugoira => l.detailAnimation,
       ArtworkKind.unknown => null,
     };
+    final available = _active && !_busy && !_previewOpen;
+    final muted = AppColors.commentMutedIconFor(colors.brightness);
     Widget target(
       String key,
       String label,
@@ -282,9 +293,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       message: label,
       child: TextButton(
         key: ValueKey(key),
-        onPressed: !_active || _busy || _previewOpen || onTap == null
-            ? null
-            : guard(onTap),
+        onPressed: available && onTap != null ? guard(onTap) : null,
         style: TextButton.styleFrom(
           padding: EdgeInsets.zero,
           minimumSize: const Size(48, 66),
@@ -310,7 +319,9 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                 fontSize: 10,
                 height: 1.4,
                 fontWeight: FontWeight.w400,
-                color: onTap == null ? null : colors.onSurfaceVariant,
+                color: available && onTap != null
+                    ? colors.onSurfaceVariant
+                    : null,
               ),
             ),
             const SizedBox(height: 1),
@@ -326,9 +337,7 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       VoidCallback? action,
     ) => TextButton(
       key: ValueKey(key),
-      onPressed: !_active || _busy || _previewOpen || action == null
-          ? null
-          : guard(action),
+      onPressed: available && action != null ? guard(action) : null,
       style: TextButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 8),
         minimumSize: const Size(48, 48),
@@ -336,7 +345,11 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       ).withoutPressOverlay(),
       child: Row(
         children: [
-          AppGlyphIcon(glyph, size: 16, color: colors.onSurfaceVariant),
+          AppGlyphIcon(
+            glyph,
+            size: 16,
+            color: available && action != null ? colors.onSurfaceVariant : null,
+          ),
           const SizedBox(width: 9),
           Expanded(
             child: Column(
@@ -357,7 +370,9 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
                     fontSize: 10,
                     height: 1.4,
                     fontWeight: FontWeight.w400,
-                    color: colors.onSurfaceVariant,
+                    color: available && action != null
+                        ? colors.onSurfaceVariant
+                        : null,
                   ),
                 ),
               ],
@@ -366,12 +381,22 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
           AppGlyphIcon(
             AppGlyph.chevronRight,
             size: 14,
-            color: colors.brightness == Brightness.light
-                ? const Color(0xFFA7ADB7)
-                : colors.onSurfaceVariant,
+            color: available && action != null ? muted : null,
           ),
         ],
       ),
+    );
+    final cancel = TextButton(
+      key: const ValueKey('artwork-share-cancel'),
+      style: artworkSheetButtonStyle(context, secondary: true),
+      onPressed: !available
+          ? null
+          : guard(
+              _confirmReport
+                  ? () => setState(() => _confirmReport = false)
+                  : _close,
+            ),
+      child: Text(l.cancel),
     );
     return ArtworkActionSheet(
       title: l.detailShareTitle,
@@ -379,15 +404,45 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
       elevatedFrost: true,
       busy: _busy,
       onClose: guard(_close),
-      footer: SizedBox(
-        width: double.infinity,
-        child: TextButton(
-          key: const ValueKey('artwork-share-cancel'),
-          style: artworkSheetButtonStyle(context, secondary: true),
-          onPressed: !_active || _busy || _previewOpen ? null : guard(_close),
-          child: Text(l.cancel),
-        ),
-      ),
+      footer: !_confirmReport
+          ? SizedBox(width: double.infinity, child: cancel)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l.artworkContentMenuContent,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.5,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    SizedBox(width: 92, child: cancel),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const ValueKey('artwork-report-confirm'),
+                        style: artworkSheetButtonStyle(context),
+                        onPressed: available
+                            ? guard(() => _act(_ShareAction.report))
+                            : null,
+                        icon: const AppGlyphIcon(
+                          AppGlyph.externalLink,
+                          size: 14,
+                        ),
+                        label: Text(l.artworkContentMenuChild5),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(
@@ -461,40 +516,15 @@ class _ArtworkShareSheetState extends ConsumerState<ArtworkShareSheet> {
               valid
                   ? () {
                       if (_active && !_busy && !_previewOpen) {
-                        setState(() => _confirmReport = true);
+                        setState(() {
+                          _message = null;
+                          _confirmReport = true;
+                        });
                       }
                     }
                   : null,
             ),
-            const SizedBox(height: 3),
-            if (_confirmReport) ...[
-              Text(l.artworkContentMenuContent),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: !_active || _busy || _previewOpen
-                          ? null
-                          : guard(() {
-                              if (_active && !_busy && !_previewOpen) {
-                                setState(() => _confirmReport = false);
-                              }
-                            }),
-                      child: Text(l.cancel),
-                    ),
-                  ),
-                  Expanded(
-                    child: FilledButton(
-                      key: const ValueKey('artwork-report-confirm'),
-                      onPressed: !_active || _busy || _previewOpen
-                          ? null
-                          : guard(() => _act(_ShareAction.report)),
-                      child: Text(l.artworkContentMenuChild5),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            SizedBox(height: _confirmReport ? 8 : 3),
             if (_busy) const LinearProgressIndicator(),
             if (_message != null)
               Padding(

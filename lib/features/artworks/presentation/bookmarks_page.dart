@@ -3,7 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../auth/application/auth_providers.dart';
@@ -85,6 +86,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
     try {
       final result = await showAppBottomSheet<BookmarkTagFilter>(
         context: context,
+        barrierColor: CollectionStyle.scrim(context),
         showDragHandle: false,
         backgroundColor: Colors.transparent,
         builder: (_) => FavoritesScopeGuard(
@@ -123,6 +125,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
       if (!reconcileOnly) {
         final confirmed = await showAppDialog<bool>(
           context: context,
+          barrierColor: CollectionStyle.scrim(context),
           builder: (context) => FavoritesScopeGuard(
             scope: scope,
             child: Dialog(
@@ -135,6 +138,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 320),
                 child: AppFrostedModalSurface(
+                  elevatedFrost: true,
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
                     child: Column(
@@ -146,7 +150,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                           style: favoritesText(
                             context,
                             20,
-                            weight: FontWeight.w600,
+                            weight: FontWeight.w400,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -155,17 +159,26 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                           style: favoritesText(context, 13),
                         ),
                         const SizedBox(height: 16),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: Text(context.l10n.back),
-                        ),
-                        FilledButton(
-                          key: const ValueKey('favorites-confirm-remove'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(48, 48),
+                        CollectionDialogActions(
+                          cancel: FilledButton(
+                            style: CollectionStyle.button(
+                              context,
+                              secondary: true,
+                              size: 12,
+                            ),
+                            onPressed: () => Navigator.pop(context, false),
+                            child: Text(context.l10n.back),
                           ),
-                          onPressed: () => Navigator.pop(context, true),
-                          child: Text(context.l10n.bookmarksPageChild),
+                          confirm: FilledButton(
+                            key: const ValueKey('favorites-confirm-remove'),
+                            style: CollectionStyle.button(
+                              context,
+                              destructive: true,
+                              size: 12,
+                            ),
+                            onPressed: () => Navigator.pop(context, true),
+                            child: Text(context.l10n.bookmarksPageChild),
+                          ),
                         ),
                       ],
                     ),
@@ -245,14 +258,18 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
         _visibility = BookmarkVisibility.public;
       });
     });
-    final s = context.l10n, c = Theme.of(context).colorScheme;
+    final s = context.l10n;
     final userId = ref.watch(currentUserIdProvider);
     final scope = ref.watch(favoritesScopeProvider);
     if (userId == null) {
       return Scaffold(
         appBar: AppBar(
           title: Text(s.myBookmarks),
-          leading: BackButton(onPressed: _back),
+          leading: IconButton(
+            tooltip: s.back,
+            onPressed: _back,
+            icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+          ),
         ),
         body: const ArtworkLoginMessage(),
       );
@@ -312,7 +329,11 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                   onPressed: _busy ? null : () => setState(_clearSelection),
                   child: Text(s.cancel, style: const TextStyle(fontSize: 13)),
                 )
-              : BackButton(onPressed: _back),
+              : IconButton(
+                  tooltip: s.back,
+                  onPressed: _back,
+                  icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+                ),
           title: Text(
             _selecting
                 ? s.bookmarksPageTitle2('${_selected.length}')
@@ -320,7 +341,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
             style: favoritesText(
               context,
               _selecting ? 15 : 17,
-              weight: FontWeight.w600,
+              weight: _selecting ? FontWeight.w500 : FontWeight.w400,
             ),
           ),
           actions: [
@@ -352,14 +373,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                   child: FilledButton(
                     key: const ValueKey('bookmarks-remove-selected'),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      backgroundColor: c.brightness == Brightness.light
-                          ? const Color(0xFFFF4D4F)
-                          : c.error,
-                      foregroundColor: c.onError,
-                      textStyle: favoritesText(context, 11),
-                    ).withoutPressOverlay(),
+                    style: CollectionStyle.button(context, destructive: true),
                     onPressed: _busy || _selected.isEmpty || unknown > 0
                         ? null
                         : () => _removeSelected(items),

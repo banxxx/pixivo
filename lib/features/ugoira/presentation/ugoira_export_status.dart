@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../domain/ugoira.dart';
 
 TextStyle ugoiraStatusText(BuildContext context) =>
@@ -8,7 +10,7 @@ TextStyle ugoiraStatusText(BuildContext context) =>
       fontSize: 12,
       height: 19 / 12,
       fontWeight: FontWeight.w400,
-      color: const Color(0xff656d78),
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
 
 /// Compact status copy grows with text scale inside the sheet's scroll body.
@@ -46,7 +48,7 @@ class UgoiraExportNotice extends StatelessWidget {
             style: ugoiraStatusText(context).copyWith(
               fontSize: 10,
               height: 1.6,
-              color: danger ? const Color(0xffff4d4f) : null,
+              color: danger ? CollectionStyle.warning(context) : null,
             ),
           ),
         ),
@@ -77,7 +79,7 @@ class UgoiraExportProgress extends StatelessWidget {
           label,
           key: const ValueKey('ugoira-export-progress-label'),
           style: ugoiraStatusText(context).copyWith(
-            color: const Color(0xff17181a),
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -91,8 +93,8 @@ class UgoiraExportProgress extends StatelessWidget {
             borderRadius: BorderRadius.circular(3),
             stopIndicatorRadius: 0,
             trackGap: 0,
-            color: const Color(0xff2f6bff),
-            backgroundColor: const Color(0xffedf0f5),
+            color: AppActionColors.of(context).onSoft,
+            backgroundColor: CollectionStyle.raised(context),
             semanticsLabel: s.ugoiraExportingTitle,
             semanticsValue: progress.fraction == null ? label : null,
           ),
@@ -107,10 +109,10 @@ class UgoiraExportProgress extends StatelessWidget {
         UgoiraExportNotice(
           name: 'ugoira-export-after-hint',
           message: s.ugoiraAfterExportHint,
-          icon: const Icon(
+          icon: Icon(
             Icons.info_outline,
             size: 16,
-            color: Color(0xff656d78),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 8),

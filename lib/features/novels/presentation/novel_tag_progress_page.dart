@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../application/novel_favorites_providers.dart';
 import '../application/novel_tag_job.dart';
 import 'novel_favorites_widgets.dart';
@@ -40,6 +43,11 @@ class NovelTagProgressPage extends ConsumerWidget {
                   height: large ? 76 : 48,
                   child: s.busy
                       ? FilledButton(
+                          style: CollectionStyle.button(
+                            context,
+                            secondary: true,
+                            size: 12,
+                          ),
                           key: const ValueKey('nt-stop'),
                           onPressed: s.stopRequested
                               ? null
@@ -51,15 +59,25 @@ class NovelTagProgressPage extends ConsumerWidget {
                       : Row(
                           children: [
                             Expanded(
-                              child: TextButton(
+                              child: FilledButton(
+                                style: CollectionStyle.button(
+                                  context,
+                                  secondary: s.unresolved,
+                                  size: 12,
+                                ),
                                 key: const ValueKey('nt-job-done'),
                                 onPressed: back,
                                 child: Text(l.done),
                               ),
                             ),
+                            if (s.unresolved) const SizedBox(width: 10),
                             if (s.unresolved)
                               Expanded(
                                 child: FilledButton(
+                                  style: CollectionStyle.button(
+                                    context,
+                                    size: 12,
+                                  ),
                                   key: const ValueKey('nt-job-retry'),
                                   onPressed: controller.retry,
                                   child: Text(
@@ -78,6 +96,7 @@ class NovelTagProgressPage extends ConsumerWidget {
             : null,
         body: s.entries.isEmpty
             ? NovelFavoriteStatus(
+                tags: true,
                 title: l.ntJobEmpty,
                 message: l.ntEmptyHint,
                 action: l.done,
@@ -93,19 +112,27 @@ class NovelTagProgressPage extends ConsumerWidget {
                       horizontal: 16,
                       vertical: 10,
                     ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        l.ntProgress(
-                          s.tag,
-                          s.results.length.toString(),
-                          s.entries.length.toString(),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            s.tag,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: c.onSurfaceVariant,
+                            ),
+                          ),
                         ),
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: c.onSurfaceVariant,
+                        Text(
+                          l.ntOrder,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: c.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                   Expanded(
@@ -117,55 +144,87 @@ class NovelTagProgressPage extends ConsumerWidget {
                           Text(
                             l.ntProgress(
                               s.tag,
-                              s.results.length.toString(),
+                              s.processed.toString(),
                               s.entries.length.toString(),
                             ),
                             style: const TextStyle(fontSize: 13),
                           ),
                           const SizedBox(height: 14),
                           LinearProgressIndicator(
-                            value: s.results.length / s.entries.length,
+                            minHeight: 4,
+                            borderRadius: BorderRadius.circular(2),
+                            backgroundColor: CollectionStyle.raised(context),
+                            color: AppActionColors.of(context).onSoft,
+                            value: s.processed / s.entries.length,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            s.verifying ? l.ntVerifying : l.ntEditing,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: c.onSurfaceVariant,
+                            ),
                           ),
                           const SizedBox(height: 16),
-                          Text(
-                            l.nfOnlyLoaded,
-                            style: const TextStyle(fontSize: 10),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              children: [
+                                AppGlyphIcon(
+                                  AppGlyph.infoOutline,
+                                  size: 15,
+                                  color: c.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    l.ntResumeHint,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: c.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ] else ...[
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Text(
-                              s.remaining.isEmpty
-                                  ? l.ntSuccess(s.added.length.toString())
-                                  : l.ntResult(
-                                      s.added.length.toString(),
-                                      s.remaining.length.toString(),
+                            child: Row(
+                              children: [
+                                if (s.remaining.isNotEmpty) ...[
+                                  AppGlyphIcon(
+                                    AppGlyph.circleAlert,
+                                    size: 14,
+                                    color: CollectionStyle.warning(context),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    s.remaining.isEmpty
+                                        ? l.ntSuccess(s.added.length.toString())
+                                        : l.ntResult(
+                                            s.added.length.toString(),
+                                            s.remaining.length.toString(),
+                                          ),
+                                    key: const ValueKey('nt-job-result'),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: s.remaining.isEmpty
+                                          ? AppActionColors.of(context).onSoft
+                                          : CollectionStyle.warning(context),
                                     ),
-                              key: const ValueKey('nt-job-result'),
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: s.remaining.isEmpty
-                                    ? c.primary
-                                    : c.error,
-                              ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           if (s.uncertain)
                             Text(
                               l.ntUncertain,
                               style: const TextStyle(fontSize: 11),
-                            ),
-                          if (s.unresolved && !s.uncertain)
-                            TextButton(
-                              key: const ValueKey('nt-dismiss-known'),
-                              onPressed: () {
-                                if (controller.dismissKnownFailures()) back();
-                              },
-                              child: Text(
-                                l.ntDismissKnown,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 10),
-                              ),
                             ),
                           for (final n in s.entries.where(
                             (n) => s.remaining.contains(n.id),
@@ -178,25 +237,46 @@ class NovelTagProgressPage extends ConsumerWidget {
                               )
                             else
                               NovelFavoriteRow(
+                                result: true,
                                 novel: n,
                                 onOpen: null,
                                 onEdit: null,
                               ),
-                            Text(
-                              s.results[n.id] == NovelTagOutcome.full
-                                  ? l.ntFullItem
-                                  : s.results[n.id] == NovelTagOutcome.uncertain
-                                  ? l.ntUncertain
-                                  : s.results[n.id] == null
-                                  ? l.ntNotStarted
-                                  : l.nfFailure,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: c.onSurfaceVariant,
+                            if (!favoriteRevoked(s.errors[n.id]))
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 68,
+                                  bottom: 6,
+                                ),
+                                child: Text(
+                                  s.results[n.id] == NovelTagOutcome.full
+                                      ? l.ntFullItem
+                                      : s.results[n.id] ==
+                                            NovelTagOutcome.uncertain
+                                      ? l.ntUnconfirmed
+                                      : s.results[n.id] == null
+                                      ? l.ntNotStarted
+                                      : l.ntNotAdded,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: c.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
-                            ),
                             const Divider(height: 1),
                           ],
+                          if (s.unresolved && !s.uncertain)
+                            TextButton(
+                              key: const ValueKey('nt-dismiss-known'),
+                              onPressed: () {
+                                if (controller.dismissKnownFailures()) back();
+                              },
+                              child: Text(
+                                l.ntDismissKnown,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 10),
+                              ),
+                            ),
                         ],
                       ],
                     ),

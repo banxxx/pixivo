@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/page_header.dart';
@@ -51,27 +54,65 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     setState(() => _working = true);
     final confirmed = await showAppDialog<bool>(
       context: context,
+      barrierColor: CollectionStyle.scrim(context),
       builder: (context) => HistoryScopeGuard(
         scope: scope,
         child: all
             ? const HistoryConfirmation(browsing: true)
-            : AlertDialog(
-                scrollable: true,
-                title: Text(context.l10n.historyPageTitle),
-                content: Text(
-                  context.l10n.historyPageContent(ids.length.toString()),
+            : Dialog(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                constraints: const BoxConstraints(maxWidth: 320),
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(context.l10n.cancel),
+                child: AppFrostedModalSurface(
+                  elevatedFrost: true,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          context.l10n.historyPageTitle,
+                          textAlign: TextAlign.center,
+                          style: historyText(context, 20),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          context.l10n.historyPageContent(
+                            ids.length.toString(),
+                          ),
+                          textAlign: TextAlign.center,
+                          style: historyText(context, 12, secondary: true),
+                        ),
+                        const SizedBox(height: 16),
+                        CollectionDialogActions(
+                          cancel: FilledButton(
+                            style: CollectionStyle.button(
+                              context,
+                              secondary: true,
+                              size: 12,
+                            ),
+                            onPressed: () => Navigator.pop(context, false),
+                            child: Text(context.l10n.cancel),
+                          ),
+                          confirm: FilledButton(
+                            key: const ValueKey('history-confirm-selected'),
+                            style: CollectionStyle.button(
+                              context,
+                              destructive: true,
+                              size: 12,
+                            ),
+                            onPressed: () => Navigator.pop(context, true),
+                            child: Text(context.l10n.downloadsPageChild2),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  FilledButton(
-                    key: const ValueKey('history-confirm-selected'),
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(context.l10n.downloadsPageChild2),
-                  ),
-                ],
+                ),
               ),
       ),
     );
@@ -104,34 +145,78 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     final scope = ref.read(historyActionScopeProvider);
     final result = await showAppBottomSheet<HistoryRange>(
       context: context,
+      barrierColor: CollectionStyle.scrim(context),
+      backgroundColor: Colors.transparent,
+      showDragHandle: false,
       builder: (context) => HistoryScopeGuard(
         scope: scope,
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    context.l10n.historyRangeTitle,
-                    style: historyText(context, 17, weight: FontWeight.w600),
+        child: AppFrostedModalSurface(
+          sheet: true,
+          elevatedFrost: true,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
-                ),
-                for (final range in HistoryRange.values)
-                  ListTile(
-                    key: ValueKey('history-range-${range.name}'),
-                    selected: range == _range,
-                    title: Text(historyRangeLabel(context, range)),
-                    trailing: range == _range ? const Icon(Icons.check) : null,
-                    onTap: () => Navigator.pop(context, range),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      context.l10n.historyRangeTitle,
+                      style: historyText(context, 20),
+                    ),
                   ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(context.l10n.cancel),
-                ),
-              ],
+                  Material(
+                    color: CollectionStyle.panel(context),
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        for (final range in HistoryRange.values)
+                          ListTile(
+                            key: ValueKey('history-range-${range.name}'),
+                            selected: range == _range,
+                            selectedColor: AppActionColors.of(context).onSoft,
+                            minTileHeight: 48,
+                            title: Text(
+                              historyRangeLabel(context, range),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                            trailing: range == _range
+                                ? const AppGlyphIcon(AppGlyph.check, size: 16)
+                                : null,
+                            onTap: () => Navigator.pop(context, range),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    style: CollectionStyle.button(
+                      context,
+                      secondary: true,
+                      size: 12,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(context.l10n.cancel),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -175,7 +260,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
         appBar: AppBar(
           toolbarHeight: 52,
           titleSpacing: 0,
-          leadingWidth: 46,
+          leadingWidth: 48,
           leading: IconButton(
             tooltip: s.back,
             onPressed: busy ? null : _back,
@@ -185,7 +270,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             _selecting
                 ? s.bookmarksPageTitle2(_selected.length.toString())
                 : s.historyPageTitle2,
-            style: historyText(context, 17, weight: FontWeight.w600),
+            style: historyText(context, 17),
           ),
           actions: [
             IconButton(
@@ -221,13 +306,15 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   height: 32,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: colors.surfaceContainerLow,
+                    color: CollectionStyle.panel(context),
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: AppGlyphIcon(
-                    AppGlyph.trash,
+                    AppGlyph.trashOutline,
                     size: 16,
-                    color: colors.onSurfaceVariant,
+                    color: busy || state.browsing.isEmpty
+                        ? null
+                        : colors.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -304,23 +391,29 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                         TextButton(
                           key: const ValueKey('history-range'),
                           style: TextButton.styleFrom(
+                            foregroundColor: colors.onSurfaceVariant,
                             minimumSize: const Size(88, 48),
                             padding: EdgeInsets.zero,
                           ),
                           onPressed: busy ? null : _chooseRange,
                           child: Container(
+                            constraints: const BoxConstraints(minWidth: 88),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: colors.surfaceContainerLow,
+                              color: CollectionStyle.panel(context),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const AppGlyphIcon(AppGlyph.calendar, size: 12),
+                                const AppGlyphIcon(
+                                  AppGlyph.calendarOutline,
+                                  size: 12,
+                                ),
                                 const SizedBox(width: 5),
                                 Text(
                                   historyRangeLabel(context, _range),
@@ -368,7 +461,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   )) ...[
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 3),
                         child: Text(switch (group) {
                           HistoryDayGroup.today => s.historyRangeToday,
                           HistoryDayGroup.yesterday => s.historyYesterday,
@@ -400,7 +493,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                       ],
                     ),
                   ],
-                const SliverToBoxAdapter(child: SizedBox(height: 20)),
+                const SliverToBoxAdapter(child: SizedBox(height: 8)),
               ],
             ),
           ),
@@ -415,8 +508,13 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   ),
                   child: FilledButton.icon(
                     key: const ValueKey('history-remove-selected'),
+                    style: CollectionStyle.button(
+                      context,
+                      destructive: true,
+                      size: 13,
+                    ),
                     onPressed: busy || _selected.isEmpty ? null : _remove,
-                    icon: const AppGlyphIcon(AppGlyph.trash, size: 16),
+                    icon: const AppGlyphIcon(AppGlyph.trashOutline, size: 16),
                     label: Text(s.historyPageLabel),
                   ),
                 )
@@ -431,6 +529,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                         vertical: 6,
                       ),
                       child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           AppGlyphIcon(
                             AppGlyph.shieldCheck,
@@ -438,7 +537,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                             color: colors.onSurfaceVariant,
                           ),
                           const SizedBox(width: 6),
-                          Expanded(
+                          Flexible(
                             child: Text(
                               s.historyLocalNotice,
                               style: historyText(context, 9, secondary: true),

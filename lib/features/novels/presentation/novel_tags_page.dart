@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
@@ -129,6 +131,7 @@ class _ManagerState extends ConsumerState<_Manager> {
         ModalRoute.isCurrentOf(context) == true;
     final operation = await showAppBottomSheet<TagOperation>(
       context: context,
+      barrierColor: CollectionStyle.scrim(context),
       showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (_) => NovelFavoriteGuard(
@@ -178,6 +181,7 @@ class _ManagerState extends ConsumerState<_Manager> {
         job = ref.watch(novelTagJobProvider);
     final large = MediaQuery.textScalerOf(context).scale(14) > 21;
     final controller = ref.read(p.notifier), guest = _scope.user == null;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     _queueCompletion(job);
     final completed = _completion;
     final tags = s.items
@@ -208,9 +212,13 @@ class _ManagerState extends ConsumerState<_Manager> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: c.primaryContainer.withValues(alpha: .35),
+                color: AppActionColors.of(context).soft,
               ),
-              child: AppGlyphIcon(AppGlyph.plus, size: 18, color: c.primary),
+              child: AppGlyphIcon(
+                AppGlyph.plus,
+                size: 18,
+                color: AppActionColors.of(context).onSoft,
+              ),
             ),
           ),
           const SizedBox(width: 16),
@@ -257,18 +265,20 @@ class _ManagerState extends ConsumerState<_Manager> {
                         _search.clear();
                       }),
                     ),
-                    NovelTagBanner(
-                      demo:
-                          ref.watch(
-                            globalTagActionsProvider(TagCollection.novels),
-                          ) !=
-                          null,
-                      uncertain: job.uncertain,
-                      onPending: job.unresolved
-                          ? () =>
-                                context.push('/novels/bookmarks/tags/progress')
-                          : null,
-                    ),
+                    if (!typing || job.unresolved)
+                      NovelTagBanner(
+                        demo:
+                            ref.watch(
+                              globalTagActionsProvider(TagCollection.novels),
+                            ) !=
+                            null,
+                        uncertain: job.uncertain,
+                        onPending: job.unresolved
+                            ? () => context.push(
+                                '/novels/bookmarks/tags/progress',
+                              )
+                            : null,
+                      ),
                     PendingTagCheck(
                       collection: TagCollection.novels,
                       visibility: _visibility,
@@ -285,81 +295,97 @@ class _ManagerState extends ConsumerState<_Manager> {
                           key: const ValueKey('nt-search'),
                           controller: _search,
                           onChanged: (_) => setState(() {}),
-                          style: const TextStyle(fontSize: 12),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            filled: true,
-                            fillColor: c.surfaceContainerLow,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            hintText: l.ntTagSearch,
-                            prefixIcon: const Icon(Icons.search, size: 16),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
-                            suffixIcon: _search.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    key: const ValueKey('nt-clear'),
-                                    onPressed: () => setState(_search.clear),
-                                    icon: const Icon(Icons.close, size: 16),
+                          style: const TextStyle(fontSize: 10),
+                          decoration:
+                              CollectionStyle.field(
+                                context,
+                                l.ntTagSearch,
+                                search: true,
+                              ).copyWith(
+                                prefixIcon: Center(
+                                  child: AppGlyphIcon(
+                                    AppGlyph.search,
+                                    size: 15,
+                                    color: c.onSurfaceVariant,
                                   ),
-                          ),
+                                ),
+                                prefixIconConstraints:
+                                    const BoxConstraints.tightFor(
+                                      width: 36,
+                                      height: 40,
+                                    ),
+                                suffixIcon: _search.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        key: const ValueKey('nt-clear'),
+                                        onPressed: () =>
+                                            setState(_search.clear),
+                                        tooltip: l.clear,
+                                        icon: const Icon(
+                                          Icons.highlight_off,
+                                          size: 16,
+                                        ),
+                                      ),
+                              ),
                         ),
                       ),
                     ),
-                    SizedBox(
-                      key: const ValueKey('nt-summary'),
-                      height: large ? 48 : 34,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                s.hasLoaded
-                                    ? l.ntLoadedTags(s.items.length.toString())
-                                    : l.ntCountUnknown,
+                    if (!typing)
+                      SizedBox(
+                        key: const ValueKey('nt-summary'),
+                        height: large ? 48 : 34,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  s.hasLoaded && tags.isEmpty
+                                      ? (_visibility ==
+                                                BookmarkVisibility.private
+                                            ? l.privateVisibility
+                                            : l.publicVisibility)
+                                      : s.hasLoaded
+                                      ? l.ntLoadedTags(
+                                          s.items.length.toString(),
+                                        )
+                                      : l.ntCountUnknown,
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: c.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                l.ntOrder,
                                 style: TextStyle(
                                   fontSize: 9,
                                   color: c.onSurfaceVariant,
                                 ),
                               ),
-                            ),
-                            Text(
-                              l.ntOrder,
-                              style: TextStyle(
-                                fontSize: 9,
-                                color: c.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
                     Expanded(
                       child: s.isInitialLoading
                           ? const Center(child: CircularProgressIndicator())
                           : tags.isEmpty
                           ? NovelFavoriteStatus(
+                              tags: true,
                               title: s.initialError != null
-                                  ? l.nfFailure
+                                  ? l.bookmarkTagsSheetTitle3
                                   : _search.text.isNotEmpty
                                   ? l.ntNoMatch
                                   : l.ntEmpty,
                               message: s.initialError != null
                                   ? l.nfFailureHint
+                                  : _search.text.isNotEmpty
+                                  ? l.favoritesNoLoadedTagMatch
                                   : l.ntEmptyHint,
                               action: s.initialError != null
-                                  ? l.retry
+                                  ? l.novelReload
                                   : _search.text.isNotEmpty
                                   ? l.ntClearSearch
                                   : l.ntAdd,
@@ -420,7 +446,9 @@ class _ManagerState extends ConsumerState<_Manager> {
                       liveRegion: true,
                       child: Material(
                         key: const ValueKey('nt-success'),
-                        color: const Color(0xff1f2430),
+                        color: CollectionStyle.dark(context)
+                            ? const Color(0xff394352)
+                            : const Color(0xff1f2430),
                         borderRadius: BorderRadius.circular(12),
                         child: Row(
                           children: [
@@ -462,33 +490,19 @@ class _ManagerState extends ConsumerState<_Manager> {
   }
 }
 
-class _TagLoginPreview extends ConsumerWidget {
+class _TagLoginPreview extends StatelessWidget {
   const _TagLoginPreview({required this.visibility});
   final BookmarkVisibility visibility;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme, l = context.l10n;
-    final tags = ref.watch(novelFavoriteTagsProvider(visibility));
     final large = MediaQuery.textScalerOf(context).scale(14) > 21;
     Widget button(bool primary) => SizedBox(
       width: 220,
       child: FilledButton(
         key: ValueKey(primary ? 'nt-login-preview' : 'nt-login-later'),
         onPressed: () => Navigator.pop(context, primary),
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 48),
-          foregroundColor: primary ? c.onPrimary : c.onSurface,
-          backgroundColor: primary
-              ? c.primary
-              : c.brightness == Brightness.light
-              ? const Color(0xfff6f7f9)
-              : c.surfaceContainerHighest,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          textStyle: Theme.of(context).textTheme.labelLarge!
-              .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-        ).withoutPressOverlay(),
+        style: CollectionStyle.button(context, secondary: !primary, size: 14),
         child: Text(
           primary ? l.tagDemoLoginButton : l.tagDemoLater,
           textAlign: TextAlign.center,
@@ -519,13 +533,15 @@ class _TagLoginPreview extends ConsumerWidget {
                         alignment: Alignment.centerLeft,
                         constraints: BoxConstraints(minHeight: large ? 48 : 34),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          tags.hasLoaded
-                              ? l.ntLoadedTags(tags.items.length.toString())
-                              : l.ntCountUnknown,
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: c.onSurfaceVariant,
+                        child: DefaultTextStyle(
+                          style: Theme.of(context).textTheme.bodySmall!
+                              .copyWith(fontSize: 9, color: c.onSurfaceVariant),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(l.ntAwaitingLogin)),
+                              const SizedBox(width: 8),
+                              Text(l.ntOrder),
+                            ],
                           ),
                         ),
                       ),
@@ -545,10 +561,10 @@ class _TagLoginPreview extends ConsumerWidget {
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: c.surfaceContainerHigh,
+                                  color: CollectionStyle.raised(context),
                                 ),
-                                child: AppGlyphIcon(
-                                  AppGlyph.lock,
+                                child: Icon(
+                                  Icons.login_rounded,
                                   size: 28,
                                   color: c.onSurfaceVariant,
                                 ),
@@ -576,7 +592,26 @@ class _TagLoginPreview extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      SizedBox(height: footer < 57 ? 57 : footer),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: footer < 57 ? 57 : footer,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            6,
+                            16,
+                            MediaQuery.paddingOf(context).bottom,
+                          ),
+                          child: Text(
+                            l.ntNoChanges,
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: c.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),

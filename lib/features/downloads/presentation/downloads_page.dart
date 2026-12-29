@@ -6,6 +6,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../core/config/demo_interactions.dart';
 import 'demo_queue_page.dart';
 import '../../../core/images/image_cache_service_provider.dart';
+import '../../../shared/theme/artwork_action_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_notice.dart';
@@ -13,6 +14,7 @@ import '../../../shared/widgets/page_header.dart';
 import '../application/download_action_scope.dart';
 import '../application/download_controller.dart';
 import '../domain/download_models.dart';
+import 'download_style.dart';
 import 'download_cleanup_sheet.dart';
 import 'download_confirmation_dialog.dart';
 import 'download_empty_state.dart';
@@ -209,6 +211,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
     try {
       return await showAppDialog<bool>(
             context: context,
+            barrierColor: DownloadStyle.scrim(context),
             builder: (context) => DownloadScopeGuard(
               scope: scope,
               guardCache: guardCache,
@@ -242,7 +245,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                           ? 'download-export-dialog'
                           : 'download-delete-dialog',
                     ),
-                    icon: export ? AppGlyph.imagePlus : AppGlyph.trash,
+                    icon: export ? AppGlyph.imagePlus : AppGlyph.trashOutline,
                     danger: destructive,
                     minHeight: export ? 356 : 290,
                     summary: summary,
@@ -457,6 +460,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
       _modalOperation = operation;
       final selection = await showAppBottomSheet<DownloadCleanupSelection>(
         context: context,
+        barrierColor: DownloadStyle.scrim(context),
         backgroundColor: Colors.transparent,
         showDragHandle: false,
         builder: (_) => DownloadScopeGuard(
@@ -554,6 +558,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
         _modalOperation = operation;
         final action = await showAppDialog<MissingDownloadAction>(
           context: context,
+          barrierColor: DownloadStyle.scrim(context),
           builder: (dialogContext) => DownloadScopeGuard(
             scope: scope,
             expireOnCover: true,
@@ -712,9 +717,67 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
     for (final job in visible) {
       grouped.putIfAbsent(group(job), () => []).add(job);
     }
+    String summary() {
+      if (widget.localOnly && tab == DownloadTab.completed) {
+        return s.downloadOfflineSummary;
+      }
+      final size = visible.fold<int>(0, (sum, j) => sum + j.byteCount);
+      final count = '${visible.length}';
+      if (tab == DownloadTab.failed) {
+        final retryable = visible
+            .expand((j) => j.pages)
+            .where((p) => p.isRetryable)
+            .length;
+        if (retryable > 0 && selectedFailureJob == null) {
+          return s.downloadFailureHeading(
+            s.downloadsPageChild6(count, downloadBytes(size)),
+            retryable,
+          );
+        }
+      }
+      if (tab == DownloadTab.active) {
+        if (visible.any((job) => job.kind == DownloadKind.animationGif)) {
+          return s.downloadsPageChild6(count, '—');
+        }
+        final moving = visible
+            .expand((j) => j.pages)
+            .where((p) => p.status == DownloadPageStatus.downloading)
+            .toList();
+        final known =
+            moving.isNotEmpty &&
+            moving.every((p) => p.speedBytesPerSecond != null);
+        final received = visible
+            .expand((j) => j.pages)
+            .fold<int>(
+              0,
+              (n, p) =>
+                  n +
+                  (p.status == DownloadPageStatus.completed
+                      ? p.byteCount
+                      : p.receivedBytes),
+            );
+        final amount = s.downloadsPageChild6(count, downloadBytes(received));
+        if (known) {
+          final speed = moving.fold<double>(
+            0,
+            (n, p) => n + p.speedBytesPerSecond!,
+          );
+          return '$amount · ${downloadBytes(speed.round())}/s';
+        }
+        return amount;
+      }
+      return s.downloadsPageChild6(count, downloadBytes(size));
+    }
+
     final rows = <Widget>[];
     for (final entry in grouped.entries) {
-      rows.add(DownloadGroupLabel(entry.key));
+      rows.add(
+        DownloadGroupLabel(
+          tab == DownloadTab.completed
+              ? entry.key
+              : '${entry.key} · ${entry.value.length}',
+        ),
+      );
       for (final job in entry.value) {
         rows.add(
           DownloadJobRow(
@@ -740,362 +803,414 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
         );
       }
     }
-    return PopScope(
-      canPop: !_editing,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _active) {
-          setState(() {
-            _invalidateOperation();
-            _finishEditing();
-          });
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          key: const ValueKey('downloads-header'),
-          toolbarHeight: 52,
-          titleSpacing: 0,
-          leadingWidth: _editing ? 64 : 48,
-          leading: _editing
-              ? DownloadTextAction(
-                  label: s.cancel,
+    return ArtworkActionTheme(
+      child: PopScope(
+        canPop: !_editing,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _active) {
+            setState(() {
+              _invalidateOperation();
+              _finishEditing();
+            });
+          }
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            key: const ValueKey('downloads-header'),
+            toolbarHeight: 52,
+            titleSpacing: 0,
+            leadingWidth: _editing ? 64 : 48,
+            leading: _editing
+                ? DownloadTextAction(
+                    label: s.cancel,
+                    size: 13,
+                    onPressed: busy
+                        ? null
+                        : guarded(() => _changeSelection(_finishEditing)),
+                  )
+                : IconButton(
+                    tooltip: s.back,
+                    onPressed: guarded(_back, busyAllowed: true),
+                    icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
+                  ),
+            centerTitle: _editing,
+            title: Text(
+              _editing
+                  ? s.bookmarksPageTitle2('${_selected.length}')
+                  : s.downloads,
+              style: downloadText(
+                context,
+                _editing ? 15 : 17,
+                weight: FontWeight.w500,
+              ),
+            ),
+            actions: [
+              if (!_editing && ref.watch(demoInteractionsProvider))
+                IconButton(
+                  key: const ValueKey('demo-queue-open'),
+                  tooltip: s.sampleQueue,
+                  icon: const Icon(Icons.offline_pin_outlined, size: 21),
+                  onPressed: () => openSampleQueue(context),
+                ),
+              if (_editing)
+                DownloadTextAction(
+                  label: s.bookmarksPageChild2,
+                  size: 13,
                   onPressed: busy
                       ? null
-                      : guarded(() => _changeSelection(_finishEditing)),
-                )
-              : IconButton(
-                  tooltip: s.back,
-                  onPressed: guarded(_back, busyAllowed: true),
-                  icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
-                ),
-          centerTitle: _editing,
-          title: Text(
-            _editing
-                ? s.bookmarksPageTitle2('${_selected.length}')
-                : s.downloads,
-            style: downloadText(
-              context,
-              _editing ? 15 : 17,
-              weight: FontWeight.w600,
-            ),
-          ),
-          actions: [
-            if (!_editing && ref.watch(demoInteractionsProvider))
-              IconButton(
-                key: const ValueKey('demo-queue-open'),
-                tooltip: s.sampleQueue,
-                icon: const Icon(Icons.offline_pin_outlined, size: 21),
-                onPressed: () => openSampleQueue(context),
-              ),
-            if (_editing)
-              DownloadTextAction(
-                label: s.bookmarksPageChild2,
-                onPressed: busy
-                    ? null
-                    : guarded(
-                        () => _changeSelection(
-                          () => _selected.addAll(visibleIds),
-                        ),
-                      ),
-              )
-            else if (!offlineEmpty)
-              IconButton(
-                tooltip: s.downloadSettingsPageTitle,
-                onPressed: busy
-                    ? null
-                    : guarded(() => showDownloadSettings(context)),
-                icon: const AppGlyphIcon(AppGlyph.sliders, size: 20),
-              ),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: RefreshIndicator(
-            onRefresh: () async {
-              if (valid()) await controller.refresh();
-            },
-            child: CustomScrollView(
-              key: PageStorageKey(('downloads', scope, tab)),
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                if (offlineEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: DownloadOfflineEmpty(onBack: _back),
-                  ),
-                if (!offlineEmpty) ...[
-                  if (widget.localOnly)
-                    const SliverToBoxAdapter(child: DownloadOfflineNotice())
-                  else
-                    SliverToBoxAdapter(
-                      child: DownloadStorageCard(
-                        state: state,
-                        onCleanup: busy ? null : guarded(_cleanup),
-                      ),
-                    ),
-                  SliverToBoxAdapter(
-                    child: DownloadTabs(
-                      selected: tab,
-                      jobs: state.jobs,
-                      onChanged: _acting
-                          ? null
-                          : (value) {
-                              if (!valid()) return;
-                              _changeSelection(() {
-                                _tab = value;
-                                _finishEditing();
-                              });
-                            },
-                    ),
-                  ),
-                  if (state.isLoading || state.isBusy)
-                    const SliverToBoxAdapter(child: LinearProgressIndicator()),
-                  if (state.error case final error?)
-                    SliverToBoxAdapter(
-                      child: ListTile(
-                        title: Text(
-                          downloadFailureLabel(error),
-                          style: downloadText(context, 11),
-                        ),
-                        trailing: IconButton(
-                          tooltip: s.downloadsPageTooltip,
-                          onPressed: guarded(
-                            controller.dismissError,
-                            busyAllowed: true,
+                      : guarded(
+                          () => _changeSelection(
+                            () => _selected.addAll(visibleIds),
                           ),
-                          icon: const Icon(Icons.close),
+                        ),
+                )
+              else if (!offlineEmpty)
+                IconButton(
+                  tooltip: s.downloadSettingsPageTitle,
+                  onPressed: busy
+                      ? null
+                      : guarded(() => showDownloadSettings(context)),
+                  icon: widget.localOnly
+                      ? const AppGlyphIcon(AppGlyph.settings2, size: 20)
+                      : const AppGlyphIcon(
+                          AppGlyph.slidersHorizontal,
+                          size: 18,
+                        ),
+                ),
+            ],
+          ),
+          body: SafeArea(
+            top: false,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                if (valid()) await controller.refresh();
+              },
+              child: CustomScrollView(
+                key: PageStorageKey(('downloads', scope, tab)),
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  if (offlineEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: DownloadOfflineEmpty(onBack: _back),
+                    ),
+                  if (!offlineEmpty) ...[
+                    if (widget.localOnly)
+                      const SliverToBoxAdapter(child: DownloadOfflineNotice())
+                    else
+                      SliverToBoxAdapter(
+                        child: DownloadStorageCard(
+                          state: state,
+                          onCleanup: busy ? null : guarded(_cleanup),
                         ),
                       ),
-                    ),
-                  if (_exportOperation == _operation && state.exportTotal > 0)
                     SliverToBoxAdapter(
-                      child: DownloadGroupLabel(
-                        s.downloadsPageChild5(
-                          '${state.exportCompleted}',
-                          '${state.exportTotal}',
-                        ),
+                      child: DownloadTabs(
+                        selected: tab,
+                        jobs: state.jobs,
+                        onChanged: _acting
+                            ? null
+                            : (value) {
+                                if (!valid()) return;
+                                _changeSelection(() {
+                                  _tab = value;
+                                  _finishEditing();
+                                });
+                              },
                       ),
                     ),
-                  if (_exportMessage != null)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                        child: AppNotice(
-                          key: const ValueKey('downloads-export-result'),
-                          message: _exportMessage!,
+                    if (state.isLoading || state.isBusy)
+                      const SliverToBoxAdapter(
+                        child: LinearProgressIndicator(),
+                      ),
+                    if (state.error case final error?)
+                      SliverToBoxAdapter(
+                        child: ListTile(
+                          title: Text(
+                            downloadFailureLabel(error),
+                            style: downloadText(context, 11),
+                          ),
+                          trailing: IconButton(
+                            tooltip: s.downloadsPageTooltip,
+                            onPressed: guarded(
+                              controller.dismissError,
+                              busyAllowed: true,
+                            ),
+                            icon: const Icon(Icons.close),
+                          ),
                         ),
                       ),
-                    ),
-                  if (_deleteFailures.isNotEmpty)
-                    SliverToBoxAdapter(
-                      child: ListTile(
-                        title: Text(
-                          s.downloadBatchDeleteFailed,
-                          style: downloadText(context, 11),
-                        ),
-                        trailing: DownloadTextAction(
-                          key: const ValueKey('downloads-retry-delete'),
-                          label: s.retry,
-                          onPressed: busy
-                              ? null
-                              : guarded(() => _delete(retryIds)),
+                    if (_exportOperation == _operation && state.exportTotal > 0)
+                      SliverToBoxAdapter(
+                        child: DownloadGroupLabel(
+                          s.downloadsPageChild5(
+                            '${state.exportCompleted}',
+                            '${state.exportTotal}',
+                          ),
                         ),
                       ),
-                    ),
-                  if (cacheRetry != null)
-                    SliverToBoxAdapter(
-                      child: ListTile(
-                        title: Text(
-                          cacheRetry.matches(ref)
-                              ? s.storageCacheCleanupFailed
-                              : s.cacheScopeExpired,
-                          style: downloadText(context, 11),
+                    if (_exportMessage != null)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                          child: AppNotice(
+                            key: const ValueKey('downloads-export-result'),
+                            message: _exportMessage!,
+                          ),
                         ),
-                        trailing: DownloadTextAction(
-                          key: const ValueKey('downloads-retry-cache'),
-                          label: s.retry,
-                          onPressed: busy || !cacheRetry.matches(ref)
-                              ? null
-                              : guarded(
-                                  () => _delete(
-                                    {},
-                                    clearImages: true,
-                                    retryCache: cacheRetry,
+                      ),
+                    if (_deleteFailures.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: ListTile(
+                          title: Text(
+                            s.downloadBatchDeleteFailed,
+                            style: downloadText(context, 11),
+                          ),
+                          trailing: DownloadTextAction(
+                            key: const ValueKey('downloads-retry-delete'),
+                            label: s.retry,
+                            onPressed: busy
+                                ? null
+                                : guarded(() => _delete(retryIds)),
+                          ),
+                        ),
+                      ),
+                    if (cacheRetry != null)
+                      SliverToBoxAdapter(
+                        child: ListTile(
+                          title: Text(
+                            cacheRetry.matches(ref)
+                                ? s.storageCacheCleanupFailed
+                                : s.cacheScopeExpired,
+                            style: downloadText(context, 11),
+                          ),
+                          trailing: DownloadTextAction(
+                            key: const ValueKey('downloads-retry-cache'),
+                            label: s.retry,
+                            onPressed: busy || !cacheRetry.matches(ref)
+                                ? null
+                                : guarded(
+                                    () => _delete(
+                                      {},
+                                      clearImages: true,
+                                      retryCache: cacheRetry,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    // The retained summary keeps row positions stable while editing.
+                    if (state.jobs.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          key: const ValueKey('downloads-summary'),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  summary(),
+                                  style: downloadText(
+                                    context,
+                                    10,
+                                    secondary: true,
+                                  ),
+                                ),
+                              ),
+                              if (!_editing) ...[
+                                if (tab != DownloadTab.completed &&
+                                    !(widget.localOnly &&
+                                        tab == DownloadTab.failed))
+                                  DownloadTextAction(
+                                    key: const ValueKey('downloads-all'),
+                                    size: 10,
+                                    icon: tab == DownloadTab.active
+                                        ? const Icon(
+                                            Icons.pause_outlined,
+                                            size: 13,
+                                          )
+                                        : const AppGlyphIcon(
+                                            AppGlyph.refresh,
+                                            size: 12,
+                                          ),
+                                    label: tab == DownloadTab.active
+                                        ? s.downloadManagePauseAll
+                                        : s.downloadManageRetryAll,
+                                    onPressed:
+                                        busy ||
+                                            !visible.any(
+                                              (j) =>
+                                                  j.kind ==
+                                                      DownloadKind.images &&
+                                                  (tab == DownloadTab.active
+                                                      ? j.hasActivePages
+                                                      : j.hasFailures),
+                                            )
+                                        ? null
+                                        : guarded(
+                                            () => _all(
+                                              retry: tab == DownloadTab.failed,
+                                            ),
+                                          ),
+                                  ),
+                                DownloadTextAction(
+                                  key: const ValueKey('downloads-edit'),
+                                  alignEnd: true,
+                                  label: s.downloadsPageChild7,
+                                  onPressed: busy || visible.isEmpty
+                                      ? null
+                                      : guarded(
+                                          () => _changeSelection(
+                                            () => _editing = true,
+                                          ),
+                                        ),
+                                ),
+                              ] else
+                                const SizedBox(height: 48),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if ((tab == DownloadTab.failed ||
+                            (widget.localOnly && tab == DownloadTab.active)) &&
+                        visible.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
+                          child: widget.localOnly
+                              ? DownloadInsetPanel(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Text(
+                                      s.downloadOfflineTransfers,
+                                      style: downloadText(context, 10),
+                                    ),
+                                  ),
+                                )
+                              : DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: DownloadStyle.warningSurface(
+                                      context,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minHeight: 56,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Row(
+                                        children: [
+                                          AppGlyphIcon(
+                                            AppGlyph.circleAlert,
+                                            color: DownloadStyle.warning(
+                                              context,
+                                            ),
+                                            size: 14,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              s.downloadManageRetryHint,
+                                              style: downloadText(
+                                                context,
+                                                10,
+                                                color: DownloadStyle.warning(
+                                                  context,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                         ),
                       ),
-                    ),
-                  // The retained summary keeps row positions stable while editing.
-                  if (state.jobs.isNotEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        key: const ValueKey('downloads-summary'),
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                widget.localOnly && tab == DownloadTab.completed
-                                    ? s.downloadOfflineSummary
-                                    : s.downloadsPageChild6(
-                                        '${visible.length}',
-                                        downloadBytes(
-                                          visible.fold(
-                                            0,
-                                            (sum, j) => sum + j.byteCount,
-                                          ),
-                                        ),
-                                      ),
-                                style: downloadText(
-                                  context,
-                                  10,
-                                  secondary: true,
-                                ),
+                    if (visible.isEmpty &&
+                        !state.isLoading &&
+                        state.jobs.isEmpty &&
+                        state.isReady)
+                      const SliverToBoxAdapter(child: DownloadEmptyState())
+                    else if (visible.isEmpty && !state.isLoading)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: PageMessage(
+                          title: switch (tab) {
+                            DownloadTab.active => s.downloadsPageTitle4,
+                            DownloadTab.completed => s.downloadsPageTitle5,
+                            DownloadTab.failed => s.downloadsPageTitle6,
+                          },
+                          icon: Icons.download_outlined,
+                        ),
+                      )
+                    else
+                      SliverList.list(children: rows),
+                    if (selectedFailureJob != null)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          key: _failureDetailsTargetKey,
+                          padding: const EdgeInsets.only(top: 4),
+                          child: DownloadFailureSummary(
+                            key: ValueKey((scope, selectedFailureJob.id)),
+                            job: selectedFailureJob,
+                          ),
+                        ),
+                      ),
+                    if (tab == DownloadTab.active && state.preferences.wifiOnly)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: DownloadInsetPanel(
+                            child: ListTile(
+                              leading: const AppGlyphIcon(AppGlyph.wifi),
+                              title: Text(
+                                s.downloadSettingsPageTitle2,
+                                style: downloadText(context, 11),
                               ),
-                            ),
-                            if (!_editing) ...[
-                              if (tab != DownloadTab.completed &&
-                                  !(widget.localOnly &&
-                                      tab == DownloadTab.failed))
-                                DownloadTextAction(
-                                  key: const ValueKey('downloads-all'),
-                                  label: tab == DownloadTab.active
-                                      ? s.downloadManagePauseAll
-                                      : s.downloadManageRetryAll,
-                                  onPressed:
-                                      busy ||
-                                          !visible.any(
-                                            (j) =>
-                                                j.kind == DownloadKind.images &&
-                                                (tab == DownloadTab.active
-                                                    ? j.hasActivePages
-                                                    : j.hasFailures),
-                                          )
-                                      ? null
-                                      : guarded(
-                                          () => _all(
-                                            retry: tab == DownloadTab.failed,
-                                          ),
-                                        ),
-                                ),
-                              DownloadTextAction(
-                                key: const ValueKey('downloads-edit'),
-                                label: s.downloadsPageChild7,
-                                onPressed: busy || visible.isEmpty
+                              subtitle: Text(
+                                s.downloadSettingsPageSubtitle,
+                                style: downloadText(context, 9),
+                              ),
+                              trailing: DownloadTextAction(
+                                label: s.downloadSettingsPageTitle,
+                                onPressed: busy
                                     ? null
                                     : guarded(
-                                        () => _changeSelection(
-                                          () => _editing = true,
-                                        ),
+                                        () => showDownloadSettings(context),
                                       ),
                               ),
-                            ] else
-                              const SizedBox(height: 48),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if ((tab == DownloadTab.failed ||
-                          (widget.localOnly && tab == DownloadTab.active)) &&
-                      visible.isNotEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: DownloadInsetPanel(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text(
-                              widget.localOnly
-                                  ? s.downloadOfflineTransfers
-                                  : s.downloadManageRetryHint,
-                              style: downloadText(context, 10),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  if (visible.isEmpty &&
-                      !state.isLoading &&
-                      state.jobs.isEmpty &&
-                      state.isReady)
-                    const SliverToBoxAdapter(child: DownloadEmptyState())
-                  else if (visible.isEmpty && !state.isLoading)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: PageMessage(
-                        title: switch (tab) {
-                          DownloadTab.active => s.downloadsPageTitle4,
-                          DownloadTab.completed => s.downloadsPageTitle5,
-                          DownloadTab.failed => s.downloadsPageTitle6,
-                        },
-                        icon: Icons.download_outlined,
-                      ),
-                    )
-                  else
-                    SliverList.list(children: rows),
-                  if (selectedFailureJob != null)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        key: _failureDetailsTargetKey,
-                        padding: const EdgeInsets.only(top: 4),
-                        child: DownloadFailureSummary(
-                          key: ValueKey((scope, selectedFailureJob.id)),
-                          job: selectedFailureJob,
-                        ),
-                      ),
-                    ),
-                  if (tab == DownloadTab.active && state.preferences.wifiOnly)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: DownloadInsetPanel(
-                          child: ListTile(
-                            leading: const AppGlyphIcon(AppGlyph.wifi),
-                            title: Text(
-                              s.downloadSettingsPageTitle2,
-                              style: downloadText(context, 11),
-                            ),
-                            subtitle: Text(
-                              s.downloadSettingsPageSubtitle,
-                              style: downloadText(context, 9),
-                            ),
-                            trailing: DownloadTextAction(
-                              label: s.downloadSettingsPageTitle,
-                              onPressed: busy
-                                  ? null
-                                  : guarded(
-                                      () => showDownloadSettings(context),
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
-        bottomNavigationBar: !_editing
-            ? null
-            : SafeArea(
-                top: false,
-                child: Padding(
-                  key: const ValueKey('downloads-edit-actions'),
-                  padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
-                  child: DownloadEditActions(
-                    selectedCount: _selected.length,
-                    onExport: busy || !canExport
-                        ? null
-                        : guarded(() => _export(selectedIds)),
-                    onDelete: busy || _selected.isEmpty
-                        ? null
-                        : guarded(() => _delete(selectedIds)),
+          bottomNavigationBar: !_editing
+              ? null
+              : SafeArea(
+                  top: false,
+                  child: Padding(
+                    key: const ValueKey('downloads-edit-actions'),
+                    padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
+                    child: DownloadEditActions(
+                      selectedCount: _selected.length,
+                      onExport: busy || !canExport
+                          ? null
+                          : guarded(() => _export(selectedIds)),
+                      onDelete: busy || _selected.isEmpty
+                          ? null
+                          : guarded(() => _delete(selectedIds)),
+                    ),
                   ),
                 ),
-              ),
+        ),
       ),
     );
   }
@@ -1165,6 +1280,7 @@ class _DownloadFailureSummaryState extends State<DownloadFailureSummary> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: DownloadInsetPanel(
             key: ValueKey('download-failure-detail-card-${widget.job.id}'),
+            showShadow: true,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               child: Column(
@@ -1209,6 +1325,7 @@ class _DownloadFailureSummaryState extends State<DownloadFailureSummary> {
             key: ValueKey('download-failure-causes-${widget.job.id}'),
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: DownloadInsetPanel(
+              showShadow: true,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -1265,17 +1382,13 @@ class _DownloadFailurePageSummaryRow extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 28),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.errorContainer,
+        color: DownloadStyle.warningSurface(context),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         'P${page.index + 1}',
         textAlign: TextAlign.center,
-        style: downloadText(
-          context,
-          9,
-          color: Theme.of(context).colorScheme.error,
-        ),
+        style: downloadText(context, 9, color: DownloadStyle.warning(context)),
       ),
     );
 
@@ -1300,7 +1413,7 @@ class _DownloadFailurePageSummaryRow extends StatelessWidget {
                     style: downloadText(
                       context,
                       9,
-                      color: Theme.of(context).colorScheme.error,
+                      color: DownloadStyle.warning(context),
                     ),
                   ),
                 ),
@@ -1325,7 +1438,7 @@ class _DownloadFailurePageSummaryRow extends StatelessWidget {
                     style: downloadText(
                       context,
                       9,
-                      color: Theme.of(context).colorScheme.error,
+                      color: DownloadStyle.warning(context),
                     ),
                   ),
                 ),

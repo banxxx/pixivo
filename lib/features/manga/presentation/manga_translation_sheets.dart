@@ -48,8 +48,8 @@ String mangaLanguageLabel(BuildContext context, MangaLanguage language) =>
       MangaLanguage.korean => context.l10n.mangaAiKorean,
     };
 
-Widget _note(String text, {double size = 12}) =>
-    Text(text, style: mangaText(size, color: const Color(0xff656d78)));
+Widget _note(BuildContext context, String text, {double size = 12}) =>
+    Text(text, style: context.mangaText(size, color: context.mangaSecondary));
 const _gap = SizedBox(height: 12);
 
 class MangaAiButton extends StatelessWidget {
@@ -58,9 +58,11 @@ class MangaAiButton extends StatelessWidget {
     required this.onPressed,
     this.primary = true,
     this.textStyle,
+    this.detail,
     super.key,
   });
   final String text;
+  final String? detail;
   final VoidCallback? onPressed;
   final bool primary;
   final TextStyle? textStyle;
@@ -70,15 +72,21 @@ class MangaAiButton extends StatelessWidget {
     style: TextButton.styleFrom(
       minimumSize: const Size(double.infinity, 48),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      backgroundColor: primary
-          ? const Color(0xff2f6bff)
-          : const Color(0xfff6f7f9),
-      disabledBackgroundColor: const Color(0xffe6eaf0),
-      foregroundColor: primary ? Colors.white : const Color(0xff17181a),
+      backgroundColor: primary ? context.mangaActions.fill : context.mangaCard,
+      disabledBackgroundColor: primary
+          ? context.mangaDisabled
+          : context.mangaCard,
+      disabledForegroundColor: context.mangaSecondary,
+      foregroundColor: primary ? context.mangaActions.onFill : context.mangaInk,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      textStyle: textStyle ?? mangaText(14),
+      textStyle: textStyle ?? context.mangaText(14, weight: FontWeight.w600),
     ).withoutPressOverlay(),
-    child: Text(text, textAlign: TextAlign.center),
+    child: detail == null
+        ? Text(text, textAlign: TextAlign.center)
+        : Wrap(
+            alignment: WrapAlignment.center,
+            children: [Text(text), Text(' · $detail')],
+          ),
   );
 }
 
@@ -145,6 +153,7 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
             const Center(child: CircularProgressIndicator())
           else
             _note(
+              context,
               selection.hasError
                   ? s.mangaAiConfigFailed
                   : vendor != null
@@ -153,7 +162,7 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
               size: 14,
             ),
           _gap,
-          _note(s.mangaAiReturn(widget.position)),
+          _note(context, s.mangaAiReturn(widget.position)),
           _gap,
           MangaAiButton(
             selection.hasError ? s.mangaAiReload : s.mangaAiGoSettings,
@@ -199,14 +208,15 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.check_circle_outline,
-                color: Color(0xff2f6bff),
+                color: context.mangaAccent,
                 size: 16,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _note(
+                  context,
                   sample == null ? s.mangaAiServiceReady : s.mangaDemoReady,
                   size: 13,
                 ),
@@ -214,6 +224,11 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
               if (sample == null)
                 TextButton(
                   key: const ValueKey('manga-ai-service'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.mangaAccent,
+                    textStyle: context.mangaText(13),
+                    padding: EdgeInsets.zero,
+                  ),
                   onPressed: () => _action(MangaAiActionKind.settings),
                   child: Text(s.translationReaderSettings),
                 ),
@@ -222,6 +237,7 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
         ),
         _gap,
         _note(
+          context,
           sample != null
               ? (widget.currentPages.every(
                       (p) => sample.originals(widget.artworkId, p) != null,
@@ -236,8 +252,8 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
         _gap,
         DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xfff6f7f9),
-            borderRadius: BorderRadius.circular(16),
+            color: context.mangaCard,
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             children: [
@@ -255,7 +271,10 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
           ),
         ),
         _gap,
-        Text(s.mangaAiRange, style: mangaText(14)),
+        Text(
+          s.mangaAiRange,
+          style: context.mangaText(14, weight: FontWeight.w500),
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -283,6 +302,7 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
         ),
         _gap,
         _note(
+          context,
           widget.allPages == null && widget.draft.wholeChapter
               ? s.mangaAiMissingPages
               : s.mangaAiRangeNote,
@@ -295,6 +315,9 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
               ? s.mangaAiStartSpread
               : s.mangaAiStartPage,
           key: const ValueKey('manga-ai-start'),
+          detail: widget.draft.wholeChapter && widget.allPages != null
+              ? s.displayPageCount(widget.allPages!.length)
+              : null,
           onPressed: canStart
               ? () => Navigator.pop(
                   context,
@@ -303,7 +326,10 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
               : null,
         ),
         _gap,
-        _note(sample != null ? s.mangaDemoHint : s.mangaAiRenderingPending),
+        _note(
+          context,
+          engine != null ? s.mangaDemoHint : s.mangaAiRenderingPending,
+        ),
         if (widget.controller.request != null)
           TextButton(
             onPressed: () => _action(MangaAiActionKind.result),
@@ -316,17 +342,7 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
   Widget _range(bool whole, String text) => TextButton(
     key: ValueKey(whole ? 'manga-ai-whole' : 'manga-ai-current'),
     onPressed: () => setState(() => widget.draft.wholeChapter = whole),
-    style: TextButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      backgroundColor: widget.draft.wholeChapter == whole
-          ? const Color(0xffedf1ff)
-          : const Color(0xfff6f7f9),
-      foregroundColor: widget.draft.wholeChapter == whole
-          ? const Color(0xff2f6bff)
-          : const Color(0xff656d78),
-      shape: const StadiumBorder(),
-      textStyle: mangaText(11),
-    ).withoutPressOverlay(),
+    style: context.mangaChoice(widget.draft.wholeChapter == whole),
     child: Text(text, textAlign: TextAlign.center),
   );
   Widget _languageRow(
@@ -342,10 +358,16 @@ class _PanelState extends ConsumerState<MangaTranslationPanel> {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            Expanded(child: _note(title, size: 14)),
-            Text(mangaLanguageLabel(context, language), style: mangaText(14)),
+            Expanded(child: _note(context, title, size: 14)),
+            Expanded(
+              child: Text(
+                mangaLanguageLabel(context, language),
+                style: context.mangaText(14),
+                textAlign: TextAlign.end,
+              ),
+            ),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, size: 16, color: Color(0xff656d78)),
+            Icon(Icons.chevron_right, size: 16, color: context.mangaSecondary),
           ],
         ),
       ),
@@ -393,6 +415,7 @@ class _LanguageState extends State<MangaTranslationLanguageSheet> {
       height: widget.source ? (sample == null ? 536 : 328) : 484,
       body: _body([
         _note(
+          context,
           s.mangaAiSourceValue(
             mangaLanguageLabel(context, widget.draft.source),
           ),
@@ -401,8 +424,8 @@ class _LanguageState extends State<MangaTranslationLanguageSheet> {
         const SizedBox(height: 16),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xfff6f7f9),
-            borderRadius: BorderRadius.circular(16),
+            color: context.mangaCard,
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             children: [
@@ -429,16 +452,16 @@ class _LanguageState extends State<MangaTranslationLanguageSheet> {
                               children: [
                                 Text(
                                   mangaLanguageLabel(context, language),
-                                  style: mangaText(
+                                  style: context.mangaText(
                                     14,
                                     color: _selected == language
-                                        ? const Color(0xff2f6bff)
-                                        : const Color(0xff17181a),
+                                        ? context.mangaAccent
+                                        : context.mangaInk,
                                   ),
                                 ),
                                 if (sample != null && !widget.source) ...[
                                   const SizedBox(height: 4),
-                                  _note(sample.preview(language)),
+                                  _note(context, sample.preview(language)),
                                 ],
                               ],
                             ),
@@ -449,8 +472,8 @@ class _LanguageState extends State<MangaTranslationLanguageSheet> {
                                 : Icons.radio_button_unchecked,
                             size: 20,
                             color: _selected == language
-                                ? const Color(0xff2f6bff)
-                                : const Color(0xff656d78),
+                                ? context.mangaAccent
+                                : context.mangaSecondary,
                           ),
                         ],
                       ),
@@ -515,14 +538,16 @@ class MangaTranslationResultSheet extends StatelessWidget {
             : single
             ? '${s.mangaAiPagePosition('${page.page.index + 1}')} · ${mangaLanguageLabel(context, request.targetLanguage)}'
             : s.mangaAiTotal('${request.pages.length}'),
-        height: noText
-            ? 298
-            : failure
-            ? 320
-            : 354 + math.min(controller.failed.length, 4) * 56,
+        height:
+            48 +
+            (noText
+                ? 298
+                : failure
+                ? 320
+                : 354 + math.min(controller.failed.length, 4) * 56),
         body: _body([
           if (noText) ...[
-            _note(s.mangaAiNoTextNote, size: 13),
+            _note(context, s.mangaAiNoTextNote, size: 13),
             _gap,
             MangaAiButton(
               s.mangaAiReadOriginal,
@@ -543,6 +568,7 @@ class MangaTranslationResultSheet extends StatelessWidget {
             ),
           ] else if (failure) ...[
             _note(
+              context,
               page.failure == MangaTranslationFailure.timeout
                   ? s.mangaAiTimeoutNote
                   : page.failure == MangaTranslationFailure.invalidResult
@@ -551,7 +577,7 @@ class MangaTranslationResultSheet extends StatelessWidget {
               size: 14,
             ),
             _gap,
-            _note(s.mangaAiRetryNote('${page.page.index + 1}')),
+            _note(context, s.mangaAiRetryNote('${page.page.index + 1}')),
             _gap,
             MangaAiButton(
               s.mangaAiRetryPage,
@@ -570,10 +596,11 @@ class MangaTranslationResultSheet extends StatelessWidget {
           ] else ...[
             Text(
               s.mangaAiTranslatedCount('${controller.translated}'),
-              style: mangaText(15),
+              style: context.mangaText(15, weight: FontWeight.w500),
             ),
             const SizedBox(height: 4),
             _note(
+              context,
               s.mangaAiOtherCount(
                 '${controller.noText}',
                 '${controller.failed.length}',
@@ -581,40 +608,60 @@ class MangaTranslationResultSheet extends StatelessWidget {
               size: 13,
             ),
             _gap,
-            if (cancelled > 0) _note(s.mangaAiCancelledCount('$cancelled')),
-            for (final index in controller.failed)
-              InkWell(
-                key: ValueKey('manga-ai-failed-$index'),
-                onTap: () => action(MangaAiActionKind.page, page: index),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 56),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 18,
-                          color: Color(0xff656d78),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            s.mangaAiPagePosition('${index + 1}'),
-                            style: mangaText(14),
+            if (cancelled > 0)
+              _note(context, s.mangaAiCancelledCount('$cancelled')),
+            if (controller.failed.isNotEmpty)
+              Material(
+                color: context.mangaCard,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (final index in controller.failed)
+                      InkWell(
+                        key: ValueKey('manga-ai-failed-$index'),
+                        onTap: () =>
+                            action(MangaAiActionKind.page, page: index),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 56),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.error_outline,
+                                  size: 18,
+                                  color: context.mangaSecondary,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    s.mangaAiPagePosition('${index + 1}'),
+                                    style: context.mangaText(14),
+                                  ),
+                                ),
+                                Text(
+                                  s.mangaAiViewOriginal,
+                                  style: context.mangaText(
+                                    13,
+                                    color: context.mangaAccent,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Icon(
+                                  Icons.chevron_right,
+                                  size: 16,
+                                  color: context.mangaSecondary,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        Text(
-                          s.mangaAiViewOriginal,
-                          style: mangaText(13, color: const Color(0xff2f6bff)),
-                        ),
-                        const Icon(Icons.chevron_right, size: 16),
-                      ],
-                    ),
-                  ),
+                      ),
+                  ],
                 ),
               ),
             _gap,
@@ -654,11 +701,15 @@ class MangaTranslationResultSheet extends StatelessWidget {
                 onPressed: () => action(MangaAiActionKind.original),
               ),
             _gap,
-            _note(s.mangaAiPreserve),
+            _note(context, s.mangaAiPreserve),
           ],
           TextButton(
             key: const ValueKey('manga-ai-new'),
             onPressed: () => action(MangaAiActionKind.fresh),
+            style: TextButton.styleFrom(
+              foregroundColor: context.mangaAccent,
+              textStyle: context.mangaText(13),
+            ),
             child: Text(s.mangaAiNew),
           ),
         ]),
@@ -718,7 +769,7 @@ class MangaTranslationTaskBar extends StatelessWidget {
                                 '${controller.pages.length}',
                               )
                             : s.mangaAiFinished,
-                        style: mangaText(14, color: Colors.white),
+                        style: context.mangaText(14, color: Colors.white),
                       ),
                       Text(
                         controller.currentPage != null
@@ -726,7 +777,10 @@ class MangaTranslationTaskBar extends StatelessWidget {
                                 '${controller.currentPage! + 1}',
                               )
                             : s.mangaAiResult,
-                        style: mangaText(12, color: const Color(0xffc3c8d0)),
+                        style: context.mangaText(
+                          12,
+                          color: const Color(0xffc3c8d0),
+                        ),
                       ),
                     ],
                   ),
@@ -743,7 +797,10 @@ class MangaTranslationTaskBar extends StatelessWidget {
                   ).withoutPressOverlay(),
                   child: Text(
                     controller.running ? s.mangaAiCancel : s.mangaAiResult,
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 ),
               ],
@@ -759,7 +816,7 @@ class MangaTranslationTaskBar extends StatelessWidget {
             minHeight: 4,
             borderRadius: BorderRadius.circular(2),
             backgroundColor: const Color(0x38ffffff),
-            color: const Color(0xff2f6bff),
+            color: context.mangaActions.fill,
           ),
         ],
       ),

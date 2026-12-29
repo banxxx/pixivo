@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../application/auth_providers.dart';
@@ -44,7 +46,7 @@ class LoginRecoveryDialog extends ConsumerWidget {
       });
     }
     final l = context.l10n, colors = Theme.of(context).colorScheme;
-    final light = colors.brightness == Brightness.light;
+    final actions = AppActionColors.of(context);
     final large = MediaQuery.textScalerOf(context).scale(14) > 21;
     final safe = MediaQuery.viewPaddingOf(context);
     final canClose = !waiting || account.canCancelAuthorization;
@@ -66,8 +68,11 @@ class LoginRecoveryDialog extends ConsumerWidget {
       }
     }
 
-    Widget action(bool primary) => SizedBox(
-      height: large ? 64 : 48,
+    Widget action(bool primary) => ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: large ? 56 : 48,
+        minWidth: large ? double.infinity : 0,
+      ),
       child: Opacity(
         opacity: primary && (waiting || !canAuthorize) ? .45 : 1,
         child: FilledButton(
@@ -89,22 +94,20 @@ class LoginRecoveryDialog extends ConsumerWidget {
               borderRadius: BorderRadius.circular(16),
             ),
             backgroundColor: primary
-                ? colors.primary
-                : light
-                ? const Color(0xFFF6F7F9)
-                : colors.surfaceContainerHighest,
+                ? actions.fill
+                : CollectionStyle.panel(context),
             disabledBackgroundColor: primary
-                ? colors.primary
-                : colors.surfaceContainerHighest,
-            foregroundColor: primary ? colors.onPrimary : colors.onSurface,
+                ? actions.fill
+                : CollectionStyle.panel(context),
+            foregroundColor: primary ? actions.onFill : colors.onSurface,
             disabledForegroundColor: primary
-                ? colors.onPrimary
+                ? actions.onFill
                 : colors.onSurfaceVariant,
             textStyle: const TextStyle(
               fontFamily: 'Noto Sans SC',
               fontSize: 14,
               height: 1.4,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w400,
             ),
           ).withoutPressOverlay(),
           child: Text(
@@ -137,17 +140,20 @@ class LoginRecoveryDialog extends ConsumerWidget {
           backgroundColor: Colors.transparent,
           elevation: 0,
           constraints: const BoxConstraints(maxWidth: 340),
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 25,
-            vertical: 24,
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: large ? 16 : 25,
+            vertical: large ? 8 : 24,
           ),
           child: AppFrostedModalSurface(
+            elevatedFrost: true,
             child: SingleChildScrollView(
               child: ConstrainedBox(
                 key: const ValueKey('login-recovery-dialog'),
                 constraints: const BoxConstraints(minHeight: 300),
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: large
+                      ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
+                      : const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -158,26 +164,20 @@ class LoginRecoveryDialog extends ConsumerWidget {
                         height: 48,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: light
-                              ? const Color(0xFFEAF0FF)
-                              : colors.primaryContainer,
+                          color: actions.soft,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: waiting || failed
-                            ? AppGlyphIcon(
-                                waiting
-                                    ? AppGlyph.loaderCircle
-                                    : AppGlyph.circleAlert,
-                                size: 23,
-                                color: colors.primary,
-                              )
-                            : Icon(
-                                Icons.login,
-                                size: 23,
-                                color: colors.primary,
-                              ),
+                        child: AppGlyphIcon(
+                          waiting
+                              ? AppGlyph.loaderCircle
+                              : failed
+                              ? AppGlyph.circleAlert
+                              : AppGlyph.loginOutline,
+                          size: 23,
+                          color: actions.onSoft,
+                        ),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: large ? 8 : 16),
                       Semantics(
                         header: true,
                         liveRegion: true,
@@ -193,11 +193,11 @@ class LoginRecoveryDialog extends ConsumerWidget {
                             fontFamily: 'Noto Sans SC',
                             fontSize: 20,
                             height: 1.45,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w400,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: large ? 8 : 16),
                       SizedBox(
                         width: double.infinity,
                         child: Text(
@@ -226,7 +226,7 @@ class LoginRecoveryDialog extends ConsumerWidget {
                           style: const TextStyle(fontSize: 12),
                         ),
                       ],
-                      const SizedBox(height: 16),
+                      SizedBox(height: large ? 8 : 16),
                       if (large) ...[
                         action(false),
                         const SizedBox(height: 12),

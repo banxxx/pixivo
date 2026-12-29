@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/artwork_action_theme.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../application/novel_action_scope.dart';
@@ -201,8 +202,9 @@ Future<void> toggleNovelBookmark(
 Future<void> editNovelBookmark(
   BuildContext context,
   WidgetRef ref,
-  Novel novel,
-) async {
+  Novel novel, {
+  bool fromFavorites = false,
+}) async {
   if (ref.read(novelGateProvider(novel)) != null) return;
   if (ref.read(currentUserIdProvider) == null) {
     await requestNovelLogin(context, ref, novel);
@@ -233,11 +235,14 @@ Future<void> editNovelBookmark(
   }
   await showAppBottomSheet<void>(
     context: context,
+    barrierColor: fromFavorites ? null : ArtworkActionTheme.scrim(context),
     showDragHandle: false,
     backgroundColor: Colors.transparent,
     builder: (_) => NovelModalGuard(
       novel: novel,
-      child: NovelBookmarkSheet(novel: novel),
+      child: fromFavorites
+          ? NovelBookmarkSheet(novel: novel, fromFavorites: true)
+          : ArtworkActionTheme(child: NovelBookmarkSheet(novel: novel)),
     ),
   );
 }

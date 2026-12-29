@@ -5,6 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/artwork_action_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/series_metadata.dart';
 import '../../comments/presentation/sample_comment_preview.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../auth/application/auth_providers.dart';
@@ -86,42 +90,48 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
           null,
           ArtworkContentGate.restoring,
         }.contains(ref.watch(novelGateProvider(source!)))) {
-      return _Detail(key: ValueKey(id), novel: source);
+      return ArtworkActionTheme(
+        child: _Detail(key: ValueKey(id), novel: source),
+      );
     }
-    return detail.when(
-      skipLoadingOnRefresh: false,
-      loading: () => NovelDetailScaffold(
-        body: const NovelDetailSkeleton(key: ValueKey('novel-detail-skeleton')),
-        bottom: const NovelDetailSkeletonBottom(),
-        actions: [
-          IconButton(
-            onPressed: null,
-            tooltip: context.l10n.novelBookmarkEdit,
-            icon: const AppGlyphIcon(AppGlyph.heartOutline, size: 22),
+    return ArtworkActionTheme(
+      child: detail.when(
+        skipLoadingOnRefresh: false,
+        loading: () => NovelDetailScaffold(
+          body: const NovelDetailSkeleton(
+            key: ValueKey('novel-detail-skeleton'),
           ),
-          IconButton(
-            onPressed: null,
-            tooltip: context.l10n.novelDetailMore,
-            icon: const Icon(Icons.more_horiz, size: 22),
-          ),
-        ],
-      ),
-      error: (e, _) => NovelDetailScaffold(
-        requireRealBack: true,
-        body: NovelDetailFailure(
-          error: e,
-          retry: () => ref.invalidate(novelDetailProvider(id)),
-          id: id,
-        ),
-      ),
-      data: (novel) => ref.watch(novelGateProvider(novel)) == null
-          ? _Detail(key: ValueKey(id), novel: novel)
-          : NovelDetailScaffold(
-              body: NovelGate(
-                novel: novel,
-                builder: (_) => const SizedBox.shrink(),
-              ),
+          bottom: const NovelDetailSkeletonBottom(),
+          actions: [
+            IconButton(
+              onPressed: null,
+              tooltip: context.l10n.novelBookmarkEdit,
+              icon: const AppGlyphIcon(AppGlyph.heartOutline, size: 22),
             ),
+            IconButton(
+              onPressed: null,
+              tooltip: context.l10n.novelDetailMore,
+              icon: const Icon(Icons.more_horiz, size: 22),
+            ),
+          ],
+        ),
+        error: (e, _) => NovelDetailScaffold(
+          requireRealBack: true,
+          body: NovelDetailFailure(
+            error: e,
+            retry: () => ref.invalidate(novelDetailProvider(id)),
+            id: id,
+          ),
+        ),
+        data: (novel) => ref.watch(novelGateProvider(novel)) == null
+            ? _Detail(key: ValueKey(id), novel: novel)
+            : NovelDetailScaffold(
+                body: NovelGate(
+                  novel: novel,
+                  builder: (_) => const SizedBox.shrink(),
+                ),
+              ),
+      ),
     );
   }
 }
@@ -166,7 +176,7 @@ class NovelDetailScaffold extends StatelessWidget {
                     router?.go('/novels');
                   }
                 },
-                icon: const Icon(Icons.chevron_left, size: 22),
+                icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 16),
               )
             : null,
         title: Text(
@@ -207,8 +217,9 @@ class NovelDetailFailure extends StatelessWidget {
             child: ConnectionEmptyState(
               keyPrefix: 'novel-service',
               primaryKey: const ValueKey('novel-detail-recovery'),
-              icon: Icon(
-                unavailable ? Icons.lock_outline : Icons.timer_outlined,
+              icon: AppGlyphIcon(
+                unavailable ? AppGlyph.lockKeyhole : AppGlyph.timer,
+                size: 28,
               ),
               title: unavailable
                   ? l.serviceNovelRestrictedTitle
@@ -240,27 +251,19 @@ class NovelDetailFailure extends StatelessWidget {
               Container(
                 width: 64,
                 height: 64,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF0F2F5),
+                decoration: BoxDecoration(
+                  color: CollectionStyle.raised(context),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  unavailable
-                      ? Icons.visibility_off_outlined
-                      : login
-                      ? Icons.person_outline
-                      : Icons.cloud_off_outlined,
-                  color: const Color(0xFF656D78),
+                  login ? Icons.person_outline : Icons.cloud_off_outlined,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 28,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                unavailable
-                    ? l.novelDetailUnavailable
-                    : login
-                    ? l.failureSignIn
-                    : l.novelDetailLoadFailed,
+                login ? l.failureSignIn : l.novelDetailLoadFailed,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 18,
@@ -270,11 +273,7 @@ class NovelDetailFailure extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                unavailable
-                    ? l.novelDetailUnavailableMessage
-                    : login
-                    ? l.novelBookmarkLoginBody
-                    : l.novelDetailLoadMessage,
+                login ? l.novelBookmarkLoginBody : l.novelDetailLoadMessage,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 11,
@@ -287,9 +286,7 @@ class NovelDetailFailure extends StatelessWidget {
                 width: 220,
                 child: FilledButton(
                   key: const ValueKey('novel-detail-recovery'),
-                  onPressed: unavailable
-                      ? () => context.go('/novels')
-                      : login
+                  onPressed: login
                       ? () => context.push(
                           Uri(
                             path: '/login',
@@ -302,13 +299,7 @@ class NovelDetailFailure extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
                   ),
-                  child: Text(
-                    unavailable
-                        ? l.contentBrowseRecommended
-                        : login
-                        ? l.novelGoLogin
-                        : l.novelReload,
-                  ),
+                  child: Text(login ? l.novelGoLogin : l.novelReload),
                 ),
               ),
             ],
@@ -331,12 +322,18 @@ class _DetailState extends ConsumerState<_Detail> {
   double? _recoveryOffset;
   bool _expanded = false, _bookmarkBusy = false, _linkBusy = false;
   String? _notice;
+  AppActionFeedbackTone _tone = AppActionFeedbackTone.success;
   Timer? _noticeTimer;
   Novel get n => widget.novel;
   NovelActionKey get _key => (kind: NovelActionKind.bookmark, id: n.id);
-  void _showNotice(String text) {
+  void _showNotice(String text, {bool failed = false}) {
     _noticeTimer?.cancel();
-    setState(() => _notice = text);
+    setState(() {
+      _notice = text;
+      _tone = failed
+          ? AppActionFeedbackTone.failure
+          : AppActionFeedbackTone.success;
+    });
     _noticeTimer = Timer(const Duration(seconds: 4), () {
       if (mounted) setState(() => _notice = null);
     });
@@ -418,7 +415,7 @@ class _DetailState extends ConsumerState<_Detail> {
       return;
     }
     if (message != null && ref.read(novelGateProvider(n)) == null) {
-      _showNotice(message);
+      _showNotice(message, failed: message == l.novelDetailActionFailed);
     }
   }
 
@@ -501,10 +498,19 @@ class _DetailState extends ConsumerState<_Detail> {
     final large =
         MediaQuery.textScalerOf(context).scale(14) > 21 ||
         MediaQuery.sizeOf(context).width < 350;
-    Widget bookmarkIcon() => AppGlyphIcon(
+    final actions = AppActionColors.of(context);
+    final subdued = colors.onSurfaceVariant;
+    final heart = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFFF3E3E)
+        : const Color(0xFFFF4D4F);
+    Widget bookmarkIcon({bool bottom = false}) => AppGlyphIcon(
       saved == true ? AppGlyph.heartFilled : AppGlyph.heartOutline,
-      size: 22,
-      color: saved == true ? const Color(0xFFFF4F5D) : colors.onSurface,
+      size: bottom ? 19 : 22,
+      color: saved == true
+          ? heart
+          : bottom
+          ? subdued
+          : colors.onSurface,
     );
     Widget tool({
       required String keyName,
@@ -524,7 +530,15 @@ class _DetailState extends ConsumerState<_Detail> {
           children: [
             icon,
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 9)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 9,
+                color: keyName == 'novel-bookmark' && saved == true
+                    ? heart
+                    : subdued,
+              ),
+            ),
           ],
         ),
       ),
@@ -534,14 +548,14 @@ class _DetailState extends ConsumerState<_Detail> {
       children: [
         tool(
           keyName: 'novel-bookmark',
-          icon: bookmarkIcon(),
+          icon: bookmarkIcon(bottom: true),
           label: saved == true ? l.bookmarked : l.bookmark,
           tap: busy || state.uncertain ? null : () => _bookmark(),
           long: busy ? null : () => _bookmark(edit: true),
         ),
         tool(
           keyName: 'novel-comments',
-          icon: const Icon(Icons.chat_bubble_outline, size: 20),
+          icon: AppGlyphIcon(AppGlyph.commentMessage, size: 19, color: subdued),
           label: l.artworkDetailPageLabel,
           tap: () =>
               context.push('/novels/${Uri.encodeComponent(n.id)}/comments'),
@@ -549,7 +563,13 @@ class _DetailState extends ConsumerState<_Detail> {
         Builder(
           builder: (anchor) => tool(
             keyName: 'novel-share',
-            icon: const AppGlyphIcon(AppGlyph.shareOutline, size: 20),
+            icon: AppGlyphIcon(
+              AppGlyph.shareOutline,
+              size: 19,
+              color: _linkBusy || ref.watch(novelLinkActionsProvider) == null
+                  ? Theme.of(context).disabledColor
+                  : subdued,
+            ),
             label: l.novelDetailShare,
             tap: _linkBusy || ref.watch(novelLinkActionsProvider) == null
                 ? null
@@ -566,7 +586,7 @@ class _DetailState extends ConsumerState<_Detail> {
       ),
       onPressed: () =>
           context.push('/novels/${Uri.encodeComponent(n.id)}/read'),
-      icon: const Icon(Icons.menu_book_outlined, size: 14),
+      icon: const AppGlyphIcon(AppGlyph.book, size: 14),
       label: Text(
         progress == null ? l.novelDetailPageLabel : l.novelDetailPageLabel2,
       ),
@@ -583,16 +603,14 @@ class _DetailState extends ConsumerState<_Detail> {
           key: const ValueKey('novel-more'),
           tooltip: l.novelDetailMore,
           onPressed: _more,
-          icon: const Icon(Icons.more_horiz, size: 22),
+          icon: const AppGlyphIcon(AppGlyph.more, size: 20),
         ),
       ],
       bottom: Container(
         key: const ValueKey('novel-detail-bottom'),
         decoration: BoxDecoration(
           color: colors.surface,
-          border: Border(
-            top: BorderSide(color: colors.outlineVariant.withValues(alpha: .4)),
-          ),
+          border: Border(top: BorderSide(color: colors.outlineVariant)),
         ),
         // The one-pixel top border also contributes to Container padding.
         padding: EdgeInsets.fromLTRB(
@@ -611,270 +629,420 @@ class _DetailState extends ConsumerState<_Detail> {
               )
             : Row(children: [tools, const Spacer(), read]),
       ),
-      body: Stack(
+      body: Column(
         children: [
-          NotificationListener<ScrollMetricsNotification>(
-            onNotification: (_) {
-              final target = _recoveryOffset;
-              if (target != null) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted ||
-                      !_scroll.hasClients ||
-                      _recoveryOffset != target) {
-                    return;
-                  }
-                  if (_scroll.position.maxScrollExtent >= target) {
-                    if ((_scroll.offset - target).abs() > .1) {
-                      _scroll.jumpTo(target);
+          Expanded(
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: (_) {
+                final target = _recoveryOffset;
+                if (target != null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted ||
+                        !_scroll.hasClients ||
+                        _recoveryOffset != target) {
+                      return;
                     }
-                    if (ref.read(loginRecoveryProvider) == null) {
-                      _recoveryOffset = null;
+                    if (_scroll.position.maxScrollExtent >= target) {
+                      if ((_scroll.offset - target).abs() > .1) {
+                        _scroll.jumpTo(target);
+                      }
+                      if (ref.read(loginRecoveryProvider) == null) {
+                        _recoveryOffset = null;
+                      }
                     }
-                  }
-                });
-              }
-              return false;
-            },
-            child: ListView(
-              controller: _scroll,
-              key: const PageStorageKey('novel-detail-scroll'),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: SizedBox(
-                        key: const ValueKey('novel-detail-cover'),
-                        width: 96,
-                        height: 128,
-                        child: n.cover == null
-                            ? ColoredBox(
-                                color: colors.surfaceContainerHighest,
-                                child: const Icon(Icons.menu_book_outlined),
-                              )
-                            : AppImage(uri: n.cover),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            n.title,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              height: 1.45,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (n.seriesTitle?.isNotEmpty == true)
-                            Text(
-                              n.seriesTitle!,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          InkWell(
-                            key: const ValueKey('novel-author'),
-                            onTap: n.author.id == null
-                                ? null
-                                : () => context.push(
-                                    '/artists/${Uri.encodeComponent(n.author.id!)}',
-                                  ),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 48),
-                              child: Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 12,
-                                    child: n.author.avatarUrl == null
-                                        ? const Icon(
-                                            Icons.person_outline,
-                                            size: 15,
-                                          )
-                                        : ClipOval(
-                                            child: AppImage(
-                                              uri: n.author.avatarUrl,
-                                              placeholderKind:
-                                                  AppImagePlaceholderKind
-                                                      .avatar,
-                                            ),
-                                          ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      n.author.name.isEmpty
-                                          ? l.unknownArtist
-                                          : n.author.name,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Wrap(
-                            spacing: 5,
-                            runSpacing: 4,
-                            children: [
-                              for (final tag in n.tags.take(6))
-                                InkWell(
-                                  onTap: () => context.push(
-                                    Uri(
-                                      path: '/tags',
-                                      queryParameters: {'name': tag},
-                                    ).toString(),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 5,
-                                    ),
-                                    child: Text(
-                                      '#$tag',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          Text(
-                            [
-                              if (n.textLength != null)
-                                l.novelDetailPageChildren2(
-                                  n.textLength.toString(),
-                                ),
-                              if (n.bookmarkCount != null)
-                                l.novelDetailPageChildren3(
-                                  n.bookmarkCount.toString(),
-                                ),
-                              if (n.createdAt != null)
-                                n.createdAt!
-                                    .toLocal()
-                                    .toIso8601String()
-                                    .substring(0, 10),
-                            ].join(' · '),
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  n.caption.isEmpty ? l.novelDetailPageChildren4 : n.caption,
-                  key: const ValueKey('novel-caption'),
-                  maxLines: _expanded ? null : 2,
-                  overflow: _expanded
-                      ? TextOverflow.visible
-                      : TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.65,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                if (n.caption.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      key: const ValueKey('novel-caption-toggle'),
-                      onPressed: () => setState(() => _expanded = !_expanded),
-                      child: Text(
-                        _expanded
-                            ? l.novelCaptionCollapse
-                            : l.novelCaptionExpand,
-                        style: const TextStyle(fontSize: 10),
-                      ),
-                    ),
-                  ),
-                if (state.failure != null || state.uncertain)
+                  });
+                }
+                return false;
+              },
+              child: ListView(
+                controller: _scroll,
+                key: const PageStorageKey('novel-detail-scroll'),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          state.uncertain
-                              ? l.novelBookmarkUncertain
-                              : novelFailureLabel(state.failure),
-                          style: TextStyle(fontSize: 11, color: colors.error),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: SizedBox(
+                          key: const ValueKey('novel-detail-cover'),
+                          width: large ? 72 : 96,
+                          height: large ? 96 : 128,
+                          child: n.cover == null
+                              ? ColoredBox(
+                                  color: colors.surfaceContainerHighest,
+                                  child: const Icon(Icons.menu_book_outlined),
+                                )
+                              : AppImage(uri: n.cover),
                         ),
                       ),
-                      TextButton(
-                        onPressed: busy
-                            ? null
-                            : state.uncertain
-                            ? ref
-                                  .read(novelActionProvider(_key).notifier)
-                                  .verify
-                            : () => _bookmark(edit: true),
-                        child: Text(
-                          state.uncertain ? l.novelBookmarkVerify : l.retry,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 3,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  n.title,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    height: 1.45,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: _novelTint(context),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  child: Text(
+                                    l.novelDetailHeading,
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      height: 13 / 9,
+                                      fontWeight: FontWeight.w500,
+                                      color: _novelGold(context),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (n.seriesTitle?.isNotEmpty == true)
+                              Text(
+                                n.seriesTitle!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            InkWell(
+                              key: const ValueKey('novel-author'),
+                              onTap: n.author.id == null
+                                  ? null
+                                  : () => context.push(
+                                      '/artists/${Uri.encodeComponent(n.author.id!)}',
+                                    ),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 40,
+                                ),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 12,
+                                      child: n.author.avatarUrl == null
+                                          ? const Icon(
+                                              Icons.person_outline,
+                                              size: 15,
+                                            )
+                                          : ClipOval(
+                                              child: AppImage(
+                                                uri: n.author.avatarUrl,
+                                                placeholderKind:
+                                                    AppImagePlaceholderKind
+                                                        .avatar,
+                                              ),
+                                            ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        n.author.name.isEmpty
+                                            ? l.unknownArtist
+                                            : n.author.name,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    if (!large && n.createdAt != null) ...[
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          '· ${seriesDateLabel(context, n.createdAt!)}',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            color: subdued,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (large && n.createdAt != null)
+                              Text(
+                                seriesDateLabel(context, n.createdAt!),
+                                style: TextStyle(fontSize: 9, color: subdued),
+                              ),
+                            Wrap(
+                              spacing: 5,
+                              runSpacing: 4,
+                              children: [
+                                for (final tag
+                                    in n.tags
+                                        .where((tag) => tag.trim().isNotEmpty)
+                                        .take(6))
+                                  InkWell(
+                                    onTap: () => context.push(
+                                      Uri(
+                                        path: '/tags',
+                                        queryParameters: {'name': tag},
+                                      ).toString(),
+                                    ),
+                                    borderRadius: BorderRadius.circular(100),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 40,
+                                        minWidth: 40,
+                                      ),
+                                      child: Center(
+                                        widthFactor: 1,
+                                        child: _NovelTag('#$tag'),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (n.textLength case final length?)
+                                  Text(
+                                    l.novelDetailPageChildren2(
+                                      seriesCountLabel(context, length),
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      color: subdued,
+                                    ),
+                                  ),
+                                if (n.bookmarkCount case final count?)
+                                  Semantics(
+                                    label: l.detailBookmarkCount(count),
+                                    excludeSemantics: true,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AppGlyphIcon(
+                                          AppGlyph.heartOutline,
+                                          size: 12,
+                                          color: subdued,
+                                        ),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          seriesCountLabel(context, count),
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            color: subdued,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                if (n.seriesId != null) NovelDetailSeries(novel: n),
-                if (n.author.id != null) NovelDetailOthers(novel: n),
-                const SizedBox(height: 10),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  subtitle: NovelCommentPreview(id: n.id),
-                  title: Text(
-                    l.artworkDetailPageLabel,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                  const SizedBox(height: 8),
+                  _NovelCaption(
+                    novel: n,
+                    expanded: _expanded,
+                    onToggle: () => setState(() => _expanded = !_expanded),
+                  ),
+                  if (state.failure != null || state.uncertain)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            state.uncertain
+                                ? l.novelBookmarkUncertain
+                                : novelFailureLabel(state.failure),
+                            style: TextStyle(fontSize: 11, color: colors.error),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : state.uncertain
+                              ? ref
+                                    .read(novelActionProvider(_key).notifier)
+                                    .verify
+                              : () => _bookmark(edit: true),
+                          child: Text(
+                            state.uncertain ? l.novelBookmarkVerify : l.retry,
+                          ),
+                        ),
+                      ],
+                    ),
+                  if (n.seriesId != null) NovelDetailSeries(novel: n),
+                  if (n.author.id != null) NovelDetailOthers(novel: n),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: () => context.push(
+                      '/novels/${Uri.encodeComponent(n.id)}/comments',
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  l.artworkDetailPageLabel,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                l.novelDetailAll,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: actions.onSoft,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          NovelCommentPreview(id: n.id),
+                        ],
+                      ),
                     ),
                   ),
-                  trailing: Text(
-                    l.novelDetailAll,
-                    style: TextStyle(fontSize: 10, color: colors.primary),
-                  ),
-                  onTap: () => context.push(
-                    '/novels/${Uri.encodeComponent(n.id)}/comments',
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           if (_notice != null)
-            AppPositionedFeedback(
-              child: Container(
-                key: const ValueKey('novel-detail-notice'),
-                constraints: const BoxConstraints(minHeight: 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1F2430),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _notice!,
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
+            SafeArea(
+              top: false,
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Container(
+                  key: const ValueKey('novel-detail-notice'),
+                  constraints: const BoxConstraints(minHeight: 48),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1F2430),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: AppActionFeedback(message: _notice!, tone: _tone),
                   ),
                 ),
               ),
             ),
         ],
       ),
+    );
+  }
+}
+
+Color _novelTint(BuildContext context) => CollectionStyle.dark(context)
+    ? const Color(0xFF353024)
+    : const Color(0xFFFFF6E5);
+Color _novelGold(BuildContext context) => CollectionStyle.dark(context)
+    ? const Color(0xFFE6BC6D)
+    : const Color(0xFFB7791F);
+
+class _NovelTag extends StatelessWidget {
+  const _NovelTag(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(
+      color: CollectionStyle.panel(context),
+      borderRadius: BorderRadius.circular(100),
+    ),
+    child: Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 9,
+        height: 13 / 9,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+}
+
+class _NovelCaption extends StatelessWidget {
+  const _NovelCaption({
+    required this.novel,
+    required this.expanded,
+    required this.onToggle,
+  });
+  final Novel novel;
+  final bool expanded;
+  final VoidCallback onToggle;
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final label = Text(
+      novel.caption.isEmpty ? l.novelDetailPageChildren4 : novel.caption,
+      key: const ValueKey('novel-caption'),
+      maxLines: expanded ? null : 2,
+      overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 11,
+        height: 1.65,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+    if (novel.caption.isEmpty) return label;
+    final toggle = TextButton(
+      key: const ValueKey('novel-caption-toggle'),
+      style: TextButton.styleFrom(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(48, 48),
+      ),
+      onPressed: onToggle,
+      child: Text(
+        expanded ? l.novelCaptionCollapse : l.novelCaptionExpand,
+        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w400),
+      ),
+    );
+    if (expanded || MediaQuery.textScalerOf(context).scale(11) > 16) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [label, toggle],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: label),
+        const SizedBox(width: 4),
+        toggle,
+      ],
     );
   }
 }
@@ -887,67 +1055,149 @@ class NovelDetailSeries extends ConsumerWidget {
     final id = novel.seriesId!;
     final info = ref.watch(novelSeriesProvider(id));
     final l = context.l10n;
+    final series = info.asData?.value.series;
+    final count = series?.masked == false ? series?.count : null;
+    final colors = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
+    void openSeries() =>
+        context.push('/novel-series/${Uri.encodeComponent(id)}');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ListTile(
-          key: const ValueKey('novel-series'),
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(
-            Icons.library_books_outlined,
-            color: Color(0xFFB69047),
+        Material(
+          color: CollectionStyle.dark(context)
+              ? const Color(0xFF212833)
+              : colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: CollectionStyle.dark(context)
+                  ? colors.outlineVariant
+                  : Colors.white,
+            ),
           ),
-          title: Text(
-            info.asData?.value.series.masked == true
-                ? l.novelDetailSeries
-                : '${l.novelDetailSeries} · ${novel.seriesTitle ?? l.novelDetailPageTitle2}',
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-          ),
-          subtitle:
-              info.asData?.value.series.count == null ||
-                  info.asData?.value.series.masked == true
-              ? null
-              : Text(
-                  l.novelSeriesPageChildren2(
-                    info.asData!.value.series.count.toString(),
+          child: InkWell(
+            key: const ValueKey('novel-series'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: openSeries,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: _novelTint(context),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      Icons.local_library_outlined,
+                      size: 15,
+                      color: _novelGold(context),
+                    ),
                   ),
-                  style: const TextStyle(fontSize: 9),
-                ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (info.asData?.value.series.masked == false)
-                TextButton(
-                  key: const ValueKey('novel-series-watch'),
-                  onPressed: () =>
-                      context.push('/novel-series/${Uri.encodeComponent(id)}'),
-                  child: Text(
-                    info.asData?.value.series.watching == true
-                        ? l.mangaSeriesPageLabel5
-                        : l.novelSeriesPageChild,
-                    style: const TextStyle(fontSize: 9),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          series?.masked == true ||
+                                  novel.seriesTitle?.isNotEmpty != true
+                              ? l.novelDetailSeries
+                              : '${l.novelDetailSeries} · ${novel.seriesTitle}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (count != null)
+                          Text(
+                            l.novelSeriesCount(count.toString()),
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              const Icon(Icons.chevron_right, size: 18),
-            ],
+                  if (series?.masked == false)
+                    TextButton(
+                      key: const ValueKey('novel-series-watch'),
+                      onPressed: openSeries,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        minimumSize: const Size(48, 48),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: actions.soft,
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        child: Text(
+                          series?.watching == true
+                              ? l.mangaSeriesPageLabel5
+                              : l.novelSeriesPageChild,
+                          style: TextStyle(
+                            fontSize: 9,
+                            height: 13 / 9,
+                            fontWeight: FontWeight.w500,
+                            color: actions.onSoft,
+                          ),
+                        ),
+                      ),
+                    ),
+                  AppGlyphIcon(
+                    AppGlyph.chevronRight,
+                    size: 12,
+                    color: colors.outline,
+                  ),
+                ],
+              ),
+            ),
           ),
-          onTap: () => context.push('/novel-series/${Uri.encodeComponent(id)}'),
         ),
         Row(
           children: [
             Expanded(
-              child: Text(
-                l.novelDetailCatalog,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+              child: Wrap(
+                spacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    l.novelDetailCatalog,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (count != null)
+                    Text(
+                      l.novelSeriesCount(count.toString()),
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                ],
               ),
             ),
             TextButton(
               key: const ValueKey('novel-catalog-all'),
-              onPressed: () =>
-                  context.push('/novel-series/${Uri.encodeComponent(id)}'),
+              onPressed: openSeries,
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                alignment: Alignment.centerRight,
+                minimumSize: const Size(48, 48),
+              ),
               child: Text(
                 l.novelDetailAll,
                 style: const TextStyle(fontSize: 9),
@@ -970,44 +1220,85 @@ class NovelDetailSeries extends ConsumerWidget {
                 )
               : Column(
                   children: [
-                    for (final chapter in result.chapters.items.take(3))
+                    for (final (index, chapter)
+                        in result.chapters.items.take(3).indexed)
                       Consumer(
                         builder: (context, ref, _) {
                           final allowed =
                               ref.watch(novelGateProvider(chapter)) == null;
-                          return ListTile(
+                          final reading =
+                              allowed &&
+                              ref
+                                      .watch(novelReadingProvider)
+                                      .library
+                                      ?.forNovel(chapter.id) !=
+                                  null;
+                          return InkWell(
                             key: ValueKey('novel-chapter-${chapter.id}'),
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                            ),
-                            title: Text(
-                              allowed ? chapter.title : l.novelWidgetsTitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: chapter.id == novel.id
-                                    ? Theme.of(context).colorScheme.primary
-                                    : null,
-                              ),
-                            ),
-                            trailing:
-                                ref
-                                        .watch(novelReadingProvider)
-                                        .library
-                                        ?.forNovel(chapter.id) !=
-                                    null
-                                ? Text(
-                                    l.novelDetailReading,
-                                    style: const TextStyle(fontSize: 9),
-                                  )
-                                : const Icon(Icons.chevron_right, size: 14),
                             onTap: allowed
                                 ? () => context.push(
                                     '/novels/${Uri.encodeComponent(chapter.id)}/read',
                                   )
                                 : null,
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    (index + 1).toString().padLeft(2, '0'),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      allowed
+                                          ? chapter.title
+                                          : l.novelWidgetsTitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: allowed && chapter.id == novel.id
+                                            ? actions.onSoft
+                                            : colors.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                  if (allowed &&
+                                      chapter.textLength != null) ...[
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      l.novelDetailPageChildren2(
+                                        seriesCountLabel(
+                                          context,
+                                          chapter.textLength!,
+                                        ),
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(width: 8),
+                                  if (reading)
+                                    ReadingBadge(l.novelDetailReading)
+                                  else if (allowed)
+                                    AppGlyphIcon(
+                                      AppGlyph.chevronRight,
+                                      size: 12,
+                                      color: colors.outline,
+                                    ),
+                                ],
+                              ),
+                            ),
                           );
                         },
                       ),
@@ -1039,7 +1330,10 @@ class NovelDetailOthers extends ConsumerWidget {
             Expanded(
               child: Text(
                 l.novelAuthorOthers,
-                style: const TextStyle(fontSize: 11),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             if (state.isInitialLoading)
@@ -1058,6 +1352,11 @@ class NovelDetailOthers extends ConsumerWidget {
             else
               TextButton(
                 key: const ValueKey('novel-author-others'),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  alignment: Alignment.centerRight,
+                  minimumSize: const Size(48, 48),
+                ),
                 onPressed: () => context.push(
                   '/novels/${Uri.encodeComponent(novel.id)}/author',
                 ),
@@ -1105,40 +1404,42 @@ class NovelAuthorNovelsPage extends ConsumerWidget {
   const NovelAuthorNovelsPage({required this.id, super.key});
   final String id;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(novelDetailProvider(id))
-      .when(
-        loading: () => NovelDetailScaffold(
-          body: const Center(child: CircularProgressIndicator()),
-        ),
-        error: (e, _) => NovelDetailScaffold(
-          body: NovelDetailFailure(
-            error: e,
-            retry: () => ref.invalidate(novelDetailProvider(id)),
-            id: id,
+  Widget build(BuildContext context, WidgetRef ref) => ArtworkActionTheme(
+    child: ref
+        .watch(novelDetailProvider(id))
+        .when(
+          loading: () => NovelDetailScaffold(
+            body: const Center(child: CircularProgressIndicator()),
+          ),
+          error: (e, _) => NovelDetailScaffold(
+            body: NovelDetailFailure(
+              error: e,
+              retry: () => ref.invalidate(novelDetailProvider(id)),
+              id: id,
+            ),
+          ),
+          data: (n) => NovelDetailScaffold(
+            title: ref.watch(novelGateProvider(n)) == null
+                ? '${n.author.name} · ${context.l10n.novels}'
+                : context.l10n.novelAuthorOthers,
+            body: NovelGate(
+              novel: n,
+              builder: (_) => n.author.id == null
+                  ? Center(child: Text(context.l10n.novelDetailNoOthers))
+                  : NovelFeedList(
+                      query: NovelQuery(
+                        kind: NovelFeedKind.artist,
+                        userId: n.author.id,
+                      ),
+                      itemBuilder: (_, item) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: NovelAuthorRow(novel: item),
+                      ),
+                    ),
+            ),
           ),
         ),
-        data: (n) => NovelDetailScaffold(
-          title: ref.watch(novelGateProvider(n)) == null
-              ? '${n.author.name} · ${context.l10n.novels}'
-              : context.l10n.novelAuthorOthers,
-          body: NovelGate(
-            novel: n,
-            builder: (_) => n.author.id == null
-                ? Center(child: Text(context.l10n.novelDetailNoOthers))
-                : NovelFeedList(
-                    query: NovelQuery(
-                      kind: NovelFeedKind.artist,
-                      userId: n.author.id,
-                    ),
-                    itemBuilder: (_, item) => Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: NovelAuthorRow(novel: item),
-                    ),
-                  ),
-          ),
-        ),
-      );
+  );
 }
 
 class NovelAuthorRow extends ConsumerWidget {
@@ -1155,9 +1456,7 @@ class NovelAuthorRow extends ConsumerWidget {
     final l = context.l10n;
     return Container(
       decoration: BoxDecoration(
-        color: compact
-            ? Theme.of(context).colorScheme.surfaceContainerLowest
-            : null,
+        color: compact ? CollectionStyle.panel(context) : null,
         borderRadius: compact ? BorderRadius.circular(12) : null,
         border: compact
             ? null
@@ -1183,7 +1482,7 @@ class NovelAuthorRow extends ConsumerWidget {
                 child: Row(
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(compact ? 4 : 5),
                       child: SizedBox(
                         width: compact ? 40 : 56,
                         height: compact ? 56 : 76,
@@ -1192,7 +1491,7 @@ class NovelAuthorRow extends ConsumerWidget {
                             : const Icon(Icons.menu_book_outlined),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: compact ? 8 : 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1203,26 +1502,54 @@ class NovelAuthorRow extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: compact ? 11 : 13,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: 3),
                           if (allowed) ...[
-                            Text(
-                              novel.author.name,
-                              style: const TextStyle(fontSize: 10),
-                            ),
-                            if (!compact)
+                            if (!compact && novel.author.name.isNotEmpty)
                               Text(
-                                novel.tags.take(3).join(' · '),
-                                style: const TextStyle(fontSize: 9),
-                              ),
-                            if (novel.textLength != null)
-                              Text(
-                                l.novelDetailPageChildren2(
-                                  novel.textLength.toString(),
+                                novel.author.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
-                                style: const TextStyle(fontSize: 9),
+                              ),
+                            if (!compact && novel.tags.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 3,
+                                ),
+                                child: Wrap(
+                                  spacing: 5,
+                                  runSpacing: 3,
+                                  children: [
+                                    for (final tag in novel.tags.take(3))
+                                      _NovelTag(tag),
+                                  ],
+                                ),
+                              ),
+                            if (novel.textLength != null ||
+                                novel.createdAt != null)
+                              Text(
+                                [
+                                  if (novel.textLength case final length?)
+                                    l.novelDetailPageChildren2(
+                                      seriesCountLabel(context, length),
+                                    ),
+                                  if (novel.createdAt case final date?)
+                                    seriesDateLabel(context, date),
+                                ].join(' · '),
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                               ),
                           ],
                         ],
@@ -1241,10 +1568,12 @@ class NovelAuthorRow extends ConsumerWidget {
                   : () => toggleNovelBookmark(context, ref, novel),
               icon: AppGlyphIcon(
                 saved == true ? AppGlyph.heartFilled : AppGlyph.heartOutline,
-                size: 16,
+                size: 14,
                 color: saved == true
-                    ? const Color(0xFFFF4F5D)
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ? const Color(0xFFFF3E3E)
+                    : AppColors.commentMutedIconFor(
+                        Theme.of(context).brightness,
+                      ),
               ),
             ),
         ],

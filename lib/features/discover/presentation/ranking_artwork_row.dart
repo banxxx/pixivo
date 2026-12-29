@@ -271,6 +271,8 @@ class RankingArtworkRow extends StatelessWidget {
                   position.toString().padLeft(2, '0'),
                   style: TextStyle(
                     fontFamily: 'Inter',
+                    // Keep covers aligned as the position changes from 10 to 11.
+                    fontFeatures: const [FontFeature.tabularFigures()],
                     fontSize: 20,
                     letterSpacing: 0.35,
                     height: 24 / 20,

@@ -10,6 +10,7 @@ import '../../artworks/application/bookmark_controller.dart';
 import '../../artworks/domain/artwork.dart';
 import '../../artworks/presentation/widgets/artwork_bookmark_control.dart';
 import '../../artworks/presentation/widgets/artwork_image.dart';
+import '../../artworks/presentation/widgets/artwork_type_badge.dart';
 import '../../content_control/application/content_control_providers.dart';
 
 class TagArtworkRow extends ConsumerWidget {
@@ -35,30 +36,21 @@ class TagArtworkRow extends ConsumerWidget {
       style: const TextStyle(
         fontSize: 12,
         height: 1.5,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w600,
       ),
     );
-    final badge = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(
-        color: artwork.isAiGenerated
-            ? colors.primary.withValues(alpha: .1)
-            : const Color(0xFFF6C453),
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: Text(
-        artwork.isAiGenerated
-            ? l.latestOnlyAiTab
-            : artwork.kind == ArtworkKind.manga
-            ? l.manga
-            : l.illustrations,
-        style: TextStyle(
-          fontSize: 9,
-          height: 14 / 9,
-          color: artwork.isAiGenerated ? colors.primary : Colors.white,
-        ),
-      ),
+    final type = ArtworkTypeBadge.labelFor(
+      context,
+      artwork.kind,
+      generated: artwork.isAiGenerated,
     );
+    final badge = type == null || gate != null
+        ? null
+        : ArtworkTypeBadge(
+            label: type,
+            generated: artwork.isAiGenerated,
+            typeWeight: FontWeight.w500,
+          );
     final author = InkWell(
       key: ValueKey('tag-artist-${artwork.id}'),
       onTap: artistId == null || artistId.isEmpty
@@ -97,6 +89,8 @@ class TagArtworkRow extends ConsumerWidget {
         ArtworkBookmarkControl(
           artwork: artwork,
           cardStyle: true,
+          cardIconSize: 13,
+          cardOutlineColor: colors.onSurfaceVariant,
           alignment: Alignment.centerRight,
           iconPadding: metadataInset.copyWith(right: count == null ? 0 : 4),
         ),
@@ -135,7 +129,7 @@ class TagArtworkRow extends ConsumerWidget {
             children: [
               ClipRRect(
                 key: ValueKey('artwork-open-${artwork.id}'),
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(8),
                 child: SizedBox.square(
                   key: ValueKey('tag-thumb-${artwork.id}'),
                   dimension: 94,
@@ -151,7 +145,7 @@ class TagArtworkRow extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (gate != null)
+                    if (badge == null)
                       title
                     else if (large) ...[
                       Align(alignment: Alignment.centerLeft, child: badge),

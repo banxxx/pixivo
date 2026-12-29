@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../core/images/image_request_config.dart';
+import '../../../shared/theme/settings_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_segmented_control.dart';
 import '../../../shared/widgets/app_surface.dart';
@@ -109,71 +111,68 @@ class _RequestPanelState extends State<ImageSourceRequestPanel>
           ],
           ConstrainedBox(
             constraints: BoxConstraints(minHeight: height),
-            child: TextField(
-              key: ValueKey('mirror-$key'),
-              controller: field,
-              readOnly: disabled,
-              obscureText: hidden,
-              obscuringCharacter: '•',
-              autocorrect: false,
-              maxLength: key.endsWith('-name') || key == 'apiName' ? 128 : 4096,
-              enableIMEPersonalizedLearning: false,
-              enableSuggestions: false,
-              autofillHints: null,
-              keyboardType: secret
-                  ? TextInputType.visiblePassword
-                  : TextInputType.text,
-              style: TextStyle(
-                fontSize: 13,
-                height: 20 / 13,
-                fontFamily: hidden ? 'Noto Sans SC' : 'Inter',
+            child: Opacity(
+              opacity: disabled ? .6 : 1,
+              child: TextField(
+                key: ValueKey('mirror-$key'),
+                controller: field,
+                readOnly: disabled,
+                obscureText: hidden,
+                obscuringCharacter: '•',
+                autocorrect: false,
+                maxLength: key.endsWith('-name') || key == 'apiName'
+                    ? 128
+                    : 4096,
+                enableIMEPersonalizedLearning: false,
+                enableSuggestions: false,
+                autofillHints: null,
+                keyboardType: secret
+                    ? TextInputType.visiblePassword
+                    : TextInputType.text,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 20 / 13,
+                  fontFamily: hidden ? 'Noto Sans SC' : 'Inter',
+                ),
+                cursorColor: AppActionColors.of(context).onSoft,
+                decoration:
+                    SettingsTheme.field(
+                      context,
+                      mirror: true,
+                      inset: key.startsWith('header-'),
+                      height: height,
+                    ).copyWith(
+                      counterText: '',
+                      suffixIcon: secret
+                          ? IconButton(
+                              tooltip: hidden
+                                  ? s.mirrorShowValue
+                                  : s.mirrorHideValue,
+                              onPressed: disabled
+                                  ? null
+                                  : () => setState(() {
+                                      hidden
+                                          ? _revealed.add(key)
+                                          : _revealed.remove(key);
+                                    }),
+                              icon: AppGlyphIcon(
+                                AppGlyph.eyeOffOutline,
+                                size: 18,
+                                color: _revealed.contains(key)
+                                    ? AppActionColors.of(context).onSoft
+                                    : colors.brightness == Brightness.light
+                                    ? const Color(0xFFA7ADB7)
+                                    : colors.outline,
+                              ),
+                            )
+                          : null,
+                      suffixIconConstraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 48,
+                      ),
+                    ),
+                onChanged: change,
               ),
-              decoration: InputDecoration(
-                counterText: '',
-                filled: true,
-                fillColor: colors.brightness == Brightness.light
-                    ? const Color(0xFFF3F5F8)
-                    : colors.surfaceContainerHigh,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: (height - 20) / 2,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
-                suffixIcon: secret
-                    ? IconButton(
-                        tooltip: hidden ? s.mirrorShowValue : s.mirrorHideValue,
-                        onPressed: disabled
-                            ? null
-                            : () => setState(() {
-                                hidden
-                                    ? _revealed.add(key)
-                                    : _revealed.remove(key);
-                              }),
-                        icon: AppGlyphIcon(
-                          AppGlyph.eyeOffOutline,
-                          size: 18,
-                          color: _revealed.contains(key)
-                              ? colors.primary
-                              : colors.brightness == Brightness.light
-                              ? const Color(0xFFA7ADB7)
-                              : colors.outline,
-                        ),
-                      )
-                    : null,
-                suffixIconConstraints: const BoxConstraints(
-                  minWidth: 44,
-                  minHeight: 48,
-                ),
-              ),
-              onChanged: change,
             ),
           ),
           if (value.isNotEmpty || issues[key] != ImageRequestIssue.required)
@@ -187,49 +186,71 @@ class _RequestPanelState extends State<ImageSourceRequestPanel>
           key: ValueKey(key),
           onPressed: onPressed,
           style: TextButton.styleFrom(
-            minimumSize: const Size(44, 44),
+            minimumSize: const Size(44, 48),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
           child: Text(
             text,
-            style: const TextStyle(fontSize: 13, height: 19 / 13),
+            style: const TextStyle(
+              fontSize: 13,
+              height: 19 / 13,
+              fontWeight: FontWeight.w400,
+            ),
           ),
         );
     final children = <Widget>[
-      Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.mirrorAdvanced,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    height: 22 / 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                if (!_expanded) ...[
-                  const SizedBox(height: 4),
+      Opacity(
+        opacity: !_expanded && disabled ? .6 : 1,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    s.mirrorRequestSummary(
-                      modes[draft.mode]!,
-                      draft.headers.length,
+                    s.mirrorAdvanced,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 22 / 15,
+                      fontWeight: FontWeight.w400,
                     ),
-                    style: small,
                   ),
+                  if (!_expanded) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      s.mirrorRequestSummary(
+                        modes[draft.mode]!,
+                        draft.headers.length,
+                      ),
+                      style: small,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          action(
-            _expanded ? s.mirrorCollapse : s.mirrorExpand,
-            () => setState(() => _expanded = !_expanded),
-            'mirror-advanced-toggle',
-          ),
-        ],
+            if (_expanded)
+              action(
+                s.mirrorCollapse,
+                () => setState(() => _expanded = false),
+                'mirror-advanced-toggle',
+              )
+            else
+              IconButton(
+                key: const ValueKey('mirror-advanced-toggle'),
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                tooltip: s.mirrorExpand,
+                onPressed: () => setState(() => _expanded = true),
+                icon: AppGlyphIcon(
+                  AppGlyph.chevronDown,
+                  size: 18,
+                  color: colors.outline,
+                ),
+              ),
+          ],
+        ),
       ),
       if (_expanded) ...[
         if (!state.requestReady) ...[
@@ -242,6 +263,7 @@ class _RequestPanelState extends State<ImageSourceRequestPanel>
         AppSegmentedControl<ImageAuthentication>(
           key: const ValueKey('mirror-auth-mode'),
           compact: true,
+          outlinedSelection: true,
           compactTrackHeight: 40,
           options: modes,
           value: draft.mode,
@@ -278,6 +300,7 @@ class _RequestPanelState extends State<ImageSourceRequestPanel>
           AppSegmentedControl<ImageApiKeyLocation>(
             key: const ValueKey('mirror-api-location'),
             compact: true,
+            outlinedSelection: true,
             compactTrackHeight: 40,
             options: {
               ImageApiKeyLocation.header: s.mirrorApiHeader,
@@ -317,8 +340,8 @@ class _RequestPanelState extends State<ImageSourceRequestPanel>
           ),
         ],
         const SizedBox(height: 10),
-        SizedBox(
-          height: 28,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 28),
           child: Row(
             children: [
               Expanded(child: Text(s.mirrorHeaders, style: labelStyle)),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -143,6 +144,7 @@ class AppearanceSheetFrame extends StatelessWidget {
       canPop: !busy,
       child: AppFrostedModalSurface(
         sheet: true,
+        elevatedFrost: true,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -174,12 +176,13 @@ class AppearanceSheetFrame extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 24,
                               height: 1.45,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight(460),
                             ),
                           ),
                         ),
                       ),
                       AppSheetCloseButton(
+                        elevatedFrost: true,
                         tooltip: context.l10n.close,
                         onPressed: busy ? null : () => Navigator.pop(context),
                       ),
@@ -227,15 +230,20 @@ class AppearanceChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
+    final dark = colors.brightness == Brightness.dark;
     return Semantics(
       checked: selected,
       inMutuallyExclusiveGroup: true,
       enabled: onTap != null,
       child: Material(
-        color: selected
-            ? colors.primary.withValues(alpha: .1)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        color: selected ? actions.soft : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: selected && dark
+              ? BorderSide(color: actions.onSoft, width: .75)
+              : BorderSide.none,
+        ),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
@@ -254,16 +262,17 @@ class AppearanceChoice extends StatelessWidget {
                         color: unavailable
                             ? colors.onSurfaceVariant
                             : selected
-                            ? colors.primary
+                            ? actions.onSoft
                             : colors.onSurface,
                       ),
                     ),
                   ),
                   if (unavailable) ...[
                     const SizedBox(width: 8),
-                    Flexible(
+                    Expanded(
                       child: Text(
                         context.l10n.appearanceLanguageUnavailable,
+                        textAlign: TextAlign.end,
                         style: TextStyle(
                           fontSize: 11,
                           height: 16 / 11,
@@ -278,7 +287,7 @@ class AppearanceChoice extends StatelessWidget {
                       child: AppGlyphIcon(
                         AppGlyph.check,
                         size: 17,
-                        color: colors.primary,
+                        color: actions.onSoft,
                       ),
                     ),
                   ],

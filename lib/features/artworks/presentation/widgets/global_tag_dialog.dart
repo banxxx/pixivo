@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../../shared/theme/app_press.dart';
+import '../../../../shared/theme/collection_style.dart';
 import '../../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../../../shared/widgets/app_modal.dart';
@@ -51,6 +51,7 @@ Future<bool> showGlobalTagDialog(
   if (verify ? pending != edit : pending != null) return false;
   final saved = await showAppDialog<bool>(
     context: context,
+    barrierColor: CollectionStyle.scrim(context),
     useSafeArea: false,
     barrierDismissible: false,
     builder: (_) => _TagDialog(actions: actions, edit: edit, verify: verify),
@@ -179,9 +180,6 @@ class _TagDialogState extends ConsumerState<_TagDialog> {
       _ when _rename => _novel ? l.tagDemoRenameNovel : l.tagsSave,
       _ => _novel ? l.tagsDelete : l.delete,
     };
-    final light = c.brightness == Brightness.light;
-    final muted = light ? const Color(0xfff6f7f9) : c.surfaceContainerHighest;
-    final danger = light ? const Color(0xffff4d4f) : c.error;
     final big = !_rename && _novel;
     final error =
         _status == TagEditStatus.changed ||
@@ -194,27 +192,16 @@ class _TagDialogState extends ConsumerState<_TagDialog> {
         : 11.0;
     Widget button(bool primary) => FilledButton(
       key: ValueKey(primary ? 'global-tag-confirm' : 'global-tag-cancel'),
-      style: FilledButton.styleFrom(
-        foregroundColor: primary
-            ? (!_rename && !_verify && !light ? c.onError : c.onPrimary)
-            : c.onSurface,
-        backgroundColor: !primary
-            ? muted
-            : _rename || _verify
-            ? c.primary
-            : danger,
-        minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(
-          fontSize: big
-              ? 14
-              : _novel
-              ? 12
-              : 11,
-          fontWeight: FontWeight.w600,
-        ),
-      ).withoutPressOverlay(),
+      style: CollectionStyle.button(
+        context,
+        secondary: !primary,
+        destructive: !_rename && !_verify,
+        size: big
+            ? 14
+            : _novel
+            ? 12
+            : 11,
+      ),
       onPressed: _busy
           ? null
           : !primary
@@ -239,6 +226,7 @@ class _TagDialogState extends ConsumerState<_TagDialog> {
         elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: AppFrostedModalSurface(
+          elevatedFrost: true,
           child: SizedBox(
             width: big ? 340 : 320,
             child: SingleChildScrollView(
@@ -267,15 +255,15 @@ class _TagDialogState extends ConsumerState<_TagDialog> {
                           width: big ? 48 : 44,
                           height: big ? 48 : 44,
                           decoration: BoxDecoration(
-                            color: light
-                                ? const Color(0xfffdecec)
-                                : c.errorContainer,
+                            color: CollectionStyle.warningSurface(context),
                             borderRadius: BorderRadius.circular(big ? 16 : 22),
                           ),
                           child: Center(
                             child: AppGlyphIcon(
-                              AppGlyph.trash,
-                              color: danger,
+                              big
+                                  ? AppGlyph.triangleAlert
+                                  : AppGlyph.trashOutline,
+                              color: CollectionStyle.warning(context),
                               size: big ? 23 : 20,
                             ),
                           ),
@@ -293,7 +281,7 @@ class _TagDialogState extends ConsumerState<_TagDialog> {
                       style: TextStyle(
                         fontSize: 20,
                         height: 29 / 20,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                         color: c.onSurface,
                       ),
                     ),
@@ -323,24 +311,10 @@ class _TagDialogState extends ConsumerState<_TagDialog> {
                                 fontSize: 13,
                                 height: 19 / 13,
                               ),
-                              decoration: InputDecoration(
-                                filled: true,
-                                fillColor: muted,
-                                isDense: true,
-                                hintText: l.tagsNameHint,
-                                contentPadding: const EdgeInsets.fromLTRB(
-                                  12,
-                                  10,
-                                  48,
-                                  10,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minHeight: 40,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide.none,
-                                ),
+                              decoration: CollectionStyle.field(
+                                context,
+                                l.tagsNameHint,
+                                clearable: true,
                               ),
                             ),
                           ),
@@ -350,7 +324,11 @@ class _TagDialogState extends ConsumerState<_TagDialog> {
                                 ? null
                                 : IconButton(
                                     tooltip: l.clear,
-                                    icon: const Icon(Icons.cancel, size: 16),
+                                    icon: Icon(
+                                      Icons.highlight_off,
+                                      size: 15,
+                                      color: c.onSurfaceVariant,
+                                    ),
                                     onPressed: () {
                                       _input.clear();
                                       _changed('');

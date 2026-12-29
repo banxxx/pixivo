@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../core/config/app_data_mode.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../shared/theme/app_icon_palette.dart';
@@ -72,7 +73,7 @@ class AccountPage extends ConsumerWidget {
                 style: const TextStyle(
                   fontSize: 28,
                   height: 41 / 28,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: FontWeight(460),
                 ),
               ),
             ),
@@ -120,7 +121,8 @@ class AccountPage extends ConsumerWidget {
                                   style: TextStyle(
                                     fontSize: 10,
                                     height: 14 / 10,
-                                    color: colors.primary,
+                                    color: AppActionColors.of(context).onSoft,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               );
@@ -327,6 +329,10 @@ class AccountPage extends ConsumerWidget {
                       trailing: AppSwitch(
                         value: false,
                         onChanged: null,
+                        disabledOpacity: .65,
+                        inactiveBorder: colors.brightness == Brightness.dark
+                            ? colors.outline
+                            : null,
                         semanticLabel: item.title,
                       ),
                     ),

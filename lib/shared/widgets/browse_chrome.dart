@@ -2,7 +2,67 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../app/theme/app_theme.dart';
 import 'app_glyph.dart';
+
+/// Browse pages share a neutral palette without changing the outer shell,
+/// other routes, or the user's chosen accent.
+class BrowseSurface extends StatelessWidget {
+  const BrowseSurface({required this.body, super.key}) : embedded = false;
+  const BrowseSurface.embedded({required Widget child, super.key})
+    : embedded = true,
+      body = child;
+
+  final Widget body;
+  final bool embedded;
+
+  static ColorScheme colorsOf(BuildContext context) {
+    final base = Theme.of(context).colorScheme;
+    if (base.brightness == Brightness.light) return base;
+    final actions = AppActionColors.of(context);
+    return base.copyWith(
+      surface: AppColors.darkBackground,
+      onSurface: AppColors.commentDarkText,
+      onSurfaceVariant: AppColors.commentDarkTextSecondary,
+      outline: AppColors.commentDarkTextMuted,
+      outlineVariant: AppColors.commentDarkBorder,
+      surfaceContainerHighest: AppColors.commentDarkRaisedSurface,
+      primary: actions == AppActionColors.dark
+          ? AppColors.darkAccent
+          : base.primary,
+      primaryContainer: actions.soft,
+    );
+  }
+
+  static Color mutedIcon(BuildContext context) =>
+      AppColors.commentMutedIconFor(Theme.of(context).brightness);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = colorsOf(context);
+    final page = embedded
+        ? Material(
+            color: colors.surface,
+            child: SafeArea(bottom: false, child: body),
+          )
+        : Scaffold(body: body);
+    if (theme.brightness == Brightness.light) return page;
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: colors,
+        scaffoldBackgroundColor: colors.surface,
+        dividerColor: colors.outlineVariant,
+        iconTheme: theme.iconTheme.copyWith(color: colors.onSurface),
+        textTheme: theme.textTheme.apply(
+          bodyColor: colors.onSurface,
+          displayColor: colors.onSurface,
+        ),
+      ),
+      child: page,
+    );
+  }
+}
 
 /// Compact browsing chrome; content grows with the system text size.
 class BrowseBackHeader extends StatelessWidget {
@@ -10,20 +70,22 @@ class BrowseBackHeader extends StatelessWidget {
     required this.title,
     this.actions = const [],
     this.homeWhenDirect = false,
+    this.height = 52,
     super.key,
   });
   final String title;
   final List<Widget> actions;
   final bool homeWhenDirect;
+  final double height;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 52),
+    constraints: BoxConstraints(minHeight: height),
     child: Row(
       children: [
         SizedBox(
           width: 48,
-          height: 52,
+          height: height,
           child: IconButton(
             tooltip: homeWhenDirect && !context.canPop()
                 ? context.l10n.settingsSectionsChild
@@ -50,7 +112,7 @@ class BrowseBackHeader extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 17,
                   height: 25 / 17,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight(480),
                 ),
               ),
             ),
@@ -110,7 +172,7 @@ class BrowseRefreshRow extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 11,
                     height: 16 / 11,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight(440),
                   ),
                 ),
               ],

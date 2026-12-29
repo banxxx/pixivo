@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_image.dart';
 import '../../../core/config/app_data_mode.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../auth/application/auth_providers.dart';
@@ -57,14 +58,47 @@ class NovelCommentPreview extends ConsumerWidget {
           )) {
         continue;
       }
-      return Text(
-        item.author.name.isEmpty
-            ? item.text
-            : '${item.author.name} · ${item.text}',
-        key: ValueKey(demo ? 'demo-novel-preview' : 'novel-comment-preview'),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 11, height: 1.5),
+      final colors = Theme.of(context).colorScheme;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipOval(
+            child: SizedBox.square(
+              dimension: 24,
+              child: item.author.avatarUrl == null
+                  ? ColoredBox(
+                      color: colors.surfaceContainerLow,
+                      child: Icon(
+                        Icons.person_outline,
+                        size: 14,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    )
+                  : AppImage(
+                      uri: item.author.avatarUrl,
+                      placeholderKind: AppImagePlaceholderKind.avatar,
+                    ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              item.author.name.isEmpty
+                  ? item.text
+                  : '${item.author.name} · ${item.text}',
+              key: ValueKey(
+                demo ? 'demo-novel-preview' : 'novel-comment-preview',
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 9,
+                height: 1.5,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
       );
     }
     if (!demo) return const SizedBox.shrink();

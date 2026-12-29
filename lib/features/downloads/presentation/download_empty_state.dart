@@ -2,8 +2,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import 'download_style.dart';
 import 'download_management_components.dart';
 import 'download_settings_page.dart';
 
@@ -11,7 +13,9 @@ class DownloadEmptyState extends StatelessWidget {
   const DownloadEmptyState({super.key});
   @override
   Widget build(BuildContext context) {
-    final s = context.l10n, colors = Theme.of(context).colorScheme;
+    final s = context.l10n,
+        colors = Theme.of(context).colorScheme,
+        actions = AppActionColors.of(context);
     return Padding(
       key: const ValueKey('downloads-empty'),
       padding: const EdgeInsets.fromLTRB(32, 82, 32, 32),
@@ -28,21 +32,21 @@ class DownloadEmptyState extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                AppGlyphIcon(
-                  AppGlyph.folder,
+                DownloadSymbolIcon(
+                  DownloadSymbol.folder,
                   size: 28,
-                  color: colors.onSurfaceVariant,
+                  color: DownloadStyle.muted(context),
                 ),
                 Positioned(
                   right: 0,
                   bottom: 0,
                   child: CircleAvatar(
                     radius: 12,
-                    backgroundColor: colors.primary,
+                    backgroundColor: actions.fill,
                     child: AppGlyphIcon(
-                      AppGlyph.download,
+                      AppGlyph.downloadOutline,
                       size: 14,
-                      color: colors.onPrimary,
+                      color: actions.onFill,
                     ),
                   ),
                 ),
@@ -71,6 +75,8 @@ class DownloadEmptyState extends StatelessWidget {
               style: FilledButton.styleFrom(
                 minimumSize: const Size(48, 48),
                 textStyle: downloadText(context, 12),
+                backgroundColor: actions.fill,
+                foregroundColor: actions.onFill,
               ),
               onPressed: () => context.go('/discover'),
               icon: const AppGlyphIcon(AppGlyph.compass, size: 16),
@@ -91,7 +97,7 @@ class DownloadEmptyState extends StatelessWidget {
                 foregroundColor: colors.onSurface,
               ).withoutPressOverlay(),
               onPressed: () => showDownloadSettings(context),
-              icon: const AppGlyphIcon(AppGlyph.sliders, size: 16),
+              icon: const AppGlyphIcon(AppGlyph.slidersHorizontal, size: 16),
               label: Text(s.downloadSettingsPageTitle),
             ),
           ),

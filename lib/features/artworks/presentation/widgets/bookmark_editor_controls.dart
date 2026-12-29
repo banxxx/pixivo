@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../app/theme/app_theme.dart';
+import '../../../../shared/theme/collection_style.dart';
 import '../../../../shared/widgets/app_chip_label.dart';
 import '../../../../shared/widgets/app_glyph.dart';
 import '../../domain/bookmark_visibility.dart';
@@ -10,17 +12,28 @@ class BookmarkVisibilitySelector extends StatelessWidget {
   const BookmarkVisibilitySelector({
     required this.selected,
     required this.onChanged,
+    this.collection = false,
     this.dimmed = false,
+    this.emphasizeSelection = false,
     super.key,
   });
   final BookmarkVisibility? selected;
   final ValueChanged<BookmarkVisibility>? onChanged;
-  final bool dimmed;
+  final bool collection, dimmed, emphasizeSelection;
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final l = context.l10n;
+    final active = collection ? AppActionColors.of(context).fill : c.primary;
+    final onActive = collection
+        ? AppActionColors.of(context).onFill
+        : c.onPrimary;
+    final selectedWeight = !collection
+        ? FontWeight.w500
+        : emphasizeSelection
+        ? FontWeight.w600
+        : FontWeight.w400;
     Widget visibility(BookmarkVisibility value) => Expanded(
       child: Semantics(
         selected: selected == value,
@@ -41,7 +54,7 @@ class BookmarkVisibilitySelector extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(
               color: selected == value
-                  ? (dimmed ? c.primary.withValues(alpha: .5) : c.primary)
+                  ? (dimmed ? active.withValues(alpha: .5) : active)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
             ),
@@ -50,10 +63,10 @@ class BookmarkVisibilitySelector extends StatelessWidget {
               children: [
                 AppGlyphIcon(
                   value == BookmarkVisibility.public
-                      ? AppGlyph.globe
-                      : AppGlyph.lock,
+                      ? (collection ? AppGlyph.globe : AppGlyph.globeOutline)
+                      : AppGlyph.lockOutline,
                   size: 14,
-                  color: selected == value ? c.onPrimary : c.onSurfaceVariant,
+                  color: selected == value ? onActive : c.onSurfaceVariant,
                 ),
                 const SizedBox(width: 4),
                 Flexible(
@@ -65,11 +78,9 @@ class BookmarkVisibilitySelector extends StatelessWidget {
                       fontSize: 12,
                       height: 17 / 12,
                       fontWeight: selected == value
-                          ? FontWeight.w600
+                          ? selectedWeight
                           : FontWeight.w400,
-                      color: selected == value
-                          ? c.onPrimary
-                          : c.onSurfaceVariant,
+                      color: selected == value ? onActive : c.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -86,7 +97,9 @@ class BookmarkVisibilitySelector extends StatelessWidget {
           bottom: 5,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: c.surfaceContainerLow,
+              color: collection
+                  ? CollectionStyle.panel(context)
+                  : c.surfaceContainerLow,
               borderRadius: BorderRadius.circular(10),
             ),
           ),

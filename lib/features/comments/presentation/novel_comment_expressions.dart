@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../application/comment_providers.dart';
 import '../domain/comment.dart';
@@ -38,8 +40,8 @@ class NovelCommentStampPreview extends ConsumerWidget {
             key: const ValueKey('nc-stamp-preview-image'),
             dimension: 64,
             child: selected == null
-                ? Icon(
-                    Icons.emoji_emotions_outlined,
+                ? AppGlyphIcon(
+                    AppGlyph.commentSmile,
                     color: colors.onSurfaceVariant,
                   )
                 : Semantics(
@@ -94,10 +96,11 @@ class NovelCommentExpressionTabs extends StatelessWidget {
   const NovelCommentExpressionTabs({
     required this.stamps,
     this.compact = false,
+    this.novel = false,
     required this.onChanged,
     super.key,
   });
-  final bool stamps, compact;
+  final bool stamps, compact, novel;
   final ValueChanged<bool>? onChanged;
   @override
   Widget build(BuildContext context) {
@@ -123,10 +126,10 @@ class NovelCommentExpressionTabs extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   onTap: onChanged == null ? null : () => onChanged!(stamp),
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.symmetric(
+                    constraints: BoxConstraints(minHeight: novel ? 40 : 48),
+                    padding: EdgeInsets.symmetric(
                       horizontal: 4,
-                      vertical: 2,
+                      vertical: novel ? 4 : 2,
                     ),
                     decoration: BoxDecoration(
                       color: stamps == stamp
@@ -144,9 +147,13 @@ class NovelCommentExpressionTabs extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             height: 17 / 12,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: novel
+                                ? FontWeight.w500
+                                : FontWeight.w600,
                             color: stamp == stamps
-                                ? colors.primary
+                                ? (novel
+                                      ? colors.onPrimaryContainer
+                                      : colors.primary)
                                 : colors.onSurfaceVariant,
                           ),
                         ),
@@ -228,7 +235,9 @@ class NovelCommentStampPicker extends ConsumerWidget {
                               border: Border.all(
                                 width: 1.5,
                                 color: selected == stamp.id
-                                    ? colors.primary
+                                    ? (query.resource == CommentResource.novel
+                                          ? AppActionColors.of(context).onSoft
+                                          : colors.primary)
                                     : Colors.transparent,
                               ),
                             ),

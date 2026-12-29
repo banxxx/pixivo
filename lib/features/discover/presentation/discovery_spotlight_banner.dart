@@ -161,7 +161,11 @@ class DiscoverySpotlightBanner extends ConsumerWidget {
                                 minHeight: 22,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFF4D4F),
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFFBD3042)
+                                    : const Color(0xFFFF4D4F),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               padding: const EdgeInsets.symmetric(
@@ -174,7 +178,7 @@ class DiscoverySpotlightBanner extends ConsumerWidget {
                                 style: const TextStyle(
                                   fontSize: 10,
                                   height: 14 / 10,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight(480),
                                   letterSpacing: 0,
                                   color: Colors.white,
                                 ),

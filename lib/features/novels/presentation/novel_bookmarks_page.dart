@@ -5,6 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import 'novel_tag_components.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
@@ -108,6 +112,7 @@ class _FavoritesState extends ConsumerState<_Favorites> {
     final query = _query;
     final value = await showAppBottomSheet<String>(
       context: context,
+      barrierColor: CollectionStyle.scrim(context),
       showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (_) => NovelFavoriteGuard(
@@ -146,7 +151,7 @@ class _FavoritesState extends ConsumerState<_Favorites> {
       final fresh = await ref.read(novelFavoriteEditorProvider).prepare(n);
       if (!_valid) return;
       if (!mounted) return;
-      await editNovelBookmark(context, ref, fresh);
+      await editNovelBookmark(context, ref, fresh, fromFavorites: true);
     } catch (_) {
       if (_valid) {
         setState(() {
@@ -282,7 +287,7 @@ class _FavoritesState extends ConsumerState<_Favorites> {
         return NovelFavoriteStatus(
           title: l.nfFailure,
           message: l.nfFailureHint,
-          action: l.retry,
+          action: l.novelReload,
           onAction: _refresh,
         );
       }
@@ -328,7 +333,7 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                       if (!_selected.remove(n.id)) _selected.add(n.id);
                     }),
             ),
-            const Divider(height: 1, thickness: 1),
+            if (n != visible.last) const Divider(height: 1, thickness: 1),
           ],
           if (s.loadMoreError != null)
             NovelError(s.loadMoreError, () => controller.loadMore()),
@@ -346,26 +351,36 @@ class _FavoritesState extends ConsumerState<_Favorites> {
       child: Scaffold(
         appBar: AppBar(
           toolbarHeight: 52,
+          leadingWidth: _selecting && large ? 88 : 48,
           titleSpacing: 0,
           centerTitle: _selecting,
           leading: _selecting
               ? TextButton(
                   key: const ValueKey('nf-cancel-selection'),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
                   onPressed: locked ? null : () => _mode(false),
                   child: Text(
                     batch.results.isEmpty ? l.cancel : l.done,
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 )
               : IconButton(
                   key: const ValueKey('nf-back'),
                   tooltip: l.back,
                   onPressed: locked ? null : _back,
-                  icon: const Icon(Icons.chevron_left, size: 22),
+                  icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
                 ),
           title: Text(
             _selecting ? l.nfSelected(_selected.length.toString()) : l.nfTitle,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: _selecting ? 15 : 17,
+              fontWeight: FontWeight.w400,
+            ),
           ),
           actions: [
             if (_selecting)
@@ -376,74 +391,33 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                     : () => setState(() => _selected.addAll(allowed)),
                 child: Text(
                   l.nfAllLoaded,
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               )
             else if (!guest && allowed.isNotEmpty)
               TextButton(
                 key: const ValueKey('nf-select'),
                 onPressed: locked ? null : () => _mode(true),
-                child: Text(l.nfSelect, style: const TextStyle(fontSize: 11)),
+                child: Text(
+                  l.nfSelect,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
               ),
           ],
         ),
         body: Column(
           children: [
-            SizedBox(
+            NovelTagRange(
               key: const ValueKey('nf-tabs'),
-              width: double.infinity,
-              height: large ? 64 : 44,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final v in BookmarkVisibility.values)
-                      TextButton(
-                        key: ValueKey('nf-range-${v.name}'),
-                        onPressed: locked ? null : () => _range(v),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Row(
-                              children: [
-                                if (v == BookmarkVisibility.private) ...[
-                                  Icon(
-                                    Icons.lock_outline,
-                                    size: 11,
-                                    color: c.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 4),
-                                ],
-                                Text(
-                                  v == BookmarkVisibility.public
-                                      ? l.publicVisibility
-                                      : l.privateVisibility,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: v == _visibility
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: v == _visibility
-                                        ? c.onSurface
-                                        : c.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Container(
-                              width: 18,
-                              height: 2,
-                              color: v == _visibility
-                                  ? c.primary
-                                  : Colors.transparent,
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              value: _visibility,
+              onChanged: locked ? null : _range,
+              forFavorites: true,
             ),
             SizedBox(
               key: const ValueKey('nf-filter'),
@@ -454,20 +428,48 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Flexible(
-                      child: TextButton.icon(
+                      child: TextButton(
                         key: const ValueKey('nf-tag'),
                         onPressed: locked || guest ? null : _tagSheet,
                         style: TextButton.styleFrom(
-                          backgroundColor: c.surfaceContainerLow,
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(48, 48),
+                          alignment: AlignmentDirectional.centerStart,
                           foregroundColor: c.onSurfaceVariant,
-                          minimumSize: const Size(0, 32),
                         ).withoutPressOverlay(),
-                        icon: const Icon(Icons.sell_outlined, size: 12),
-                        label: Text(
-                          _tag ?? l.bookmarkTagsSheetTitle2,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 10),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 30),
+                          decoration: BoxDecoration(
+                            color: CollectionStyle.panel(context),
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.sell_outlined, size: 12),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  _tag ?? l.bookmarkTagsSheetTitle2,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const AppGlyphIcon(
+                                AppGlyph.chevronDown,
+                                size: 11,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -501,15 +503,31 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                 ),
                 child: Column(
                   children: [
-                    Text(
-                      l.nfResult(
-                        batch.removed.length.toString(),
-                        batch.remaining.length.toString(),
-                      ),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: batch.remaining.isEmpty ? c.primary : c.error,
-                      ),
+                    Row(
+                      children: [
+                        if (batch.remaining.isNotEmpty) ...[
+                          AppGlyphIcon(
+                            AppGlyph.circleAlert,
+                            size: 14,
+                            color: CollectionStyle.warning(context),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(
+                          child: Text(
+                            l.nfResult(
+                              batch.removed.length.toString(),
+                              batch.remaining.length.toString(),
+                            ),
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: batch.remaining.isEmpty
+                                  ? AppActionColors.of(context).onSoft
+                                  : CollectionStyle.warning(context),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     if (uncertain)
                       Text(
@@ -550,10 +568,9 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                             visible,
                             retry: batch.remaining.isNotEmpty,
                           ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: batch.remaining.isEmpty
-                          ? const Color(0xFFFF4F5D)
-                          : null,
+                    style: CollectionStyle.button(
+                      context,
+                      destructive: batch.remaining.isEmpty,
                     ),
                     child: Text(
                       batch.busy
@@ -561,13 +578,17 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                           : batch.remaining.isNotEmpty
                           ? uncertain
                                 ? l.nfVerify
-                                : l.retry
+                                : l.shelfRetryFailed
                           : l.nfRemove(_selected.length.toString()),
                     ),
                   ),
                 )
               : SizedBox(
-                  height: 22,
+                  height: guest || s.items.isEmpty
+                      ? 0
+                      : large
+                      ? 36
+                      : 22,
                   child: Center(
                     child: Text(
                       guest || s.items.isEmpty
@@ -575,6 +596,8 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                           : _tag == null
                           ? l.nfLoaded(visible.length.toString())
                           : l.nfTagCurrent(_tag!),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 9, color: c.onSurfaceVariant),
                     ),
                   ),

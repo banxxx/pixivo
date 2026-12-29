@@ -5,6 +5,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_surface.dart';
+import '../../../shared/widgets/app_surface_shadow.dart';
 import '../application/app_preferences_provider.dart';
 import '../domain/app_preferences.dart';
 import 'appearance_components.dart';
@@ -133,6 +134,7 @@ class _LanguageSheetState extends ConsumerState<AppearanceLanguageSheet> {
             const SizedBox(height: 12),
             AppSurface.frosted(
               showBorder: false,
+              shadow: AppSurfaceShadow.compact(context),
               child: Padding(
                 padding: const EdgeInsets.all(4),
                 child: Column(

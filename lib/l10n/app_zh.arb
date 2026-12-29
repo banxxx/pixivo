@@ -8913,7 +8913,7 @@
   "@latestMultiPage": {
     "description": "S21 B1-B3 latest artworks and spotlight browsing"
   },
-  "latestFilterNote": "时间、AI 与多图筛选仅作用于已加载作品；未知时间或 AI 标记不计入对应条件。",
+  "latestFilterNote": "时间、AI 和多图仅筛选已加载作品，缺失信息不匹配对应条件。",
   "@latestFilterNote": {
     "description": "S21 B1-B3 latest artworks and spotlight browsing"
   },
@@ -12679,6 +12679,24 @@
       }
     }
   },
+  "ntSelected": "已选 {count} 篇",
+  "@ntSelected": {"description":"Number of selected bookmarked novels","placeholders":{"count":{"type":"int"}}},
+  "ntAfterExclude": "取消勾选后，仍可为其余 {count} 篇小说添加。",
+  "@ntAfterExclude": {"description":"Eligible novels after removing full entries","placeholders":{"count":{"type":"int"}}},
+  "ntEditing": "正在逐篇更新收藏标签",
+  "@ntEditing": {"description":"Novel tag write in progress"},
+  "ntVerifying": "正在逐篇核对收藏标签",
+  "@ntVerifying": {"description":"Read-only novel tag verification"},
+  "ntResumeHint": "停止后，未完成项会保留在本次会话中，可稍后继续。",
+  "@ntResumeHint": {"description":"Stop after current novel, keep the rest in memory"},
+  "ntNoChanges": "本次尚未修改任何标签。",
+  "@ntNoChanges": {"description":"Demo web sign-in has not changed tags"},
+  "ntAwaitingLogin": "操作待完成 · 尚未修改标签",
+  "@ntAwaitingLogin": {"description":"Pending demo login"},
+  "ntUnconfirmed": "结果待核对",
+  "@ntUnconfirmed": {"description":"Unconfirmed tag operation"},
+  "ntNotAdded": "未能添加标签",
+  "@ntNotAdded": {"description":"Failed novel tag action"},
   "ntJobEmpty": "没有待处理的标签操作",
   "@ntJobEmpty": {
     "description": "W2 novel bookmark tags ntJobEmpty"

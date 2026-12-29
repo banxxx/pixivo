@@ -44,6 +44,7 @@ class LoginRecoveryFeedbackHost extends ConsumerWidget {
           presentAppActionFeedback(
             messenger,
             appActionFeedback(
+              backgroundColor: AppActionFeedback.surface(context),
               message: message,
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             ),

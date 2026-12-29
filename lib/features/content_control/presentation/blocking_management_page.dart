@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_switch.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../artists/presentation/artist_browse_chrome.dart';
 import '../../artworks/domain/artist.dart';
@@ -28,9 +29,11 @@ class BlockingManagementPage extends ConsumerWidget {
   });
   final BlockingSection initialSection;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _BlockingBody(
-    key: ValueKey((ref.watch(blockingScopeProvider), initialSection)),
-    initialSection: initialSection,
+  Widget build(BuildContext context, WidgetRef ref) => BlockingTheme(
+    child: _BlockingBody(
+      key: ValueKey((ref.watch(blockingScopeProvider), initialSection)),
+      initialSection: initialSection,
+    ),
   );
 }
 
@@ -175,10 +178,7 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                       onChanged: _select,
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: BlockingSearch(
                         key: const ValueKey('blocking-search'),
                         controller: _search,
@@ -189,11 +189,11 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
                       child: BlockingInfoCard(
                         key: const ValueKey('blocking-info'),
                         tone: _section == BlockingSection.mute
-                            ? colors.error
+                            ? blockingWarning(context)
                             : _section == BlockingSection.block
                             ? const Color(0xFFF6C453)
                             : colors.outline,
@@ -224,6 +224,10 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                               : strings.blockingManagementPageLabel,
                           child: TextButton.icon(
                             key: const ValueKey('blocking-add'),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              padding: EdgeInsets.zero,
+                            ),
                             onPressed:
                                 (_section == BlockingSection.block &&
                                         blocks != null) ||
@@ -236,7 +240,10 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                             icon: const AppGlyphIcon(AppGlyph.plus, size: 13),
                             label: Text(
                               strings.blockingManagementPageLabel,
-                              style: const TextStyle(fontSize: 11),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ),
@@ -338,12 +345,13 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                             const SizedBox(height: 4),
                             BlockingInfoCard(
                               key: const ValueKey('blocking-note'),
+                              note: true,
                               title: strings.blockingMuteNoteTitle,
                               description: strings.blockingMuteNote,
                             ),
                           ],
                           if (_section == BlockingSection.block) ...[
-                            const SizedBox(height: 12),
+                            if (blocked == null) const SizedBox(height: 8),
                             if (blocked != null) ...[
                               if (blocked.isEmpty)
                                 Padding(
@@ -361,11 +369,14 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                                     ),
                                   ),
                                 ),
-                              for (final artist in blocked)
+                              for (final (index, artist)
+                                  in blocked.indexed) ...[
+                                if (index > 0) const Divider(height: 1),
                                 BlockingEntryRow(
                                   key: ValueKey('blocked-${artist.id}'),
                                   title: artist.name,
                                   subtitle: 'ID: ${artist.id}',
+                                  meta: strings.blockDemoArtistHint,
                                   artist: artist,
                                   onOpen: () => context.push(
                                     '/artists/${Uri.encodeComponent(artist.id!)}',
@@ -380,9 +391,19 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                                     ),
                                   ),
                                 ),
+                              ],
+                              const SizedBox(height: 4),
+                              BlockingInfoCard(
+                                key: const ValueKey('blocking-note'),
+                                note: true,
+                                tone: const Color(0xfff6c453),
+                                title: strings.blockingManagementPageText2,
+                                description: strings.blockDemoWorkHint,
+                              ),
                             ] else
                               BlockingInfoCard(
                                 key: const ValueKey('blocking-unavailable'),
+                                note: true,
                                 tone: const Color(0xFFF6C453),
                                 title: strings.blockingBlockUnavailable,
                                 description:
@@ -435,46 +456,69 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                             const SizedBox(height: 4),
                             BlockingInfoCard(
                               key: const ValueKey('blocking-note'),
+                              note: true,
                               title: strings.blockingLocalNoteTitle,
                               description: strings.blockingLocalNote,
                               tone: colors.outline,
                             ),
-                            SwitchListTile.adaptive(
-                              key: const ValueKey('local-hide-ai'),
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                strings.contentPreferencesPageTitle8,
-                                style: const TextStyle(fontSize: 13),
+                            MergeSemantics(
+                              child: ListTile(
+                                key: const ValueKey('local-hide-ai'),
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  strings.contentPreferencesPageTitle8,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                                subtitle: Text(
+                                  strings.contentPreferencesPageSubtitle6,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    height: 1.45,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                                onTap: localReady
+                                    ? () => ref
+                                          .read(
+                                            contentControlsProvider.notifier,
+                                          )
+                                          .setPreferences(
+                                            hideAi: !local.value.hideAi,
+                                          )
+                                    : null,
+                                trailing: AppSwitch(
+                                  value: local.value.hideAi,
+                                  onChanged: localReady
+                                      ? (v) => ref
+                                            .read(
+                                              contentControlsProvider.notifier,
+                                            )
+                                            .setPreferences(hideAi: v)
+                                      : null,
+                                ),
                               ),
-                              subtitle: Text(
-                                strings.contentPreferencesPageSubtitle6,
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                              value: local.value.hideAi,
-                              onChanged: localReady
-                                  ? (v) => ref
-                                        .read(contentControlsProvider.notifier)
-                                        .setPreferences(hideAi: v)
-                                  : null,
                             ),
                           ],
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Text(
-                              _section == BlockingSection.local
-                                  ? strings.blockingLocalFooter
-                                  : _section == BlockingSection.mute
-                                  ? strings.blockingMuteFooter
-                                  : blocks == null
-                                  ? strings.blockingBlockUnavailable
-                                  : strings.blockDemoArtistHint,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 9,
-                                color: colors.onSurfaceVariant,
+                          if (_section != BlockingSection.block ||
+                              blocks != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Text(
+                                _section == BlockingSection.local
+                                    ? strings.blockingLocalFooter
+                                    : _section == BlockingSection.mute
+                                    ? strings.blockingMuteFooter
+                                    : strings.blockingRuleCount(
+                                        title,
+                                        blocks!.length,
+                                      ),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),

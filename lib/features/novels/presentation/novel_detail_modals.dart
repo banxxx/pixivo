@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/artwork_action_theme.dart';
+import '../../../shared/theme/collection_style.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -68,9 +70,12 @@ Future<void> requestNovelLogin(
   final scope = ref.read(novelActionScopeProvider);
   final result = await showAppDialog<bool>(
     context: context,
+    barrierColor: ArtworkActionTheme.scrim(context),
     useSafeArea: false,
-    builder: (_) =>
-        NovelModalGuard(novel: novel, child: const NovelLoginDialog()),
+    builder: (_) => NovelModalGuard(
+      novel: novel,
+      child: const ArtworkActionTheme(child: NovelLoginDialog()),
+    ),
   );
   if (result == true &&
       context.mounted &&
@@ -136,6 +141,7 @@ Future<void> _recoverNovelLogin(
   try {
     final result = await showAppDialog<LoginRecoveryPhase>(
       context: context,
+      barrierColor: ArtworkActionTheme.scrim(context),
       useSafeArea: false,
       barrierDismissible: false,
       builder: (_) => LoginRecoveryDialog(recoveryId: id),
@@ -155,7 +161,10 @@ Future<void> _recoverNovelLogin(
       // Let the account-scoped global feedback cleanup finish before publishing.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (route?.isCurrent != true ||
+          // The initiating button can be rebuilt while the route stays active.
+          if (messenger == null ||
+              !messenger.mounted ||
+              route?.isCurrent != true ||
               container.read(authStateProvider).accountEpoch !=
                   account.accountEpoch ||
               router.routerDelegate.currentConfiguration.uri.path != location) {
@@ -164,6 +173,7 @@ Future<void> _recoverNovelLogin(
           presentAppActionFeedback(
             messenger,
             appActionFeedback(
+              backgroundColor: AppActionFeedback.surface(messenger.context),
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 5),
               message: result == LoginRecoveryPhase.cancelled
                   ? l.loginRecoveryCancelled
@@ -194,14 +204,7 @@ class NovelLoginDialog extends StatelessWidget {
       child: FilledButton(
         key: ValueKey(confirm ? 'novel-login-confirm' : 'novel-login-cancel'),
         onPressed: () => Navigator.pop(context, confirm),
-        style: FilledButton.styleFrom(
-          backgroundColor: confirm
-              ? null
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: confirm
-              ? null
-              : Theme.of(context).colorScheme.onSurface,
-        ).withoutPressOverlay(),
+        style: CollectionStyle.button(context, secondary: !confirm, size: 14),
         child: Text(confirm ? l.novelGoLogin : l.cancel),
       ),
     );
@@ -213,6 +216,7 @@ class NovelLoginDialog extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 340),
         insetPadding: const EdgeInsets.symmetric(horizontal: 25, vertical: 24),
         child: AppFrostedModalSurface(
+          elevatedFrost: true,
           child: SingleChildScrollView(
             child: ConstrainedBox(
               key: const ValueKey('novel-login-dialog'),
@@ -227,12 +231,12 @@ class NovelLoginDialog extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF1FF),
+                        color: AppActionColors.of(context).soft,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.help_outline,
-                        color: Color(0xFF2F6BFF),
+                        color: AppActionColors.of(context).onSoft,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -287,20 +291,33 @@ class NovelSheetShell extends StatelessWidget {
     required this.footer,
     this.bodyFooter,
     this.height = 504,
+    this.collection = false,
+    this.detailEditor = false,
+    this.roomyHeader = false,
+    this.compactTitle = false,
     this.closeEnabled = true,
     this.headerAction,
     super.key,
   });
   final String title, subtitle;
-  final Widget body, footer;
+  final Widget body;
+  final Widget? footer;
   final Widget? bodyFooter;
   final double height;
-  final bool closeEnabled;
+  final bool collection, compactTitle, closeEnabled;
+  final bool roomyHeader, detailEditor;
   final Widget? headerAction;
   @override
   Widget build(BuildContext context) {
     final m = MediaQuery.of(context);
     final large = m.textScaler.scale(14) > 21;
+    final editingCollection = collection && m.viewInsets.bottom > 0;
+    final stackAction = detailEditor && (large || m.size.width < 350);
+    final scrollFooter =
+        bodyFooter != null &&
+        m.size.height - m.viewInsets.bottom - m.padding.vertical <
+            320 + m.textScaler.scale(12) * 8;
+    final spacious = roomyHeader && !large && m.viewInsets.bottom == 0;
     final available = math.max(
       160.0,
       m.size.height - m.padding.top - m.viewInsets.bottom,
@@ -309,26 +326,32 @@ class NovelSheetShell extends StatelessWidget {
       padding: EdgeInsets.only(bottom: m.viewInsets.bottom),
       child: AppFrostedModalSurface(
         sheet: true,
+        elevatedFrost: collection,
         child: SizedBox(
           width: double.infinity,
           height: math.min(large ? available : height, available),
           child: Column(
             children: [
               SizedBox(
-                height: 22,
+                height: editingCollection ? 14 : 22,
                 child: Center(
                   child: Container(
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE1E4E8),
+                      color: collection
+                          ? Theme.of(context).colorScheme.outlineVariant
+                          : const Color(0xFFE1E4E8),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: spacious ? 10 : 0,
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -339,12 +362,20 @@ class NovelSheetShell extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 24,
+                            style: TextStyle(
+                              fontSize:
+                                  compactTitle ||
+                                      editingCollection ||
+                                      stackAction
+                                  ? 17
+                                  : 24,
                               height: 1.45,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: collection && !detailEditor
+                                  ? FontWeight.w400
+                                  : FontWeight.w600,
                             ),
                           ),
+                          if (spacious) const SizedBox(height: 12),
                           Text(
                             subtitle,
                             maxLines: 1,
@@ -360,8 +391,9 @@ class NovelSheetShell extends StatelessWidget {
                         ],
                       ),
                     ),
-                    ?headerAction,
+                    if (!stackAction) ?headerAction,
                     AppSheetCloseButton(
+                      elevatedFrost: collection,
                       buttonKey: const ValueKey('novel-sheet-close'),
                       tooltip: context.l10n.cancel,
                       onPressed: closeEnabled
@@ -373,20 +405,43 @@ class NovelSheetShell extends StatelessWidget {
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: body,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: roomyHeader ? 20 : 16,
+                    vertical: 8,
+                  ),
+                  child: scrollFooter
+                      ? Column(
+                          children: [
+                            body,
+                            const SizedBox(height: 12),
+                            bodyFooter!,
+                          ],
+                        )
+                      : stackAction && headerAction != null
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            body,
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: headerAction,
+                            ),
+                          ],
+                        )
+                      : body,
                 ),
               ),
-              ?bodyFooter,
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  4,
-                  16,
-                  math.max(34, m.padding.bottom),
+              if (!scrollFooter && bodyFooter != null) bodyFooter!,
+              if (footer != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    roomyHeader ? 20 : 16,
+                    4,
+                    roomyHeader ? 20 : 16,
+                    editingCollection ? 8 : math.max(34, m.padding.bottom),
+                  ),
+                  child: footer,
                 ),
-                child: footer,
-              ),
             ],
           ),
         ),

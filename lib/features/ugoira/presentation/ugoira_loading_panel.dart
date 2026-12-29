@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../application/ugoira_controller.dart';
 import '../domain/ugoira.dart';
@@ -86,7 +87,7 @@ class UgoiraLoadingPanel extends StatelessWidget {
                         dimension: 32,
                         child: CircularProgressIndicator(
                           value: fraction,
-                          color: const Color(0xff2f6bff),
+                          color: AppActionColors.of(context).onSoft,
                           strokeWidth: 2.5,
                           semanticsLabel: phaseLabel,
                         ),

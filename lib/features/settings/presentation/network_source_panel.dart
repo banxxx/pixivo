@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../../../core/images/image_source.dart';
@@ -43,6 +44,7 @@ class NetworkSourcePanel extends ConsumerWidget {
           (r) => r.status == ImageProbeStatus.incomplete,
         );
     final colors = Theme.of(context).colorScheme;
+    final accent = AppActionColors.of(context).onSoft;
     final muted = TextStyle(
       fontSize: 12,
       height: 18 / 12,
@@ -102,7 +104,7 @@ class NetworkSourcePanel extends ConsumerWidget {
               TextButton(
                 key: const ValueKey('network-probe-action'),
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(88, 44),
+                  minimumSize: const Size(88, 48),
                   padding: EdgeInsets.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -119,7 +121,11 @@ class NetworkSourcePanel extends ConsumerWidget {
                       : state.completedAt == null
                       ? s.networkProbeNow
                       : s.networkProbeAgain,
-                  style: const TextStyle(fontSize: 13, height: 19 / 13),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 19 / 13,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ),
             ],
@@ -149,7 +155,7 @@ class NetworkSourcePanel extends ConsumerWidget {
                               state.completedAt != null &&
                                   !stale &&
                                   !state.network.offline
-                        ? colors.primary
+                        ? accent
                         : colors.onSurfaceVariant,
                   ),
                 ),
@@ -257,6 +263,7 @@ class NetworkSourcePanel extends ConsumerWidget {
                 : s.mirrorAddHint,
             glyph: customs.length >= 5 ? AppGlyph.listCheck : AppGlyph.plus,
             tone: AppIconTone.sky,
+            chevron: customs.length < 5,
             paused: customs.length >= 5 || !routing.ready || routing.busy,
             onTap: customs.length >= 5 || !routing.ready || routing.busy
                 ? null

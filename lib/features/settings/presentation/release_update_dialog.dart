@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../downloads/presentation/download_labels.dart';
 import '../application/about_providers.dart';
 import '../domain/app_release.dart';
@@ -78,38 +81,46 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
     if (!_active) return;
     showAppBottomSheet<void>(
       context: context,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.releaseFullNotes,
-                      style: Theme.of(context).textTheme.titleLarge,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (context) => AppFrostedModalSurface(
+        sheet: true,
+        elevatedFrost: true,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l10n.releaseFullNotes,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: const FontWeight(460)),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: context.l10n.close,
-                    onPressed: () {
-                      if (ModalRoute.of(context)?.isCurrent == true) {
-                        Navigator.pop(context);
-                      }
-                    },
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              SelectableText(
-                widget.release.notes.trim().isEmpty
-                    ? context.l10n.releaseNoNotes
-                    : widget.release.notes,
-              ),
-            ],
+                    AppSheetCloseButton(
+                      elevatedFrost: true,
+                      tooltip: context.l10n.close,
+                      onPressed: () {
+                        if (ModalRoute.of(context)?.isCurrent == true) {
+                          Navigator.pop(context);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SelectableText(
+                  widget.release.notes.trim().isEmpty
+                      ? context.l10n.releaseNoNotes
+                      : widget.release.notes,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -120,6 +131,8 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
   Widget build(BuildContext context) {
     ref.listen(externalLinkLauncherProvider, (_, _) => setState(_reset));
     final s = context.l10n, colors = Theme.of(context).colorScheme;
+    final accent = AppActionColors.of(context);
+    final inset = colors.surfaceContainerLow;
     final release = widget.release, date = release.publishedAt;
     final operation = _operation;
     void apply(void Function() action) {
@@ -147,6 +160,7 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
         .toList();
     final large = MediaQuery.textScalerOf(context).scale(10) > 10.1;
     return SystemDialogFrame(
+      elevatedFrost: true,
       name: 'release-dialog',
       width: 330,
       height: 350,
@@ -160,7 +174,7 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
             height: 56,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: colors.primary,
+              color: accent.fill,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
@@ -170,12 +184,12 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
                 fontSize: 26,
                 height: 31 / 26,
                 fontWeight: FontWeight.w700,
-                color: colors.onPrimary,
+                color: accent.onFill,
               ),
             ),
           ),
           const SizedBox(height: 9),
-          SystemDialogTitle(s.releaseNewVersion),
+          SystemDialogTitle(s.releaseNewVersion, weight: const FontWeight(460)),
           const SizedBox(height: 9),
           SizedBox(
             width: double.infinity,
@@ -211,9 +225,7 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
                       horizontal: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: colors.brightness == Brightness.light
-                          ? const Color(0xFFF6F7F9)
-                          : colors.surfaceContainerHighest,
+                      color: inset,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -231,17 +243,14 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
                         for (var i = 0; i < lines.length; i++) ...[
                           if (i > 0) const SizedBox(height: 7),
                           Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: AppGlyphIcon(
-                                  AppGlyph.check,
-                                  size: 10,
-                                  color: colors.primary,
-                                ),
+                              AppGlyphIcon(
+                                AppGlyph.check,
+                                size: 11,
+                                color: accent.onSoft,
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 7),
                               Expanded(
                                 child: Text(
                                   lines[i],
@@ -268,7 +277,7 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
                     style: TextStyle(
                       fontSize: 10,
                       height: 14 / 10,
-                      color: colors.primary,
+                      color: accent.onSoft,
                     ),
                   ),
                   const SizedBox(height: 9),
@@ -282,22 +291,29 @@ class _ReleaseDialogState extends ConsumerState<ReleaseUpdateDialog> {
               child: Text(
                 _failed ? s.releaseOpenFailed : s.releaseOpening,
                 key: const ValueKey('release-status'),
-                style: const TextStyle(fontSize: 12, height: 1.5),
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.5,
+                  color: _failed ? colors.error : colors.onSurfaceVariant,
+                ),
               ),
             ),
             const SizedBox(height: 12),
           ],
           SystemDialogActions(
             name: 'release',
+            secondaryColor: inset,
+            iconGap: 5,
+            confirmWeight: const FontWeight(460),
             gap: 10,
             height: 48,
             fontSize: 12,
             cancelLabel: s.releaseLater,
             confirmLabel: _failed ? s.retry : s.releaseUpdateNow,
             confirmIcon: AppGlyphIcon(
-              AppGlyph.download,
+              AppGlyph.arrowDownToLine,
               size: 14,
-              color: colors.onPrimary,
+              color: accent.onFill,
             ),
             onCancel: () => apply(() => Navigator.pop(context)),
             onConfirm: _opening ? null : () => apply(_open),

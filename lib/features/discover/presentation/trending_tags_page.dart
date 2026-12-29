@@ -30,7 +30,7 @@ class TrendingTagsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tags = ref.watch(trendingTagsProvider);
-    return Scaffold(
+    return BrowseSurface(
       body: SafeArea(
         child: Column(
           children: [
@@ -152,7 +152,7 @@ class TrendingTagRow extends ConsumerWidget {
                         style: const TextStyle(
                           fontSize: 13,
                           height: 19 / 13,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight(470),
                         ),
                       ),
                       if (!original &&
@@ -188,9 +188,7 @@ class TrendingTagRow extends ConsumerWidget {
                 AppGlyphIcon(
                   AppGlyph.chevronRight,
                   size: 14,
-                  color: colors.brightness == Brightness.light
-                      ? const Color(0xFFA7ADB7)
-                      : colors.onSurfaceVariant,
+                  color: BrowseSurface.mutedIcon(context),
                 ),
               ],
             ),

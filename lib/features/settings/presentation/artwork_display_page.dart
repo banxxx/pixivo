@@ -221,6 +221,7 @@ class _DisplayOptions<T> extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             compact: true,
+            outlinedSelection: true,
           ),
           if (help != null) ...[
             const SizedBox(height: 4),

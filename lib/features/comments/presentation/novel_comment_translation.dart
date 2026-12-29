@@ -57,11 +57,9 @@ class NovelCommentTranslation extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           child: Padding(
-            padding: artwork
-                ? EdgeInsets.zero
-                : EdgeInsets.only(left: left, top: 5),
+            padding: artwork ? EdgeInsets.zero : EdgeInsets.only(left: left),
             child: Align(
-              alignment: artwork ? Alignment.center : Alignment.topLeft,
+              alignment: artwork ? Alignment.center : Alignment.centerLeft,
               widthFactor: 1,
               heightFactor: 1,
               child: Row(

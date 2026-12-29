@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../shared/theme/settings_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../../shared/widgets/app_modal.dart';
@@ -13,16 +15,24 @@ import '../domain/translation_configuration.dart';
 import 'translation_components.dart';
 import 'translation_sheets.dart';
 
-class TranslationSettingsPage extends ConsumerStatefulWidget {
+class TranslationSettingsPage extends StatelessWidget {
   const TranslationSettingsPage({this.fromReader = false, super.key});
   final bool fromReader;
   @override
-  ConsumerState<TranslationSettingsPage> createState() =>
+  Widget build(BuildContext context) =>
+      SettingsTheme(child: _TranslationSettingsBody(fromReader: fromReader));
+}
+
+class _TranslationSettingsBody extends ConsumerStatefulWidget {
+  const _TranslationSettingsBody({required this.fromReader});
+  final bool fromReader;
+  @override
+  ConsumerState<_TranslationSettingsBody> createState() =>
       _TranslationSettingsPageState();
 }
 
 class _TranslationSettingsPageState
-    extends ConsumerState<TranslationSettingsPage>
+    extends ConsumerState<_TranslationSettingsBody>
     with WidgetsBindingObserver {
   bool _editing = false, _visible = false, _allowPop = false;
   final _name = TextEditingController(),
@@ -359,7 +369,13 @@ class _TranslationSettingsPageState
                 height: 48,
                 padding: 0,
                 verticalPadding: 2.5,
-                trailing: const AppGlyphIcon(AppGlyph.chevronDown, size: 16),
+                trailing: AppGlyphIcon(
+                  AppGlyph.chevronDown,
+                  size: 20,
+                  color: AppColors.commentMutedIconFor(
+                    Theme.of(context).brightness,
+                  ),
+                ),
                 onTap: !enabled
                     ? null
                     : () async {
@@ -413,17 +429,23 @@ class _TranslationSettingsPageState
                     ? null
                     : IconButton(
                         key: const ValueKey('translation-key-eye'),
+                        padding: const EdgeInsetsDirectional.only(end: 12),
+                        constraints: const BoxConstraints(
+                          minWidth: 60,
+                          minHeight: 48,
+                        ),
                         tooltip: _visible
                             ? l.translationHideKey
                             : l.translationShowKey,
-                        onPressed: !enabled
+                        onPressed: !enabled || !v.requiresKey
                             ? null
                             : () => setState(() => _visible = !_visible),
-                        icon: Icon(
+                        icon: AppGlyphIcon(
                           _visible
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
+                              ? AppGlyph.eyeOffOutline
+                              : AppGlyph.eyeOutline,
                           size: 20,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
               ),
@@ -478,7 +500,7 @@ class _TranslationSettingsPageState
                 trailing: AppGlyphIcon(
                   active == null ? AppGlyph.circleAlert : AppGlyph.circleCheck,
                   size: 20,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: AppActionColors.of(context).onSoft,
                 ),
               ),
               const SizedBox(height: 12),
@@ -516,7 +538,10 @@ class _TranslationSettingsPageState
               children: [
                 const AppGlyphIcon(AppGlyph.plus, size: 16),
                 const SizedBox(width: 8),
-                Text(l.translationAdd),
+                Text(
+                  l.translationAdd,
+                  style: const TextStyle(fontWeight: FontWeight.w400),
+                ),
               ],
             ),
           ),
@@ -580,7 +605,7 @@ class _TranslationSettingsPageState
                   width: 52,
                   height: 52,
                   child: const Center(
-                    child: AppGlyphIcon(AppGlyph.language, size: 32),
+                    child: AppGlyphIcon(AppGlyph.language, size: 36),
                   ),
                 ),
               ),
@@ -612,12 +637,12 @@ class _TranslationSettingsPageState
         (
           l.translationStep1,
           _demo ? l.demoNoKey : l.translationStep1Note,
-          AppGlyph.key,
+          AppGlyph.keyOutline,
         ),
         (
           l.translationStep2,
           _demo ? l.demoDiscover : l.translationStep2Note,
-          AppGlyph.listCheck,
+          AppGlyph.listOutline,
         ),
         (l.translationStep3, l.translationStep3Note, AppGlyph.circleCheck),
       ])
@@ -630,8 +655,8 @@ class _TranslationSettingsPageState
             item.$3,
             size: 20,
             color: item.$3 == AppGlyph.circleCheck
-                ? Theme.of(context).colorScheme.primary
-                : const Color(0xFFA7ADB7),
+                ? AppActionColors.of(context).onSoft
+                : AppColors.commentMutedIconFor(Theme.of(context).brightness),
           ),
         ),
       const SizedBox(height: 12),

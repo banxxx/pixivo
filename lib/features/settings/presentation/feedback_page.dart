@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../core/config/demo_interactions.dart';
+import '../../../shared/theme/settings_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_surface.dart';
@@ -16,13 +20,20 @@ import 'information_components.dart';
 import 'settings_row.dart';
 import 'settings_sections.dart';
 
-class FeedbackPage extends ConsumerStatefulWidget {
+class FeedbackPage extends StatelessWidget {
   const FeedbackPage({super.key});
   @override
-  ConsumerState<FeedbackPage> createState() => _FeedbackPageState();
+  Widget build(BuildContext context) =>
+      const SettingsTheme.information(child: _FeedbackPageBody());
 }
 
-class _FeedbackPageState extends ConsumerState<FeedbackPage> {
+class _FeedbackPageBody extends ConsumerStatefulWidget {
+  const _FeedbackPageBody();
+  @override
+  ConsumerState<_FeedbackPageBody> createState() => _FeedbackPageState();
+}
+
+class _FeedbackPageState extends ConsumerState<_FeedbackPageBody> {
   late final TextEditingController _description, _contact;
   bool _leaving = false, _asking = false;
   @override
@@ -98,6 +109,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
       final discard = await showAppDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
           scrollable: true,
           title: Text(s.feedbackDiscardTitle),
           content: Text(
@@ -116,6 +128,9 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
               child: Text(s.feedbackKeep),
             ),
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
               onPressed: () {
                 if (ModalRoute.of(context)?.isCurrent == true) {
                   Navigator.pop(context, true);
@@ -177,6 +192,12 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
     final draft = state.draft, s = context.l10n;
     final failed = state.failure != null;
     final gap = failed ? 12.0 : 16.0;
+    final textScale = MediaQuery.textScalerOf(context);
+    final counterSpace = 17 + textScale.scale(15);
+    final inputSpace = math.max(
+      failed ? 84.0 : 108.0,
+      32 + 2 * textScale.scale(22),
+    );
     return PopScope(
       canPop:
           _leaving || (!draft.dirty && !state.busy) || state.receipt != null,
@@ -195,6 +216,8 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
             ? s.feedbackDemoIntro
             : s.feedbackSubtitle,
         gap: state.receipt != null ? 28 : gap,
+        // The lower six pixels of the category tap target sit in this gap.
+        gapAfterFirst: state.receipt == null ? gap - 6 : null,
         onBack: () => apply(_leave),
         children: state.receipt != null
             ? [
@@ -206,7 +229,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                       fontFamily: 'Noto Sans SC',
                       fontSize: 14,
                       height: 20 / 14,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight(440),
                     ),
                   ),
                   onPressed: () => apply(() => _leave(settings: true)),
@@ -229,14 +252,15 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                   children: [
                     FeedbackFieldLabel(s.feedbackDescription),
                     const SizedBox(height: 12),
-                    AppSurface.frosted(
+                    FeedbackInputPanel(
+                      editable: state.editable,
                       key: const ValueKey('feedback-description-panel'),
                       child: SizedBox(
-                        height: failed ? 116 : 140,
+                        height: inputSpace + counterSpace,
                         child: Stack(
                           children: [
                             Positioned.fill(
-                              bottom: 32,
+                              bottom: counterSpace,
                               child: Semantics(
                                 label: s.feedbackDescription,
                                 child: TextField(
@@ -294,6 +318,8 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                   child: Column(
                     children: [
                       SettingsRow(
+                        overview: true,
+                        verticalPadding: 11.5,
                         title: s.feedbackAttachments,
                         subtitle: demo
                             ? s.feedbackDemoAttachments
@@ -315,13 +341,9 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                             AppGlyphIcon(
                               AppGlyph.chevronRight,
                               size: 16,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.light
-                                  ? const Color(0xFFA7ADB7)
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
+                              color: AppColors.commentMutedIconFor(
+                                Theme.of(context).brightness,
+                              ),
                             ),
                           ],
                         ),
@@ -346,7 +368,8 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                   children: [
                     FeedbackFieldLabel(s.feedbackContact),
                     const SizedBox(height: 12),
-                    AppSurface.frosted(
+                    FeedbackInputPanel(
+                      editable: state.editable,
                       key: const ValueKey('feedback-contact-panel'),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 52),
@@ -384,6 +407,11 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                 AppSurface.frosted(
                   key: const ValueKey('feedback-environment-panel'),
                   child: SettingsSwitch(
+                    overview: true,
+                    inactiveBorder:
+                        Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.commentInputDarkEdge
+                        : null,
                     verticalPadding: 8,
                     title: s.feedbackEnvironment,
                     subtitle: demo
@@ -411,7 +439,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                       fontFamily: 'Noto Sans SC',
                       fontSize: 14,
                       height: 20 / 14,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight(440),
                     ),
                   ),
                   onPressed: state.canSubmit
@@ -441,6 +469,9 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppActionColors.of(context).onSoft,
+                    ),
                     onPressed: () => apply(
                       () => openSettingsLink(
                         context,

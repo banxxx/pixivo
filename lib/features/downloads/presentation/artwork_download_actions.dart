@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../core/config/demo_interactions.dart';
 import '../application/demo_queue.dart';
@@ -251,6 +252,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
       var navigated = false;
       _feedback(
         appActionFeedback(
+          backgroundColor: AppActionFeedback.surface(context),
           message: succeeded
               ? alreadyListed
                     ? context.l10n.actionFeedbackDownloadExisting
@@ -362,6 +364,7 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
       );
     }
     if (widget.detailStyle) {
+      final actions = AppActionColors.of(context);
       return Semantics(
         button: true,
         label: context.l10n.artworkDownloadActionsTooltip,
@@ -378,17 +381,15 @@ class _ArtworkSaveButtonState extends ConsumerState<ArtworkSaveButton>
                 tapTargetSize: MaterialTapTargetSize.padded,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 5,
+                  vertical: 3,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
                 backgroundColor: widget.overlay
                     ? const Color(0x80000000)
-                    : Theme.of(context).colorScheme.primaryContainer,
-                foregroundColor: widget.overlay
-                    ? Colors.white
-                    : Theme.of(context).colorScheme.onPrimaryContainer,
+                    : actions.soft,
+                foregroundColor: widget.overlay ? Colors.white : actions.onSoft,
                 disabledForegroundColor: widget.overlay ? Colors.white60 : null,
               ).withoutPressOverlay(),
               child: ExcludeSemantics(

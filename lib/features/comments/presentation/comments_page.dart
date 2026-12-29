@@ -105,22 +105,26 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
         context: context,
         useSafeArea: false,
         barrierDismissible: false,
-        builder: (_) => NovelCommentComposer(
-          query: query,
-          replyName:
-              target?.author.name ??
-              ref
-                  .read(commentsProvider(query.root))
-                  .items
-                  .where((c) => c.id == query.parentId)
-                  .firstOrNull
-                  ?.author
-                  .name,
-          autofocus: focus,
+        barrierColor: commentSheetScrim(context),
+        builder: (context) => Theme(
+          data: novelCommentTheme(context),
+          child: NovelCommentComposer(
+            query: query,
+            replyName:
+                target?.author.name ??
+                ref
+                    .read(commentsProvider(query.root))
+                    .items
+                    .where((c) => c.id == query.parentId)
+                    .firstOrNull
+                    ?.author
+                    .name,
+            autofocus: focus,
+          ),
         ),
       );
       if (mounted && owner == _identity && sent == true) {
-        _message(context.l10n.ncSent);
+        _message(context.l10n.ncSent, showCloseButton: true);
       }
       return;
     }
@@ -170,16 +174,13 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
         context: context,
         showDragHandle: false,
         backgroundColor: Colors.transparent,
-        barrierColor: artwork ? commentSheetScrim(context) : null,
-        builder: (context) {
-          final sheet = CommentActionsSheet(
-            comment: comment,
-            query: widget.query,
-          );
-          return artwork
-              ? Theme(data: commentSheetTheme(context), child: sheet)
-              : sheet;
-        },
+        barrierColor: commentSheetScrim(context),
+        builder: (context) => Theme(
+          data: artwork
+              ? commentSheetTheme(context)
+              : novelCommentTheme(context),
+          child: CommentActionsSheet(comment: comment, query: widget.query),
+        ),
       );
       if (!mounted || !_owns(owner) || action == null) return;
       final l = context.l10n;
@@ -249,8 +250,11 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
           context: context,
           useSafeArea: false,
           barrierDismissible: false,
-          builder: (_) =>
-              NovelCommentHideDialog(query: widget.query, rule: rule),
+          barrierColor: commentSheetScrim(context),
+          builder: (context) => Theme(
+            data: novelCommentTheme(context),
+            child: NovelCommentHideDialog(query: widget.query, rule: rule),
+          ),
         );
         if (confirmed != true) return;
         saved = true;
@@ -298,10 +302,20 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
     String message, {
     SnackBarAction? action,
     AppActionFeedbackTone tone = AppActionFeedbackTone.success,
+    bool showCloseButton = false,
   }) {
     presentAppActionFeedback(
       ScaffoldMessenger.of(context),
-      appActionFeedback(message: message, action: action, tone: tone),
+      appActionFeedback(
+        message: message,
+        action: action,
+        tone: tone,
+        showCloseButton: showCloseButton,
+        backgroundColor:
+            showCloseButton && Theme.of(context).brightness == Brightness.dark
+            ? AppColors.commentDarkBorder
+            : null,
+      ),
     );
   }
 
@@ -440,8 +454,8 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
                 top: false,
                 minimum: EdgeInsets.fromLTRB(
                   16,
-                  novel ? (loggedIn ? 15 : 7) : 0,
-                  novel ? 16 : 10,
+                  novel ? (loggedIn ? 8 : 15) : 0,
+                  10,
                   novel ? 8 : 0,
                 ),
                 child: blocked
@@ -453,17 +467,16 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
                         ),
                       )
                     : novel && !loggedIn
-                    ? SizedBox(
-                        height: 48,
-                        child: FilledButton(
-                          key: const ValueKey('comment-open-composer'),
-                          style: FilledButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            key: const ValueKey('comment-open-composer'),
+                            style: novelCommentActionStyle(context),
+                            onPressed: () => _compose(),
+                            child: Text(l.commentsPageTitle4),
                           ),
-                          onPressed: () => _compose(),
-                          child: Text(l.commentsPageTitle4),
                         ),
                       )
                     : Padding(
@@ -542,12 +555,11 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    if (!novel)
-                                      AppGlyphIcon(
-                                        AppGlyph.commentSmile,
-                                        color: mutedIcon,
-                                        size: 16,
-                                      ),
+                                    AppGlyphIcon(
+                                      AppGlyph.commentSmile,
+                                      color: mutedIcon,
+                                      size: 16,
+                                    ),
                                   ],
                                 ),
                               ),

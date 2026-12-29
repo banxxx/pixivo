@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/browse_chrome.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/domain/feed_query.dart';
@@ -30,9 +32,8 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
     const query = FeedQuery.following();
     final state = ref.watch(discoveryFollowingProvider(_restrictedOnly));
     final controller = ref.read(artworkFeedProvider(query).notifier);
-    final colors = Theme.of(context).colorScheme;
-    return SafeArea(
-      bottom: false,
+    final colors = BrowseSurface.colorsOf(context);
+    return BrowseSurface.embedded(
       child: ArtworkFeedView(
         state: state,
         scrollKey: const PageStorageKey('discover-scroll'),
@@ -154,7 +155,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                                   fontSize: 11,
                                   height: 16 / 11,
                                   fontWeight: _restrictedOnly == restricted
-                                      ? FontWeight.w600
+                                      ? const FontWeight(480)
                                       : FontWeight.w400,
                                   color: _restrictedOnly == restricted
                                       ? colors.onSurface
@@ -206,7 +207,7 @@ class _DiscoveryShortcuts extends StatelessWidget {
       (AppGlyph.users, context.l10n.recommendedArtists, '/artists/recommended'),
       (AppGlyph.sparklesFilled, context.l10n.discoverPageLabel2, '/latest'),
     ];
-    final colors = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
     return Padding(
       key: const ValueKey('discover-shortcuts'),
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -232,14 +233,14 @@ class _DiscoveryShortcuts extends StatelessWidget {
                           width: 56,
                           height: 56,
                           decoration: BoxDecoration(
-                            color: colors.primaryContainer,
+                            color: actions.soft,
                             shape: BoxShape.circle,
                           ),
                           child: Center(
                             child: AppGlyphIcon(
                               item.$1,
                               size: 24,
-                              color: colors.primary,
+                              color: actions.onSoft,
                             ),
                           ),
                         ),

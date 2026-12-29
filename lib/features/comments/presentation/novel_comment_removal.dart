@@ -4,7 +4,8 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
-import '../../../shared/widgets/app_glyph.dart';
+import '../../../app/theme/app_theme.dart';
+import 'comment_sheet.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../application/comment_providers.dart';
 import '../application/novel_comment_tools.dart';
@@ -16,22 +17,19 @@ Future<bool?> confirmCommentRemoval(BuildContext context, CommentQuery query) =>
       context: context,
       useSafeArea: false,
       barrierDismissible: false,
+      barrierColor: commentSheetScrim(context),
       builder: (context) {
-        final l = context.l10n, colors = Theme.of(context).colorScheme;
-        return NovelCommentConfirmation(
-          query: query,
-          keyPrefix: 'nc-delete',
-          title: l.ncDemoRemoveTitle,
-          message: l.ncDemoRemoveBody,
-          confirmLabel: l.naDelete,
-          icon: AppGlyphIcon(
-            AppGlyph.trashOutline,
-            size: 23,
-            color: colors.brightness == Brightness.light
-                ? const Color(0xffff4d4f)
-                : colors.error,
+        final l = context.l10n;
+        return Theme(
+          data: novelCommentTheme(context),
+          child: NovelCommentConfirmation(
+            query: query,
+            keyPrefix: 'nc-delete',
+            title: l.ncDemoRemoveTitle,
+            message: l.ncDemoRemoveBody,
+            confirmLabel: l.naDelete,
+            onConfirm: () => Navigator.pop(context, true),
           ),
-          onConfirm: () => Navigator.pop(context, true),
         );
       },
     );
@@ -63,7 +61,9 @@ class NovelCommentRemovalFeedback extends ConsumerWidget {
     final controller = ref.read(provider.notifier);
     final content = Material(
       key: const ValueKey('nc-delete-feedback'),
-      color: const Color(0xff1f2430),
+      color: Theme.of(context).brightness == Brightness.dark
+          ? AppColors.commentDarkBorder
+          : const Color(0xff1f2430),
       borderRadius: BorderRadius.circular(12),
       child: Semantics(
         liveRegion: true,

@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/theme/settings_theme.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
@@ -69,6 +72,7 @@ class TranslationButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final actions = AppActionColors.of(context);
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
@@ -76,19 +80,22 @@ class TranslationButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         foregroundColor: primary
-            ? colors.onPrimary
+            ? actions.onFill
             : accent
-            ? colors.primary
+            ? actions.onSoft
             : colors.onSurface,
         backgroundColor: primary
-            ? colors.primary
+            ? actions.fill
             : accent
-            ? colors.primary.withValues(alpha: .08)
-            : colors.brightness == Brightness.light
-            ? const Color(0xFFF6F7F9)
-            : colors.surfaceContainer,
-        textStyle: Theme.of(context).textTheme.bodyMedium!
-            .copyWith(fontSize: 14, height: 20 / 14),
+            ? actions.soft
+            : CollectionStyle.panel(context),
+        disabledBackgroundColor: CollectionStyle.raised(context),
+        disabledForegroundColor: colors.outline,
+        textStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+          fontSize: 14,
+          height: 20 / 14,
+          fontWeight: FontWeight.w400,
+        ),
       ).withoutPressOverlay(),
       child: Text(label, textAlign: TextAlign.center),
     );
@@ -145,8 +152,10 @@ class TranslationRow extends StatelessWidget {
               const SizedBox(width: 12),
               AppGlyphIcon(
                 AppGlyph.chevronRight,
-                size: 16,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 20,
+                color: AppColors.commentMutedIconFor(
+                  Theme.of(context).brightness,
+                ),
               ),
             ],
           ],
@@ -177,7 +186,7 @@ class TranslationField extends StatelessWidget {
   final Key? fieldKey;
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final accent = AppActionColors.of(context).onSoft;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -194,25 +203,13 @@ class TranslationField extends StatelessWidget {
           enableIMEPersonalizedLearning: false,
           keyboardType: TextInputType.text,
           style: const TextStyle(fontSize: 14, height: 20 / 14),
-          decoration: InputDecoration(
+          cursorColor: accent,
+          decoration: SettingsTheme.field(context).copyWith(
             hintText: hint,
-            filled: true,
-            fillColor: colors.brightness == Brightness.light
-                ? const Color(0xFFF6F7F9)
-                : colors.surfaceContainer,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 14,
-            ),
             suffixIcon: suffix,
             suffixIconConstraints: const BoxConstraints(
               minHeight: 48,
               minWidth: 48,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
             ),
           ),
         ),
@@ -242,90 +239,113 @@ class TranslationSheet extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final available =
         media.size.height - media.padding.top - media.viewInsets.bottom;
+    final header = SizedBox(
+      height: 20,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 4),
+        child: Center(
+          child: Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.commentMutedIconFor(colors.brightness),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+      ),
+    );
+    final heading = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontSize: 24, height: 35 / 24),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 10,
+                      height: 1.4,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            AppSheetCloseButton(
+              elevatedFrost: true,
+              tooltip: context.l10n.translationClose,
+              onPressed: onClose,
+            ),
+          ],
+        ),
+      ),
+    );
+    final form = Padding(
+      key: const ValueKey('translation-sheet-form'),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+    final bottom = footer != null
+        ? Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              math.max(media.padding.bottom, 16),
+            ),
+            child: SizedBox(width: double.infinity, child: footer!),
+          )
+        : SizedBox(height: math.max(media.padding.bottom, 16));
     return Padding(
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: SizedBox(
         key: const ValueKey('translation-sheet'),
-        height: math.min(height, available),
+        height: math.max(0, math.min(height, available)),
         child: AppFrostedModalSurface(
           sheet: true,
-          child: Column(
-            children: [
-              SizedBox(
-                height: 20,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12, bottom: 4),
-                  child: Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: colors.onSurfaceVariant.withValues(alpha: .5),
-                        borderRadius: BorderRadius.circular(2),
+          elevatedFrost: true,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Keep an editable viewport when a keyboard and enlarged heading
+              // would otherwise squeeze the form out of the sheet.
+              final scale = media.textScaler.scale(14) / 14;
+              final scrollAll = constraints.maxHeight < 120 + 64 * scale;
+              final scrollHeading = constraints.maxHeight < 240 + 110 * scale;
+              // Keep the scrollable and the keyed form mounted as the keyboard
+              // opens so focused fields retain their composing range and cursor.
+              return Column(
+                children: [
+                  if (!scrollAll) header,
+                  if (!scrollHeading) heading,
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          if (scrollAll) header,
+                          if (scrollHeading) heading,
+                          form,
+                          if (scrollAll) bottom,
+                        ],
                       ),
                     ),
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 56),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: const TextStyle(
-                                fontSize: 24,
-                                height: 35 / 24,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitle,
-                              style: TextStyle(
-                                fontSize: 10,
-                                height: 1.4,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      AppSheetCloseButton(
-                        tooltip: context.l10n.translationClose,
-                        onPressed: onClose,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: children,
-                  ),
-                ),
-              ),
-              if (footer != null)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    12,
-                    20,
-                    math.max(media.padding.bottom - 2, 16),
-                  ),
-                  child: SizedBox(width: double.infinity, child: footer!),
-                )
-              else
-                SizedBox(height: math.max(media.padding.bottom, 16)),
-            ],
+                  if (!scrollAll) bottom,
+                ],
+              );
+            },
           ),
         ),
       ),

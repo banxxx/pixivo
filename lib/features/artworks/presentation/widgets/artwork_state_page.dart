@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../../shared/theme/artwork_action_theme.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../../shared/widgets/app_glyph.dart';
@@ -35,94 +36,106 @@ class ArtworkStateScaffold extends StatelessWidget {
   final Widget body;
   final VoidCallback? onInfo;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      bottom: false,
-      child: Column(
-        children: [
-          ConstrainedBox(
-            key: const ValueKey('artwork-state-header'),
-            constraints: const BoxConstraints(minHeight: 52),
-            child: Row(
-              children: [
-                if (artworkStateCanPop(context))
-                  SizedBox(
-                    width: 48,
-                    height: 52,
-                    child: IconButton(
-                      key: const ValueKey('artwork-state-back'),
-                      tooltip: MaterialLocalizations.of(context)
-                          .backButtonTooltip,
-                      onPressed: () => leaveArtworkState(context),
-                      icon: const AppGlyphIcon(AppGlyph.chevronLeft, size: 22),
-                    ),
-                  )
-                else
-                  const SizedBox(width: 16),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        context.l10n.artworkDetailPageTitle,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          height: 25 / 17,
-                          fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) {
+    final page = Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            ConstrainedBox(
+              key: const ValueKey('artwork-state-header'),
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Row(
+                children: [
+                  if (artworkStateCanPop(context))
+                    SizedBox(
+                      width: 48,
+                      height: 52,
+                      child: IconButton(
+                        key: const ValueKey('artwork-state-back'),
+                        tooltip: MaterialLocalizations.of(context)
+                            .backButtonTooltip,
+                        onPressed: () => leaveArtworkState(context),
+                        icon: const AppGlyphIcon(
+                          AppGlyph.chevronLeft,
+                          size: 22,
+                        ),
+                      ),
+                    )
+                  else
+                    const SizedBox(width: 16),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          context.l10n.artworkDetailPageTitle,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            height: 25 / 17,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                if (onInfo != null)
-                  IconButton(
-                    key: const ValueKey('artwork-state-info'),
-                    tooltip: context.l10n.contentUnavailableLearn,
-                    onPressed: onInfo,
-                    icon: const AppGlyphIcon(AppGlyph.infoOutline, size: 22),
-                  ),
-                const SizedBox(width: 8),
-              ],
+                  if (onInfo != null)
+                    IconButton(
+                      key: const ValueKey('artwork-state-info'),
+                      tooltip: context.l10n.contentUnavailableLearn,
+                      onPressed: onInfo,
+                      icon: const AppGlyphIcon(AppGlyph.infoOutline, size: 22),
+                    ),
+                  const SizedBox(width: 8),
+                ],
+              ),
             ),
-          ),
-          Expanded(child: body),
-        ],
+            Expanded(child: body),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+    return body is ArtworkUnavailableContent
+        ? ArtworkActionTheme(child: page)
+        : page;
+  }
 }
 
 Future<void> showArtworkUnavailableInfo(BuildContext context) =>
     showAppDialog<void>(
       context: context,
-      builder: (dialogContext) => ContentActionScopeGuard(
-        child: Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: AppFrostedModalSurface(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      dialogContext.l10n.contentUnavailableLearn,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
+      barrierColor: ArtworkActionTheme.scrim(context),
+      builder: (dialogContext) => ArtworkActionTheme(
+        child: ContentActionScopeGuard(
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            child: AppFrostedModalSurface(
+              elevatedFrost: true,
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        dialogContext.l10n.contentUnavailableLearn,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(dialogContext.l10n.contentUnavailableExplanation),
-                    const SizedBox(height: 16),
-                    TextButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: Text(dialogContext.l10n.close),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      Text(dialogContext.l10n.contentUnavailableExplanation),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: Text(dialogContext.l10n.close),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -282,10 +295,12 @@ class _ArtworkUnavailableContentState
                                       ? l.contentUnavailableForbidden
                                       : l.contentUnavailableMissing,
                                   style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
                                     fontSize: 9,
                                     height: 13 / 9,
                                   ),
                                 ),
+                                const SizedBox(height: 2),
                                 Text(
                                   l.contentUnavailableMeta,
                                   style: TextStyle(
@@ -323,11 +338,20 @@ class _ArtworkUnavailableContentState
                   width: 220,
                   child: FilledButton.icon(
                     key: const ValueKey('artwork-state-leave'),
-                    style: artworkSheetButtonStyle(context),
+                    style: artworkSheetButtonStyle(context).copyWith(
+                      textStyle: const WidgetStatePropertyAll(
+                        TextStyle(
+                          fontFamily: 'Noto Sans SC',
+                          fontSize: 11,
+                          height: 16 / 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                     onPressed: () => leaveArtworkState(context),
                     icon: AppGlyphIcon(
                       canBack ? AppGlyph.chevronLeft : AppGlyph.home,
-                      size: 18,
+                      size: canBack ? 22 : 18,
                     ),
                     label: Text(
                       canBack
@@ -343,6 +367,14 @@ class _ArtworkUnavailableContentState
                     key: const ValueKey('artwork-unavailable-open'),
                     style: artworkSheetButtonStyle(context, secondary: true)
                         .copyWith(
+                          textStyle: const WidgetStatePropertyAll(
+                            TextStyle(
+                              fontFamily: 'Noto Sans SC',
+                              fontSize: 10,
+                              height: 1.4,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                           side: WidgetStatePropertyAll(
                             BorderSide(
                               color: colors.brightness == Brightness.light

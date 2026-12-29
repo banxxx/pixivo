@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../shared/theme/app_press.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_icon_palette.dart';
+import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/app_sheet_close_button.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../domain/feedback.dart';
 
@@ -26,7 +28,7 @@ class FeedbackFieldLabel extends StatelessWidget {
       style: TextStyle(
         fontSize: 13,
         height: 19 / 13,
-        fontWeight: FontWeight.w500,
+        fontWeight: const FontWeight(440),
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
@@ -53,6 +55,40 @@ InputDecoration feedbackInputDecoration(
   disabledBorder: InputBorder.none,
 );
 
+/// Include the character counter inside the field's focus outline.
+class FeedbackInputPanel extends StatelessWidget {
+  const FeedbackInputPanel({
+    required this.editable,
+    required this.child,
+    super.key,
+  });
+  final bool editable;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    child: Builder(
+      builder: (context) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final focused = Focus.of(context).hasFocus && editable;
+        return AppSurface.frosted(
+          fill: dark ? const Color(0xE62B3340) : null,
+          edge: focused
+              ? BorderSide(
+                  color: AppActionColors.of(context).onSoft,
+                  width: 1.5,
+                )
+              : dark
+              ? const BorderSide(color: AppColors.commentInputDarkEdge)
+              : null,
+          showBorder: dark || focused,
+          child: child,
+        );
+      },
+    ),
+  );
+}
+
 class FeedbackCategoryControl extends StatelessWidget {
   const FeedbackCategoryControl({
     required this.value,
@@ -64,56 +100,80 @@ class FeedbackCategoryControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final accent = AppActionColors.of(context);
+    final dark = c.brightness == Brightness.dark;
     return Column(
       key: const ValueKey('feedback-category'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FeedbackFieldLabel(context.l10n.feedbackType),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            for (final category in FeedbackCategory.values) ...[
-              if (category.index > 0) const SizedBox(width: 8),
-              Expanded(
-                child: Semantics(
-                  selected: category == value,
-                  inMutuallyExclusiveGroup: true,
-                  child: TextButton(
-                    key: ValueKey('feedback-category-${category.name}'),
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 8,
+        const SizedBox(height: 6),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Only stretch the painted surfaces when wrapping is possible.
+            final wrap =
+                MediaQuery.textScalerOf(context).scale(12) * 4 + 8 >
+                (constraints.maxWidth - 16) / 3;
+            final row = Row(
+              crossAxisAlignment: wrap
+                  ? CrossAxisAlignment.stretch
+                  : CrossAxisAlignment.center,
+              children: [
+                for (final category in FeedbackCategory.values) ...[
+                  if (category.index > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: Semantics(
+                      selected: category == value,
+                      inMutuallyExclusiveGroup: true,
+                      child: TextButton(
+                        key: ValueKey('feedback-category-${category.name}'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 8,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.padded,
+                          side: dark && category == value
+                              ? BorderSide(
+                                  color: accent.onSoft == AppColors.darkAccent
+                                      ? const Color(0xFF6E91CC)
+                                      : accent.onSoft,
+                                )
+                              : BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          backgroundColor: category == value
+                              ? accent.soft
+                              : c.brightness == Brightness.light
+                              ? const Color(0xFFF3F5F8)
+                              : c.surfaceContainerLow,
+                          foregroundColor: category == value
+                              ? accent.onSoft
+                              : c.onSurfaceVariant,
+                          textStyle: const TextStyle(
+                            fontFamily: 'Noto Sans SC',
+                            fontSize: 12,
+                            height: 17 / 12,
+                            fontWeight: FontWeight(440),
+                          ),
+                        ).withoutPressOverlay(),
+                        onPressed: onChanged == null
+                            ? null
+                            : () => onChanged!(category),
+                        child: Text(
+                          feedbackCategoryLabel(context, category),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      backgroundColor: category == value
-                          ? c.primaryContainer
-                          : c.brightness == Brightness.light
-                          ? const Color(0xFFF3F5F8)
-                          : c.surfaceContainerLow,
-                      foregroundColor: category == value
-                          ? c.primary
-                          : c.onSurfaceVariant,
-                      textStyle: const TextStyle(
-                        fontFamily: 'Noto Sans SC',
-                        fontSize: 12,
-                        height: 17 / 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ).withoutPressOverlay(),
-                    onPressed: onChanged == null
-                        ? null
-                        : () => onChanged!(category),
-                    child: Text(feedbackCategoryLabel(context, category)),
+                    ),
                   ),
-                ),
-              ),
-            ],
-          ],
+                ],
+              ],
+            );
+            return wrap ? IntrinsicHeight(child: row) : row;
+          },
         ),
       ],
     );
@@ -139,6 +199,7 @@ class FeedbackSampleSheet extends StatelessWidget {
     }
 
     return AppFrostedModalSurface(
+      elevatedFrost: true,
       sheet: true,
       child: SafeArea(
         top: false,
@@ -155,11 +216,11 @@ class FeedbackSampleSheet extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  IconButton(
+                  AppSheetCloseButton(
+                    elevatedFrost: true,
                     onPressed: () => close(),
                     tooltip: MaterialLocalizations.of(context)
                         .closeButtonTooltip,
-                    icon: const AppGlyphIcon(AppGlyph.close),
                   ),
                 ],
               ),
@@ -298,7 +359,7 @@ class FeedbackError extends StatelessWidget {
     final c = Theme.of(context).colorScheme;
     final color = c.brightness == Brightness.light
         ? const Color(0xFFC92A2A)
-        : c.error;
+        : const Color(0xFFFF9AA1);
     return Semantics(
       liveRegion: true,
       child: Padding(
@@ -363,7 +424,7 @@ class FeedbackSuccessCard extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 22,
                 height: 32 / 22,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight(460),
               ),
             ),
             const SizedBox(height: 18),
@@ -407,7 +468,7 @@ class FeedbackSuccessCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 14,
                       height: 20 / 14,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight(440),
                     ),
                   ),
                 ],

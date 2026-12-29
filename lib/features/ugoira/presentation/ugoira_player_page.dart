@@ -34,8 +34,14 @@ class UgoiraPlayerPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scope = ref.watch(ugoiraScopeProvider);
     final detail = ref.watch(artworkProvider(artworkId));
+    final appTheme = Theme.of(context);
+    final stage = AppTheme.dark;
     return Theme(
-      data: AppTheme.dark.copyWith(
+      data: stage.copyWith(
+        extensions: [
+          ...stage.extensions.values.where((e) => e is! AppActionColors),
+          AppActionColors.of(context),
+        ],
         scaffoldBackgroundColor: const Color(0xff0b0c0e),
       ),
       child: Builder(
@@ -96,6 +102,7 @@ class UgoiraPlayerPage extends ConsumerWidget {
                   key: ValueKey((scope, value.artwork.id)),
                   detail: value,
                   header: header,
+                  appTheme: appTheme,
                 );
               },
             ),
@@ -107,9 +114,15 @@ class UgoiraPlayerPage extends ConsumerWidget {
 }
 
 class _UgoiraSession extends ConsumerStatefulWidget {
-  const _UgoiraSession({required this.detail, required this.header, super.key});
+  const _UgoiraSession({
+    required this.detail,
+    required this.header,
+    required this.appTheme,
+    super.key,
+  });
   final ArtworkDetail detail;
   final PreferredSizeWidget header;
+  final ThemeData appTheme;
   @override
   ConsumerState<_UgoiraSession> createState() => _UgoiraSessionState();
 }
@@ -147,16 +160,20 @@ class _UgoiraSessionState extends ConsumerState<_UgoiraSession>
     if (_ownModal) return;
     final scope = ref.read(ugoiraScopeProvider);
     setState(() => _ownModal = true);
+    final theme = widget.appTheme;
     await showAppBottomSheet<void>(
       context: context,
       showDragHandle: false,
+      barrierColor: theme.brightness == Brightness.dark
+          ? const Color(0x80000000)
+          : null,
       isDismissible: !export,
       enableDrag: !export,
       backgroundColor: Colors.transparent,
       builder: (_) => UgoiraScopeGuard(
         scope: scope,
         detail: widget.detail,
-        child: Theme(data: AppTheme.light, child: child(scope)),
+        child: Theme(data: theme, child: child(scope)),
       ),
     );
     if (mounted) setState(() => _ownModal = false);
@@ -271,8 +288,8 @@ class _UgoiraSessionState extends ConsumerState<_UgoiraSession>
             FilledButton(
               key: const ValueKey('ugoira-export'),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xff2f6bff),
-                foregroundColor: Colors.white,
+                backgroundColor: AppActionColors.of(context).fill,
+                foregroundColor: AppActionColors.of(context).onFill,
                 minimumSize: const Size(99, 48),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -296,9 +313,11 @@ class _UgoiraSessionState extends ConsumerState<_UgoiraSession>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const AppGlyphIcon(
+                  AppGlyphIcon(
                     AppGlyph.downloadOutline,
-                    color: Colors.white,
+                    color: value.isBusy
+                        ? Theme.of(context).disabledColor
+                        : AppActionColors.of(context).onFill,
                     size: 14,
                   ),
                   const SizedBox(width: 6),
@@ -307,7 +326,7 @@ class _UgoiraSessionState extends ConsumerState<_UgoiraSession>
                     style: const TextStyle(
                       fontSize: 12,
                       height: 17 / 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                 ],

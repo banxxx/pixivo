@@ -260,7 +260,10 @@ class SearchEmptyState extends ConsumerWidget {
                       icon: const AppGlyphIcon(AppGlyph.close, size: 13),
                       label: Text(
                         l.searchClearFilters,
-                        style: const TextStyle(fontSize: 10),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(160, 48),
@@ -282,6 +285,7 @@ class SearchEmptyState extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 9,
                       height: 13 / 9,
+                      fontWeight: FontWeight.w400,
                       color: colors.primary,
                     ),
                   ),

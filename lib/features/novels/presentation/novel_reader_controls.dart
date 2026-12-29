@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/theme/app_surfaces.dart';
 import '../../../shared/widgets/app_frosted_modal_surface.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_sheet_close_button.dart';
+import '../../../shared/widgets/reader_progress_track.dart';
 import '../application/novel_reader_scope.dart';
 import '../application/novel_reading_providers.dart';
 import '../application/novel_providers.dart';
@@ -22,30 +24,71 @@ Color novelReaderBackground(NovelTheme theme) => switch (theme) {
   NovelTheme.sepia => const Color(0xffeee2c9),
   NovelTheme.night => const Color(0xff0b0c0e),
 };
-ThemeData novelReaderTheme(BuildContext context, NovelTheme theme) {
-  final dark = theme == NovelTheme.night;
-  final ink = dark ? const Color(0xffe7e9ed) : const Color(0xff17181a);
-  final muted = dark ? const Color(0xffadb4bf) : const Color(0xff656d78);
-  final background = novelReaderBackground(theme);
+ThemeData novelReaderTheme(
+  BuildContext context,
+  NovelTheme theme, {
+  bool statusPage = false,
+}) {
   final base = Theme.of(context);
+  final night = theme == NovelTheme.night;
+  final dark =
+      night ||
+      (theme == NovelTheme.paper && base.brightness == Brightness.dark);
+  final ink = night
+      ? const Color(0xffe7e9ed)
+      : dark
+      ? AppColors.commentDarkText
+      : AppColors.ink;
+  final muted = night
+      ? const Color(0xffadb4bf)
+      : dark
+      ? AppColors.commentDarkTextSecondary
+      : AppColors.secondary;
+  final background = dark && !night
+      ? (statusPage ? AppColors.darkBackground : AppColors.commentDarkSurface)
+      : novelReaderBackground(theme);
+  final actions = dark == (base.brightness == Brightness.dark)
+      ? AppActionColors.of(context)
+      : dark
+      ? AppActionColors.dark
+      : AppActionColors.light;
   final colors = base.colorScheme.copyWith(
     brightness: dark ? Brightness.dark : Brightness.light,
-    primary: const Color(0xff2f6bff),
-    onPrimary: Colors.white,
+    primary: actions.onSoft,
+    onPrimary: actions.onFill,
     surface: background,
     onSurface: ink,
     onSurfaceVariant: muted,
+    outlineVariant: dark ? AppColors.commentDarkBorder : AppColors.line,
     surfaceContainerLow: dark
-        ? const Color(0xff202329)
+        ? AppColors.commentDarkSurface
         : const Color(0xfff6f7f9),
+    surfaceContainerHighest: dark
+        ? AppColors.commentDarkRaisedSurface
+        : const Color(0xffedf0f5),
   );
   return base.copyWith(
-    brightness: dark ? Brightness.dark : Brightness.light,
     scaffoldBackgroundColor: background,
+    disabledColor: muted.withValues(alpha: .55),
+    filledButtonTheme: FilledButtonThemeData(
+      style: (base.filledButtonTheme.style ?? const ButtonStyle()).merge(
+        FilledButton.styleFrom(
+          backgroundColor: actions.fill,
+          foregroundColor: actions.onFill,
+        ),
+      ),
+    ),
     colorScheme: colors,
     extensions: [
-      ...base.extensions.values.where((extension) => extension is! AppSurfaces),
-      AppSurfaces.fromScheme(colors),
+      ...base.extensions.values.where(
+        (extension) =>
+            extension is! AppSurfaces && extension is! AppActionColors,
+      ),
+      actions,
+      if (dark)
+        AppSurfaces.fromScheme(colors).copyWith(panel: AppSurfaces.darkGlass)
+      else
+        AppSurfaces.fromScheme(colors),
     ],
     appBarTheme: base.appBarTheme.copyWith(
       backgroundColor: background,
@@ -133,6 +176,7 @@ class ReaderSheet extends StatelessWidget {
       child: AppFrostedModalSurface(
         key: const ValueKey('reader-sheet-surface'),
         sheet: true,
+        elevatedFrost: true,
         child: SizedBox(
           height: math.min(
             height + (enlarged ? 130 : 0),
@@ -152,7 +196,7 @@ class ReaderSheet extends StatelessWidget {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xffe6eaf0),
+                      color: Theme.of(context).colorScheme.outlineVariant,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -178,7 +222,7 @@ class ReaderSheet extends StatelessWidget {
                               style: readerText(
                                 context,
                                 24,
-                                weight: FontWeight.w600,
+                                weight: FontWeight.w400,
                               ),
                             ),
                             Text(
@@ -260,7 +304,7 @@ class _ReaderSheetHeader extends StatelessWidget {
                   style: readerText(
                     context,
                     24,
-                    weight: FontWeight.w600,
+                    weight: FontWeight.w400,
                   ).copyWith(height: 35 / 24),
                 ),
                 const SizedBox(height: 2),
@@ -275,6 +319,7 @@ class _ReaderSheetHeader extends StatelessWidget {
             ),
           ),
           AppSheetCloseButton(
+            elevatedFrost: true,
             key: const ValueKey('reader-sheet-close'),
             tooltip: context.l10n.readerClose,
             onPressed:
@@ -317,12 +362,20 @@ class ReaderChoice extends StatelessWidget {
         ),
         child: Container(
           key: ValueKey((key, 'visual')),
-          padding: const EdgeInsets.fromLTRB(12, 3, 12, 5),
+          padding: selected && Theme.of(context).brightness == Brightness.dark
+              ? const EdgeInsets.fromLTRB(11, 2, 11, 4)
+              : const EdgeInsets.fromLTRB(12, 3, 12, 5),
           decoration: BoxDecoration(
             color: selected
-                ? const Color(0xffeaf0ff)
+                ? AppActionColors.of(context).soft
                 : Theme.of(context).colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(999),
+            border: selected && Theme.of(context).brightness == Brightness.dark
+                ? Border.all(
+                    color: AppActionColors.of(context).onSoft,
+                    strokeAlign: BorderSide.strokeAlignInside,
+                  )
+                : null,
           ),
           child: DefaultTextStyle(
             style:
@@ -330,10 +383,10 @@ class ReaderChoice extends StatelessWidget {
                   context,
                   11,
                   secondary: !selected,
-                  weight: selected ? FontWeight.w600 : FontWeight.w400,
+                  weight: selected ? FontWeight.w500 : FontWeight.w400,
                 ).copyWith(
                   height: 16 / 11,
-                  color: selected ? const Color(0xff2f6bff) : null,
+                  color: selected ? AppActionColors.of(context).onSoft : null,
                 ),
             child: label,
           ),
@@ -533,7 +586,7 @@ class _ReaderSettingsSheetState extends ConsumerState<ReaderSettingsSheet> {
                       style: readerText(
                         c,
                         17,
-                        weight: FontWeight.w600,
+                        weight: FontWeight.w400,
                       ).copyWith(height: 27 / 17),
                     ),
                     const SizedBox(height: 6),
@@ -577,7 +630,7 @@ class _ReaderSettingsSheetState extends ConsumerState<ReaderSettingsSheet> {
                 textStyle: readerText(
                   c,
                   12,
-                  weight: FontWeight.w600,
+                  weight: FontWeight.w400,
                 ).copyWith(height: 17 / 12),
               ),
               onPressed: () => _apply((_) => const NovelReadingPreferences()),
@@ -689,11 +742,13 @@ class _ReaderProgressSheetState extends ConsumerState<ReaderProgressSheet> {
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     trackHeight: 6,
-                    activeTrackColor: const Color(0xff2f6bff),
-                    inactiveTrackColor: const Color(0xffedf0f5),
-                    trackShape: const _ReaderProgressTrack(),
+                    activeTrackColor: AppActionColors.of(context).onSoft,
+                    inactiveTrackColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    trackShape: const ReaderProgressTrack(),
                     thumbShape: const _ReaderProgressThumb(),
-                    thumbColor: const Color(0xff2f6bff),
+                    thumbColor: AppActionColors.of(context).onSoft,
                     overlayShape: const RoundSliderOverlayShape(
                       overlayRadius: 24,
                     ),
@@ -790,7 +845,11 @@ class _ReaderProgressSheetState extends ConsumerState<ReaderProgressSheet> {
               key: const ValueKey('reader-progress-helper'),
               style: readerText(context, 12, secondary: true).copyWith(
                 height: 19 / 12,
-                color: _invalid ? const Color(0xffff4d4f) : null,
+                color: _invalid
+                    ? (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xffff929b)
+                          : const Color(0xffc33140))
+                    : null,
               ),
             ),
           ),
@@ -834,7 +893,7 @@ class _ReaderProgressSheetState extends ConsumerState<ReaderProgressSheet> {
                 textStyle: readerText(
                   context,
                   12,
-                  weight: FontWeight.w600,
+                  weight: FontWeight.w400,
                 ).copyWith(height: 17 / 12),
               ),
               onPressed: _submit,
@@ -879,36 +938,6 @@ class _ReaderProgressThumb extends RoundSliderThumbShape {
     );
     context.canvas.drawCircle(center, 7, Paint()..color = Colors.white);
   }
-}
-
-class _ReaderProgressTrack extends RoundedRectSliderTrackShape {
-  const _ReaderProgressTrack();
-  @override
-  void paint(
-    PaintingContext context,
-    Offset offset, {
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required Animation<double> enableAnimation,
-    required TextDirection textDirection,
-    required Offset thumbCenter,
-    Offset? secondaryOffset,
-    bool isDiscrete = false,
-    bool isEnabled = false,
-    double additionalActiveTrackHeight = 0,
-  }) => super.paint(
-    context,
-    offset,
-    parentBox: parentBox,
-    sliderTheme: sliderTheme,
-    enableAnimation: enableAnimation,
-    textDirection: textDirection,
-    thumbCenter: thumbCenter,
-    secondaryOffset: secondaryOffset,
-    isDiscrete: isDiscrete,
-    isEnabled: isEnabled,
-    additionalActiveTrackHeight: 0,
-  );
 }
 
 class ReaderDirectorySheet extends ConsumerStatefulWidget {
@@ -970,6 +999,7 @@ class _ReaderDirectorySheetState extends ConsumerState<ReaderDirectorySheet> {
       height: 546,
       refined: true,
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1046,7 +1076,7 @@ class _ReaderDirectorySheetState extends ConsumerState<ReaderDirectorySheet> {
             textStyle: readerText(
               context,
               12,
-              weight: FontWeight.w600,
+              weight: FontWeight.w400,
             ).copyWith(height: 17 / 12),
           ),
           onPressed: () => _finish(widget.anchor),
@@ -1128,7 +1158,7 @@ class ReaderDirectoryRow extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       button: true,
       child: Material(
-        color: selected ? const Color(0xffeaf0ff) : Colors.transparent,
+        color: selected ? AppActionColors.of(context).soft : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -1150,42 +1180,42 @@ class ReaderDirectoryRow extends StatelessWidget {
                         Text(
                           title,
                           key: ValueKey((key, 'title')),
-                          style:
-                              readerText(
-                                context,
-                                12,
-                                weight: FontWeight.w500,
-                              ).copyWith(
-                                height: 19 / 12,
-                                color: selected
-                                    ? const Color(0xff17181a)
-                                    : null,
-                              ),
+                          style: readerText(
+                            context,
+                            12,
+                            weight: FontWeight.w500,
+                          ).copyWith(height: 19 / 12),
                         ),
                         if (subtitle != null) ...[
                           const SizedBox(height: 2),
                           Text(
                             subtitle!,
                             key: ValueKey((key, 'subtitle')),
-                            style: readerText(context, 9, secondary: true)
-                                .copyWith(
-                                  height: 14 / 9,
-                                  color: selected
-                                      ? const Color(0xff656d78)
-                                      : null,
-                                ),
+                            style: readerText(
+                              context,
+                              9,
+                              secondary: true,
+                            ).copyWith(height: 14 / 9),
                           ),
                         ],
                       ],
                     ),
                   ),
                   const SizedBox(width: 12),
-                  AppGlyphIcon(
-                    selected ? AppGlyph.book : AppGlyph.chevronRight,
-                    key: ValueKey((key, 'icon')),
-                    size: 20,
-                    color: const Color(0xff656d78),
-                  ),
+                  if (selected)
+                    Icon(
+                      Icons.bookmark_border_rounded,
+                      key: ValueKey((key, 'icon')),
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    )
+                  else
+                    AppGlyphIcon(
+                      AppGlyph.chevronRight,
+                      key: ValueKey((key, 'icon')),
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                 ],
               ),
             ),
@@ -1228,20 +1258,28 @@ class ReaderStatus extends StatelessWidget {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color:
-                        refined &&
-                            Theme.of(context).brightness == Brightness.light
-                        ? const Color(0xffedf0f5)
+                    color: refined
+                        ? Theme.of(context).colorScheme.surfaceContainerHighest
                         : Theme.of(context).colorScheme.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(refined ? 999 : 20),
                   ),
                   child: Center(
-                    child: AppGlyphIcon(
-                      icon,
-                      key: const ValueKey('reader-status-icon'),
-                      size: 28,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    child: icon == AppGlyph.book
+                        ? CustomPaint(
+                            key: const ValueKey('reader-status-icon'),
+                            size: const Size.square(28),
+                            painter: _FinishedBook(
+                              Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          )
+                        : AppGlyphIcon(
+                            icon,
+                            key: const ValueKey('reader-status-icon'),
+                            size: 28,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1299,4 +1337,44 @@ class ReaderStatus extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _FinishedBook extends CustomPainter {
+  const _FinishedBook(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.scale(size.width / 24, size.height / 24);
+    canvas.drawPath(
+      Path()
+        ..moveTo(12, 21)
+        ..lineTo(12, 7)
+        ..quadraticBezierTo(12, 3, 8, 3)
+        ..lineTo(2, 3)
+        ..lineTo(2, 18)
+        ..lineTo(8, 18)
+        ..quadraticBezierTo(11, 18, 12, 21)
+        ..quadraticBezierTo(13, 18, 16, 18)
+        ..lineTo(22, 18)
+        ..lineTo(22, 16)
+        ..moveTo(12, 7)
+        ..quadraticBezierTo(12, 3, 16, 3)
+        ..lineTo(22, 3)
+        ..lineTo(22, 6)
+        ..moveTo(15, 11)
+        ..lineTo(17, 13)
+        ..lineTo(22, 8),
+      stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FinishedBook oldDelegate) => oldDelegate.color != color;
 }

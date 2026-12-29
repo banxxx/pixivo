@@ -42,7 +42,8 @@ class _PrivacyState extends ConsumerState<HistorySettingsPage> {
       final accepted = await showAppDialog<bool>(
         context: context,
         useSafeArea: false,
-        builder: (_) => HistoryConfirmation(browsing: browsing),
+        builder: (_) =>
+            HistoryConfirmation(browsing: browsing, fromSettings: true),
       );
       if (!mounted ||
           accepted != true ||
