@@ -341,11 +341,29 @@ abstract class AppLocalizations {
   /// **'已加载内容中没有未读更新'**
   String get shelfEmptyFiltered;
 
-  /// S21 V2 阅读书架：缺少本机记录的系列状态未知；可重置筛选或继续加载。
+  /// 阅读书架未读筛选的适用范围
   ///
   /// In zh, this message translates to:
-  /// **'缺少本机记录的系列状态未知；可重置筛选或继续加载。'**
+  /// **'没有本机阅读记录的系列，未读状态未知。'**
   String get shelfEmptyFilteredHint;
+
+  /// 书架已载入的系列为空，仍有后续页
+  ///
+  /// In zh, this message translates to:
+  /// **'本页没有可显示的系列'**
+  String get shelfMoreTitle;
+
+  /// 书架空页后还有内容可请求
+  ///
+  /// In zh, this message translates to:
+  /// **'还有下一页，可以继续查看追更的系列。'**
+  String get shelfMoreHint;
+
+  /// 书架分页重复，允许刷新
+  ///
+  /// In zh, this message translates to:
+  /// **'没有取得新的一页，请重新读取书架。'**
+  String get shelfLoopHint;
 
   /// S21 V2 阅读书架：重置筛选
   ///
@@ -5650,6 +5668,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'在作品旁点击爱心添加收藏。'**
   String get bookmarksPageEmptyMessage;
+
+  /// 作品收藏按标签筛选后没有结果
+  ///
+  /// In zh, this message translates to:
+  /// **'换个标签查看其他收藏。'**
+  String get bookmarksPageTagHint;
+
+  /// 作品或小说收藏当前页没有可见项，仍有下一页
+  ///
+  /// In zh, this message translates to:
+  /// **'本页没有可显示的收藏，可以继续加载下一页。'**
+  String get favoritesMoreHint;
+
+  /// 收藏标签当前页为空，仍有下一页
+  ///
+  /// In zh, this message translates to:
+  /// **'本页没有标签，可以继续加载下一页。'**
+  String get favoritesMoreTagsHint;
+
+  /// 作品收藏标签管理页没有标签
+  ///
+  /// In zh, this message translates to:
+  /// **'为已收藏作品添加标签后，会显示在这里。'**
+  String get favoritesTagsEmptyHint;
 
   /// UI copy from lib/features/artworks/presentation/widgets/artwork_bookmark_control.dart; placeholders: title
   ///
@@ -13520,6 +13562,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂无可显示的回复'**
   String get commentPreviewEmpty;
+
+  /// No visible comments despite a positive count on the artwork
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可显示的评论'**
+  String get artworkCommentsUnavailable;
+
+  /// Invitation when an artwork has no comments
+  ///
+  /// In zh, this message translates to:
+  /// **'来分享你对这件作品的想法吧。'**
+  String get artworkCommentsEmptyHint;
+
+  /// Initial failure in the independent artwork reply list
+  ///
+  /// In zh, this message translates to:
+  /// **'回复暂时加载失败'**
+  String get artworkReplyFailure;
 
   /// S21 H4–H9 comment presentation
   ///

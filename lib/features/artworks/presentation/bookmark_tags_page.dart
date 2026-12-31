@@ -56,6 +56,8 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
         c = Theme.of(context).colorScheme;
     final userId = scope.userId;
     final actions = AppActionColors.of(context);
+    void addTag() =>
+        context.push('/bookmarks/tags/new?visibility=${_visibility.name}');
     final bar = AppBar(
       toolbarHeight: 52,
       titleSpacing: 0,
@@ -76,11 +78,7 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
         IconButton(
           key: const ValueKey('bookmark-tags-new'),
           tooltip: s.tagsAddTooltip,
-          onPressed: userId == null
-              ? null
-              : () => context.push(
-                  '/bookmarks/tags/new?visibility=${_visibility.name}',
-                ),
+          onPressed: userId == null ? null : addTag,
           icon: Container(
             width: 32,
             height: 32,
@@ -107,6 +105,8 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
         .toList();
     final count = !state.hasLoaded
         ? s.tagsCountUnknown
+        : state.items.isEmpty
+        ? tagVisibilityLabel(context, _visibility)
         : state.nextCursor != null || state.cursorLoopDetected
         ? s.bookmarkTagsSheetChild7('${state.items.length}')
         : s.bookmarkTagsSheetChild6('${state.items.length}');
@@ -282,7 +282,8 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
                     child: Center(child: CircularProgressIndicator()),
                   )
                 else if (state.initialError != null)
-                  SliverToBoxAdapter(
+                  SliverFillRemaining(
+                    hasScrollBody: false,
                     child: PageMessage(
                       title: s.bookmarkTagsSheetTitle3,
                       action: TextButton(
@@ -303,18 +304,44 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
                         child: Text(s.bookmarkTagsSheetTitle4),
                       ),
                     ),
-                  if (tags.isEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          text.isEmpty
-                              ? s.bookmarkTagsSheetTitle5
+                  if (tags.isEmpty &&
+                      !state.isRefreshing &&
+                      !state.isLoadingMore &&
+                      state.refreshError == null &&
+                      state.loadMoreError == null &&
+                      !state.cursorLoopDetected)
+                    if (state.canLoadMore)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            text.isEmpty
+                                ? s.favoritesMoreTagsHint
+                                : s.favoritesNoLoadedTagMatch,
+                            textAlign: TextAlign.center,
+                            style: favoritesText(context, 12, secondary: true),
+                          ),
+                        ),
+                      )
+                    else
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: PageMessage(
+                          glyph: text.isEmpty ? AppGlyph.tag : AppGlyph.search,
+                          title: text.isEmpty ? s.ntEmpty : s.ntNoMatch,
+                          message: text.isEmpty
+                              ? s.favoritesTagsEmptyHint
                               : s.favoritesNoLoadedTagMatch,
-                          textAlign: TextAlign.center,
+                          action: TextButton(
+                            onPressed: text.isEmpty
+                                ? addTag
+                                : () => setState(_search.clear),
+                            child: Text(
+                              text.isEmpty ? s.ntAdd : s.ntClearSearch,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
                   SliverList.list(
                     children: [
                       for (final tag in tags)
@@ -471,14 +498,16 @@ class _BookmarkTagsPageState extends ConsumerState<BookmarkTagsPage> {
                     const SliverToBoxAdapter(
                       child: Center(child: CircularProgressIndicator()),
                     )
-                  else if (state.cursorLoopDetected)
+                  else if (state.cursorLoopDetected &&
+                      !state.isRefreshing &&
+                      state.refreshError == null)
                     SliverToBoxAdapter(
                       child: TextButton(
                         onPressed: controller.refresh,
                         child: Text(s.bookmarkTagsSheetChild2),
                       ),
                     )
-                  else if (state.canLoadMore || state.loadMoreError != null)
+                  else if (state.canLoadMore)
                     SliverToBoxAdapter(
                       child: TextButton(
                         key: const ValueKey('tag-manager-more'),

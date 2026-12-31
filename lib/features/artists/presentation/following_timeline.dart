@@ -5,6 +5,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/page_header.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../artworks/domain/artist.dart';
 import '../../artworks/domain/artwork.dart';
@@ -329,6 +330,7 @@ class FollowingRecommendations extends ConsumerWidget {
             const LinearProgressIndicator()
           else if (state.initialError != null)
             ArtistFailureMessage(
+              placement: MessagePlacement.section,
               error: state.initialError!,
               onRetry: controller.refresh,
             )

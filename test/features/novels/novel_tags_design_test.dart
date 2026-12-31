@@ -323,7 +323,8 @@ void main() {
       f.remote.next = const FavoriteCursor();
       await mountTags(t, fixture: f);
       await favoriteTap(t, 'nt-add');
-      expect(find.text('当前范围没有已收藏小说'), findsOneWidget);
+      expect(find.text('当前范围没有已收藏小说'), findsNothing);
+      expect(find.text('本页没有可显示的收藏，可以继续加载下一页。'), findsOneWidget);
       expect(f.remote.queries.length, 1);
       await favoriteTap(t, 'nt-pick-more');
       expect(nf('nf-row-810004'), findsOneWidget);

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/page_header.dart';
 
 class ArtistFailureMessage extends StatelessWidget {
@@ -10,12 +11,16 @@ class ArtistFailureMessage extends StatelessWidget {
     required this.error,
     required this.onRetry,
     this.title,
+    this.retryLabel,
+    this.placement = MessagePlacement.page,
     super.key,
   });
 
   final Object error;
   final VoidCallback onRetry;
   final String? title;
+  final String? retryLabel;
+  final MessagePlacement placement;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +28,8 @@ class ArtistFailureMessage extends StatelessWidget {
     if (kind == AppFailureKind.authenticationRequired) {
       return PageMessage(
         title: context.l10n.artistFailureMessageTitle,
-        icon: Icons.person_outline,
+        placement: placement,
+        glyph: AppGlyph.loginOutline,
         action: TextButton(
           onPressed: () => context.push('/settings/account'),
           child: Text(context.l10n.artistFailureMessageChild),
@@ -39,8 +45,14 @@ class ArtistFailureMessage extends StatelessWidget {
     };
     return PageMessage(
       title: message,
-      icon: Icons.person_outline,
-      action: TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
+      placement: placement,
+      glyph: kind == AppFailureKind.permissionDenied
+          ? AppGlyph.lockKeyhole
+          : AppGlyph.circleAlert,
+      action: TextButton(
+        onPressed: onRetry,
+        child: Text(retryLabel ?? context.l10n.retry),
+      ),
     );
   }
 }

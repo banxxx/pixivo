@@ -15,7 +15,9 @@ import '../../artworks/presentation/widgets/artwork_feed_view.dart';
 import '../../artworks/presentation/widgets/artwork_grid.dart';
 import '../../content_control/application/content_control_providers.dart';
 import '../application/search_filters.dart';
+import '../../../shared/widgets/page_header.dart';
 import 'search_empty_state.dart';
+import 'search_failure.dart';
 import 'search_result_chrome.dart';
 
 class SearchResults extends ConsumerWidget {
@@ -56,10 +58,28 @@ class SearchResults extends ConsumerWidget {
         for (final tag in artwork.tags) tag.name,
     }.take(6).toList();
     final l = context.l10n, colors = Theme.of(context).colorScheme;
+    final error =
+        state.initialError ?? state.refreshError ?? state.loadMoreError;
+    final noMatches =
+        state.hasLoaded &&
+        state.items.isEmpty &&
+        error == null &&
+        !state.isRefreshing &&
+        !state.isLoadingMore;
+    Future<void> refresh() async {
+      if (!searchRetryBlocked(ref, error)) await controller.refresh();
+    }
+
+    Future<void> loadMore({bool automatic = false}) async {
+      if (!searchRetryBlocked(ref, error)) {
+        await controller.loadMore(automatic: automatic);
+      }
+    }
+
     return ArtworkFeedView(
       state: state,
-      onRefresh: controller.refresh,
-      onLoadMore: controller.loadMore,
+      onRefresh: refresh,
+      onLoadMore: loadMore,
       scrollKey: const PageStorageKey('search-scroll'),
       scrollIdentity: (
         query,
@@ -74,10 +94,7 @@ class SearchResults extends ConsumerWidget {
       slivers: [
         SliverToBoxAdapter(
           child: SearchResultMeta(
-            label:
-                state.hasLoaded &&
-                    state.items.isEmpty &&
-                    state.initialError == null
+            label: noMatches
                 ? (state.nextCursor != null || state.snapshotSavedAt != null
                       ? l.searchLoadedEmpty
                       : l.searchNoResults)
@@ -212,18 +229,18 @@ class SearchResults extends ConsumerWidget {
                     ],
                   ),
                   if (artists.isInitialLoading) const LinearProgressIndicator(),
-                  if (artists.initialError != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: ref
-                            .read(
-                              artistListProvider(ArtistQuery.search(query.word))
-                                  .notifier,
-                            )
-                            .refresh,
-                        child: Text(l.retry),
-                      ),
+                  if (artists.initialError case final problem?)
+                    SearchFailure(
+                      error: problem,
+                      title: l.artistLoadFailed,
+                      loginTitle: l.artistFailureMessageTitle,
+                      placement: MessagePlacement.footer,
+                      onRetry: ref
+                          .read(
+                            artistListProvider(ArtistQuery.search(query.word))
+                                .notifier,
+                          )
+                          .refresh,
                     ),
                   if (artists.items.isNotEmpty)
                     SizedBox(
@@ -300,8 +317,17 @@ class SearchResults extends ConsumerWidget {
           ),
         ArtworkFeedSliver(
           state: state,
-          onRefresh: controller.refresh,
-          onLoadMore: controller.loadMore,
+          onRefresh: refresh,
+          onLoadMore: loadMore,
+          failureBuilder: (error, placement, title, retry, onRetry) =>
+              SearchFailure(
+                error: error,
+                placement: placement,
+                title: title,
+                retryLabel: retry,
+                onRetry: onRetry,
+                loginTitle: l.artworkLoginMessageChildren2,
+              ),
           emptyTitle: l.searchPageEmptyTitle,
           emptyMessage: l.searchPageEmptyMessage,
           emptyWidget: SearchEmptyState(

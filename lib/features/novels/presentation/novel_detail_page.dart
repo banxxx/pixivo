@@ -18,6 +18,7 @@ import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/reading_recovery.dart';
 import '../../../shared/widgets/connection_empty_state.dart';
 import '../../comments/domain/comment.dart';
 import '../../comments/presentation/comments_page.dart';
@@ -240,69 +241,78 @@ class NovelDetailFailure extends StatelessWidget {
         ),
       );
     }
-    return SafeArea(
-      top: false,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: CollectionStyle.raised(context),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  login ? Icons.person_outline : Icons.cloud_off_outlined,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                login ? l.failureSignIn : l.novelDetailLoadFailed,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 18,
-                  height: 1.3,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                login ? l.novelBookmarkLoginBody : l.novelDetailLoadMessage,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1.5,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: 220,
-                child: FilledButton(
-                  key: const ValueKey('novel-detail-recovery'),
-                  onPressed: login
-                      ? () => context.push(
-                          Uri(
-                            path: '/login',
-                            queryParameters: {
-                              'next': '/novels/${Uri.encodeComponent(id)}',
-                            },
-                          ).toString(),
-                        )
-                      : retry,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
+    return ReadingRecovery(
+      error: error,
+      onRetry: retry,
+      onLogin: () =>
+          readingLogin(context, '/novels/${Uri.encodeComponent(id)}'),
+      retryLabel: l.novelReload,
+      builder: (issue) => SafeArea(
+        top: false,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: CollectionStyle.raised(context),
+                    shape: BoxShape.circle,
                   ),
-                  child: Text(login ? l.novelGoLogin : l.novelReload),
+                  child: AppGlyphIcon(
+                    issue.glyph,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 28,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                Text(
+                  login ? l.failureSignIn : l.novelDetailLoadFailed,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  login
+                      ? l.artworkLoginMessageChildren2
+                      : kind == AppFailureKind.rateLimited
+                      ? issue.message
+                      : l.novelDetailLoadMessage,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.5,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: 220,
+                  child: FilledButton(
+                    key: const ValueKey('novel-detail-recovery'),
+                    onPressed: issue.action,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      disabledForegroundColor: Theme.of(context)
+                          .colorScheme
+                          .onSurfaceVariant,
+                    ),
+                    child: Text(
+                      login ? l.novelGoLogin : issue.label!,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

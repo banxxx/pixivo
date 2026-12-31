@@ -52,6 +52,14 @@ class _LatestPageState extends ConsumerState<LatestPage> {
     final actions = ref.watch(latestBrowseActionsProvider);
     final scope = ref.watch(artworkAccountScopeProvider);
     final l = context.l10n, colors = BrowseSurface.colorsOf(context);
+    final noMatch =
+        view.items.isEmpty &&
+        (view.canLoadMore ||
+            view.selected.any((entry) => entry.value.items.isNotEmpty) ||
+            filters.kind != LatestKind.all ||
+            filters.ai != LatestAi.all ||
+            filters.period != LatestPeriod.all ||
+            filters.multiplePagesOnly);
     String typeLabel(LatestKind type) => switch (type) {
       LatestKind.all => l.all,
       LatestKind.illustration => l.illustrations,
@@ -245,7 +253,9 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                                       entry.value.refreshError ??
                                       entry.value.loadMoreError,
                                 )
-                                ? const ArtworkLoginMessage()
+                                ? const ArtworkLoginMessage(
+                                    placement: MessagePlacement.inline,
+                                  )
                                 : Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 16,
@@ -291,8 +301,13 @@ class _LatestPageState extends ConsumerState<LatestPage> {
                       else if (!view.busy && !view.hasProblem)
                         SliverToBoxAdapter(
                           child: PageMessage(
-                            title: l.latestPageEmptyTitle,
-                            message: l.latestFilteredEmpty,
+                            placement: MessagePlacement.section,
+                            title: noMatch
+                                ? l.searchLoadedEmpty
+                                : l.latestPageEmptyTitle,
+                            glyph: noMatch
+                                ? AppGlyph.slidersHorizontal
+                                : AppGlyph.sparklesFilled,
                           ),
                         ),
                       if (view.canLoadMore)

@@ -140,6 +140,8 @@ class _BookmarkTagDetailPageState extends ConsumerState<BookmarkTagDetailPage> {
                                 tag.count!,
                                 tagVisibilityLabel(context, widget.visibility),
                               )
+                            : !feed.hasLoaded
+                            ? tagVisibilityLabel(context, widget.visibility)
                             : s.tagsDetailLoaded(
                                 feed.items.length,
                                 tagVisibilityLabel(context, widget.visibility),
@@ -159,6 +161,9 @@ class _BookmarkTagDetailPageState extends ConsumerState<BookmarkTagDetailPage> {
               state: feed,
               onRefresh: controller.refresh,
               onLoadMore: controller.loadMore,
+              emptyTitle: s.bookmarksPageEmptyTitle2,
+              partialEmptyMessage: s.favoritesMoreHint,
+              initialErrorTitle: s.nfFailure,
             ),
           ],
         ),

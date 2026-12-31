@@ -331,9 +331,14 @@ void main() {
       final v = _View(t);
       await v.open(const ArtworkViewerPage(artworkId: 'lace'));
       await v.tap('viewer-original');
-      expect(find.text('原图已就绪'), findsOneWidget);
+      final ready = find.text('原图已就绪');
+      expect(ready, findsOneWidget);
+      final label = t.widget<RichText>(
+        find.descendant(of: ready, matching: find.byType(RichText)),
+      );
+      expect(label.text.style?.fontFamily, 'Noto Sans SC');
       await v.tap('viewer-original');
-      expect(find.text('原图已就绪'), findsNothing);
+      expect(ready, findsNothing);
       await v.tap('save-original-lace');
       await t.pump(const Duration(milliseconds: 1000));
       expect(

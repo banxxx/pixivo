@@ -15,6 +15,7 @@ import '../application/novel_favorites_providers.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
 import 'novel_detail_modals.dart';
+import 'novel_favorites_widgets.dart';
 import 'novel_widgets.dart';
 
 class NovelFavoriteGuard extends ConsumerWidget {
@@ -311,15 +312,32 @@ class _NovelFavoriteTagSheetState extends ConsumerState<NovelFavoriteTagSheet> {
           ),
           if (s.initialError != null || s.refreshError != null)
             NovelError(s.initialError ?? s.refreshError, controller.refresh),
-          if (s.loadMoreError != null) Text(novelFailureLabel(s.loadMoreError)),
-          if (tags.isEmpty && s.hasLoaded)
-            Text(l.nfTagNone, style: const TextStyle(fontSize: 12)),
-          if (s.canLoadMore)
-            TextButton(
-              key: const ValueKey('nf-tag-more'),
-              onPressed: s.isLoadingMore ? null : controller.loadMore,
-              child: Text(l.nfLoadMore),
+          if (tags.isEmpty &&
+              s.hasLoaded &&
+              s.nextCursor == null &&
+              !s.isRefreshing &&
+              s.refreshError == null)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                _search.isEmpty
+                    ? l.bookmarkTagsSheetTitle5
+                    : l.favoritesNoLoadedTagMatch,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
+              ),
             ),
+          NovelFavoriteFooter(
+            state: s,
+            actionKey: const ValueKey('nf-tag-more'),
+            onRefresh: controller.refresh,
+            onLoadMore: controller.loadMore,
+            emptyHint: tags.isNotEmpty
+                ? null
+                : _search.isEmpty
+                ? l.favoritesMoreTagsHint
+                : l.nfTagNone,
+          ),
           if (editing) management,
         ],
       ),

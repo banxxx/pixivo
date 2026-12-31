@@ -80,7 +80,7 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
               Expanded(
                 child: PageMessage(
                   title: l.artistPageTitle2,
-                  icon: Icons.person_outline,
+                  glyph: AppGlyph.userRound,
                 ),
               ),
             ],
@@ -142,7 +142,11 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
             child: Column(
               children: [
                 ArtistBrowseHeader(title: l.artistPageTitle),
-                ArtistFailureMessage(error: error, onRetry: _refreshDetail),
+                ArtistFailureMessage(
+                  placement: MessagePlacement.section,
+                  error: error,
+                  onRetry: _refreshDetail,
+                ),
               ],
             ),
           ),
@@ -261,33 +265,39 @@ class _ArtistBodyState extends ConsumerState<_ArtistBody> {
                 16,
                 MediaQuery.paddingOf(context).bottom + 8,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (_section == ArtistSection.bookmarks) ...[
-                    AppGlyphIcon(
-                      AppGlyph.globe,
-                      size: 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+              child: feed.items.isEmpty
+                  ? null
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (_section == ArtistSection.bookmarks) ...[
+                          AppGlyphIcon(
+                            AppGlyph.globe,
+                            size: 12,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Flexible(
+                          child: Text(
+                            _section == ArtistSection.bookmarks
+                                ? l.artistPublicBookmarksCount(
+                                    total?.toString() ?? '—',
+                                  )
+                                : l.artistItemTotal(total?.toString() ?? '—'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                  ],
-                  Flexible(
-                    child: Text(
-                      _section == ArtistSection.bookmarks
-                          ? l.artistPublicBookmarksCount(
-                              total?.toString() ?? '—',
-                            )
-                          : l.artistItemTotal(total?.toString() ?? '—'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ],

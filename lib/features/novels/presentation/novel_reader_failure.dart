@@ -11,7 +11,7 @@ import '../application/novel_reader_scope.dart';
 import '../domain/novel.dart';
 import '../domain/novel_reading.dart';
 import 'novel_reader_controls.dart';
-import 'novel_widgets.dart';
+import '../../../shared/widgets/reading_recovery.dart';
 
 /// Pending and failed body reads retain a header and request-scoped actions.
 class NovelReaderFailure extends ConsumerStatefulWidget {
@@ -75,10 +75,10 @@ class _NovelReaderFailureState extends ConsumerState<NovelReaderFailure> {
           14,
           weight: FontWeight.w400,
         ).copyWith(height: 20 / 14);
-        final note = switch (widget.request.error) {
+        final generic = switch (widget.request.error) {
           AppFailure(kind: AppFailureKind.network || AppFailureKind.timeout) =>
-            null,
-          final error => novelFailureLabel(error),
+            true,
+          _ => false,
         };
         return PopScope(
           canPop: false,
@@ -128,41 +128,60 @@ class _NovelReaderFailureState extends ConsumerState<NovelReaderFailure> {
                       key: ValueKey('reader-body-loading'),
                       child: CircularProgressIndicator(),
                     )
-                  : ReaderStatus(
-                      key: const ValueKey('reader-body-error'),
-                      refined: true,
-                      title: s.readerBodyFailed,
-                      message: s.readerBodyFailureHint(widget.novel.title),
-                      icon: AppGlyph.circleAlert,
-                      note: note,
-                      actions: [
-                        FilledButton(
-                          key: const ValueKey('reader-body-retry'),
-                          style: FilledButton.styleFrom(textStyle: buttonText),
-                          onPressed: _acted ? null : _retry,
-                          child: Text(
-                            s.readerReload,
-                            key: const ValueKey('reader-body-retry-text'),
-                          ),
-                        ),
-                        TextButton(
-                          key: const ValueKey('reader-body-detail'),
-                          style: TextButton.styleFrom(
-                            backgroundColor: colors.surfaceContainerLow,
-                            foregroundColor: colors.onSurface,
-                            minimumSize: const Size(48, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                  : ReadingRecovery(
+                      error: widget.request.error,
+                      onRetry: _retry,
+                      retryLabel: s.readerReload,
+                      onLogin: () {
+                        if (_canAct) {
+                          readingLogin(
+                            context,
+                            '/novels/${Uri.encodeComponent(widget.novel.id)}',
+                          );
+                        }
+                      },
+                      builder: (issue) => ReaderStatus(
+                        key: const ValueKey('reader-body-error'),
+                        refined: true,
+                        title: s.readerBodyFailed,
+                        message: s.readerBodyFailureHint(widget.novel.title),
+                        icon: generic ? AppGlyph.circleAlert : issue.glyph,
+                        note: generic ? null : issue.message,
+                        actions: [
+                          if (issue.label != null)
+                            FilledButton(
+                              key: const ValueKey('reader-body-retry'),
+                              style: FilledButton.styleFrom(
+                                textStyle: buttonText,
+                                disabledForegroundColor:
+                                    colors.onSurfaceVariant,
+                              ),
+                              onPressed: _acted ? null : issue.action,
+                              child: Text(
+                                issue.label!,
+                                key: const ValueKey('reader-body-retry-text'),
+                                textAlign: TextAlign.center,
+                              ),
                             ),
-                            textStyle: buttonText,
-                          ).withoutPressOverlay(),
-                          onPressed: _acted ? null : _back,
-                          child: Text(
-                            s.readerBackDetail,
-                            key: const ValueKey('reader-body-detail-text'),
+                          TextButton(
+                            key: const ValueKey('reader-body-detail'),
+                            style: TextButton.styleFrom(
+                              backgroundColor: colors.surfaceContainerLow,
+                              foregroundColor: colors.onSurface,
+                              minimumSize: const Size(48, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              textStyle: buttonText,
+                            ).withoutPressOverlay(),
+                            onPressed: _acted ? null : _back,
+                            child: Text(
+                              s.readerBackDetail,
+                              key: const ValueKey('reader-body-detail-text'),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
             ),
           ),

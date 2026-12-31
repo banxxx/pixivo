@@ -5,6 +5,9 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../search/application/demo_search_order.dart';
 import '../../search/presentation/search_style.dart';
+import '../../search/presentation/search_failure.dart';
+import '../../../shared/widgets/reading_recovery.dart';
+import '../../../shared/widgets/page_header.dart';
 import '../../discover/presentation/ranking_colors.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_loading.dart';
@@ -303,6 +306,9 @@ class NovelFeedList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(novelFeedProvider(query));
+    final search = query.kind == NovelFeedKind.search;
+    final error =
+        state.initialError ?? state.refreshError ?? state.loadMoreError;
     final size =
         moreLabelSize ?? (query.kind == NovelFeedKind.search ? 11.0 : null);
     final sampleOrder = query.kind == NovelFeedKind.search
@@ -322,6 +328,11 @@ class NovelFeedList extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () {
         final current = ref.read(novelFeedProvider(query));
+        if (search
+            ? searchRetryBlocked(ref, error)
+            : readingRetryBlocked(ref, error)) {
+          return Future.value();
+        }
         if (current.isInitialLoading || current.isRefreshing) {
           return Future.value();
         }
@@ -346,13 +357,31 @@ class NovelFeedList extends ConsumerWidget {
                 if (state.isRefreshing)
                   status(AppListStatus.refreshing, 'novel-list-refreshing'),
                 if (state.initialError != null || state.refreshError != null)
-                  NovelError(
-                    state.initialError ?? state.refreshError,
-                    controller.refresh,
-                  ),
+                  search
+                      ? SearchFailure(
+                          error: error!,
+                          title: novelFailureLabel(error),
+                          onRetry: controller.refresh,
+                          placement: state.items.isEmpty
+                              ? MessagePlacement.page
+                              : MessagePlacement.inline,
+                        )
+                      : ReadingRecovery(
+                          error: error,
+                          actionKey: const ValueKey('nf-retry'),
+                          onRetry: controller.refresh,
+                          retryLabel: context.l10n.retry,
+                          placement: state.items.isEmpty
+                              ? MessagePlacement.page
+                              : MessagePlacement.inline,
+                        ),
                 if (state.hasLoaded &&
                     state.items.isEmpty &&
-                    !state.isRefreshing)
+                    error == null &&
+                    !state.isLoadingMore &&
+                    !state.cursorLoopDetected &&
+                    !state.isRefreshing &&
+                    (emptyBuilder != null || state.nextCursor == null))
                   emptyBuilder?.call(state.nextCursor != null) ??
                       Padding(
                         padding: EdgeInsets.all(32),
@@ -369,11 +398,29 @@ class NovelFeedList extends ConsumerWidget {
             children: [
               if (state.isRefreshing && state.items.isNotEmpty)
                 status(AppListStatus.retained, 'novel-list-retained'),
-              if (state.loadMoreError != null && !state.isRefreshing)
-                Text(novelFailureLabel(state.loadMoreError)),
               if (state.isLoadingMore)
                 status(AppListStatus.loadingMore, 'novel-list-appending')
-              else if (state.canLoadMore)
+              else if (state.loadMoreError != null &&
+                  !state.isRefreshing &&
+                  !state.cursorLoopDetected &&
+                  state.refreshError == null)
+                search
+                    ? SearchFailure(
+                        error: state.loadMoreError!,
+                        title: novelFailureLabel(state.loadMoreError),
+                        placement: MessagePlacement.footer,
+                        retryKey: const ValueKey('nf-more'),
+                        retryLabel: context.l10n.retryLoadMore,
+                        onRetry: () => controller.loadMore(),
+                      )
+                    : ReadingRecovery(
+                        error: state.loadMoreError,
+                        placement: MessagePlacement.footer,
+                        actionKey: const ValueKey('nf-more'),
+                        retryLabel: context.l10n.retryLoadMore,
+                        onRetry: controller.loadMore,
+                      )
+              else if (state.canLoadMore && state.refreshError == null)
                 TextButton(
                   key: const ValueKey('nf-more'),
                   onPressed: controller.loadMore,
@@ -397,7 +444,9 @@ class NovelFeedList extends ConsumerWidget {
                         : context.l10n.novelBrowsePageChild8,
                   ),
                 ),
-              if (state.cursorLoopDetected && !state.isRefreshing)
+              if (state.cursorLoopDetected &&
+                  !state.isRefreshing &&
+                  state.refreshError == null)
                 TextButton(
                   key: const ValueKey('nf-restart'),
                   onPressed: controller.refresh,

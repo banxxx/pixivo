@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_loading.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../artworks/presentation/widgets/artwork_login_message.dart';
 import '../../spotlights/application/spotlight_providers.dart';
@@ -19,45 +22,59 @@ class DiscoverySpotlightBanner extends ConsumerWidget {
       spotlightFeedProvider(SpotlightCategory.all).notifier,
     );
     final articles = state.items.take(5).toList(growable: false);
+    final failure = state.initialError ?? state.refreshError;
+    final l = context.l10n;
     final height =
         180.0 * (MediaQuery.textScalerOf(context).scale(18) / 18).clamp(1, 2);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Column(
         children: [
-          if (state.isRefreshing) const LinearProgressIndicator(),
+          if (state.isRefreshing && articles.isNotEmpty)
+            const AppListStatusNotice(AppListStatus.refreshing),
           SizedBox(
             key: const ValueKey('discover-feature'),
+            width: double.infinity,
             height: height,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: state.isInitialLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : state.initialError != null
-                  ? requiresArtworkLogin(state.initialError)
-                        ? const SingleChildScrollView(
-                            key: PageStorageKey('feature-login'),
-                            child: ArtworkLoginMessage(),
-                          )
-                        : SingleChildScrollView(
-                            key: const PageStorageKey('feature-error'),
-                            child: PageMessage(
-                              title: context.l10n.browseSpotlightFailed,
-                              action: TextButton(
-                                onPressed: controller.refresh,
-                                child: Text(context.l10n.browseSpotlightRetry),
+              child: articles.isEmpty
+                  ? ColoredBox(
+                      color: CollectionStyle.panel(context),
+                      child: Center(
+                        child: state.isInitialLoading || state.isRefreshing
+                            ? AppSkeleton(
+                                label: l.browseTagsLoading,
+                                child: const AppInlineProgress(size: 24),
+                              )
+                            : SingleChildScrollView(
+                                primary: false,
+                                child: requiresArtworkLogin(failure)
+                                    ? ArtworkLoginMessage(
+                                        signedOutTitle: l.failureSignIn,
+                                        placement: MessagePlacement.section,
+                                      )
+                                    : PageMessage(
+                                        placement: MessagePlacement.section,
+                                        glyph: failure == null
+                                            ? AppGlyph.sparklesOutline
+                                            : AppGlyph.circleAlert,
+                                        title: failure == null
+                                            ? l.spotlightPageChild3
+                                            : l.browseSpotlightFailed,
+                                        action: TextButton(
+                                          onPressed: failure == null
+                                              ? () =>
+                                                    context.push('/spotlights')
+                                              : controller.refresh,
+                                          child: Text(
+                                            failure == null
+                                                ? l.discoverPageLabel
+                                                : l.browseSpotlightRetry,
+                                          ),
+                                        ),
+                                      ),
                               ),
-                            ),
-                          )
-                  : articles.isEmpty
-                  ? SingleChildScrollView(
-                      key: const PageStorageKey('feature-empty'),
-                      child: PageMessage(
-                        title: context.l10n.spotlightPageChild3,
-                        action: TextButton(
-                          onPressed: () => context.push('/spotlights'),
-                          child: Text(context.l10n.discoverPageLabel),
-                        ),
                       ),
                     )
                   : Stack(
@@ -190,11 +207,17 @@ class DiscoverySpotlightBanner extends ConsumerWidget {
                     ),
             ),
           ),
-          if (state.refreshError != null)
-            TextButton(
-              onPressed: controller.refresh,
-              child: Text(context.l10n.spotlightPageChild4),
-            ),
+          if (articles.isNotEmpty && state.refreshError != null)
+            if (requiresArtworkLogin(state.refreshError))
+              ArtworkLoginMessage(
+                signedOutTitle: l.failureSignIn,
+                placement: MessagePlacement.inline,
+              )
+            else
+              TextButton(
+                onPressed: controller.refresh,
+                child: Text(l.spotlightPageChild4),
+              ),
         ],
       ),
     );

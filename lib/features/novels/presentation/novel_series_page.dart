@@ -22,7 +22,8 @@ import '../domain/novel.dart';
 import '../domain/novel_reading.dart';
 import 'novel_series_modals.dart';
 import 'novel_series_widgets.dart';
-import 'novel_widgets.dart';
+import '../../../shared/widgets/reading_recovery.dart';
+import '../../../shared/widgets/page_header.dart';
 
 class NovelSeriesPage extends ConsumerWidget {
   const NovelSeriesPage({required this.id, super.key});
@@ -92,7 +93,14 @@ class _SeriesState extends ConsumerState<_Series> {
     });
   }
 
+  void _login() {
+    if (valid) {
+      readingLogin(context, '/novel-series/${Uri.encodeComponent(widget.id)}');
+    }
+  }
+
   Future<void> _refresh() async {
+    if (readingRetryBlocked(ref, current.failure)) return;
     await ref.read(novelSeriesDetailProvider(widget.id).notifier).refresh();
     if (valid && current.series != null && _scope.user != null) {
       await ref.read(novelActionProvider(actionKey).notifier).verify();
@@ -104,7 +112,11 @@ class _SeriesState extends ConsumerState<_Series> {
     bool first = false,
     bool retry = false,
   }) async {
-    if (_opening || !valid) return;
+    if (_opening ||
+        !valid ||
+        id == _failedId && readingRetryBlocked(ref, _openFailure)) {
+      return;
+    }
     final known = current.chapters.where((n) => n.id == id).firstOrNull;
     if (known != null && ref.read(novelGateProvider(known)) != null) return;
     setState(() {
@@ -188,14 +200,7 @@ class _SeriesState extends ConsumerState<_Series> {
       setState(() => _confirming = false);
       if (yes != true || !valid) return;
       if (_scope.user == null) {
-        await context.push(
-          Uri(
-            path: '/login',
-            queryParameters: {
-              'next': '/novel-series/${Uri.encodeComponent(widget.id)}',
-            },
-          ).toString(),
-        );
+        _login();
         return;
       }
     }
@@ -339,11 +344,17 @@ class _SeriesState extends ConsumerState<_Series> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (series == null) {
-                  return NovelSeriesStatus(
-                    title: l.novelSeriesLoadFailed,
-                    message: l.novelSeriesLoadFailedHint,
+                  return ReadingRecovery(
                     error: s.failure,
                     onRetry: _refresh,
+                    retryLabel: l.reload,
+                    onLogin: _login,
+                    builder: (issue) => NovelSeriesStatus(
+                      title: l.novelSeriesLoadFailed,
+                      message: l.novelSeriesLoadFailedHint,
+                      issue: issue,
+                      onRetry: _refresh,
+                    ),
                   );
                 }
                 return RefreshIndicator(
@@ -532,57 +543,61 @@ class _SeriesState extends ConsumerState<_Series> {
                           child: Text(l.novelSeriesLibraryFailed),
                         ),
                       if (_openFailure != null)
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            children: [
-                              Text(l.novelSeriesChapterFailed),
-                              Text(novelFailureLabel(_openFailure)),
-                              TextButton(
-                                key: const ValueKey('ns-open-retry'),
-                                onPressed: () => _open(
-                                  _failedId!,
-                                  first: _failedFirst,
-                                  retry: true,
-                                ),
-                                child: Text(l.retry),
-                              ),
-                            ],
+                        ReadingRecovery(
+                          title: l.novelSeriesChapterFailed,
+                          error: _openFailure,
+                          placement: MessagePlacement.inline,
+                          onLogin: _login,
+                          actionKey: const ValueKey('ns-open-retry'),
+                          retryLabel: l.retry,
+                          onRetry: () => _open(
+                            _failedId!,
+                            first: _failedFirst,
+                            retry: true,
                           ),
                         ),
                       if (s.failure != null)
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            children: [
-                              Text(novelFailureLabel(s.failure)),
-                              TextButton(
-                                key: const ValueKey('ns-page-retry'),
-                                onPressed: s.appendFailure
-                                    ? ref
-                                          .read(
-                                            novelSeriesDetailProvider(widget.id)
-                                                .notifier,
-                                          )
-                                          .loadMore
-                                    : _refresh,
-                                child: Text(l.retry),
+                        ReadingRecovery(
+                          error: s.failure,
+                          placement: MessagePlacement.footer,
+                          onLogin: _login,
+                          actionKey: const ValueKey('ns-page-retry'),
+                          retryLabel: l.retry,
+                          onRetry: s.appendFailure
+                              ? ref
+                                    .read(
+                                      novelSeriesDetailProvider(widget.id)
+                                          .notifier,
+                                    )
+                                    .loadMore
+                              : _refresh,
+                        ),
+                      if (s.chapters.isEmpty &&
+                          !s.loading &&
+                          !s.appending &&
+                          !s.loop &&
+                          s.failure == null)
+                        if (s.next != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: Text(
+                              l.novelSeriesLoadedEmpty,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colors.onSurfaceVariant,
                               ),
-                            ],
+                            ),
+                          )
+                        else
+                          SizedBox(
+                            height: large ? 390 : 260,
+                            child: NovelSeriesStatus(
+                              title: l.novelSeriesEmpty,
+                              message: l.novelSeriesEmptyHint,
+                              onRetry: _refresh,
+                            ),
                           ),
-                        ),
-                      if (s.chapters.isEmpty && !s.loading && s.failure == null)
-                        SizedBox(
-                          height: large ? 390 : 260,
-                          child: NovelSeriesStatus(
-                            empty: true,
-                            title: l.novelSeriesEmpty,
-                            message: s.next == null
-                                ? l.novelSeriesEmptyHint
-                                : l.novelSeriesLoadedEmpty,
-                            onRetry: _refresh,
-                          ),
-                        ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Column(
@@ -607,7 +622,7 @@ class _SeriesState extends ConsumerState<_Series> {
                           ],
                         ),
                       ),
-                      if (s.next != null)
+                      if (s.next != null && s.failure == null)
                         TextButton(
                           key: const ValueKey('ns-load-more'),
                           onPressed: s.loading || s.appending
@@ -620,7 +635,7 @@ class _SeriesState extends ConsumerState<_Series> {
                                     .loadMore,
                           child: Text(l.loadMore),
                         ),
-                      if (s.loop)
+                      if (s.loop && s.failure == null)
                         TextButton(
                           key: const ValueKey('ns-loop-reload'),
                           onPressed: _refresh,
@@ -733,7 +748,11 @@ class _SeriesState extends ConsumerState<_Series> {
     final l = context.l10n;
     final id = resume?.novel.id ?? series.firstNovelId;
     final empty =
-        s.chapters.isEmpty && s.next == null && !s.loading && s.failure == null;
+        s.chapters.isEmpty &&
+        s.next == null &&
+        !s.loading &&
+        !s.loop &&
+        s.failure == null;
     return Container(
       key: const ValueKey('ns-bottom'),
       color: Theme.of(context).colorScheme.surface,

@@ -9,7 +9,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/series_metadata.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
-import 'novel_widgets.dart';
+import '../../../shared/widgets/reading_recovery.dart';
 
 class NovelSeriesHero extends StatelessWidget {
   const NovelSeriesHero({
@@ -224,17 +224,22 @@ class NovelSeriesChapterRow extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: [
-              SizedBox(
-                width: large ? 48 : 24,
-                child: Text(
-                  index.toString().padLeft(2, '0'),
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: current && !blocked
-                        ? AppActionColors.of(context).onSoft
-                        : colors.onSurfaceVariant,
+              ConstrainedBox(
+                constraints: BoxConstraints(minWidth: large ? 48 : 24),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: Text(
+                    index.toString().padLeft(2, '0'),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: current && !blocked
+                          ? AppActionColors.of(context).onSoft
+                          : colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -293,14 +298,12 @@ class NovelSeriesStatus extends StatelessWidget {
     required this.title,
     required this.message,
     required this.onRetry,
-    this.error,
-    this.empty = false,
+    this.issue,
     super.key,
   });
   final String title, message;
-  final Object? error;
+  final ReadingIssue? issue;
   final VoidCallback onRetry;
-  final bool empty;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -318,17 +321,11 @@ class NovelSeriesStatus extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Center(
-                child: empty
-                    ? AppGlyphIcon(
-                        AppGlyph.book,
-                        size: 26,
-                        color: colors.onSurfaceVariant,
-                      )
-                    : Icon(
-                        Icons.cloud_off_outlined,
-                        size: 28,
-                        color: colors.onSurfaceVariant,
-                      ),
+                child: AppGlyphIcon(
+                  issue?.glyph ?? AppGlyph.book,
+                  size: issue == null ? 26 : 28,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -343,25 +340,36 @@ class NovelSeriesStatus extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant),
             ),
-            if (error != null)
+            if (issue != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  novelFailureLabel(error),
+                  issue!.message,
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 10),
                 ),
               ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: 220,
-              child: FilledButton(
-                key: const ValueKey('ns-retry'),
-                onPressed: onRetry,
-                style: CollectionStyle.button(context, size: 14),
-                child: Text(context.l10n.reload),
+            if (issue == null || issue!.label != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: 220,
+                child: FilledButton(
+                  key: const ValueKey('ns-retry'),
+                  onPressed: issue == null ? onRetry : issue!.action,
+                  style: issue != null && issue!.action == null
+                      ? CollectionStyle.button(context, size: 14).copyWith(
+                          foregroundColor: WidgetStatePropertyAll(
+                            colors.onSurfaceVariant,
+                          ),
+                        )
+                      : CollectionStyle.button(context, size: 14),
+                  child: Text(
+                    issue?.label ?? context.l10n.reload,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

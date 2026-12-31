@@ -49,9 +49,30 @@ class TagDetailPage extends ConsumerWidget {
     try {
       name = normalizeTag(tag);
     } on ArgumentError {
+      final router = GoRouter.maybeOf(context);
+      final canPop = router?.canPop() ?? Navigator.of(context).canPop();
       return Scaffold(
-        appBar: AppBar(),
-        body: PageMessage(title: context.l10n.tagInvalid),
+        body: SafeArea(
+          child: PageMessage(
+            title: context.l10n.tagInvalid,
+            glyph: AppGlyph.tag,
+            action: canPop
+                ? TextButton(
+                    key: const ValueKey('tag-back'),
+                    onPressed: () =>
+                        router != null ? router.pop() : Navigator.pop(context),
+                    child: Text(
+                      MaterialLocalizations.of(context).backButtonTooltip,
+                    ),
+                  )
+                : router == null
+                ? null
+                : TextButton(
+                    onPressed: () => router.go('/home'),
+                    child: Text(context.l10n.contentBrowseRecommended),
+                  ),
+          ),
+        ),
       );
     }
     final body = _TagDetailBody(
@@ -486,15 +507,22 @@ class _TagDetailBodyState extends ConsumerState<_TagDetailBody> {
                           state: state,
                           onRefresh: controller.refresh,
                           onLoadMore: controller.loadMore,
-                          emptyTitle:
-                              state.nextCursor != null ||
-                                  state.snapshotSavedAt != null
+                          partialEmptyMessage: l.tagLoadedEmpty,
+                          emptyWidget:
+                              source!.items.isNotEmpty &&
+                                  state.nextCursor == null &&
+                                  state.snapshotSavedAt == null
+                              ? PageMessage(
+                                  title: l.searchLoadedEmpty,
+                                  message: l.tagEmpty,
+                                  glyph: AppGlyph.slidersHorizontal,
+                                )
+                              : null,
+                          emptyTitle: state.snapshotSavedAt != null
                               ? l.searchLoadedEmpty
                               : l.searchNoArtworks,
                           emptyMessage: state.snapshotSavedAt != null
                               ? l.tagSnapshotEmpty
-                              : state.nextCursor != null
-                              ? l.tagLoadedEmpty
                               : l.tagEmpty,
                           artworkSliver: _list
                               ? SliverPadding(

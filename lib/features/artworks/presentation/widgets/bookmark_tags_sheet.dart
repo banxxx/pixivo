@@ -45,7 +45,10 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
   Widget build(BuildContext context) {
     final s = context.l10n, c = Theme.of(context).colorScheme;
     if (ref.watch(currentUserIdProvider) != widget.query.userId) {
-      return PageMessage(title: s.bookmarkTagsSheetTitle);
+      return PageMessage(
+        placement: MessagePlacement.section,
+        title: s.bookmarkTagsSheetTitle,
+      );
     }
     final state = ref.watch(bookmarkTagsProvider(widget.query));
     final controller = ref.read(bookmarkTagsProvider(widget.query).notifier);
@@ -231,6 +234,7 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
                                   )
                                 else if (state.initialError != null)
                                   PageMessage(
+                                    placement: MessagePlacement.section,
                                     title: s.bookmarkTagsSheetTitle3,
                                     message: bookmarkFailureText(
                                       state.initialError,
@@ -254,13 +258,21 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
                                       onPressed: controller.refresh,
                                       child: Text(s.retryRefresh),
                                     ),
-                                  if (tags.isEmpty)
+                                  if (tags.isEmpty &&
+                                      !state.isLoadingMore &&
+                                      !state.isRefreshing &&
+                                      state.refreshError == null &&
+                                      state.loadMoreError == null &&
+                                      !state.cursorLoopDetected)
                                     Padding(
                                       padding: const EdgeInsets.all(16),
                                       child: Text(
-                                        search.isEmpty
-                                            ? s.bookmarkTagsSheetTitle5
-                                            : s.favoritesNoLoadedTagMatch,
+                                        search.isNotEmpty
+                                            ? s.favoritesNoLoadedTagMatch
+                                            : state.canLoadMore
+                                            ? s.favoritesMoreTagsHint
+                                            : s.bookmarkTagsSheetTitle5,
+                                        textAlign: TextAlign.center,
                                         style: favoritesText(
                                           context,
                                           12,
@@ -275,13 +287,14 @@ class _BookmarkTagsSheetState extends ConsumerState<BookmarkTagsSheet> {
                                       padding: EdgeInsets.all(16),
                                       child: CircularProgressIndicator(),
                                     )
-                                  else if (state.cursorLoopDetected)
+                                  else if (state.cursorLoopDetected &&
+                                      !state.isRefreshing &&
+                                      state.refreshError == null)
                                     TextButton(
                                       onPressed: controller.refresh,
                                       child: Text(s.bookmarkTagsSheetChild2),
                                     )
-                                  else if (state.canLoadMore ||
-                                      state.loadMoreError != null)
+                                  else if (state.canLoadMore)
                                     TextButton(
                                       key: const ValueKey(
                                         'favorites-tags-load-more',
@@ -357,7 +370,10 @@ class BookmarkTagsList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(currentUserIdProvider) != query.userId) {
-      return PageMessage(title: context.l10n.bookmarkTagsSheetTitle);
+      return PageMessage(
+        placement: MessagePlacement.section,
+        title: context.l10n.bookmarkTagsSheetTitle,
+      );
     }
     final state = ref.watch(bookmarkTagsProvider(query));
     final controller = ref.read(bookmarkTagsProvider(query).notifier);
@@ -391,6 +407,7 @@ class BookmarkTagsList extends ConsumerWidget {
               )
             else if (state.initialError != null)
               PageMessage(
+                placement: MessagePlacement.section,
                 title: context.l10n.bookmarkTagsSheetTitle3,
                 message: bookmarkFailureText(state.initialError),
                 action: TextButton(
@@ -408,8 +425,19 @@ class BookmarkTagsList extends ConsumerWidget {
                     child: Text(context.l10n.retryRefresh),
                   ),
                 ),
-              if (state.items.isEmpty)
-                PageMessage(title: context.l10n.bookmarkTagsSheetTitle5),
+              if (state.items.isEmpty &&
+                  !state.isLoadingMore &&
+                  !state.isRefreshing &&
+                  state.refreshError == null &&
+                  state.loadMoreError == null &&
+                  !state.cursorLoopDetected)
+                PageMessage(
+                  placement: MessagePlacement.section,
+                  glyph: AppGlyph.tag,
+                  title: state.canLoadMore
+                      ? context.l10n.favoritesMoreTagsHint
+                      : context.l10n.bookmarkTagsSheetTitle5,
+                ),
               for (final tag in state.items)
                 ListTile(
                   key: ValueKey('bookmark-filter-tag-${tag.name}'),
@@ -423,12 +451,14 @@ class BookmarkTagsList extends ConsumerWidget {
                   padding: EdgeInsets.all(20),
                   child: Center(child: CircularProgressIndicator()),
                 )
-              else if (state.cursorLoopDetected)
+              else if (state.cursorLoopDetected &&
+                  !state.isRefreshing &&
+                  state.refreshError == null)
                 TextButton(
                   onPressed: controller.refresh,
                   child: Text(context.l10n.bookmarkTagsSheetChild2),
                 )
-              else if (state.loadMoreError != null)
+              else if (state.loadMoreError != null && state.canLoadMore)
                 TextButton(
                   onPressed: () => controller.loadMore(),
                   child: Text(context.l10n.bookmarkTagsSheetChild3),

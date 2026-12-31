@@ -5,6 +5,8 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../discover/application/discovery_providers.dart';
+import '../../../shared/widgets/page_header.dart';
+import 'search_failure.dart';
 import 'search_style.dart';
 
 class SearchEmptyState extends ConsumerWidget {
@@ -125,13 +127,14 @@ class SearchEmptyState extends ConsumerWidget {
                     padding: EdgeInsets.all(12),
                     child: LinearProgressIndicator(),
                   ),
-                  error: (_, _) => TextButton(
-                    key: const ValueKey('search-empty-tags-retry'),
-                    onPressed: () => ref.invalidate(trendingTagsProvider),
-                    child: Text(
-                      l.searchRetrySuggestions,
-                      style: const TextStyle(fontSize: 10),
-                    ),
+                  skipLoadingOnRefresh: false,
+                  error: (e, _) => SearchFailure(
+                    error: e,
+                    placement: MessagePlacement.footer,
+                    title: l.searchFailedTags,
+                    retryKey: const ValueKey('search-empty-tags-retry'),
+                    retryLabel: l.searchRetrySuggestions,
+                    onRetry: () => ref.invalidate(trendingTagsProvider),
                   ),
                   data: (items) => items.isEmpty
                       ? const SizedBox.shrink()

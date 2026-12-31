@@ -285,15 +285,10 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                                   ),
                                 ),
                               if (mute.value != null && muteEntries.isEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 24,
-                                  ),
-                                  child: Text(
-                                    _search.text.trim().isEmpty
-                                        ? strings.blockingManagementPageChild5
-                                        : strings.blockingNoMatches,
-                                  ),
+                                _BlockingEmpty(
+                                  _search.text.trim().isEmpty
+                                      ? strings.blockingManagementPageChild5
+                                      : strings.blockingNoMatches,
                                 ),
                               for (var i = 0; i < muteEntries.length; i++) ...[
                                 if (i > 0) const Divider(height: 1),
@@ -354,20 +349,10 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                             if (blocked == null) const SizedBox(height: 8),
                             if (blocked != null) ...[
                               if (blocked.isEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 24,
-                                  ),
-                                  child: Text(
-                                    _search.text.isEmpty
-                                        ? strings.blockDemoEmpty
-                                        : strings.artistListPageTitle3,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                  ),
+                                _BlockingEmpty(
+                                  _search.text.trim().isEmpty
+                                      ? strings.blockDemoEmpty
+                                      : strings.artistListPageTitle3,
                                 ),
                               for (final (index, artist)
                                   in blocked.indexed) ...[
@@ -415,15 +400,10 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
                             if (!local.isRestoring &&
                                 !local.restoreFailed &&
                                 rules.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 24,
-                                ),
-                                child: Text(
-                                  _search.text.trim().isEmpty
-                                      ? strings.hiddenRulesPageChild3
-                                      : strings.blockingNoMatches,
-                                ),
+                              _BlockingEmpty(
+                                _search.text.trim().isEmpty
+                                    ? strings.hiddenRulesPageChild3
+                                    : strings.blockingNoMatches,
                               ),
                             if (!local.isRestoring && !local.restoreFailed)
                               for (var i = 0; i < rules.length; i++) ...[
@@ -531,4 +511,24 @@ class _BlockingBodyState extends ConsumerState<_BlockingBody> {
       ),
     );
   }
+}
+
+class _BlockingEmpty extends StatelessWidget {
+  const _BlockingEmpty(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+    child: Text(
+      message,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 12,
+        height: 17 / 12,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
 }

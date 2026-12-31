@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../history/application/history_controller.dart';
 import '../../content_control/application/content_control_providers.dart';
@@ -88,13 +90,11 @@ class _ArtworkDetailPageState extends ConsumerState<ArtworkDetailPage> {
     final artworkId = widget.artworkId;
     final artwork = ref.watch(artworkProvider(artworkId));
     return artwork.when(
+      skipLoadingOnRefresh: artwork.hasValue,
       loading: () => ArtworkStateScaffold(
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (error, stackTrace) {
-        if (requiresArtworkLogin(error)) {
-          return ArtworkStateScaffold(body: const ArtworkLoginMessage());
-        }
         if (error is AppFailure &&
             (error.kind == AppFailureKind.notFound ||
                 error.kind == AppFailureKind.permissionDenied)) {
@@ -106,20 +106,58 @@ class _ArtworkDetailPageState extends ConsumerState<ArtworkDetailPage> {
             ),
           );
         }
-        return ArtworkStateScaffold(
-          body: PageMessage(
-            title: context.l10n.artworkDetailPageTitle3,
-            action: Wrap(
-              alignment: WrapAlignment.center,
-              children: [
-                TextButton(
+        final l = context.l10n;
+        final (icon, hint) = switch (error is AppFailure ? error.kind : null) {
+          AppFailureKind.network => (
+            AppGlyph.wifiOff,
+            l.commentLabelsCommentFailureLabel5,
+          ),
+          AppFailureKind.timeout => (
+            AppGlyph.clock3,
+            l.serviceNovelTimeoutBody,
+          ),
+          AppFailureKind.serviceUnavailable => (
+            AppGlyph.cloudOff,
+            l.commentLabelsCommentFailureLabel7,
+          ),
+          AppFailureKind.rateLimited => (AppGlyph.timer, l.failureRateLimited),
+          _ => (AppGlyph.circleAlert, null),
+        };
+        final message = requiresArtworkLogin(error)
+            ? const ArtworkLoginMessage()
+            : PageMessage(
+                glyph: icon,
+                title: l.artworkDetailPageTitle3,
+                message: hint,
+                action: TextButton(
                   onPressed: () => ref.invalidate(artworkProvider(artworkId)),
-                  child: Text(context.l10n.retry),
+                  child: Text(l.retry),
                 ),
+              );
+        return ArtworkStateScaffold(
+          body: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                Expanded(child: message),
                 if (!artworkStateCanPop(context))
-                  TextButton(
-                    onPressed: () => leaveArtworkState(context),
-                    child: Text(context.l10n.contentBrowseRecommended),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: SizedBox(
+                      width: 220,
+                      child: TextButton(
+                        style: CollectionStyle.button(
+                          context,
+                          secondary: true,
+                          size: 14,
+                        ),
+                        onPressed: () => leaveArtworkState(context),
+                        child: Text(
+                          l.contentBrowseRecommended,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
                   ),
               ],
             ),

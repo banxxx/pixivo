@@ -30,6 +30,8 @@ class TrendingTagsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tags = ref.watch(trendingTagsProvider);
+    final items = tags.isReloading ? null : tags.value;
+    final hasTags = items != null && items.isNotEmpty;
     return BrowseSurface(
       body: SafeArea(
         child: Column(
@@ -49,8 +51,8 @@ class TrendingTagsPage extends ConsumerWidget {
                       onRefresh: () => refreshTrendingTags(ref),
                     ),
                     if (tags.isLoading) const LinearProgressIndicator(),
-                    if (tags.hasError)
-                      tags.hasValue
+                    if (tags.hasError && !tags.isLoading)
+                      hasTags
                           ? Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
@@ -66,9 +68,12 @@ class TrendingTagsPage extends ConsumerWidget {
                                 child: Text(context.l10n.discoverPageChild),
                               ),
                             ),
-                    if (tags.value case final items?) ...[
-                      if (items.isEmpty)
-                        PageMessage(title: context.l10n.discoverPageTitle2),
+                    if (!hasTags && !tags.hasError && !tags.isLoading)
+                      PageMessage(
+                        title: context.l10n.discoverPageTitle2,
+                        glyph: AppGlyph.tag,
+                      ),
+                    if (hasTags) ...[
                       for (var i = 0; i < items.length; i++) ...[
                         TrendingTagRow(tag: items[i], index: i),
                         if (i < items.length - 1)

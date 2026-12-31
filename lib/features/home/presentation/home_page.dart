@@ -496,6 +496,9 @@ class _TrendingStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tags = ref.watch(trendingTagsProvider);
+    final items = tags.isReloading ? null : tags.value;
+    final hasTags = items != null && items.isNotEmpty;
+    final textSize = MediaQuery.textScalerOf(context).scale(10);
     final colors = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -503,8 +506,7 @@ class _TrendingStrip extends ConsumerWidget {
       ),
       child: SizedBox(
         key: const ValueKey('home-trending'),
-        height:
-            33 * (MediaQuery.textScalerOf(context).scale(10) / 10).clamp(1, 2),
+        height: 33 * (textSize / 10).clamp(1, 2),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 1),
           child: Row(
@@ -538,27 +540,30 @@ class _TrendingStrip extends ConsumerWidget {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      if (tags.isLoading)
+                      if (tags.isLoading && !hasTags)
                         Text(
                           context.l10n.browseTagsLoading,
                           style: const TextStyle(fontSize: 10),
                         )
-                      else if (tags.hasError)
+                      else if (tags.hasError && !tags.isLoading) ...[
                         TextButton(
                           onPressed: () => refreshTrendingTags(ref),
                           style: TextButton.styleFrom(padding: EdgeInsets.zero),
                           child: Text(
-                            context.l10n.browseTagsRetry,
+                            hasTags && textSize > 15
+                                ? context.l10n.retryRefresh
+                                : context.l10n.browseTagsRetry,
                             style: const TextStyle(fontSize: 10),
                           ),
-                        )
-                      else if (tags.value?.isEmpty ?? true)
+                        ),
+                        if (hasTags) const SizedBox(width: 8),
+                      ] else if (!hasTags)
                         Text(
                           context.l10n.discoverPageTitle2,
                           style: const TextStyle(fontSize: 10),
-                        )
-                      else
-                        for (final tag in tags.value!.take(3))
+                        ),
+                      if (hasTags)
+                        for (final tag in items.take(3))
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: InkWell(

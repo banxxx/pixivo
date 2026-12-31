@@ -313,6 +313,7 @@ class ShelfStatus extends StatelessWidget {
     required this.message,
     required this.action,
     required this.onAction,
+    this.actionKey = const ValueKey('shelf-status-action'),
     this.secondary,
     this.onSecondary,
     this.icon = const _ShelfBook(),
@@ -320,6 +321,7 @@ class ShelfStatus extends StatelessWidget {
   });
   final String title, message, action;
   final VoidCallback onAction;
+  final Key actionKey;
   final String? secondary;
   final VoidCallback? onSecondary;
   final Widget icon;
@@ -371,7 +373,7 @@ class ShelfStatus extends StatelessWidget {
                 SizedBox(
                   width: 220,
                   child: FilledButton(
-                    key: const ValueKey('shelf-status-action'),
+                    key: actionKey,
                     style: CollectionStyle.button(context, size: 14),
                     onPressed: onAction,
                     child: Text(action),

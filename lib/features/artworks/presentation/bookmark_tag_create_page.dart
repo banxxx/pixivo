@@ -465,26 +465,27 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
                             s.bookmarksPageTitle2('${_selected.length}'),
                             style: favoritesText(context, 9, secondary: true),
                           ),
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsetsDirectional.only(
-                                start: 8,
+                          if (items.isNotEmpty)
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 8,
+                                ),
+                                minimumSize: const Size(48, 48),
                               ),
-                              minimumSize: const Size(48, 48),
-                            ),
-                            key: const ValueKey('tag-select-loaded'),
-                            onPressed: _busy || unknown
-                                ? null
-                                : () => setState(
-                                    () => _selected.addAll(
-                                      items.map((a) => a.id),
+                              key: const ValueKey('tag-select-loaded'),
+                              onPressed: _busy || unknown
+                                  ? null
+                                  : () => setState(
+                                      () => _selected.addAll(
+                                        items.map((a) => a.id),
+                                      ),
                                     ),
-                                  ),
-                            child: Text(
-                              s.bookmarkTagCreatePageChild4,
-                              style: const TextStyle(fontSize: 10),
+                              child: Text(
+                                s.bookmarkTagCreatePageChild4,
+                                style: const TextStyle(fontSize: 10),
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ],
@@ -496,6 +497,8 @@ class _BookmarkTagCreatePageState extends ConsumerState<BookmarkTagCreatePage> {
                 onRefresh: controller.refresh,
                 onLoadMore: controller.loadMore,
                 emptyTitle: s.bookmarkTagCreatePageEmptyTitle,
+                partialEmptyMessage: s.favoritesMoreHint,
+                initialErrorTitle: s.nfFailure,
                 artworkSliver: ArtworkGrid(
                   artworks: items,
                   mainAxisSpacing: 10,

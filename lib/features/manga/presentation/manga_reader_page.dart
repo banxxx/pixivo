@@ -9,6 +9,7 @@ import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_press.dart';
+import '../../../app/theme/app_theme.dart';
 import '../application/manga_reader_scope.dart';
 import 'manga_reader_components.dart';
 import 'manga_control_icon.dart';
@@ -22,7 +23,9 @@ import '../../content_control/application/content_control_providers.dart';
 import '../../content_control/presentation/artwork_content_guard.dart';
 import '../application/manga_reading_providers.dart';
 import '../domain/manga_reading.dart';
-import 'manga_labels.dart';
+import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/reading_recovery.dart';
 
 import '../../translation/presentation/translation_settings_page.dart';
 import '../application/manga_translation_controller.dart';
@@ -55,15 +58,16 @@ class MangaReaderPage extends ConsumerWidget {
       loading: () => _status(context, const CircularProgressIndicator()),
       error: (error, _) => _status(
         context,
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(mangaFailureLabel(error)),
-            TextButton(
-              onPressed: () => ref.invalidate(artworkProvider(artworkId)),
-              child: Text(context.l10n.commentsPageChild),
-            ),
-          ],
+        ReadingRecovery(
+          error: error,
+          title: context.l10n.artworkLoadFailed,
+          onRetry: () {
+            if (context.mounted &&
+                ModalRoute.of(context)?.isCurrent == true &&
+                identical(ref.read(artworkProvider(artworkId)), detail)) {
+              ref.invalidate(artworkProvider(artworkId));
+            }
+          },
         ),
       ),
       data: (detail) {
@@ -83,15 +87,19 @@ class MangaReaderPage extends ConsumerWidget {
         if (reading.library == null) {
           return _status(
             context,
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(mangaFailureLabel(reading.failure)),
-                TextButton(
-                  onPressed: () => ref.invalidate(mangaReadingProvider),
-                  child: Text(context.l10n.accountPageRetryLabel),
-                ),
-              ],
+            PageMessage(
+              title: context.l10n.mangaSeriesLibraryFailed,
+              glyph: AppGlyph.book,
+              action: TextButton(
+                onPressed: () {
+                  if (context.mounted &&
+                      ModalRoute.of(context)?.isCurrent == true &&
+                      identical(ref.read(mangaReadingProvider), reading)) {
+                    ref.invalidate(mangaReadingProvider);
+                  }
+                },
+                child: Text(context.l10n.reload),
+              ),
             ),
           );
         }
@@ -99,7 +107,10 @@ class MangaReaderPage extends ConsumerWidget {
         try {
           pages = MangaPages(detail);
         } catch (_) {
-          return _status(context, Text(context.l10n.mangaReaderPageData));
+          return _status(
+            context,
+            PageMessage(title: context.l10n.mangaReaderPageData),
+          );
         }
         final start =
             initialPage ??
@@ -109,7 +120,10 @@ class MangaReaderPage extends ConsumerWidget {
                   : 0,
             );
         if (!pages.contains(start)) {
-          return _status(context, Text(context.l10n.mangaReaderPageData2));
+          return _status(
+            context,
+            PageMessage(title: context.l10n.mangaReaderPageData2),
+          );
         }
         return _MangaReader(
           key: ValueKey((artworkId, scope, detail, initialPage, typesetter)),
@@ -125,16 +139,33 @@ class MangaReaderPage extends ConsumerWidget {
     );
   }
 
-  Widget _status(BuildContext context, Widget child) => Scaffold(
-    appBar: AppBar(
-      title: Text(context.l10n.mangaReaderPageTitle),
-      leading: IconButton(
-        tooltip: context.l10n.back,
-        onPressed: () => _leave(context, artworkId),
-        icon: const Icon(Icons.arrow_back),
-      ),
+  Widget _status(BuildContext context, Widget child) => Theme(
+    data: AppTheme.dark.copyWith(
+      scaffoldBackgroundColor: const Color(0xff0b0c0e),
+      extensions: [
+        ...AppTheme.dark.extensions.values.where((e) => e is! AppActionColors),
+        AppActionColors.of(context),
+      ],
     ),
-    body: Center(child: child),
+    child: Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xff0b0c0e),
+        foregroundColor: Colors.white,
+        leadingWidth: 48,
+        titleSpacing: 0,
+        title: Text(context.l10n.mangaReaderPageTitle),
+        leading: IconButton(
+          tooltip: context.l10n.back,
+          onPressed: () => _leave(context, artworkId),
+          icon: const AppGlyphIcon(
+            AppGlyph.chevronLeft,
+            size: 22,
+            color: Colors.white,
+          ),
+        ),
+      ),
+      body: SafeArea(top: false, child: Center(child: child)),
+    ),
   );
 }
 

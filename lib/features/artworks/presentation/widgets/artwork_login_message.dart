@@ -3,7 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../../../shared/theme/app_press.dart';
+import '../../../../shared/widgets/app_glyph.dart';
+import '../../../../shared/widgets/page_header.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../auth/application/auth_state.dart';
@@ -12,9 +13,16 @@ bool requiresArtworkLogin(Object? error) =>
     error is AppFailure && error.kind == AppFailureKind.authenticationRequired;
 
 class ArtworkLoginMessage extends ConsumerWidget {
-  const ArtworkLoginMessage({this.foregroundColor, super.key});
+  const ArtworkLoginMessage({
+    this.foregroundColor,
+    this.signedOutTitle,
+    this.placement = MessagePlacement.page,
+    super.key,
+  });
 
   final Color? foregroundColor;
+  final String? signedOutTitle;
+  final MessagePlacement placement;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,40 +31,20 @@ class ArtworkLoginMessage extends ConsumerWidget {
         (state) => state.phase == AuthPhase.requiresLogin,
       ),
     );
-    final theme = Theme.of(context);
+    final l = context.l10n;
     return Semantics(
       liveRegion: true,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.person_outline, color: foregroundColor, size: 34),
-              const SizedBox(height: 16),
-              Text(
-                expired
-                    ? context.l10n.artworkLoginMessageChildren
-                    : context.l10n.artworkLoginMessageChildren2,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: foregroundColor,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => context.push('/settings/account'),
-                style: TextButton.styleFrom(
-                  foregroundColor: foregroundColor,
-                  minimumSize: const Size(120, 48),
-                ).withoutPressOverlay(),
-                child: Text(
-                  expired
-                      ? context.l10n.artworkLoginMessageChild
-                      : context.l10n.artistFailureMessageChild,
-                ),
-              ),
-            ],
+      child: PageMessage(
+        placement: placement,
+        foregroundColor: foregroundColor,
+        glyph: expired ? AppGlyph.lockKeyhole : AppGlyph.loginOutline,
+        title: expired
+            ? l.artworkLoginMessageChildren
+            : signedOutTitle ?? l.artworkLoginMessageChildren2,
+        action: TextButton(
+          onPressed: () => context.push('/settings/account'),
+          child: Text(
+            expired ? l.artworkLoginMessageChild : l.artistFailureMessageChild,
           ),
         ),
       ),

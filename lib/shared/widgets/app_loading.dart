@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../theme/collection_style.dart';
+import 'app_glyph.dart';
 
 /// Replaces an icon without changing the label position or tap target.
 class AppInlineProgress extends StatelessWidget {
@@ -21,7 +22,7 @@ class AppInlineProgress extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: MediaQuery.disableAnimationsOf(context)
-          ? Icon(Icons.refresh, size: size, color: color)
+          ? AppGlyphIcon(AppGlyph.loaderCircle, size: size, color: color)
           : CircularProgressIndicator(
               color: color,
               backgroundColor: onDark ? const Color(0x38FFFFFF) : null,

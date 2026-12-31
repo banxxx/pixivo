@@ -415,36 +415,34 @@ class _DetailInformation extends ConsumerWidget {
       String value,
       String hint, {
       VoidCallback? tap,
-    }) => Expanded(
-      child: Tooltip(
-        message: hint,
-        child: TextButton(
-          key: ValueKey(key),
-          onPressed: tap,
-          style: TextButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            padding: EdgeInsets.zero,
-            alignment: Alignment.centerLeft,
-            foregroundColor: c.onSurfaceVariant,
-            disabledForegroundColor: c.onSurfaceVariant,
-          ).withoutPressOverlay(),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              icon,
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    height: 16 / 11,
-                    fontWeight: FontWeight.w400,
-                  ),
+    }) => Tooltip(
+      message: hint,
+      child: TextButton(
+        key: ValueKey(key),
+        onPressed: tap,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: EdgeInsets.zero,
+          alignment: Alignment.centerLeft,
+          foregroundColor: c.onSurfaceVariant,
+          disabledForegroundColor: c.onSurfaceVariant,
+        ).withoutPressOverlay(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            icon,
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 11,
+                  height: 16 / 11,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -555,56 +553,71 @@ class _DetailInformation extends ConsumerWidget {
               ),
             ),
           _ArtworkByline(detail: detail),
-          Row(
-            key: const ValueKey('detail-statistics'),
-            spacing: MediaQuery.textScalerOf(context).scale(11) > 14 ? 0 : 12,
-            children: [
-              stat(
-                'detail-like',
-                AppGlyphIcon(
-                  AppGlyph.thumbsUp,
-                  size: 14,
-                  color: liked ? c.primary : c.onSurfaceVariant,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final statItems = <Widget>[
+                stat(
+                  'detail-like',
+                  AppGlyphIcon(
+                    AppGlyph.thumbsUp,
+                    size: 14,
+                    color: liked ? c.primary : c.onSurfaceVariant,
+                  ),
+                  sample == null ? '—' : count(sample.likes + (liked ? 1 : 0)),
+                  sample == null
+                      ? l.detailLikeUnavailable
+                      : liked
+                      ? l.sampleUnlike
+                      : l.sampleLike,
+                  tap: sample == null
+                      ? null
+                      : () {
+                          final wasLiked =
+                              ref.read(sampleChoiceProvider(like)) != null;
+                          ref.read(demoSocialProvider.notifier).toggle(like);
+                          if (!wasLiked &&
+                              ref.read(sampleChoiceProvider(like)) != null) {
+                            notifyLikeAdded(ref);
+                          }
+                        },
                 ),
-                sample == null ? '—' : count(sample.likes + (liked ? 1 : 0)),
-                sample == null
-                    ? l.detailLikeUnavailable
-                    : liked
-                    ? l.sampleUnlike
-                    : l.sampleLike,
-                tap: sample == null
-                    ? null
-                    : () {
-                        final wasLiked =
-                            ref.read(sampleChoiceProvider(like)) != null;
-                        ref.read(demoSocialProvider.notifier).toggle(like);
-                        if (!wasLiked &&
-                            ref.read(sampleChoiceProvider(like)) != null) {
-                          notifyLikeAdded(ref);
-                        }
-                      },
-              ),
-              stat(
-                'artwork-comments-${w.id}',
-                const AppGlyphIcon(AppGlyph.messageSquare, size: 14),
-                count(w.commentCount),
-                blocked ? l.blockDemoReason : l.artworkDetailPageLabel,
-                tap: blocked
-                    ? null
-                    : () => context.push(
-                        '/artworks/${Uri.encodeComponent(w.id)}/comments',
-                      ),
-              ),
-              Expanded(
-                child: ArtworkBookmarkControl(artwork: w, detailStyle: true),
-              ),
-              stat(
-                'detail-views',
-                const Icon(Icons.visibility_outlined, size: 14),
-                count(w.viewCount),
-                l.detailViews,
-              ),
-            ],
+                stat(
+                  'artwork-comments-${w.id}',
+                  const AppGlyphIcon(AppGlyph.messageSquare, size: 14),
+                  count(w.commentCount),
+                  blocked ? l.blockDemoReason : l.artworkDetailPageLabel,
+                  tap: blocked
+                      ? null
+                      : () => context.push(
+                          '/artworks/${Uri.encodeComponent(w.id)}/comments',
+                        ),
+                ),
+                ArtworkBookmarkControl(artwork: w, detailStyle: true),
+                stat(
+                  'detail-views',
+                  const Icon(Icons.visibility_outlined, size: 14),
+                  count(w.viewCount),
+                  l.detailViews,
+                ),
+              ];
+              final largeStats =
+                  MediaQuery.textScalerOf(context).scale(11) > 12.5 ||
+                  constraints.maxWidth < 350;
+              if (largeStats) {
+                return Wrap(
+                  key: const ValueKey('detail-statistics'),
+                  children: [
+                    for (final item in statItems)
+                      SizedBox(width: constraints.maxWidth / 2, child: item),
+                  ],
+                );
+              }
+              return Row(
+                key: const ValueKey('detail-statistics'),
+                spacing: 12,
+                children: [for (final item in statItems) Expanded(child: item)],
+              );
+            },
           ),
           if (w.series != null)
             TextButton.icon(
@@ -759,26 +772,42 @@ class _ArtworkByline extends StatelessWidget {
                   Wrap(children: workActions),
                 ],
               ),
-              Row(
-                key: const ValueKey('detail-author-row'),
-                children: [
-                  Expanded(child: author),
-                  if (inline) actions,
-                  ArtistFollowButton(
-                    artist: w.artist,
-                    compact: true,
-                    detailStyle: true,
-                    paddedTapTarget: true,
-                  ),
-                ],
-              ),
-              if (inline && date != null) date,
-              if (!inline)
+              if (inline)
+                Row(
+                  key: const ValueKey('detail-author-row'),
+                  children: [
+                    Expanded(child: author),
+                    actions,
+                    ArtistFollowButton(
+                      artist: w.artist,
+                      compact: true,
+                      detailStyle: true,
+                      paddedTapTarget: true,
+                    ),
+                  ],
+                )
+              else ...[
+                SizedBox(
+                  key: const ValueKey('detail-author-row'),
+                  width: double.infinity,
+                  child: author,
+                ),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [?date, actions],
+                  children: [
+                    ArtistFollowButton(
+                      artist: w.artist,
+                      compact: true,
+                      detailStyle: true,
+                      paddedTapTarget: true,
+                    ),
+                    actions,
+                  ],
                 ),
+                ?date,
+              ],
+              if (inline && date != null) date,
             ],
           ),
         );

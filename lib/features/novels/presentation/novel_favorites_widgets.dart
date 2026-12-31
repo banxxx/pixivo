@@ -3,11 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/pagination/page_list_state.dart';
 import '../../../shared/theme/collection_style.dart';
+import '../../../shared/widgets/app_loading.dart';
+import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../application/novel_providers.dart';
 import '../domain/novel.dart';
+import 'novel_widgets.dart' show novelFailureLabel;
 
 class NovelFavoriteRow extends ConsumerWidget {
   const NovelFavoriteRow({
@@ -182,6 +186,73 @@ class NovelFavoriteRow extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Continuation shared by the collection, tag list, filter and picker.
+/// An empty page can still have a cursor, including while a request is pending.
+class NovelFavoriteFooter extends StatelessWidget {
+  const NovelFavoriteFooter({
+    required this.state,
+    required this.actionKey,
+    required this.onRefresh,
+    required this.onLoadMore,
+    this.emptyHint,
+    this.locked = false,
+    super.key,
+  });
+
+  final PageListState<Object> state;
+  final Key actionKey;
+  final VoidCallback onRefresh, onLoadMore;
+  final String? emptyHint;
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    if (state.isRefreshing || state.initialError != null) {
+      return const SizedBox.shrink();
+    }
+    if (state.isLoadingMore) {
+      return const AppListStatusNotice(AppListStatus.loadingMore);
+    }
+    if (state.cursorLoopDetected) {
+      if (state.refreshError != null) return const SizedBox.shrink();
+      return PageMessage(
+        placement: MessagePlacement.footer,
+        title: l.artistListPageTitle5,
+        action: TextButton(
+          onPressed: locked ? null : onRefresh,
+          child: Text(l.refreshAgain),
+        ),
+      );
+    }
+    if (!state.canLoadMore) return const SizedBox.shrink();
+    final error = state.loadMoreError;
+    final action = TextButton(
+      key: actionKey,
+      onPressed: locked ? null : onLoadMore,
+      child: Text(
+        error != null
+            ? l.retryLoadMore
+            : emptyHint != null
+            ? l.continueLoading
+            : l.nfLoadMore,
+      ),
+    );
+    final hint = error != null
+        ? novelFailureLabel(error)
+        : state.refreshError == null
+        ? emptyHint
+        : null;
+    if (hint == null) return action;
+    return PageMessage(
+      placement: MessagePlacement.footer,
+      glyph: error == null ? AppGlyph.infoOutline : AppGlyph.circleAlert,
+      title: hint,
+      action: action,
     );
   }
 }

@@ -12,6 +12,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_image_action.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/reading_recovery.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/artwork.dart';
 import '../../artworks/domain/artwork_detail.dart';
@@ -75,12 +76,21 @@ class UgoiraPlayerPage extends ConsumerWidget {
             child: detail.when(
               loading: () =>
                   page(const Center(child: CircularProgressIndicator())),
-              error: (_, _) => page(
-                Center(
-                  child: TextButton(
-                    onPressed: () => ref.invalidate(artworkProvider(artworkId)),
-                    child: Text(c.l10n.ugoiraPlayerPageChild),
-                  ),
+              error: (error, _) => page(
+                ReadingRecovery(
+                  error: error,
+                  title: c.l10n.ugoiraLoadFailed,
+                  onRetry: () {
+                    if (c.mounted &&
+                        ModalRoute.of(c)?.isCurrent == true &&
+                        identical(
+                          ref.read(artworkProvider(artworkId)),
+                          detail,
+                        )) {
+                      ref.invalidate(artworkProvider(artworkId));
+                    }
+                  },
+                  builder: (issue) => UgoiraLoadingPanel.failure(issue: issue),
                 ),
               ),
               data: (value) {

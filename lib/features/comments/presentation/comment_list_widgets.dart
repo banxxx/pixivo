@@ -381,41 +381,34 @@ class _CommentHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n, colors = Theme.of(context).colorScheme;
     final timeLabel = _relativeTime(l, comment.createdAt);
-    final metadata = Row(
-      children: [
-        Expanded(
-          child: Wrap(
-            spacing: 6.75,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(name, style: _authorNameStyle(colors)),
-              if (isAuthor)
-                Container(
-                  key: ValueKey('comment-author-${comment.id}'),
-                  constraints: const BoxConstraints(minWidth: 29),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    l.commentAuthorBadge,
-                    style: TextStyle(
-                      fontSize: 9,
-                      height: 13 / 9,
-                      fontWeight: FontWeight.w400,
-                      color: colors.primary,
-                    ),
-                  ),
-                ),
-            ],
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(12) <= 15 &&
+        MediaQuery.sizeOf(context).width >= 360;
+    final identity = [
+      Text(name, style: _authorNameStyle(colors)),
+      if (isAuthor)
+        Container(
+          key: ValueKey('comment-author-${comment.id}'),
+          constraints: const BoxConstraints(minWidth: 29),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            l.commentAuthorBadge,
+            style: TextStyle(
+              fontSize: 9,
+              height: 13 / 9,
+              fontWeight: FontWeight.w400,
+              color: colors.primary,
+            ),
           ),
         ),
-        if (timeLabel != null)
-          ConstrainedBox(
+    ];
+    final time = timeLabel == null
+        ? null
+        : ConstrainedBox(
             key: ValueKey('comment-time-slot-${comment.id}'),
             constraints: const BoxConstraints(minWidth: 35),
             child: Text(
@@ -428,12 +421,28 @@ class _CommentHeader extends StatelessWidget {
                 color: colors.onSurfaceVariant,
               ),
             ),
-          ),
-      ],
-    );
-    final stacked =
-        MediaQuery.textScalerOf(context).scale(12) <= 15 &&
-        MediaQuery.sizeOf(context).width >= 360;
+          );
+    // On narrow screens, let the timestamp flow after the name and badge
+    // instead of reserving its full width on every line of the name.
+    final metadata = stacked
+        ? Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 6.75,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: identity,
+                ),
+              ),
+              ?time,
+            ],
+          )
+        : Wrap(
+            spacing: 6.75,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [...identity, ?time],
+          );
     final more = SizedBox.square(
       dimension: 48,
       child: IconButton(

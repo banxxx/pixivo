@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/page_header.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../search/presentation/search_artist_results.dart';
@@ -235,14 +236,21 @@ class _RelationsBodyState extends ConsumerState<_RelationsBody> {
                 showDividers: false,
                 restrictIds: _mutualOnly ? mutual : null,
                 itemBuilder: (_, item) => SearchArtistRow(preview: item),
-                emptyBuilder: (hasMore) => Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    _filter.trim().isNotEmpty || hasMore
+                emptyBuilder: (hasMore) {
+                  final filtered =
+                      _filter.trim().isNotEmpty ||
+                      (_mutualOnly && mutual != null) ||
+                      hasMore;
+                  return PageMessage(
+                    placement: MessagePlacement.section,
+                    glyph: filtered
+                        ? AppGlyph.slidersHorizontal
+                        : AppGlyph.userRound,
+                    title: filtered
                         ? l.artistNoLoadedMatches
                         : l.artistListPageTitle4,
-                  ),
-                ),
+                  );
+                },
                 footer: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(

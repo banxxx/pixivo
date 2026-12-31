@@ -5,6 +5,7 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
+import '../../../shared/widgets/reading_recovery.dart';
 import '../application/ugoira_controller.dart';
 import '../domain/ugoira.dart';
 import 'ugoira_labels.dart';
@@ -19,10 +20,19 @@ class UgoiraLoadingPanel extends StatelessWidget {
     required this.onReload,
     required this.onLogin,
     super.key,
-  });
+  }) : issue = null;
 
+  const UgoiraLoadingPanel.failure({
+    required ReadingIssue this.issue,
+    super.key,
+  }) : state = const UgoiraState(),
+       onCancel = null,
+       onReload = null,
+       onLogin = null;
+
+  final ReadingIssue? issue;
   final UgoiraState state;
-  final VoidCallback onCancel, onReload, onLogin;
+  final VoidCallback? onCancel, onReload, onLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +45,10 @@ class UgoiraLoadingPanel extends StatelessWidget {
       MediaQuery.textScalerOf(context).scale(20) + 16,
     );
     final gap = loading ? 16.0 : 25.5;
-    final trailing = gap + actionHeight + (needsLogin ? 12 + actionHeight : 0);
+    final showAction = issue == null || issue!.label != null;
+    final trailing = showAction
+        ? gap + actionHeight + (needsLogin ? 12 + actionHeight : 0)
+        : 0.0;
     TextStyle style(double size, double height, {bool secondary = false}) =>
         Theme.of(context).textTheme.bodySmall!.copyWith(
           fontSize: size,
@@ -121,16 +134,18 @@ class UgoiraLoadingPanel extends StatelessWidget {
                       Semantics(
                         liveRegion: true,
                         child: Text(
-                          state.canceled
-                              ? s.ugoiraLoadingCanceled
-                              : state.failure?.kind == UgoiraFailureKind.network
-                              ? s.ugoiraLoadingNetworkFailed
-                              : ugoiraFailureLabel(
-                                  state.failure ??
-                                      const UgoiraFailure(
-                                        UgoiraFailureKind.network,
-                                      ),
-                                ),
+                          issue?.message ??
+                              (state.canceled
+                                  ? s.ugoiraLoadingCanceled
+                                  : state.failure?.kind ==
+                                        UgoiraFailureKind.network
+                                  ? s.ugoiraLoadingNetworkFailed
+                                  : ugoiraFailureLabel(
+                                      state.failure ??
+                                          const UgoiraFailure(
+                                            UgoiraFailureKind.network,
+                                          ),
+                                    )),
                           key: const ValueKey('ugoira-load-failed-message'),
                           style: style(14, 20, secondary: true),
                         ),
@@ -138,7 +153,7 @@ class UgoiraLoadingPanel extends StatelessWidget {
                     ],
                   ],
                 ),
-                SizedBox(height: gap),
+                if (showAction) SizedBox(height: gap),
                 if (loading)
                   Center(
                     child: TextButton(
@@ -152,14 +167,17 @@ class UgoiraLoadingPanel extends StatelessWidget {
                       child: Text(s.ugoiraPlayerPageChild4),
                     ),
                   )
-                else
+                else if (showAction)
                   ConstrainedBox(
                     constraints: BoxConstraints(minHeight: actionHeight),
                     child: UgoiraAction(
                       key: const ValueKey('ugoira-reload'),
-                      label: s.ugoiraReload,
+                      label: issue?.label ?? s.ugoiraReload,
                       fontSize: 14,
-                      onPressed: onReload,
+                      disabledForegroundColor: issue == null
+                          ? null
+                          : const Color(0xffadb4bf),
+                      onPressed: issue == null ? onReload : issue!.action,
                     ),
                   ),
                 if (needsLogin) ...[

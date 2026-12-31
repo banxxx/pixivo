@@ -246,6 +246,18 @@ class _ShelfState extends ConsumerState<_Shelf> {
         : (remote!.isInitialLoading || remote.isRefreshing);
     final failed = local ? localError : remote!.initialError != null;
     final filter = _filters[_tab]!;
+    final showManage = _managing || rows.isNotEmpty || remaining.isNotEmpty;
+    final showBatch =
+        _managing && (selectable.isNotEmpty || remaining.isNotEmpty || active);
+    final nextPage = remote?.canLoadMore == true;
+    final loop = remote?.cursorLoopDetected == true;
+    void loadMore() {
+      if (!_valid || active) return;
+      ref.read(shelfWatchlistProvider(_tab).notifier).loadMore();
+    }
+
+    void resetFilter() =>
+        setState(() => _filters[_tab] = ShelfFilter(order: filter.order));
     Widget status() {
       if (guest) {
         return ShelfStatus(
@@ -263,18 +275,50 @@ class _ShelfState extends ConsumerState<_Shelf> {
           onSecondary: () => _switch(ShelfTab.local),
         );
       }
-      if (loading) return const Center(child: CircularProgressIndicator());
-      if (failed) {
+      if (loading || remote?.isLoadingMore == true) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final appendFailed =
+          nextPage &&
+          remote?.loadMoreError != null &&
+          remote?.refreshError == null;
+      if (failed || remote?.refreshError != null || appendFailed || loop) {
         return ShelfStatus(
           title: local ? l.shelfLocalFailed : l.shelfLoadFailed,
-          message: novelFailureLabel(
-            local ? m.failure ?? n.loadFailure : remote!.initialError,
-          ),
+          message: loop && remote?.refreshError == null
+              ? l.shelfLoopHint
+              : novelFailureLabel(
+                  local
+                      ? m.failure ?? n.loadFailure
+                      : remote!.initialError ??
+                            remote.refreshError ??
+                            remote.loadMoreError,
+                ),
           icon: const AppGlyphIcon(AppGlyph.circleAlert, size: 28),
-          action: l.reload,
-          onAction: _refresh,
+          actionKey: ValueKey(
+            loop
+                ? 'shelf-loop-reload'
+                : appendFailed
+                ? 'shelf-page-retry'
+                : 'shelf-status-action',
+          ),
+          action: appendFailed ? l.retry : l.reload,
+          onAction: appendFailed ? loadMore : _refresh,
           secondary: local ? l.shelfBack : l.shelfShowLocal,
           onSecondary: local ? _back : () => _switch(ShelfTab.local),
+        );
+      }
+      if (nextPage) {
+        return ShelfStatus(
+          title: filter.unreadOnly ? l.shelfEmptyFiltered : l.shelfMoreTitle,
+          message: filter.unreadOnly
+              ? l.shelfEmptyFilteredHint
+              : l.shelfMoreHint,
+          action: l.continueLoading,
+          actionKey: const ValueKey('shelf-load-more'),
+          onAction: loadMore,
+          secondary: filter.unreadOnly ? l.shelfReset : null,
+          onSecondary: filter.unreadOnly ? resetFilter : null,
         );
       }
       return ShelfStatus(
@@ -296,9 +340,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
             ? l.shelfDiscoverNovels
             : l.shelfDiscoverArtwork,
         onAction: filter.unreadOnly
-            ? () => setState(
-                () => _filters[_tab] = ShelfFilter(order: filter.order),
-              )
+            ? resetFilter
             : () => context.push(
                 _tab == ShelfTab.novels ? '/novels' : '/discover',
               ),
@@ -330,26 +372,16 @@ class _ShelfState extends ConsumerState<_Shelf> {
               onPressed: active ? null : _saveLocal,
               child: Text(l.shelfSavedRetry),
             ),
-          if (remote?.refreshError != null || remote?.loadMoreError != null)
+          if (remote?.refreshError != null)
             Column(
               children: [
                 ShelfNotice(
-                  novelFailureLabel(
-                    remote!.refreshError ?? remote.loadMoreError,
-                  ),
+                  novelFailureLabel(remote!.refreshError),
                   warning: true,
                 ),
                 TextButton(
                   key: const ValueKey('shelf-page-retry'),
-                  onPressed: active
-                      ? null
-                      : remote.loadMoreError != null &&
-                            remote.nextCursor != null &&
-                            !remote.cursorLoopDetected
-                      ? () => ref
-                            .read(shelfWatchlistProvider(_tab).notifier)
-                            .loadMore()
-                      : _refresh,
+                  onPressed: active || remote.isLoadingMore ? null : _refresh,
                   child: Text(l.retry),
                 ),
               ],
@@ -377,34 +409,53 @@ class _ShelfState extends ConsumerState<_Shelf> {
             if (_tab == ShelfTab.novels && !_managing && e != rows.last)
               Divider(height: 1, thickness: 1, color: c.outlineVariant),
           ],
-          if (!local &&
-              remote!.nextCursor != null &&
-              remote.loadMoreError == null &&
-              !remote.cursorLoopDetected)
+          if (remote?.isLoadingMore == true)
+            const SizedBox(
+              height: 48,
+              child: Center(child: LinearProgressIndicator()),
+            )
+          else if (!loading &&
+              (loop || remote?.loadMoreError != null) &&
+              !(loop && remote?.refreshError != null))
+            TextButton(
+              key: ValueKey(
+                loop
+                    ? 'shelf-loop-reload'
+                    : remote?.refreshError == null
+                    ? 'shelf-page-retry'
+                    : 'shelf-append-retry',
+              ),
+              onPressed: active
+                  ? null
+                  : loop || !nextPage
+                  ? _refresh
+                  : loadMore,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                foregroundColor: CollectionStyle.warning(context),
+                textStyle: Theme.of(context).textTheme.labelLarge!
+                    .copyWith(fontSize: 10, height: 1.5),
+              ),
+              child: Text(
+                loop || !nextPage
+                    ? l.commentsPageChild4
+                    : l.novelRankMoreFailed,
+                textAlign: TextAlign.center,
+                semanticsLabel: loop || !nextPage
+                    ? '${l.shelfLoopHint} ${l.reload}'
+                    : '${novelFailureLabel(remote!.loadMoreError)} ${l.retry}',
+              ),
+            )
+          else if (nextPage)
             TextButton(
               key: const ValueKey('shelf-load-more'),
-              onPressed: active || !remote.canLoadMore
-                  ? null
-                  : () => ref
-                        .read(shelfWatchlistProvider(_tab).notifier)
-                        .loadMore(),
+              onPressed: active ? null : loadMore,
               child: Text(l.loadMore),
-            ),
-          if (remote?.cursorLoopDetected == true)
-            TextButton(
-              key: const ValueKey('shelf-loop-reload'),
-              onPressed: active ? null : _refresh,
-              child: Text(l.reload),
             ),
           const SizedBox(height: 12),
         ],
       ),
     );
-    final hasEmptyCursor =
-        rows.isEmpty &&
-        remote?.nextCursor != null &&
-        failed == false &&
-        loading == false;
     final editTitle = _managing && !local;
     final compact = !large && MediaQuery.sizeOf(context).width >= 350;
     final tabs = SizedBox(
@@ -535,7 +586,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
             ),
           ),
           actions: [
-            if (_managing)
+            if (_managing && selectable.isNotEmpty)
               TextButton(
                 key: const ValueKey('shelf-all'),
                 style: TextButton.styleFrom(
@@ -555,7 +606,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
                   ),
                 ),
               )
-            else if (!local && !guest)
+            else if (!_managing && !local && !guest)
               IconButton(
                 key: const ValueKey('shelf-filter'),
                 tooltip: l.shelfFilter,
@@ -591,11 +642,12 @@ class _ShelfState extends ConsumerState<_Shelf> {
                       ),
                     ],
                   ),
-                  Positioned(
-                    bottom: 0,
-                    right: 16,
-                    child: SizedBox(width: 56, child: manage),
-                  ),
+                  if (showManage)
+                    Positioned(
+                      bottom: 0,
+                      right: 16,
+                      child: SizedBox(width: 56, child: manage),
+                    ),
                 ],
               )
             else ...[
@@ -605,7 +657,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
                 child: Row(
                   children: [
                     Expanded(child: controls),
-                    manage,
+                    if (showManage) manage,
                   ],
                 ),
               ),
@@ -633,9 +685,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
                   ],
                 ),
               ),
-            Expanded(
-              child: rows.isEmpty && !hasEmptyCursor ? status() : list(),
-            ),
+            Expanded(child: rows.isEmpty ? status() : list()),
           ],
         ),
         bottomNavigationBar: Container(
@@ -643,11 +693,11 @@ class _ShelfState extends ConsumerState<_Shelf> {
           color: c.surface,
           padding: EdgeInsets.fromLTRB(
             16,
-            _managing ? 6 : 0,
+            showBatch ? 6 : 0,
             16,
             MediaQuery.paddingOf(context).bottom,
           ),
-          child: _managing
+          child: showBatch
               ? ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: remaining.isNotEmpty

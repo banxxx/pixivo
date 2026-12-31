@@ -326,19 +326,27 @@ class _DraftState extends ConsumerState<_Draft> {
                           context.push('/novels/bookmarks/tags/progress'),
                       child: Text(l.ntPending),
                     ),
-                  if (s.isInitialLoading)
+                  if (s.isInitialLoading || s.isRefreshing)
                     const Center(child: CircularProgressIndicator()),
                   if (s.initialError != null || s.refreshError != null)
                     NovelError(
                       s.initialError ?? s.refreshError,
                       controller.refresh,
                     ),
-                  if (s.hasLoaded && s.items.isEmpty)
+                  if (s.hasLoaded &&
+                      s.items.isEmpty &&
+                      s.nextCursor == null &&
+                      !s.isRefreshing &&
+                      s.refreshError == null)
                     Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         l.ntNoCandidates,
                         textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: c.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   for (final n in s.items)
@@ -364,16 +372,14 @@ class _DraftState extends ConsumerState<_Draft> {
                         ],
                       ),
                     ),
-                  if (s.loadMoreError != null)
-                    Text(novelFailureLabel(s.loadMoreError)),
-                  if (s.canLoadMore)
-                    TextButton(
-                      key: const ValueKey('nt-pick-more'),
-                      onPressed: locked || s.isLoadingMore
-                          ? null
-                          : controller.loadMore,
-                      child: Text(l.nfLoadMore),
-                    ),
+                  NovelFavoriteFooter(
+                    state: s,
+                    actionKey: const ValueKey('nt-pick-more'),
+                    onRefresh: controller.refresh,
+                    onLoadMore: controller.loadMore,
+                    emptyHint: s.items.isEmpty ? l.favoritesMoreHint : null,
+                    locked: locked,
+                  ),
                 ],
               ),
       ),

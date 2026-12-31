@@ -310,7 +310,9 @@ void main() {
         ? PageResult(items: [], nextCursor: const EmptyCursor())
         : PageResult(items: [rankingDetail(2).artwork]);
     await mount(tester, fixture: f);
-    expect(find.text('这期榜单暂无作品'), findsOneWidget);
+    expect(find.text('这期榜单暂无作品'), findsNothing);
+    expect(find.text('已加载结果中暂无匹配'), findsOneWidget);
+    expect(key('ranking-empty-action'), findsNothing);
     expect(f.artworks.calls, hasLength(1));
     await tester.tap(find.text('继续加载'));
     await settleImageWidgets(tester);

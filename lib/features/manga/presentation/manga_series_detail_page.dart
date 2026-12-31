@@ -13,6 +13,8 @@ import '../../../shared/theme/app_press.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
+import '../../../shared/widgets/reading_recovery.dart';
+import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../artworks/application/artwork_providers.dart';
 import '../../artworks/domain/artwork.dart';
@@ -94,7 +96,14 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
     }
   }
 
+  void _login() {
+    if (valid) {
+      readingLogin(context, '/manga/series/${Uri.encodeComponent(widget.id)}');
+    }
+  }
+
   Future<void> _refresh() async {
+    if (readingRetryBlocked(ref, current.failure)) return;
     await ref.read(mangaSeriesProvider(widget.id).notifier).refresh();
     if (valid && current.series != null && _scope.user != null) {
       await ref.read(mangaWatchProvider(widget.id).notifier).verify();
@@ -406,6 +415,10 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                               onTap: _opening ? null : () => _open(chapter.id),
                             ),
                           if (state.chapters.isEmpty &&
+                              state.nextCursor == null &&
+                              !state.cursorLoop &&
+                              !state.isAppending &&
+                              (_directory || _tab != 2) &&
                               !state.isLoading &&
                               state.failure == null)
                             Padding(
@@ -502,7 +515,8 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                                 ],
                               ),
                             ),
-                            if (state.nextCursor != null)
+                            if (state.nextCursor != null &&
+                                state.failure == null)
                               TextButton(
                                 key: const ValueKey('series-load-more'),
                                 onPressed: state.isLoading || state.isAppending
@@ -518,28 +532,19 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
                           ],
                         ],
                         if (state.failure != null)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Column(
-                              children: [
-                                Text(mangaFailureLabel(state.failure)),
-                                TextButton(
-                                  key: const ValueKey('series-retry'),
-                                  onPressed:
-                                      state.isLoading || state.isAppending
-                                      ? null
-                                      : state.failureFromAppend
-                                      ? ref
-                                            .read(
-                                              mangaSeriesProvider(widget.id)
-                                                  .notifier,
-                                            )
-                                            .loadMore
-                                      : _refresh,
-                                  child: Text(l.retry),
-                                ),
-                              ],
-                            ),
+                          ReadingRecovery(
+                            error: state.failure,
+                            onLogin: _login,
+                            placement: MessagePlacement.footer,
+                            retryLabel: l.retry,
+                            actionKey: const ValueKey('series-retry'),
+                            onRetry: state.failureFromAppend
+                                ? ref
+                                      .read(
+                                        mangaSeriesProvider(widget.id).notifier,
+                                      )
+                                      .loadMore
+                                : _refresh,
                           ),
                         if (state.cursorLoop)
                           Padding(
@@ -1078,114 +1083,100 @@ class _SeriesDetailState extends ConsumerState<_SeriesDetail> {
     );
   }
 
-  Widget _seriesError(MangaSeriesState state) {
-    final l = context.l10n;
-    final unavailable = [
-      AppFailureKind.permissionDenied,
-      AppFailureKind.notFound,
-    ].contains(state.failure?.kind);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l.mangaSeriesLoadFailed, style: const TextStyle(fontSize: 18)),
-            const SizedBox(height: 12),
-            Text(mangaFailureLabel(state.failure)),
-            TextButton(
-              key: const ValueKey('series-initial-retry'),
-              onPressed: unavailable ? () => context.go('/reading') : _refresh,
-              child: Text(unavailable ? l.mangaSeriesDirectory : l.retry),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _seriesError(MangaSeriesState state) => ReadingRecovery(
+    error: state.failure,
+    title: context.l10n.mangaSeriesLoadFailed,
+    actionKey: const ValueKey('series-initial-retry'),
+    onLogin: _login,
+    onRetry: _refresh,
+  );
 
   Widget _chapterError() {
     final l = context.l10n;
-    final canRetry = ![
-      AppFailureKind.permissionDenied,
-      AppFailureKind.notFound,
-    ].contains(_chapterFailure?.kind);
-    return SafeArea(
-      top: false,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                key: const ValueKey('series-unavailable-icon'),
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: CollectionStyle.raised(context),
-                  shape: BoxShape.circle,
+    final id = _failedId!, fromStart = _failedFromStart;
+    return ReadingRecovery(
+      error: _chapterFailure,
+      onLogin: _login,
+      retryLabel: l.reload,
+      onRetry: () {
+        if (mounted && _failedId == id) {
+          _open(id, first: fromStart, retry: true);
+        }
+      },
+      builder: (issue) => SafeArea(
+        top: false,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  key: const ValueKey('series-unavailable-icon'),
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: CollectionStyle.raised(context),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: AppGlyphIcon(
+                      issue.glyph,
+                      size: 28,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
-                child: Center(
-                  child: AppGlyphIcon(
-                    AppGlyph.eyeOffOutline,
-                    size: 28,
+                const SizedBox(height: 12),
+                Text(
+                  l.mangaSeriesUnavailableTitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${issue.message}\n${l.mangaSeriesUnavailableBody}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.6,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l.mangaSeriesUnavailableTitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l.mangaSeriesUnavailableBody,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10,
-                  height: 1.6,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: 220,
-                child: FilledButton(
-                  key: const ValueKey('series-return-directory'),
-                  onPressed: _showDirectory,
-                  style: CollectionStyle.button(context, size: 14),
-                  child: Text(l.mangaSeriesReturnDirectory),
-                ),
-              ),
-              if (canRetry) ...[
                 const SizedBox(height: 12),
                 SizedBox(
                   width: 220,
-                  child: TextButton(
-                    key: const ValueKey('series-chapter-retry'),
-                    onPressed: _opening
-                        ? null
-                        : () => _open(
-                            _failedId!,
-                            first: _failedFromStart,
-                            retry: true,
-                          ),
-                    style: CollectionStyle.button(
-                      context,
-                      secondary: true,
-                      size: 14,
-                    ),
-                    child: Text(_opening ? l.mangaSeriesOpenPending : l.reload),
+                  child: FilledButton(
+                    key: const ValueKey('series-return-directory'),
+                    onPressed: _showDirectory,
+                    style: CollectionStyle.button(context, size: 14),
+                    child: Text(l.mangaSeriesReturnDirectory),
                   ),
                 ),
+                if (issue.label != null) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: 220,
+                    child: TextButton(
+                      key: const ValueKey('series-chapter-retry'),
+                      onPressed: _opening ? null : issue.action,
+                      style: CollectionStyle.button(
+                        context,
+                        secondary: true,
+                        size: 14,
+                      ),
+                      child: Text(
+                        _opening ? l.mangaSeriesOpenPending : issue.label!,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

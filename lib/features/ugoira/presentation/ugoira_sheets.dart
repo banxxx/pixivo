@@ -175,23 +175,32 @@ class UgoiraAction extends StatelessWidget {
     this.primary = true,
     this.danger = false,
     this.fontSize = 12,
+    this.disabledForegroundColor,
     super.key,
   });
   final String label;
   final VoidCallback? onPressed;
   final bool primary, danger;
   final double fontSize;
+  final Color? disabledForegroundColor;
   @override
-  Widget build(BuildContext context) => FilledButton(
-    style: CollectionStyle.button(
+  Widget build(BuildContext context) {
+    final style = CollectionStyle.button(
       context,
       secondary: !primary,
       destructive: danger,
       size: fontSize,
-    ),
-    onPressed: onPressed,
-    child: Text(label, textAlign: TextAlign.center),
-  );
+    );
+    return FilledButton(
+      style: onPressed == null && disabledForegroundColor != null
+          ? style.copyWith(
+              foregroundColor: WidgetStatePropertyAll(disabledForegroundColor),
+            )
+          : style,
+      onPressed: onPressed,
+      child: Text(label, textAlign: TextAlign.center),
+    );
+  }
 }
 
 class UgoiraActions extends StatelessWidget {

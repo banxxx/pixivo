@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
+import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/browse_chrome.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/domain/bookmark_visibility.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../search/presentation/search_failure.dart';
 import '../application/artist_list_controller.dart';
 import '../application/artist_list_state.dart';
 import '../domain/artist_query.dart';
@@ -105,7 +107,7 @@ class ArtistListView extends ConsumerWidget {
         when userId != currentUserId) {
       return PageMessage(
         title: context.l10n.artistListPageTitle,
-        icon: Icons.lock_outline,
+        glyph: AppGlyph.lockKeyhole,
       );
     }
     final scope = ref.watch(artworkAccountScopeProvider);
@@ -123,6 +125,22 @@ class ArtistListView extends ConsumerWidget {
           );
     final controller = ref.read(artistListProvider(query).notifier);
     final recommended = query is RecommendedArtistsQuery;
+    final search = query is SearchArtistsQuery;
+    final error =
+        state.initialError ?? state.refreshError ?? state.loadMoreError;
+    Future<void> refresh() async {
+      if (!search || !searchRetryBlocked(ref, error)) {
+        await controller.refresh();
+      }
+    }
+
+    final showEmpty =
+        state.items.isEmpty &&
+        !state.isRefreshing &&
+        !state.isLoadingMore &&
+        state.refreshError == null &&
+        state.loadMoreError == null &&
+        !state.cursorLoopDetected;
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         final movingForward =
@@ -139,7 +157,7 @@ class ArtistListView extends ConsumerWidget {
         return false;
       },
       child: RefreshIndicator(
-        onRefresh: controller.refresh,
+        onRefresh: refresh,
         child: CustomScrollView(
           key: PageStorageKey(('artists', query, scope, controller)),
           scrollCacheExtent: const ScrollCacheExtent.pixels(300),
@@ -167,11 +185,18 @@ class ArtistListView extends ConsumerWidget {
             else if (state.initialError != null)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: ArtistFailureMessage(
-                  error: state.initialError!,
-                  title: context.l10n.artistListPageTitle2,
-                  onRetry: controller.refresh,
-                ),
+                child: search
+                    ? SearchFailure(
+                        error: state.initialError!,
+                        title: context.l10n.artistListPageTitle2,
+                        loginTitle: context.l10n.artistFailureMessageTitle,
+                        onRetry: refresh,
+                      )
+                    : ArtistFailureMessage(
+                        error: state.initialError!,
+                        title: context.l10n.artistListPageTitle2,
+                        onRetry: controller.refresh,
+                      ),
               )
             else ...[
               if (state.isRefreshing)
@@ -179,24 +204,33 @@ class ArtistListView extends ConsumerWidget {
                   child: LinearProgressIndicator(
                     semanticsLabel: context.l10n.artistListPageSemanticsLabel2,
                   ),
-                ),
-              if (state.refreshError != null)
+                )
+              else if (state.refreshError case final error?)
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(context.l10n.artistListPageChildren),
-                        TextButton(
-                          onPressed: controller.refresh,
-                          child: Text(context.l10n.retryRefresh),
+                  child: search
+                      ? SearchFailure(
+                          error: error,
+                          title: context.l10n.artistListPageChildren,
+                          loginTitle: context.l10n.artistFailureMessageTitle,
+                          placement: state.items.isEmpty
+                              ? MessagePlacement.section
+                              : MessagePlacement.inline,
+                          retryLabel: context.l10n.retryRefresh,
+                          onRetry: refresh,
+                        )
+                      : ArtistFailureMessage(
+                          error: error,
+                          placement: state.items.isEmpty
+                              ? MessagePlacement.section
+                              : MessagePlacement.inline,
+                          title: state.items.isEmpty
+                              ? context.l10n.artistListPageTitle2
+                              : context.l10n.artistListPageChildren,
+                          retryLabel: context.l10n.retryRefresh,
+                          onRetry: controller.refresh,
                         ),
-                      ],
-                    ),
-                  ),
                 ),
-              if (state.items.isEmpty)
+              if (showEmpty)
                 SliverToBoxAdapter(
                   child:
                       emptyBuilder?.call(state.nextCursor != null) ??
@@ -204,10 +238,10 @@ class ArtistListView extends ConsumerWidget {
                         title: query is SearchArtistsQuery
                             ? context.l10n.artistListPageTitle3
                             : context.l10n.artistListPageTitle4,
-                        icon: Icons.person_outline,
+                        glyph: AppGlyph.userRound,
                       ),
                 )
-              else
+              else if (state.items.isNotEmpty)
                 SliverList.builder(
                   itemCount: state.items.length,
                   itemBuilder: (context, index) => Column(
@@ -228,14 +262,33 @@ class ArtistListView extends ConsumerWidget {
                     ],
                   ),
                 ),
-              SliverToBoxAdapter(
-                child: _ArtistListFooter(
-                  state: state,
-                  onRefresh: controller.refresh,
-                  onLoadMore: controller.loadMore,
+              if (!state.isRefreshing &&
+                  search &&
+                  state.loadMoreError != null &&
+                  !state.cursorLoopDetected &&
+                  state.refreshError == null)
+                SliverToBoxAdapter(
+                  child: SearchFailure(
+                    error: state.loadMoreError!,
+                    title: context.l10n.artistListPageTitle6,
+                    loginTitle: context.l10n.artistFailureMessageTitle,
+                    placement: MessagePlacement.footer,
+                    onRetry: () => controller.loadMore(),
+                  ),
+                )
+              else if (!state.isRefreshing &&
+                  (!search || state.refreshError == null) &&
+                  (state.refreshError == null ||
+                      (state.canLoadMore && state.loadMoreError == null)))
+                SliverToBoxAdapter(
+                  child: _ArtistListFooter(
+                    state: state,
+                    onRefresh: controller.refresh,
+                    onLoadMore: controller.loadMore,
+                  ),
                 ),
-              ),
-              if (footer != null) SliverToBoxAdapter(child: footer!),
+              if (footer != null && state.items.isNotEmpty)
+                SliverToBoxAdapter(child: footer!),
               if (recommended &&
                   state.hasLoaded &&
                   state.items.isNotEmpty &&
@@ -284,6 +337,7 @@ class _ArtistListFooter extends StatelessWidget {
     }
     if (state.cursorLoopDetected) {
       return PageMessage(
+        placement: MessagePlacement.footer,
         title: context.l10n.artistListPageTitle5,
         action: TextButton(
           onPressed: onRefresh,
@@ -293,6 +347,7 @@ class _ArtistListFooter extends StatelessWidget {
     }
     if (state.loadMoreError != null) {
       return ArtistFailureMessage(
+        placement: MessagePlacement.footer,
         error: state.loadMoreError!,
         title: context.l10n.artistListPageTitle6,
         onRetry: () => onLoadMore(),

@@ -9,6 +9,8 @@ import 'package:pixivo/l10n/app_strings.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/theme/app_press.dart';
 import '../../../shared/widgets/app_glyph.dart';
+import '../../../shared/widgets/reading_recovery.dart';
+import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/app_modal.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../artworks/application/artwork_providers.dart';
@@ -38,9 +40,12 @@ class NovelReaderPage extends ConsumerWidget {
           ),
           error: (error, _) => Scaffold(
             appBar: AppBar(title: Text(context.l10n.novelReaderPageTitle)),
-            body: NovelError(
-              error,
-              () => ref.invalidate(novelDetailProvider(id)),
+            body: ReadingRecovery(
+              error: error,
+              title: context.l10n.novelDetailLoadFailed,
+              onLogin: () =>
+                  readingLogin(context, '/novels/${Uri.encodeComponent(id)}'),
+              onRetry: () => ref.invalidate(novelDetailProvider(id)),
             ),
           ),
           data: (novel) => ref.watch(novelGateProvider(novel)) == null
@@ -79,9 +84,13 @@ class _DocumentLoader extends ConsumerWidget {
         appBar: AppBar(title: Text(s.novelReaderPageTitle)),
         body: reading.isLoading
             ? const Center(child: CircularProgressIndicator())
-            : NovelError(
-                reading.failure,
-                () => ref.invalidate(novelReadingProvider),
+            : PageMessage(
+                title: s.shelfLocalFailed,
+                action: TextButton(
+                  key: const ValueKey('reader-local-retry'),
+                  onPressed: () => ref.invalidate(novelReadingProvider),
+                  child: Text(s.reload),
+                ),
               ),
       );
     }

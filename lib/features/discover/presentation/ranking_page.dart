@@ -8,6 +8,7 @@ import '../../../core/config/demo_interactions.dart';
 import '../../../core/config/demo_ranking.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/page_header.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../artworks/application/artwork_feed_controller.dart';
 import '../../artworks/application/artwork_providers.dart';
@@ -163,6 +164,7 @@ class _RankingPageState extends ConsumerState<RankingPage> {
     final query = FeedQuery.ranking(mode: _mode, date: _date);
     final source = ref.watch(artworkFeedProvider(query));
     final feed = rankingVisibleFeed(source, showAi: _filters.showAi);
+    final filteredOut = source.items.isNotEmpty && feed.items.isEmpty;
     final controller = ref.read(artworkFeedProvider(query).notifier);
     final selectedTab = _ai ? 5 : _filters.tab;
     final l = context.l10n;
@@ -321,8 +323,33 @@ class _RankingPageState extends ConsumerState<RankingPage> {
                     state: feed,
                     onRefresh: controller.refresh,
                     onLoadMore: controller.loadMore,
-                    emptyTitle: l.rankingPageEmptyTitle,
-                    emptyMessage: l.rankingPageEmptyMessage,
+                    // A partial page keeps the feed's manual continuation.
+                    emptyWidget: feed.nextCursor != null
+                        ? null
+                        : PageMessage(
+                            glyph: filteredOut
+                                ? AppGlyph.slidersHorizontal
+                                : AppGlyph.trophyFilled,
+                            title: filteredOut
+                                ? l.searchLoadedEmpty
+                                : l.rankingPageEmptyTitle,
+                            message: filteredOut
+                                ? null
+                                : l.rankingPageEmptyMessage,
+                            action: filteredOut && _ai
+                                ? null
+                                : TextButton(
+                                    key: const ValueKey('ranking-empty-action'),
+                                    onPressed: filteredOut
+                                        ? _chooseFilters
+                                        : _chooseDate,
+                                    child: Text(
+                                      filteredOut
+                                          ? l.searchAdjustFilters
+                                          : l.rankingPageTitle2,
+                                    ),
+                                  ),
+                          ),
                     artworkSliver: SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       sliver: SliverList.separated(

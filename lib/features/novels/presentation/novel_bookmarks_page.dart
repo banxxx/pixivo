@@ -280,10 +280,10 @@ class _FavoritesState extends ConsumerState<_Favorites> {
           ),
         );
       }
-      if (s.isInitialLoading) {
+      if (s.isInitialLoading || s.isRefreshing) {
         return const Center(child: CircularProgressIndicator());
       }
-      if (s.initialError != null) {
+      if (s.initialError != null || s.refreshError != null) {
         return NovelFavoriteStatus(
           title: l.nfFailure,
           message: l.nfFailureHint,
@@ -335,14 +335,14 @@ class _FavoritesState extends ConsumerState<_Favorites> {
             ),
             if (n != visible.last) const Divider(height: 1, thickness: 1),
           ],
-          if (s.loadMoreError != null)
-            NovelError(s.loadMoreError, () => controller.loadMore()),
-          if (s.canLoadMore)
-            TextButton(
-              key: const ValueKey('nf-more'),
-              onPressed: locked || s.isLoadingMore ? null : controller.loadMore,
-              child: Text(l.nfLoadMore),
-            ),
+          NovelFavoriteFooter(
+            state: s,
+            actionKey: const ValueKey('nf-more'),
+            onRefresh: _refresh,
+            onLoadMore: controller.loadMore,
+            emptyHint: visible.isEmpty ? l.favoritesMoreHint : null,
+            locked: locked,
+          ),
         ],
       ),
     );
@@ -383,7 +383,7 @@ class _FavoritesState extends ConsumerState<_Favorites> {
             ),
           ),
           actions: [
-            if (_selecting)
+            if (_selecting && allowed.isNotEmpty)
               TextButton(
                 key: const ValueKey('nf-all'),
                 onPressed: locked
@@ -541,7 +541,9 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                 ),
               ),
             Expanded(
-              child: visible.isEmpty && !s.canLoadMore ? status() : list(),
+              child: visible.isEmpty && s.nextCursor == null
+                  ? status()
+                  : list(),
             ),
           ],
         ),
@@ -584,14 +586,14 @@ class _FavoritesState extends ConsumerState<_Favorites> {
                   ),
                 )
               : SizedBox(
-                  height: guest || s.items.isEmpty
+                  height: guest || visible.isEmpty
                       ? 0
                       : large
                       ? 36
                       : 22,
                   child: Center(
                     child: Text(
-                      guest || s.items.isEmpty
+                      guest || visible.isEmpty
                           ? ''
                           : _tag == null
                           ? l.nfLoaded(visible.length.toString())

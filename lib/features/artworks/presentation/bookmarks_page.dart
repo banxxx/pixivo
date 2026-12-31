@@ -345,24 +345,25 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
             ),
           ),
           actions: [
-            TextButton(
-              key: ValueKey(
-                _selecting ? 'bookmarks-select-all' : 'bookmarks-select',
+            if (items.isNotEmpty)
+              TextButton(
+                key: ValueKey(
+                  _selecting ? 'bookmarks-select-all' : 'bookmarks-select',
+                ),
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                        if (_selecting) {
+                          _selected.addAll(items.map((a) => a.id));
+                        } else {
+                          _selecting = true;
+                        }
+                      }),
+                child: Text(
+                  _selecting ? s.bookmarksPageChild2 : s.bookmarksPageChild3,
+                  style: TextStyle(fontSize: _selecting ? 13 : 11),
+                ),
               ),
-              onPressed: _busy || items.isEmpty
-                  ? null
-                  : () => setState(() {
-                      if (_selecting) {
-                        _selected.addAll(items.map((a) => a.id));
-                      } else {
-                        _selecting = true;
-                      }
-                    }),
-              child: Text(
-                _selecting ? s.bookmarksPageChild2 : s.bookmarksPageChild3,
-                style: TextStyle(fontSize: _selecting ? 13 : 11),
-              ),
-            ),
           ],
         ),
         bottomNavigationBar: !_selecting
@@ -440,10 +441,18 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                 state: visible,
                 onRefresh: controller.refresh,
                 onLoadMore: controller.loadMore,
-                emptyTitle: _tag == null
-                    ? s.bookmarksPageEmptyTitle
-                    : s.bookmarksPageEmptyTitle2,
-                emptyMessage: s.bookmarksPageEmptyMessage,
+                emptyTitle: _tag != null
+                    ? s.bookmarksPageEmptyTitle2
+                    : _visibility == BookmarkVisibility.private
+                    ? s.nfEmptyPrivate
+                    : s.bookmarksPageEmptyTitle,
+                emptyMessage: _tag != null
+                    ? s.bookmarksPageTagHint
+                    : _visibility == BookmarkVisibility.private
+                    ? s.nfPrivateHint
+                    : s.bookmarksPageEmptyMessage,
+                initialErrorTitle: s.nfFailure,
+                partialEmptyMessage: s.favoritesMoreHint,
                 artworkSliver: ArtworkGrid(
                   artworks: items,
                   selectedIds: _selecting ? _selected : null,

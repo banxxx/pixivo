@@ -139,7 +139,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shelfEmptyFiltered => '已加载内容中没有未读更新';
 
   @override
-  String get shelfEmptyFilteredHint => '缺少本机记录的系列状态未知；可重置筛选或继续加载。';
+  String get shelfEmptyFilteredHint => '没有本机阅读记录的系列，未读状态未知。';
+
+  @override
+  String get shelfMoreTitle => '本页没有可显示的系列';
+
+  @override
+  String get shelfMoreHint => '还有下一页，可以继续查看追更的系列。';
+
+  @override
+  String get shelfLoopHint => '没有取得新的一页，请重新读取书架。';
 
   @override
   String get shelfReset => '重置筛选';
@@ -2918,6 +2927,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get bookmarksPageEmptyMessage => '在作品旁点击爱心添加收藏。';
+
+  @override
+  String get bookmarksPageTagHint => '换个标签查看其他收藏。';
+
+  @override
+  String get favoritesMoreHint => '本页没有可显示的收藏，可以继续加载下一页。';
+
+  @override
+  String get favoritesMoreTagsHint => '本页没有标签，可以继续加载下一页。';
+
+  @override
+  String get favoritesTagsEmptyHint => '为已收藏作品添加标签后，会显示在这里。';
 
   @override
   String artworkBookmarkControlBuild(String value1) {
@@ -7109,6 +7130,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get commentPreviewEmpty => '暂无可显示的回复';
+
+  @override
+  String get artworkCommentsUnavailable => '暂无可显示的评论';
+
+  @override
+  String get artworkCommentsEmptyHint => '来分享你对这件作品的想法吧。';
+
+  @override
+  String get artworkReplyFailure => '回复暂时加载失败';
 
   @override
   String get commentPreviewRetry => '回复加载失败，重试';

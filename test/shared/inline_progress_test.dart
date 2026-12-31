@@ -8,6 +8,7 @@ import 'package:pixivo/features/artworks/application/bookmark_controller.dart';
 import 'package:pixivo/features/artworks/presentation/widgets/artwork_bookmark_control.dart';
 import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/l10n/app_strings.dart';
+import 'package:pixivo/shared/widgets/app_glyph.dart';
 import 'package:pixivo/shared/widgets/app_image_action.dart';
 import 'package:pixivo/shared/widgets/app_loading.dart';
 
@@ -95,7 +96,15 @@ void main() {
       await t.pumpWidget(host(control, reduced: true));
       await t.pumpAndSettle();
       expect(ring, findsNothing);
-      expect(t.getSize(find.byIcon(Icons.refresh)), Size.square(size));
+      final still = find.byWidgetPredicate(
+        (w) => w is AppGlyphIcon && w.glyph == AppGlyph.loaderCircle,
+      );
+      expect(t.getSize(still), Size.square(size));
+      expect(
+        t.widget<AppGlyphIcon>(still).color,
+        onDark ? Colors.white : AppColors.accent,
+      );
+      expect(find.byIcon(Icons.refresh), findsNothing);
     });
   }
 

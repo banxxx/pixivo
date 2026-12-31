@@ -339,10 +339,30 @@ class _DiscoveryShortcuts extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          item.$2,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11, height: 16 / 11),
+                        LayoutBuilder(
+                          builder: (context, bounds) {
+                            final em = MediaQuery.textScalerOf(context)
+                                .scale(11);
+                            // Keep a four-character CJK label in two balanced
+                            // lines when the shortcut cannot fit a single line.
+                            final balance =
+                                bounds.maxWidth < em * 4 &&
+                                item.$2.length == 4 &&
+                                item.$2.runes.every(
+                                  (c) => c >= 0x3400 && c <= 0x9fff,
+                                );
+                            return SizedBox(
+                              width: balance ? em * 2.5 : null,
+                              child: Text(
+                                item.$2,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  height: 16 / 11,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),

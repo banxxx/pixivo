@@ -127,6 +127,7 @@ class _BookmarkEditSheetState extends ConsumerState<BookmarkEditSheet> {
             ),
           ),
           error: (error, _) => PageMessage(
+            placement: MessagePlacement.section,
             title: context.l10n.bookmarkEditSheetTitle2,
             message: bookmarkFailureText(error),
             action: TextButton(

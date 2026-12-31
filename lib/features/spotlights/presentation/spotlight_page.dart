@@ -32,6 +32,10 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
       if (previous != next) setState(() => _category = SpotlightCategory.all);
     });
     final state = ref.watch(spotlightFeedProvider(_category));
+    final emptyFailure =
+        state.initialError ?? (state.items.isEmpty ? state.refreshError : null);
+    final busy =
+        state.isInitialLoading || state.isRefreshing || state.isLoadingMore;
     final controller = ref.read(spotlightFeedProvider(_category).notifier);
     final demo = ref.watch(appDataModeProvider) == AppDataMode.demo;
     final scope = ref.watch(artworkAccountScopeProvider);
@@ -125,8 +129,8 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
                     children: [
                       if (state.isInitialLoading || state.isRefreshing)
                         const LinearProgressIndicator(),
-                      if (state.initialError != null)
-                        requiresArtworkLogin(state.initialError)
+                      if (emptyFailure != null)
+                        requiresArtworkLogin(emptyFailure)
                             ? const ArtworkLoginMessage()
                             : PageMessage(
                                 title: l.browseSpotlightFailed,
@@ -135,9 +139,11 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
                                   child: Text(l.browseSpotlightRetry),
                                 ),
                               ),
-                      if (state.refreshError != null)
+                      if (state.refreshError != null && state.items.isNotEmpty)
                         requiresArtworkLogin(state.refreshError)
-                            ? const ArtworkLoginMessage()
+                            ? const ArtworkLoginMessage(
+                                placement: MessagePlacement.inline,
+                              )
                             : Padding(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
@@ -154,31 +160,41 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
                                   ],
                                 ),
                               ),
-                      if (state.hasLoaded && state.items.isEmpty)
-                        PageMessage(title: l.spotlightPageChild3),
+                      if (state.hasLoaded &&
+                          state.items.isEmpty &&
+                          !busy &&
+                          emptyFailure == null &&
+                          state.loadMoreError == null &&
+                          !state.cursorLoopDetected)
+                        PageMessage(
+                          title: state.canLoadMore
+                              ? l.searchLoadedEmpty
+                              : l.spotlightPageChild3,
+                        ),
                       if (state.items.isNotEmpty) ...[
                         _SpotlightHero(
                           article: state.items.first,
                           onTap: () => open(state.items.first),
                         ),
-                        Padding(
-                          key: const ValueKey('spotlight-section'),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 40),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                l.spotlightPast,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  height: 19 / 13,
-                                  fontWeight: FontWeight(470),
+                        if (state.items.length > 1)
+                          Padding(
+                            key: const ValueKey('spotlight-section'),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 40),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  l.spotlightPast,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    height: 19 / 13,
+                                    fontWeight: FontWeight(470),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
                         for (final (index, article) in state.items.indexed.skip(
                           1,
                         ))
@@ -208,7 +224,9 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
                         )
                       else if (state.loadMoreError != null &&
                           requiresArtworkLogin(state.loadMoreError))
-                        const ArtworkLoginMessage()
+                        const ArtworkLoginMessage(
+                          placement: MessagePlacement.footer,
+                        )
                       else if (state.canLoadMore || state.loadMoreError != null)
                         Padding(
                           padding: const EdgeInsets.symmetric(
@@ -240,7 +258,10 @@ class _SpotlightState extends ConsumerState<SpotlightPage> {
                             ),
                           ),
                         )
-                      else if (state.hasLoaded && state.items.isNotEmpty)
+                      else if (state.hasLoaded &&
+                          state.items.isNotEmpty &&
+                          !busy &&
+                          state.nextCursor == null)
                         Padding(
                           padding: const EdgeInsets.all(16),
                           child: Text(

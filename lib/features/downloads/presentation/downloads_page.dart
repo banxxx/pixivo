@@ -673,7 +673,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                 state.jobs.any((j) => downloadTabFor(j) == DownloadTab.active)
             ? DownloadTab.active
             : DownloadTab.completed);
-    if (!state.isLoading) _tab = tab;
+    if (state.isReady) _tab = tab;
     final visible = state.jobs.where((j) => downloadTabFor(j) == tab).toList();
     final selectedFailureJob =
         !widget.localOnly &&
@@ -690,6 +690,40 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
         !state.isLoading &&
         !state.jobs.any((j) => j.completedPages > 0);
     final busy = !_enabled;
+    final initialRead = !state.isReady && state.jobs.isEmpty;
+    final reading = state.isLoading || (!state.isReady && _acting);
+    final canReload =
+        !state.isReady &&
+        !reading &&
+        !state.isBusy &&
+        ref.watch(downloadManagerProvider) != null;
+
+    Future<void> refresh() async {
+      if (!valid(busyAllowed: true)) return;
+      final latest = ref.read(downloadControllerProvider);
+      if (_acting || latest.isLoading || latest.isBusy) return;
+      if (state.isReady && latest.isReady) {
+        await controller.refresh();
+        return;
+      }
+      // Recovery uses refresh's initialization path. Other operations still
+      // require a ready manager. Lock immediately, before its first event.
+      if (!canReload || latest.isReady) return;
+      final operation = _begin();
+      try {
+        await controller.refresh();
+      } finally {
+        _finish(operation);
+      }
+    }
+
+    final reload = canReload
+        ? TextButton(
+            key: const ValueKey('downloads-reload'),
+            onPressed: refresh,
+            child: Text(s.reload),
+          )
+        : null;
     final visibleIds = visible.map((j) => j.id).toSet();
     if (!state.isBusy && !_acting) _selected.retainAll(visibleIds);
     final canExport =
@@ -852,7 +886,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                   icon: const Icon(Icons.offline_pin_outlined, size: 21),
                   onPressed: () => openSampleQueue(context),
                 ),
-              if (_editing)
+              if (_editing && visible.isNotEmpty)
                 DownloadTextAction(
                   label: s.bookmarksPageChild2,
                   size: 13,
@@ -864,7 +898,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                           ),
                         ),
                 )
-              else if (!offlineEmpty)
+              else if (!_editing && !offlineEmpty && state.isReady)
                 IconButton(
                   tooltip: s.downloadSettingsPageTitle,
                   onPressed: busy
@@ -882,19 +916,31 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
           body: SafeArea(
             top: false,
             child: RefreshIndicator(
-              onRefresh: () async {
-                if (valid()) await controller.refresh();
-              },
+              onRefresh: refresh,
               child: CustomScrollView(
                 key: PageStorageKey(('downloads', scope, tab)),
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
-                  if (offlineEmpty)
+                  if (initialRead && reading)
+                    const SliverToBoxAdapter(child: LinearProgressIndicator())
+                  else if (initialRead)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: PageMessage(
+                        title: s.storageUnavailable,
+                        glyph: AppGlyph.circleAlert,
+                        message: state.error == null
+                            ? null
+                            : downloadFailureLabel(state.error!),
+                        action: reload,
+                      ),
+                    )
+                  else if (offlineEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: DownloadOfflineEmpty(onBack: _back),
-                    ),
-                  if (!offlineEmpty) ...[
+                    )
+                  else ...[
                     if (widget.localOnly)
                       const SliverToBoxAdapter(child: DownloadOfflineNotice())
                     else
@@ -908,10 +954,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                       child: DownloadTabs(
                         selected: tab,
                         jobs: state.jobs,
-                        onChanged: _acting
+                        onChanged: _acting || reading || state.isBusy
                             ? null
                             : (value) {
-                                if (!valid()) return;
+                                if (!valid(busyAllowed: canReload)) return;
                                 _changeSelection(() {
                                   _tab = value;
                                   _finishEditing();
@@ -919,25 +965,25 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                               },
                       ),
                     ),
-                    if (state.isLoading || state.isBusy)
+                    if (reading || state.isBusy)
                       const SliverToBoxAdapter(
                         child: LinearProgressIndicator(),
                       ),
-                    if (state.error case final error?)
+                    if (!reading && state.error != null)
                       SliverToBoxAdapter(
-                        child: ListTile(
-                          title: Text(
-                            downloadFailureLabel(error),
-                            style: downloadText(context, 11),
-                          ),
-                          trailing: IconButton(
-                            tooltip: s.downloadsPageTooltip,
-                            onPressed: guarded(
-                              controller.dismissError,
-                              busyAllowed: true,
-                            ),
-                            icon: const Icon(Icons.close),
-                          ),
+                        child: PageMessage(
+                          placement: MessagePlacement.inline,
+                          title: downloadFailureLabel(state.error!),
+                          action:
+                              reload ??
+                              IconButton(
+                                tooltip: s.downloadsPageTooltip,
+                                onPressed: guarded(
+                                  controller.dismissError,
+                                  busyAllowed: true,
+                                ),
+                                icon: const Icon(Icons.close),
+                              ),
                         ),
                       ),
                     if (_exportOperation == _operation && state.exportTotal > 0)
@@ -1000,7 +1046,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                         ),
                       ),
                     // The retained summary keeps row positions stable while editing.
-                    if (state.jobs.isNotEmpty)
+                    if (visible.isNotEmpty)
                       SliverToBoxAdapter(
                         child: Padding(
                           key: const ValueKey('downloads-summary'),
@@ -1057,7 +1103,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                                   key: const ValueKey('downloads-edit'),
                                   alignEnd: true,
                                   label: s.downloadsPageChild7,
-                                  onPressed: busy || visible.isEmpty
+                                  onPressed: busy
                                       ? null
                                       : guarded(
                                           () => _changeSelection(
@@ -1134,7 +1180,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                         state.jobs.isEmpty &&
                         state.isReady)
                       const SliverToBoxAdapter(child: DownloadEmptyState())
-                    else if (visible.isEmpty && !state.isLoading)
+                    else if (visible.isEmpty &&
+                        !state.isLoading &&
+                        state.isReady)
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: PageMessage(
@@ -1143,7 +1191,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
                             DownloadTab.completed => s.downloadsPageTitle5,
                             DownloadTab.failed => s.downloadsPageTitle6,
                           },
-                          icon: Icons.download_outlined,
+                          glyph: AppGlyph.downloadOutline,
                         ),
                       )
                     else
@@ -1192,7 +1240,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
               ),
             ),
           ),
-          bottomNavigationBar: !_editing
+          bottomNavigationBar: !_editing || visible.isEmpty
               ? null
               : SafeArea(
                   top: false,

@@ -14,6 +14,8 @@ import '../../artworks/presentation/widgets/artwork_snapshot_notice.dart';
 import '../../discover/application/discovery_providers.dart';
 import '../../history/application/history_controller.dart';
 import '../../history/domain/history_entry.dart';
+import '../../../shared/widgets/page_header.dart';
+import 'search_failure.dart';
 import 'search_style.dart';
 
 class SearchLanding extends ConsumerStatefulWidget {
@@ -61,6 +63,8 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
         controller = ref.read(historyControllerProvider.notifier);
     final tags = widget.novels ? null : ref.watch(trendingTagsProvider);
     final tagLength = tags?.asData?.value.length ?? 0;
+    final hideRotation =
+        tags != null && tags.hasError && searchRetryBlocked(ref, tags.error);
     final firstTag = _tagOffset < tagLength ? _tagOffset : 0;
     void nextTags() {
       if (firstTag + _tagCount < tagLength) {
@@ -76,6 +80,8 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
         ? null
         : ref.watch(artworkFeedProvider(query));
     final busy = history.isLoading || history.isSaving;
+    final recordingAllowed = ref.watch(historyRecordingAllowedProvider);
+    final paused = !recordingAllowed || !history.preferences.searchEnabled;
     final standard = MediaQuery.textScalerOf(context).scale(14) <= 16;
     // The eight-pixel gap belongs to the hit area, including on short labels.
     final historyStyle = TextButton.styleFrom(
@@ -88,7 +94,7 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
           .copyWith(fontSize: 11, height: 16 / 11, fontWeight: FontWeight.w400),
     ).withoutPressOverlay();
 
-    Widget heading(String key, String text, Widget action) => Align(
+    Widget heading(String key, String text, Widget? action) => Align(
       heightFactor: standard ? 38 / 48 : 1,
       child: SizedBox(
         key: ValueKey(key),
@@ -104,7 +110,7 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
                 ),
               ),
             ),
-            action,
+            action ?? const SizedBox(height: 48),
           ],
         ),
       ),
@@ -116,17 +122,19 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
         heading(
           'search-recent-header',
           l.searchRecent,
-          IconButton(
-            key: const ValueKey('search-clear-history'),
-            tooltip: l.accountSwitcherChild6,
-            onPressed: busy || history.searches.isEmpty ? null : clear,
-            padding: const EdgeInsetsDirectional.only(start: 32),
-            icon: AppGlyphIcon(
-              AppGlyph.trashOutline,
-              size: 16,
-              color: searchMuted(colors),
-            ),
-          ),
+          history.searches.isEmpty
+              ? null
+              : IconButton(
+                  key: const ValueKey('search-clear-history'),
+                  tooltip: l.accountSwitcherChild6,
+                  onPressed: busy ? null : clear,
+                  padding: const EdgeInsetsDirectional.only(start: 32),
+                  icon: AppGlyphIcon(
+                    AppGlyph.trashOutline,
+                    size: 16,
+                    color: searchMuted(colors),
+                  ),
+                ),
         ),
         if (busy) const LinearProgressIndicator(),
         if (history.error != null)
@@ -138,17 +146,12 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
                 child: Text(l.reload),
               ),
             ],
-          ),
-        if (!history.preferences.searchEnabled)
-          Text(
-            l.searchPageChild5,
-            style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
-          ),
-        if (history.searches.isEmpty && !busy)
+          )
+        else if (!busy && (paused || history.searches.isEmpty))
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              l.searchHistoryEmpty,
+              paused ? l.searchPageChild5 : l.searchHistoryEmpty,
               style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
             ),
           ),
@@ -196,34 +199,34 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
           heading(
             'search-trending-header',
             l.searchTrending,
-            TextButton(
-              key: const ValueKey('search-refresh-tags'),
-              style: TextButton.styleFrom(
-                alignment: Alignment.centerRight,
-                padding: EdgeInsets.zero,
-                foregroundColor: colors.primary,
-              ),
-              onPressed: nextTags,
-              child: Text(
-                l.searchNextTags,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w400,
-                  height: 16 / 11,
-                ),
-              ),
-            ),
+            hideRotation
+                ? null
+                : TextButton(
+                    key: const ValueKey('search-refresh-tags'),
+                    style: TextButton.styleFrom(
+                      alignment: Alignment.centerRight,
+                      padding: EdgeInsets.zero,
+                      foregroundColor: colors.primary,
+                    ),
+                    onPressed: tags!.isLoading ? null : nextTags,
+                    child: Text(
+                      l.searchNextTags,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                        height: 16 / 11,
+                      ),
+                    ),
+                  ),
           ),
-          tags!.when(
+          tags.when(
             loading: () => const LinearProgressIndicator(),
-            error: (e, s) => Row(
-              children: [
-                Expanded(child: Text(l.searchFailedTags)),
-                TextButton(
-                  onPressed: () => ref.invalidate(trendingTagsProvider),
-                  child: Text(l.retry),
-                ),
-              ],
+            skipLoadingOnRefresh: false,
+            error: (e, _) => SearchFailure(
+              error: e,
+              title: l.searchFailedTags,
+              placement: MessagePlacement.footer,
+              onRetry: () => ref.invalidate(trendingTagsProvider),
             ),
             data: (items) => items.isEmpty
                 ? Text(l.searchTrendingEmpty)
@@ -327,20 +330,17 @@ class _SearchLandingState extends ConsumerState<SearchLanding> {
               ),
             ),
           ),
-          if (popular!.isInitialLoading) const LinearProgressIndicator(),
-          if (popular.initialError != null)
-            Row(
-              children: [
-                Expanded(child: Text(l.searchFailedPopular)),
-                TextButton(
-                  onPressed: ref
-                      .read(artworkFeedProvider(query).notifier)
-                      .refresh,
-                  child: Text(l.retry),
-                ),
-              ],
-            ),
-          if (popular.hasLoaded && popular.items.isEmpty)
+          if (popular!.isInitialLoading || popular.isRefreshing)
+            const LinearProgressIndicator()
+          else if ((popular.initialError ?? popular.refreshError)
+              case final error?)
+            SearchFailure(
+              error: error,
+              title: l.searchFailedPopular,
+              placement: MessagePlacement.footer,
+              onRetry: ref.read(artworkFeedProvider(query).notifier).refresh,
+            )
+          else if (popular.hasLoaded && popular.items.isEmpty)
             Text(l.searchPopularEmpty),
           if (popular.snapshotSavedAt case final savedAt?)
             ArtworkSnapshotNotice(

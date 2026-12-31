@@ -512,7 +512,7 @@ class _ArtworkGalleryState extends ConsumerState<_ArtworkGallery> {
                             horizontal: 10,
                             vertical: 5,
                           ),
-                          child: DefaultTextStyle(
+                          child: DefaultTextStyle.merge(
                             key: const ValueKey('sample-viewer-status'),
                             style: const TextStyle(
                               color: Colors.white,

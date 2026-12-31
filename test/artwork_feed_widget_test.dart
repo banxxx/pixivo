@@ -28,6 +28,8 @@ import 'package:pixivo/features/discover/application/discovery_providers.dart';
 import 'package:pixivo/features/discover/domain/discovery_repository.dart';
 import 'package:pixivo/features/discover/domain/trending_tag.dart';
 
+import 'support/image_loading.dart';
+
 const _recommended = FeedQuery.recommended();
 const _homeKey = PageStorageKey('home-scroll-recommended');
 
@@ -177,13 +179,13 @@ void main() {
     final container = await _mount(tester, repository);
 
     await tester.tap(find.byKey(const ValueKey('main-navigation-1')));
-    await tester.pumpAndSettle();
+    await settleImageWidgets(tester);
     await tester.tap(
       find.byKey(const ValueKey('discover-entry-/trending-tags')),
     );
-    await tester.pumpAndSettle();
+    await settleImageWidgets(tester);
     await tester.tap(find.byKey(const ValueKey('trending-tag-合成主题')));
-    await tester.pumpAndSettle();
+    await settleImageWidgets(tester);
 
     final query = FeedQuery.search(
       word: '合成主题',

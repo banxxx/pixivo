@@ -6,7 +6,9 @@ import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../core/images/image_cache_service.dart';
 import '../../core/images/image_cache_service_provider.dart';
+import 'app_glyph.dart';
 import 'app_image_placeholder.dart';
+import 'app_loading.dart';
 import 'decoded_image_transition.dart';
 
 enum AppImagePhase { loading, ready, missing, failed, retrying }
@@ -65,17 +67,35 @@ class _AppImageState extends ConsumerState<AppImage> {
     VoidCallback? retry,
   ]) => widget.stateBuilder?.call(context, child, phase, retry) ?? child;
   Object? _currentIdentity;
-  Object? _pendingRetry;
+  bool _retrying = false;
   int _reload = 0;
 
+  void _bind(Object? identity) {
+    if (identity == _currentIdentity) return;
+    _currentIdentity = identity;
+    _retrying = false;
+    _reload++;
+  }
+
+  Widget _missing(BuildContext context) {
+    _bind(null);
+    return _present(
+      context,
+      widget.placeholderKind == AppImagePlaceholderKind.avatar
+          ? const _AvatarPlaceholder(missing: true)
+          : const _MissingImage(),
+      AppImagePhase.missing,
+    );
+  }
+
   Future<void> _retry(
-    Object identity,
+    int attempt,
     ImageProvider provider,
     Uri uri,
     ImageCacheService? service,
   ) async {
-    if (_pendingRetry == identity) return;
-    setState(() => _pendingRetry = identity);
+    if (!mounted || _retrying || attempt != _reload) return;
+    setState(() => _retrying = true);
     try {
       if (service != null) {
         await service.evict(uri);
@@ -87,13 +107,9 @@ class _AppImageState extends ConsumerState<AppImage> {
     } catch (_) {
       // A subsequent image attempt reports any remaining cache/read failure.
     }
-    if (!mounted) return;
-    if (_currentIdentity != identity) {
-      if (_pendingRetry == identity) _pendingRetry = null;
-      return;
-    }
+    if (!mounted || attempt != _reload) return;
     setState(() {
-      _pendingRetry = null;
+      _retrying = false;
       _reload++;
     });
   }
@@ -101,10 +117,7 @@ class _AppImageState extends ConsumerState<AppImage> {
   @override
   Widget build(BuildContext context) {
     final uri = widget.uri;
-    if (uri == null) {
-      _currentIdentity = null;
-      return _present(context, const _MissingImage(), AppImagePhase.missing);
-    }
+    if (uri == null) return _missing(context);
     final isAsset =
         uri.scheme == 'asset' &&
         uri.host.isEmpty &&
@@ -114,8 +127,7 @@ class _AppImageState extends ConsumerState<AppImage> {
     final service = isAsset ? null : ref.watch(imageCacheServiceProvider);
     if (!isAsset &&
         (uri.scheme != 'https' || service == null || service.isClosed)) {
-      _currentIdentity = null;
-      return _present(context, const _MissingImage(), AppImagePhase.missing);
+      return _missing(context);
     }
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -131,7 +143,6 @@ class _AppImageState extends ConsumerState<AppImage> {
             ? math.min(targetWidth, sourceWidth)
             : targetWidth;
         final identity = (uri, service, decodeWidth);
-        _currentIdentity = identity;
         final ImageProvider provider;
         try {
           provider = isAsset
@@ -142,12 +153,11 @@ class _AppImageState extends ConsumerState<AppImage> {
                 )
               : service!.imageProvider(uri, decodeWidth: decodeWidth);
         } catch (_) {
-          return _present(
-            context,
-            const _MissingImage(),
-            AppImagePhase.missing,
-          );
+          return _missing(context);
         }
+        _bind(identity);
+        final attempt = _reload;
+        void retry() => _retry(attempt, provider, uri, service);
         return Image(
           key: ValueKey((identity, _reload)),
           image: provider,
@@ -176,31 +186,36 @@ class _AppImageState extends ConsumerState<AppImage> {
                   AppImagePhase.ready,
                 )
               : _present(context, _placeholder(), AppImagePhase.loading),
-          errorBuilder: (context, error, stackTrace) => _present(
-            context,
-            ColoredBox(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: Center(
-                child: _pendingRetry == identity
-                    ? const SizedBox.square(
-                        dimension: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : IconButton(
-                        tooltip: context.l10n.retryImage,
-                        onPressed: () =>
-                            _retry(identity, provider, uri, service),
-                        icon: const Icon(Icons.broken_image_outlined),
-                      ),
+          errorBuilder: (context, error, stackTrace) {
+            final colors = Theme.of(context).colorScheme;
+            final size = math.min(20.0, constraints.biggest.shortestSide * .6);
+            return _present(
+              context,
+              ColoredBox(
+                color: colors.surfaceContainerHighest,
+                child: Center(
+                  child: _retrying
+                      ? Semantics(
+                          label: context.l10n.imageLoading,
+                          child: AppInlineProgress(size: size),
+                        )
+                      : IconButton(
+                          tooltip: context.l10n.retryImage,
+                          onPressed: retry,
+                          style: IconButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size.square(48),
+                            foregroundColor: colors.primary,
+                            backgroundColor: colors.surface,
+                          ),
+                          icon: AppGlyphIcon(AppGlyph.refresh, size: size),
+                        ),
+                ),
               ),
-            ),
-            _pendingRetry == identity
-                ? AppImagePhase.retrying
-                : AppImagePhase.failed,
-            _pendingRetry == identity
-                ? null
-                : () => _retry(identity, provider, uri, service),
-          ),
+              _retrying ? AppImagePhase.retrying : AppImagePhase.failed,
+              _retrying ? null : retry,
+            );
+          },
         );
       },
     );
@@ -216,18 +231,24 @@ class _MissingImage extends StatelessWidget {
     label: context.l10n.imageUnavailable,
     child: ColoredBox(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Center(child: Icon(Icons.broken_image_outlined)),
+      child: const Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Icon(Icons.broken_image_outlined),
+        ),
+      ),
     ),
   );
 }
 
 class _AvatarPlaceholder extends StatelessWidget {
-  const _AvatarPlaceholder();
+  const _AvatarPlaceholder({this.missing = false});
+  final bool missing;
 
   @override
   Widget build(BuildContext context) => Semantics(
     image: true,
-    label: context.l10n.imageLoading,
+    label: missing ? context.l10n.imageUnavailable : context.l10n.imageLoading,
     child: ColoredBox(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: const Center(child: Icon(Icons.person_outline)),

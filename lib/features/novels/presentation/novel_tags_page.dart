@@ -184,12 +184,18 @@ class _ManagerState extends ConsumerState<_Manager> {
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     _queueCompletion(job);
     final completed = _completion;
+    final search = _search.text.trim().toLowerCase();
     final tags = s.items
-        .where(
-          (t) =>
-              t.name.toLowerCase().contains(_search.text.trim().toLowerCase()),
-        )
+        .where((t) => t.name.toLowerCase().contains(search))
         .toList();
+    final failed = s.initialError != null || s.refreshError != null;
+    final showStatus =
+        tags.isEmpty &&
+        !s.isRefreshing &&
+        !s.isLoadingMore &&
+        s.loadMoreError == null &&
+        !s.cursorLoopDetected &&
+        (s.nextCursor == null || search.isNotEmpty || failed);
     return Scaffold(
       appBar: novelTagsHeader(
         context,
@@ -371,27 +377,27 @@ class _ManagerState extends ConsumerState<_Manager> {
                     Expanded(
                       child: s.isInitialLoading
                           ? const Center(child: CircularProgressIndicator())
-                          : tags.isEmpty
+                          : showStatus
                           ? NovelFavoriteStatus(
                               tags: true,
-                              title: s.initialError != null
+                              title: failed
                                   ? l.bookmarkTagsSheetTitle3
-                                  : _search.text.isNotEmpty
+                                  : search.isNotEmpty
                                   ? l.ntNoMatch
                                   : l.ntEmpty,
-                              message: s.initialError != null
+                              message: failed
                                   ? l.nfFailureHint
-                                  : _search.text.isNotEmpty
+                                  : search.isNotEmpty
                                   ? l.favoritesNoLoadedTagMatch
                                   : l.ntEmptyHint,
-                              action: s.initialError != null
+                              action: failed
                                   ? l.novelReload
-                                  : _search.text.isNotEmpty
+                                  : search.isNotEmpty
                                   ? l.ntClearSearch
                                   : l.ntAdd,
-                              onAction: s.initialError != null
+                              onAction: failed
                                   ? controller.refresh
-                                  : _search.text.isNotEmpty
+                                  : search.isNotEmpty
                                   ? () => setState(_search.clear)
                                   : _add,
                             )
@@ -430,14 +436,15 @@ class _ManagerState extends ConsumerState<_Manager> {
                               ),
                             ),
                     ),
-                    if (s.loadMoreError != null)
-                      Text(novelFailureLabel(s.loadMoreError)),
-                    if (s.canLoadMore)
-                      TextButton(
-                        key: const ValueKey('nt-more'),
-                        onPressed: s.isLoadingMore ? null : controller.loadMore,
-                        child: Text(l.nfLoadMore),
-                      ),
+                    NovelFavoriteFooter(
+                      state: s,
+                      actionKey: const ValueKey('nt-more'),
+                      onRefresh: controller.refresh,
+                      onLoadMore: controller.loadMore,
+                      emptyHint: tags.isEmpty && search.isEmpty
+                          ? l.favoritesMoreTagsHint
+                          : null,
+                    ),
                   ],
                 ),
                 if (completed != null && _currentCompletion(completed))

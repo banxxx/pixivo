@@ -13,6 +13,7 @@ import '../../content_control/presentation/demo_social_sheet.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_action_feedback.dart';
 import '../../../shared/widgets/app_modal.dart';
+import '../../../shared/widgets/page_header.dart' show MessagePlacement;
 import '../../artists/presentation/artist_avatar.dart';
 import '../../artworks/application/artwork_account_scope.dart';
 import '../../content_control/application/demo_blocks.dart';
@@ -24,6 +25,7 @@ import '../application/comment_view_providers.dart';
 import '../application/novel_comment_tools.dart';
 import '../domain/comment.dart';
 import '../domain/comment_display.dart';
+import 'artwork_comment_status.dart';
 import 'comment_actions_sheet.dart';
 import 'comment_composer_sheet.dart';
 import 'comment_display_sheet.dart';
@@ -421,6 +423,17 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
     }
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final artworkRoot = !novel && query.parentId == null;
+    final artworkStatus =
+        !novel &&
+        items.isEmpty &&
+        !state.isInitialLoading &&
+        !state.isRefreshing &&
+        !state.isLoadingMore &&
+        state.nextCursor == null &&
+        !state.cursorLoopDetected &&
+        (state.initialError != null ||
+            state.refreshError != null ||
+            (state.hasLoaded && !filtered));
     // Taller status bars can use the spare space in the two header rows.
     // Keep both 48 dp targets below SafeArea and let large text grow.
     final extraTop = artworkRoot
@@ -836,12 +849,22 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
                       ),
                     ),
                   Expanded(
-                    child:
-                        novel &&
-                            items.isEmpty &&
-                            !state.isInitialLoading &&
-                            (state.initialError != null ||
-                                (state.hasLoaded && !filtered))
+                    child: artworkStatus
+                        ? ArtworkCommentStatus(
+                            error: state.initialError ?? state.refreshError,
+                            reply: query.parentId != null,
+                            hasCount: (work?.commentCount ?? 0) > 0,
+                            canWrite:
+                                loggedIn &&
+                                !blocked &&
+                                ref.watch(commentWriteAccessProvider(query)),
+                            onRefresh: controller.refresh,
+                          )
+                        : novel &&
+                              items.isEmpty &&
+                              !state.isInitialLoading &&
+                              (state.initialError != null ||
+                                  (state.hasLoaded && !filtered))
                         ? NovelCommentStatus(
                             error: state.initialError,
                             onRetry: controller.refresh,
@@ -866,8 +889,16 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
                                           semanticsLabel:
                                               l.commentsPageSemanticsLabel,
                                         ),
-                                      if (state.initialError != null ||
-                                          state.refreshError != null)
+                                      if (!novel && state.refreshError != null)
+                                        ArtworkCommentFailure(
+                                          error: state.refreshError!,
+                                          reply: query.parentId != null,
+                                          onRetry: controller.refresh,
+                                          placement: MessagePlacement.inline,
+                                        )
+                                      else if (novel &&
+                                          (state.initialError != null ||
+                                              state.refreshError != null))
                                         ListTile(
                                           title: Text(
                                             commentFailureLabel(
@@ -906,7 +937,15 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
                                             ),
                                           ),
                                         ),
-                                      if (state.hasLoaded && items.isEmpty)
+                                      if (state.hasLoaded &&
+                                          items.isEmpty &&
+                                          (novel ||
+                                              (filtered &&
+                                                  !state.isRefreshing &&
+                                                  !state.isLoadingMore &&
+                                                  state.refreshError == null &&
+                                                  state.loadMoreError == null &&
+                                                  !state.cursorLoopDetected)))
                                         Padding(
                                           padding: const EdgeInsets.all(24),
                                           child: Text(
@@ -944,12 +983,13 @@ class _CommentsContentState extends ConsumerState<_CommentsContent> {
                                           ),
                                         ),
                                       if (state.loadMoreError != null && !novel)
-                                        Text(
-                                          commentFailureLabel(
-                                            state.loadMoreError,
-                                          ),
-                                        ),
-                                      if (state.isLoadingMore)
+                                        ArtworkCommentFailure(
+                                          error: state.loadMoreError!,
+                                          reply: query.parentId != null,
+                                          placement: MessagePlacement.footer,
+                                          onRetry: controller.loadMore,
+                                        )
+                                      else if (state.isLoadingMore)
                                         const Center(
                                           child: CircularProgressIndicator(),
                                         )

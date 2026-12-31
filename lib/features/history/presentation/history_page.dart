@@ -251,6 +251,18 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     );
     final busy = state.isLoading || state.isSaving || _working;
     final s = context.l10n, colors = Theme.of(context).colorScheme;
+    if (_selecting && !busy) {
+      _selected.retainAll(entries.map((entry) => entry.artwork.id));
+      if (_selected.isEmpty) _failed = 0;
+    }
+    final emptyError = state.error != null && state.browsing.isEmpty;
+    final reload = TextButton(
+      key: const ValueKey('history-reload'),
+      onPressed: busy
+          ? null
+          : ref.read(historyControllerProvider.notifier).reload,
+      child: Text(s.reload),
+    );
     return PopScope(
       canPop: !_selecting,
       onPopInvokedWithResult: (didPop, _) {
@@ -273,20 +285,23 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             style: historyText(context, 17),
           ),
           actions: [
-            IconButton(
-              key: const ValueKey('history-select'),
-              tooltip: _selecting ? s.bookmarksPageChild2 : s.historySelectHint,
-              onPressed: busy || entries.isEmpty
-                  ? null
-                  : () => setState(() {
-                      if (_selecting) {
-                        _selected.addAll(entries.map((e) => e.artwork.id));
-                      } else {
-                        _selecting = true;
-                      }
-                    }),
-              icon: const AppGlyphIcon(AppGlyph.listCheck, size: 18),
-            ),
+            if (entries.isNotEmpty)
+              IconButton(
+                key: const ValueKey('history-select'),
+                tooltip: _selecting
+                    ? s.bookmarksPageChild2
+                    : s.historySelectHint,
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        if (_selecting) {
+                          _selected.addAll(entries.map((e) => e.artwork.id));
+                        } else {
+                          _selecting = true;
+                        }
+                      }),
+                icon: const AppGlyphIcon(AppGlyph.listCheck, size: 18),
+              ),
             if (_selecting)
               IconButton(
                 key: const ValueKey('history-cancel-selection'),
@@ -294,7 +309,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 onPressed: busy ? null : () => setState(_endSelection),
                 icon: const AppGlyphIcon(AppGlyph.close, size: 18),
               )
-            else
+            else if (state.browsing.isNotEmpty || state.isLoading)
               IconButton(
                 key: const ValueKey('history-clear-all'),
                 tooltip: s.historyClearAll,
@@ -338,24 +353,14 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                       semanticsLabel: s.historyPageSemanticsLabel,
                     ),
                   ),
-                if (state.error != null || _failed > 0)
+                if (!emptyError && (state.error != null || _failed > 0))
                   SliverToBoxAdapter(
-                    child: ListTile(
-                      title: Text(s.historyPageTitle3),
-                      subtitle: Text(
-                        _failed > 0
-                            ? s.historyRemoveFailed(_failed)
-                            : s.historyPageSubtitle,
-                      ),
-                      trailing: TextButton(
-                        key: const ValueKey('history-reload'),
-                        onPressed: busy
-                            ? null
-                            : ref
-                                  .read(historyControllerProvider.notifier)
-                                  .reload,
-                        child: Text(s.reload),
-                      ),
+                    child: PageMessage(
+                      placement: MessagePlacement.inline,
+                      title: _failed > 0
+                          ? s.historyRemoveFailed(_failed)
+                          : s.historyPageTitle3,
+                      action: reload,
                     ),
                   ),
                 if ((privacy || !state.preferences.browsingEnabled) &&
@@ -376,16 +381,16 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   child: Padding(
                     key: const ValueKey('history-summary'),
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Row(
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            state.browsing.isEmpty &&
-                                    (state.isLoading || state.error != null)
-                                ? s.historyCountUnavailable
-                                : s.historyCount(entries.length),
-                            style: historyText(context, 11, secondary: true),
-                          ),
+                        Text(
+                          state.browsing.isEmpty &&
+                                  (state.isLoading || state.error != null)
+                              ? s.historyCountUnavailable
+                              : s.historyCount(entries.length),
+                          style: historyText(context, 11, secondary: true),
                         ),
                         const SizedBox(width: 8),
                         TextButton(
@@ -436,7 +441,18 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                     ),
                   ),
                 ),
-                if (entries.isEmpty && !state.isLoading && state.error == null)
+                if (emptyError)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: PageMessage(
+                      title: s.historyPageTitle3,
+                      message: s.historyPageSubtitle,
+                      action: reload,
+                    ),
+                  )
+                else if (entries.isEmpty &&
+                    !state.isLoading &&
+                    state.error == null)
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: PageMessage(
@@ -449,10 +465,12 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                           : s.historyPageTitle5,
                       message: state.browsing.isNotEmpty
                           ? s.historyRangeEmptyHint
+                          : privacy
+                          ? s.privacyModeDescription
                           : state.preferences.browsingEnabled
                           ? s.historyPageMessage
                           : s.historyPageMessage2,
-                      icon: Icons.history,
+                      glyph: AppGlyph.history,
                     ),
                   ),
                 for (final group in HistoryDayGroup.values)
@@ -500,7 +518,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
         ),
         bottomNavigationBar: SafeArea(
           top: false,
-          child: _selecting
+          child: _selecting && entries.isNotEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
