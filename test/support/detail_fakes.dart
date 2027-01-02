@@ -37,6 +37,8 @@ import 'package:pixivo/features/settings/application/bookmark_preferences.dart';
 import 'package:pixivo/features/settings/domain/bookmark_preferences_repository.dart';
 import 'package:pixivo/features/settings/application/viewing_preferences.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'viewer_fakes.dart';
 import 'storage_settings_fakes.dart';
@@ -252,6 +254,9 @@ class DetailFixture {
     );
     container = ProviderContainer(
       overrides: [
+        discoveryRepositoryProvider.overrideWithValue(
+          DemoDiscoveryRepository(),
+        ),
         artworkRepositoryProvider.overrideWith((ref) => activeRepository),
         imageCacheServiceProvider.overrideWith((ref) => activeImages),
         artistRepositoryProvider.overrideWithValue(

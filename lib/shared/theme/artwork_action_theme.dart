@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/app_theme.dart';
+import 'app_colors.dart';
 import 'app_surfaces.dart';
 
 /// Shared by artwork actions and the bookmark settings they open.

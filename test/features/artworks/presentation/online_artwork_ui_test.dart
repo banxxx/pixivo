@@ -26,6 +26,8 @@ import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/auth/application/auth_state.dart';
 import 'package:pixivo/features/auth/presentation/account_page.dart';
 import 'package:pixivo/features/profile/presentation/profile_page.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 void main() {
   ProviderContainer createContainer({
@@ -35,6 +37,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDataModeProvider.overrideWithValue(AppDataMode.online),
+        discoveryRepositoryProvider.overrideWithValue(
+          DemoDiscoveryRepository(),
+        ),
         artworkRepositoryProvider.overrideWithValue(
           repository ?? _SyntheticRepository(),
         ),

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
 import '../../../shared/theme/app_icon_palette.dart';
+import '../../../shared/theme/app_layout.dart';
+import '../../../shared/theme/app_surfaces.dart';
 import '../../../shared/widgets/app_glyph.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../../shared/widgets/app_surface_shadow.dart';
@@ -11,6 +13,30 @@ import '../../artists/domain/artist_detail.dart';
 import '../../artists/presentation/artist_avatar.dart';
 import '../../artworks/domain/artist.dart';
 import '../../auth/presentation/account_theme.dart';
+
+AppSurfaceShadow profilePanelShadow(
+  BuildContext context, {
+  bool emphasized = false,
+}) {
+  final radius = BorderRadius.circular(AppLayout.of(context).panelRadius);
+  if (Theme.of(context).brightness == Brightness.dark) {
+    return AppSurfaceShadow.panel(
+      context,
+      borderRadius: radius,
+      emphasized: emphasized,
+    );
+  }
+  final surfaces = AppSurfaces.of(context);
+  // Q1 重点卡片 #29313D08 / 独立卡片 #29313D06，偏移与模糊对齐画布。
+  final color = emphasized ? surfaces.heroShadow : surfaces.panelShadow;
+  return AppSurfaceShadow(
+    color: color.withValues(alpha: emphasized ? 8 / 255 : 6 / 255),
+    borderRadius: radius,
+    dy: emphasized ? 9 : 7,
+    blur: emphasized ? 26 : 22,
+    dither: true,
+  );
+}
 
 /// Shared Q1/Q4 geometry. Identity and statistics always come from a repository.
 class ProfileIdentity extends StatelessWidget {
@@ -41,13 +67,14 @@ class ProfileIdentity extends StatelessWidget {
           position: DecorationPosition.foreground,
           decoration: const AppSurfaceShadow(
             borderRadius: BorderRadius.all(Radius.circular(29)),
-            color: Color(0x1A1F2023),
+            // Q1 头像阴影在画布上非常淡，保持同样的低对比度。
+            color: Color(0x0D1F2023),
             dy: 4,
             blur: 12,
           ),
           child: ClipOval(
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              filter: ImageFilter.blur(sigmaX: 9, sigmaY: 9),
               child: ColoredBox(
                 color: raised.withAlpha(0xD9),
                 child: Padding(
@@ -172,6 +199,7 @@ class ProfileSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         AppSurface.frosted(
+          shadow: profilePanelShadow(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(children: children),

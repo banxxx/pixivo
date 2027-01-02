@@ -44,7 +44,7 @@ class ArtistFailureMessage extends StatelessWidget {
       _ => title ?? context.l10n.artistLoadFailed,
     };
     return PageMessage(
-      title: message,
+      title: context.l10n.authorizationRejection(error) ?? message,
       placement: placement,
       glyph: kind == AppFailureKind.permissionDenied
           ? AppGlyph.lockKeyhole

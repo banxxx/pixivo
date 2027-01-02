@@ -65,6 +65,14 @@ final class AppFailure implements Exception {
   /// Anchored once when a 429 is received; forwarding must not restart the wait.
   final DateTime? retryNotBefore;
 
+  bool get _accessFailure =>
+      kind == AppFailureKind.permissionDenied ||
+      kind == AppFailureKind.notFound;
+
+  /// A rejection from OAuth says nothing about the requested resource.
+  bool get isContentUnavailable => _accessFailure && authReason == null;
+  bool get isAuthorizationRejection => _accessFailure && authReason != null;
+
   @override
   String toString() => 'AppFailure(${kind.name})';
 }

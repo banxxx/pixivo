@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/app_theme.dart';
+import '../theme/app_colors.dart';
 import 'app_glyph.dart';
 
 /// The artwork owns the tap and selected semantics, including gated covers.

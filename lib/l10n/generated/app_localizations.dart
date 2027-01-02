@@ -14349,6 +14349,12 @@ abstract class AppLocalizations {
   /// **'继续后系统可能请求“添加照片”权限。下载到 Pixivo 私有目录不需要相册授权。'**
   String get downloadExportPermissionNote;
 
+  /// Album export failed because the system denied permission to add photos
+  ///
+  /// In zh, this message translates to:
+  /// **'未获得相册权限。请在系统设置中允许添加照片后重试。'**
+  String get downloadExportPermissionDenied;
+
   /// S21 download options and recovery UI
   ///
   /// In zh, this message translates to:

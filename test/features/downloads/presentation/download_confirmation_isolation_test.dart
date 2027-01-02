@@ -173,6 +173,33 @@ void main() {
   });
 
   testWidgets(
+    'album permission denial keeps the offline copy and selection for retry',
+    (t) async {
+      final h = DownloadConfirmationHarness();
+      await h.start(t);
+      final original = h.store.jobs['a']!.pages.single.relativePath;
+      h.media.failures.add('a');
+      await h.open(t, 'export');
+      await h.accept(t);
+      expect(h.media.exported, isEmpty);
+      expect(find.text('已选 1 项'), findsOneWidget);
+      expect(find.textContaining('部分图片未保存'), findsNothing);
+      expect(find.textContaining('允许添加照片'), findsOneWidget);
+      expect(h.store.jobs['a']!.pages.single.relativePath, original);
+      expect(h.files.deleted, isEmpty);
+      h.media.failures.clear();
+      await h.tap(t, h.key('downloads-export-selected'));
+      expect(h.media.exported, isEmpty);
+      await h.accept(t);
+      expect(h.media.exported.single.path, endsWith('/$original'));
+      expect(find.text('已保存到相册'), findsOneWidget);
+      expect(h.key('downloads-edit-actions'), findsNothing);
+      expect(h.transport.started, isEmpty);
+      expect(h.store.jobs['a']!.isCompleted, isTrue);
+    },
+  );
+
+  testWidgets(
     'partial export result stays inline and clears on selection or cover',
     (t) async {
       final h = DownloadConfirmationHarness();
@@ -183,6 +210,7 @@ void main() {
       await h.tap(t, h.key('downloads-export-selected'));
       await h.accept(t);
       expect(h.key('downloads-export-result'), findsOneWidget);
+      expect(find.textContaining('部分图片未保存'), findsOneWidget);
       expect(find.text('已选 1 项'), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
       h.media.failures.clear();

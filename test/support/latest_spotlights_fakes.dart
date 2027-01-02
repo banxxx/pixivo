@@ -25,6 +25,8 @@ import 'package:pixivo/features/content_control/application/content_control_prov
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
 import 'package:pixivo/features/spotlights/application/spotlight_providers.dart';
 import 'package:pixivo/features/spotlights/domain/spotlight.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'settings_fakes.dart';
 import 'content_fakes.dart';
@@ -196,6 +198,9 @@ class LatestSpotlightsFixture {
     artworks = LatestSyntheticArtworks(pageSize: pageSize, details: details);
     container = ProviderContainer(
       overrides: [
+        discoveryRepositoryProvider.overrideWithValue(
+          DemoDiscoveryRepository(),
+        ),
         artworkRepositoryProvider.overrideWithValue(artworks),
         artistRepositoryProvider.overrideWithValue(
           DemoArtistRepository(

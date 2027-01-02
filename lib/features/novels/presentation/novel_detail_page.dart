@@ -204,10 +204,9 @@ class NovelDetailFailure extends StatelessWidget {
   final String id;
   @override
   Widget build(BuildContext context) {
-    final kind = novelFailure(error).kind;
-    final unavailable =
-        kind == AppFailureKind.notFound ||
-        kind == AppFailureKind.permissionDenied;
+    final failure = novelFailure(error);
+    final kind = failure.kind;
+    final unavailable = failure.isContentUnavailable;
     final login = kind == AppFailureKind.authenticationRequired;
     final l = context.l10n;
     if (kind == AppFailureKind.timeout || unavailable) {
@@ -283,7 +282,8 @@ class NovelDetailFailure extends StatelessWidget {
                 Text(
                   login
                       ? l.artworkLoginMessageChildren2
-                      : kind == AppFailureKind.rateLimited
+                      : kind == AppFailureKind.rateLimited ||
+                            failure.isAuthorizationRejection
                       ? issue.message
                       : l.novelDetailLoadMessage,
                   textAlign: TextAlign.center,
@@ -294,23 +294,24 @@ class NovelDetailFailure extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                SizedBox(
-                  width: 220,
-                  child: FilledButton(
-                    key: const ValueKey('novel-detail-recovery'),
-                    onPressed: issue.action,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      disabledForegroundColor: Theme.of(context)
-                          .colorScheme
-                          .onSurfaceVariant,
-                    ),
-                    child: Text(
-                      login ? l.novelGoLogin : issue.label!,
-                      textAlign: TextAlign.center,
+                if (login || issue.label != null)
+                  SizedBox(
+                    width: 220,
+                    child: FilledButton(
+                      key: const ValueKey('novel-detail-recovery'),
+                      onPressed: issue.action,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        disabledForegroundColor: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant,
+                      ),
+                      child: Text(
+                        login ? l.novelGoLogin : issue.label!,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

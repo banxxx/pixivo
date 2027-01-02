@@ -10474,6 +10474,10 @@
   "@downloadExportPermissionNote": {
     "description": "S21 download options and recovery UI"
   },
+  "downloadExportPermissionDenied": "未获得相册权限。请在系统设置中允许添加照片后重试。",
+  "@downloadExportPermissionDenied": {
+    "description": "Album export failed because the system denied permission to add photos"
+  },
   "downloadSelectionSummary": "{count} 项任务 · 已知 {size}",
   "@downloadSelectionSummary": {
     "description": "S21 download options and recovery UI",

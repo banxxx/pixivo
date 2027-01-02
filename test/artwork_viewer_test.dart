@@ -14,6 +14,10 @@ import 'package:pixivo/features/artworks/domain/artwork_detail.dart';
 import 'package:pixivo/features/artworks/domain/artwork_page.dart';
 import 'package:pixivo/features/artworks/domain/image_size.dart';
 import 'package:pixivo/features/artworks/domain/image_variants.dart';
+import 'package:pixivo/features/artists/application/artist_providers.dart';
+import 'package:pixivo/features/artists/data/demo_artist_repository.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'support/image_loading.dart';
 
@@ -191,6 +195,8 @@ void main() {
     await _settleImages(tester);
     expect(find.text('原图'), findsOneWidget);
     container.updateOverrides([
+      discoveryRepositoryProvider.overrideWithValue(DemoDiscoveryRepository()),
+      artistRepositoryProvider.overrideWithValue(DemoArtistRepository()),
       artworkRepositoryProvider.overrideWithValue(repository),
       artworkAccountScopeProvider.overrideWithValue(
         const ArtworkAccountScope(accountScope: 'synthetic', accountEpoch: 2),
@@ -214,6 +220,8 @@ Future<ProviderContainer> _mount(
   addTearDown(tester.view.resetDevicePixelRatio);
   final container = ProviderContainer(
     overrides: [
+      discoveryRepositoryProvider.overrideWithValue(DemoDiscoveryRepository()),
+      artistRepositoryProvider.overrideWithValue(DemoArtistRepository()),
       artworkRepositoryProvider.overrideWithValue(
         repository ?? DemoArtworkRepository(details: [detail!]),
       ),

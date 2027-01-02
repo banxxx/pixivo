@@ -25,6 +25,8 @@ import 'package:pixivo/features/downloads/application/download_controller.dart';
 import 'package:pixivo/features/downloads/application/download_manager.dart';
 import 'package:pixivo/features/downloads/domain/download_models.dart';
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'image_loading.dart';
 import 'storage_settings_fakes.dart';
@@ -181,6 +183,9 @@ class ViewerFixture {
     );
     container = ProviderContainer(
       overrides: [
+        discoveryRepositoryProvider.overrideWithValue(
+          DemoDiscoveryRepository(),
+        ),
         artworkRepositoryProvider.overrideWithValue(repository),
         artistRepositoryProvider.overrideWithValue(
           DemoArtistRepository(artworks: [repository.detail.artwork]),

@@ -14,6 +14,8 @@ import 'package:pixivo/features/auth/application/auth_providers.dart';
 import 'package:pixivo/features/manga/application/manga_providers.dart';
 import 'package:pixivo/features/manga/application/manga_reading_providers.dart';
 import 'package:pixivo/features/manga/domain/manga_reading.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'image_loading.dart';
 import 'manga_fakes.dart';
@@ -34,6 +36,7 @@ Future<ProviderContainer> mountMangaApp(
   addTearDown(tester.view.resetDevicePixelRatio);
   final container = ProviderContainer(
     overrides: [
+      discoveryRepositoryProvider.overrideWithValue(DemoDiscoveryRepository()),
       artistRepositoryProvider.overrideWithValue(DemoArtistRepository()),
       artworkRepositoryProvider.overrideWithValue(
         DemoArtworkRepository(details: details ?? demoMangaDetails),

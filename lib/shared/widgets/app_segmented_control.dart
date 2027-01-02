@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/app_theme.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_press.dart';
 
 /// Compact selection that reflows instead of truncating large text.

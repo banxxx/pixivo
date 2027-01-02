@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../app/theme/app_theme.dart';
+import '../theme/app_colors.dart';
 import '../theme/collection_style.dart';
 import 'app_frosted_modal_surface.dart';
 import 'app_glyph.dart';

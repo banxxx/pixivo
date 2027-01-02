@@ -95,9 +95,7 @@ class _ArtworkDetailPageState extends ConsumerState<ArtworkDetailPage> {
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (error, stackTrace) {
-        if (error is AppFailure &&
-            (error.kind == AppFailureKind.notFound ||
-                error.kind == AppFailureKind.permissionDenied)) {
+        if (error is AppFailure && error.isContentUnavailable) {
           return ArtworkStateScaffold(
             onInfo: () => showArtworkUnavailableInfo(context),
             body: ArtworkUnavailableContent(
@@ -128,7 +126,7 @@ class _ArtworkDetailPageState extends ConsumerState<ArtworkDetailPage> {
             : PageMessage(
                 glyph: icon,
                 title: l.artworkDetailPageTitle3,
-                message: hint,
+                message: l.authorizationRejection(error) ?? hint,
                 action: TextButton(
                   onPressed: () => ref.invalidate(artworkProvider(artworkId)),
                   child: Text(l.retry),

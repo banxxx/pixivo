@@ -112,8 +112,7 @@ final class SnapshotArtworkRepository implements ArtworkRepository {
         _ensureActive(cancellation);
         if (_requests[key] == request &&
             revision == _storage.snapshotRevision &&
-            (failure.kind == AppFailureKind.notFound ||
-                failure.kind == AppFailureKind.permissionDenied)) {
+            failure.isContentUnavailable) {
           await _discard(key);
         }
         if (!_canReadAfter(failure) || revision != _storage.snapshotRevision) {

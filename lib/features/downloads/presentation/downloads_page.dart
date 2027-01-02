@@ -211,7 +211,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
     try {
       return await showAppDialog<bool>(
             context: context,
-            barrierColor: DownloadStyle.scrim(context),
+            useSafeArea: !export,
+            barrierColor: export
+                ? ArtworkActionTheme.scrim(context)
+                : DownloadStyle.scrim(context),
             builder: (context) => DownloadScopeGuard(
               scope: scope,
               guardCache: guardCache,
@@ -395,6 +398,24 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
     });
   }
 
+  String _exportResultMessage(
+    AppLocalizations s,
+    Set<String> accepted,
+    DownloadBatchResult result,
+  ) {
+    if (result.succeeded.containsAll(accepted)) return s.downloadsPageContent5;
+    if (result.succeeded.isNotEmpty) return s.downloadsPageContent6;
+    final failures = result.failures.values;
+    final first = failures.firstOrNull;
+    if (first == null || failures.any((item) => item.kind != first.kind)) {
+      return s.failureOperation;
+    }
+    if (first.kind == DownloadFailureKind.permissionDenied) {
+      return s.downloadExportPermissionDenied;
+    }
+    return downloadFailureLabel(first);
+  }
+
   Future<void> _export(Set<String> selection) async {
     if (!_enabled || selection.isEmpty) return;
     final scope = ref.read(downloadActionScopeProvider);
@@ -441,9 +462,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
       setState(() {
         _selected.removeAll(result.succeeded);
         if (_selected.isEmpty) _finishEditing();
-        _exportMessage = result.succeeded.containsAll(accepted)
-            ? s.downloadsPageContent5
-            : s.downloadsPageContent6;
+        _exportMessage = _exportResultMessage(s, accepted, result);
       });
     } finally {
       _finish(operation);
@@ -558,7 +577,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage>
         _modalOperation = operation;
         final action = await showAppDialog<MissingDownloadAction>(
           context: context,
-          barrierColor: DownloadStyle.scrim(context),
+          useSafeArea: false,
+          barrierColor: ArtworkActionTheme.scrim(context),
           builder: (dialogContext) => DownloadScopeGuard(
             scope: scope,
             expireOnCover: true,

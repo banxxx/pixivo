@@ -232,6 +232,39 @@ void main() {
     },
   );
 
+  test(
+    'OAuth rejection neither exposes nor deletes artwork snapshots',
+    () async {
+      await saveFeed();
+      await saveDetail();
+      for (final failure in const [
+        AppFailure(
+          AppFailureKind.permissionDenied,
+          authReason: AuthFailureReason.client,
+        ),
+        AppFailure(
+          AppFailureKind.permissionDenied,
+          authReason: AuthFailureReason.http,
+          httpStatus: 403,
+        ),
+        AppFailure(
+          AppFailureKind.notFound,
+          authReason: AuthFailureReason.http,
+          httpStatus: 404,
+        ),
+      ]) {
+        source.feed = (_, _) async => throw failure;
+        source.detail = (_) async => throw failure;
+        await expectLater(repository.fetchFeed(query), throwsA(same(failure)));
+        await expectLater(
+          repository.getDetail('synthetic-first'),
+          throwsA(same(failure)),
+        );
+        expect(store.snapshots, hasLength(2));
+      }
+    },
+  );
+
   test('unavailable detail invalidates its stored record', () async {
     for (final kind in [
       AppFailureKind.notFound,

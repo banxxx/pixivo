@@ -47,6 +47,8 @@ migrate_working_dir/
 
 # Local credential configuration is created and managed by the app owner.
 /.private/
+# CI build defines generated from repository secrets.
+/env.json
 
 # Symbolication related
 app.*.symbols

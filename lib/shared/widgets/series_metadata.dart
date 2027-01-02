@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../app/theme/app_theme.dart';
+import '../theme/app_colors.dart';
 
 String seriesCountLabel(BuildContext context, int value) {
   final locale = context.l10n.localeName;

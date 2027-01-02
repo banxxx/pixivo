@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixivo/l10n/app_strings.dart';
 
-import '../../app/theme/app_theme.dart';
+import '../theme/app_colors.dart';
 import 'app_glyph.dart';
 
 /// Browse pages share a neutral palette without changing the outer shell,

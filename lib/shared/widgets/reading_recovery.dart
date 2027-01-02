@@ -145,7 +145,7 @@ class ReadingRecovery extends ConsumerWidget {
     final login = kind == AppFailureKind.authenticationRequired;
     return render((
       glyph: glyph,
-      message: message,
+      message: l.authorizationRejection(failure) ?? message,
       label: unavailable
           ? null
           : login

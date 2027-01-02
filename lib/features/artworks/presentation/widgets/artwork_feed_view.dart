@@ -259,11 +259,13 @@ class _FeedFailure extends StatelessWidget {
       return ArtworkLoginMessage(placement: placement);
     }
     final l = context.l10n;
-    final unavailable = switch (error.kind) {
-      AppFailureKind.permissionDenied => l.mangaLabelsMangaFailureLabel,
-      AppFailureKind.notFound => l.mangaLabelsMangaFailureLabel2,
-      _ => null,
-    };
+    final unavailable =
+        l.authorizationRejection(error) ??
+        switch (error.kind) {
+          AppFailureKind.permissionDenied => l.mangaLabelsMangaFailureLabel,
+          AppFailureKind.notFound => l.mangaLabelsMangaFailureLabel2,
+          _ => null,
+        };
     return Semantics(
       liveRegion: true,
       child: PageMessage(

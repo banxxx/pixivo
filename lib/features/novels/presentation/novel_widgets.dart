@@ -19,21 +19,23 @@ import '../../settings/application/app_preferences_provider.dart';
 import '../../settings/application/bookmark_preferences.dart';
 import '../../settings/application/interaction_preferences_provider.dart';
 
-String novelFailureLabel(Object? error) => switch (error) {
-  AppFailure(kind: AppFailureKind.authenticationRequired) =>
-    defaultAppStrings.failureSignIn,
-  AppFailure(kind: AppFailureKind.permissionDenied) =>
-    defaultAppStrings.mangaLabelsMangaFailureLabel,
-  AppFailure(kind: AppFailureKind.notFound) =>
-    defaultAppStrings.mangaLabelsMangaFailureLabel2,
-  AppFailure(kind: AppFailureKind.rateLimited) =>
-    defaultAppStrings.failureRateLimited,
-  AppFailure(kind: AppFailureKind.invalidData) =>
-    defaultAppStrings.mangaLabelsMangaFailureLabel3,
-  AppFailure(kind: AppFailureKind.storage) =>
-    defaultAppStrings.mangaLabelsMangaFailureLabel4,
-  _ => defaultAppStrings.failureLoading,
-};
+String novelFailureLabel(Object? error) =>
+    defaultAppStrings.authorizationRejection(error) ??
+    switch (error) {
+      AppFailure(kind: AppFailureKind.authenticationRequired) =>
+        defaultAppStrings.failureSignIn,
+      AppFailure(kind: AppFailureKind.permissionDenied) =>
+        defaultAppStrings.mangaLabelsMangaFailureLabel,
+      AppFailure(kind: AppFailureKind.notFound) =>
+        defaultAppStrings.mangaLabelsMangaFailureLabel2,
+      AppFailure(kind: AppFailureKind.rateLimited) =>
+        defaultAppStrings.failureRateLimited,
+      AppFailure(kind: AppFailureKind.invalidData) =>
+        defaultAppStrings.mangaLabelsMangaFailureLabel3,
+      AppFailure(kind: AppFailureKind.storage) =>
+        defaultAppStrings.mangaLabelsMangaFailureLabel4,
+      _ => defaultAppStrings.failureLoading,
+    };
 
 class NovelError extends StatelessWidget {
   const NovelError(this.error, this.retry, {super.key});

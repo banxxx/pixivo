@@ -212,8 +212,8 @@ void main() {
 
     container.read(appRouterProvider).go('/artworks/missing');
     await settleImageWidgets(tester);
-    expect(find.text('找不到这件作品'), findsOneWidget);
-    await tester.tap(find.text('返回推荐'));
+    expect(find.text('作品不可见'), findsOneWidget);
+    await tester.tap(find.text('浏览推荐'));
     await settleImageWidgets(tester);
     expect(find.byKey(const ValueKey('main-navigation-1')), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -240,9 +240,15 @@ void main() {
     container.read(appRouterProvider).push('/artworks/night');
     await settleImageWidgets(tester);
     expect(tester.getTopLeft(find.byType(ArtworkImage).first).dy, 0);
-    await tester.ensureVisible(find.byTooltip('看图设置'));
+    final settingsButton = find.byTooltip('看图设置');
+    await tester.ensureVisible(settingsButton);
     await settleImageWidgets(tester);
-    await tester.tap(find.byTooltip('看图设置'));
+    await Scrollable.ensureVisible(
+      tester.element(settingsButton),
+      alignment: 0.5,
+    );
+    await settleImageWidgets(tester);
+    await tester.tap(settingsButton);
     await settleImageWidgets(tester);
     await tester.tap(find.text('外观与语言'));
     await settleImageWidgets(tester);
@@ -287,14 +293,17 @@ void main() {
   ) async {
     final repository = RecoveringRepository();
     final container = ProviderContainer(
-      overrides: [artworkRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        artworkRepositoryProvider.overrideWithValue(repository),
+        discoveryRepositoryOverride,
+      ],
     );
     addTearDown(container.dispose);
     await mountApp(tester, container);
-    expect(find.text('作品加载失败'), findsOneWidget);
+    expect(find.text('暂时无法加载推荐'), findsOneWidget);
 
     repository.fail = false;
-    await tester.tap(find.text('重试'));
+    await tester.tap(find.text('重新加载'));
     await settleImageWidgets(tester);
     expect(find.text('暂时没有推荐作品'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -317,7 +326,10 @@ void main() {
       ],
     );
     final container = ProviderContainer(
-      overrides: [artworkRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        artworkRepositoryProvider.overrideWithValue(repository),
+        discoveryRepositoryOverride,
+      ],
     );
     addTearDown(container.dispose);
     await mountApp(tester, container);
@@ -335,7 +347,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('detail permission failures retain the retry state', (
+  testWidgets('detail permission failures show the unavailable state', (
     tester,
   ) async {
     final container = ProviderContainer(
@@ -343,6 +355,7 @@ void main() {
         artworkRepositoryProvider.overrideWithValue(
           UnavailableDetailRepository(),
         ),
+        discoveryRepositoryOverride,
       ],
     );
     addTearDown(container.dispose);
@@ -350,9 +363,9 @@ void main() {
     container.read(appRouterProvider).push('/artworks/night');
     await settleImageWidgets(tester);
 
-    expect(find.text('作品加载失败'), findsOneWidget);
-    expect(find.text('重试'), findsOneWidget);
-    expect(find.text('找不到这件作品'), findsNothing);
+    expect(find.text('作品不可见'), findsOneWidget);
+    expect(find.text('作品加载失败'), findsNothing);
+    expect(find.text('重试'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -364,6 +377,7 @@ void main() {
       overrides: [
         artworkRepositoryProvider.overrideWithValue(repository),
         artistRepositoryOverride,
+        discoveryRepositoryOverride,
       ],
     );
     addTearDown(container.dispose);

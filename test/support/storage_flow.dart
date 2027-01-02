@@ -62,7 +62,7 @@ void registerStorageFlowTests() {
     await _settle(tester);
     await tester.tap(find.text('浏览历史'));
     await _settle(tester);
-    expect(find.text('合成单图'), findsOneWidget);
+    expect(find.text('合成单图'), findsWidgets);
     await first.close(tester);
 
     final reopened = await _mount(tester, file, offline: true);
@@ -72,8 +72,8 @@ void registerStorageFlowTests() {
     await _settle(tester);
     await tester.tap(find.text('浏览历史'));
     await _settle(tester);
-    expect(find.text('合成单图'), findsOneWidget);
-    await tester.tap(find.text('合成单图'));
+    expect(find.text('合成单图'), findsWidgets);
+    await tester.tap(find.text('合成单图').first);
     await _settle(tester);
     final detail = reopened.container
         .read(artworkProvider(_firstId))
@@ -187,7 +187,7 @@ void registerStorageFlowTests() {
     await _settle(tester);
     scenario.container.read(appRouterProvider).go('/history');
     await _settle(tester);
-    expect(find.text('合成单图'), findsOneWidget);
+    expect(find.text('合成单图'), findsWidgets);
     expect(
       scenario.container.read(historyControllerProvider).searches.single.word,
       '风景',

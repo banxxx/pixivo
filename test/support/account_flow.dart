@@ -30,6 +30,8 @@ import 'package:pixivo/features/settings/application/app_preferences_provider.da
 import 'package:pixivo/features/settings/application/bookmark_preferences.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
 import 'package:pixivo/features/settings/domain/bookmark_preferences_repository.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'auth_fakes.dart';
 import 'image_loading.dart';
@@ -359,6 +361,7 @@ Future<_Scenario> _mount(WidgetTester tester, {bool largeText = false}) async {
   final files = <String, _Files>{};
   final c = ProviderContainer(
     overrides: [
+      discoveryRepositoryProvider.overrideWithValue(DemoDiscoveryRepository()),
       authSessionManagerProvider.overrideWithValue(auth),
       authenticatedArtworkScopeOverride,
       artworkRepositoryOverride,

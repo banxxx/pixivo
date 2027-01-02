@@ -76,7 +76,7 @@ void main() {
     f.artists.failure = const AppFailure(AppFailureKind.network);
     await f.mount(t);
     addTearDown(() => f.dispose(t));
-    expect(find.text('资料加载失败，重试'), findsOneWidget);
+    expect(find.text('资料加载失败，重试'), findsNothing);
     expect(find.text('登录已过期'), findsNothing);
     expect(key('profile-bookmarks'), findsOneWidget);
     expect(f.manager.state.hasSession, isTrue);

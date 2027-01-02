@@ -18,12 +18,9 @@ Future<void> prepareCloseoutView(WidgetTester t, {required bool narrow}) async {
       'Noto Sans SC': 'assets/fonts/NotoSansSC.ttf',
       'Noto Sans JP': 'assets/fonts/NotoSansJP.ttf',
       'Inter': 'assets/fonts/Inter.ttf',
-      'MaterialIcons': 'E:/Flutter/flutter_windows_3.50.1-stable/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      'MaterialIcons': 'fonts/MaterialIcons-Regular.otf',
     }.entries) {
-      final bytes = await File(font.value).readAsBytes();
-      await (FontLoader(
-        font.key,
-      )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+      await (FontLoader(font.key)..addFont(rootBundle.load(font.value))).load();
     }
   });
   t.view.devicePixelRatio = 1;

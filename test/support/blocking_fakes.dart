@@ -24,6 +24,8 @@ import 'package:pixivo/features/content_control/domain/blocking_links.dart';
 import 'package:pixivo/features/content_control/domain/content_controls.dart';
 import 'package:pixivo/features/content_control/domain/official_mute.dart';
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'artists_fakes.dart';
 import 'content_fakes.dart';
@@ -89,6 +91,9 @@ class BlockingFixture {
     activeLinks = links;
     container = ProviderContainer(
       overrides: [
+        discoveryRepositoryProvider.overrideWithValue(
+          DemoDiscoveryRepository(),
+        ),
         artistRepositoryProvider.overrideWith((ref) => activeArtists),
         artworkRepositoryProvider.overrideWithValue(ArtistsWorks()),
         artworkAccountScopeProvider.overrideWith(

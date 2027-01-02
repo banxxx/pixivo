@@ -14,6 +14,8 @@ import 'package:pixivo/features/novels/data/novel_text_parser.dart';
 import 'package:pixivo/features/novels/domain/novel.dart';
 import 'package:pixivo/features/novels/domain/novel_reading.dart';
 import 'package:pixivo/features/novels/presentation/novel_reader_page.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'image_loading.dart';
 import 'novel_fakes.dart';
@@ -33,6 +35,7 @@ Future<ProviderContainer> mountNovelApp(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final container = ProviderContainer(
     overrides: [
+      discoveryRepositoryProvider.overrideWithValue(DemoDiscoveryRepository()),
       artworkRepositoryProvider.overrideWithValue(DemoArtworkRepository()),
       novelRepositoryProvider.overrideWithValue(
         remote ?? FakeNovelRepository(),

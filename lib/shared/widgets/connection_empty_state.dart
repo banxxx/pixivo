@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/app_theme.dart';
+import '../theme/app_colors.dart';
 import '../theme/collection_style.dart';
 
 /// Y1 empty states share layout and retain scrolling at large text sizes.

@@ -7562,6 +7562,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '继续后系统可能请求“添加照片”权限。下载到 Pixivo 私有目录不需要相册授权。';
 
   @override
+  String get downloadExportPermissionDenied => '未获得相册权限。请在系统设置中允许添加照片后重试。';
+
+  @override
   String downloadSelectionSummary(String count, String size) {
     return '$count 项任务 · 已知 $size';
   }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
@@ -36,8 +38,14 @@ class DownloadConfirmationDialog extends StatelessWidget {
     final large =
         MediaQuery.textScalerOf(context).scale(11) > 15 ||
         MediaQuery.sizeOf(context).width < 360;
+    // Match the screen center even when the cutout and gesture insets differ.
+    // Dialog routes already wrapped in SafeArea report zero remaining padding.
+    final insets = MediaQuery.paddingOf(context);
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: 20 + math.max(insets.left, insets.right),
+        vertical: 24 + math.max(insets.top, insets.bottom),
+      ),
       backgroundColor: Colors.transparent,
       elevation: 0,
       child: ConstrainedBox(

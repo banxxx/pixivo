@@ -18,6 +18,8 @@ import 'package:pixivo/features/comments/domain/comment.dart';
 import 'package:pixivo/features/content_control/application/content_control_providers.dart';
 import 'package:pixivo/features/content_control/application/official_mute_provider.dart';
 import 'package:pixivo/features/content_control/domain/content_controls.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'content_fakes.dart';
 
@@ -167,6 +169,7 @@ Future<ProviderContainer> _mount(
   );
   final container = ProviderContainer(
     overrides: [
+      discoveryRepositoryProvider.overrideWithValue(DemoDiscoveryRepository()),
       artworkRepositoryProvider.overrideWithValue(
         DemoArtworkRepository(details: [detail]),
       ),

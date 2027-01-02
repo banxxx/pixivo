@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/app_theme.dart';
+import 'app_colors.dart';
 import 'app_icon_palette.dart';
 import 'app_surfaces.dart';
 import 'artwork_action_theme.dart';

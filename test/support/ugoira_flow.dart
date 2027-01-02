@@ -20,6 +20,8 @@ import 'package:pixivo/features/ugoira/application/ugoira_controller.dart';
 import 'package:pixivo/features/ugoira/presentation/ugoira_frame_player.dart';
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
 import 'package:pixivo/features/settings/domain/app_preferences.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'image_loading.dart';
 import 'ugoira_fakes.dart';
@@ -55,6 +57,7 @@ Future<ProviderContainer> mountUgoiraApp(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final container = ProviderContainer(
     overrides: [
+      discoveryRepositoryProvider.overrideWithValue(DemoDiscoveryRepository()),
       artworkAccountScopeProvider.overrideWith(
         (ref) => ref.watch(_syntheticScopeProvider),
       ),

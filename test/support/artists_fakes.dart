@@ -35,6 +35,8 @@ import 'package:pixivo/features/novels/application/novel_providers.dart';
 import 'package:pixivo/features/novels/domain/novel.dart';
 import 'package:pixivo/features/novels/domain/novel_repository.dart';
 import 'package:pixivo/features/settings/application/app_preferences_provider.dart';
+import 'package:pixivo/features/discover/application/discovery_providers.dart';
+import 'package:pixivo/features/discover/data/demo_discovery_repository.dart';
 
 import 'content_fakes.dart';
 import 'detail_fakes.dart';
@@ -264,6 +266,9 @@ class ArtistsFixture {
     activeLinks = links;
     container = ProviderContainer(
       overrides: [
+        discoveryRepositoryProvider.overrideWithValue(
+          DemoDiscoveryRepository(),
+        ),
         artistRepositoryProvider.overrideWith((ref) => activeArtists),
         artworkRepositoryProvider.overrideWithValue(artworks),
         novelRepositoryProvider.overrideWithValue(novels),

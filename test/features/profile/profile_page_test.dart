@@ -190,23 +190,29 @@ void main() {
     expect(find.text('私密收藏'), findsOneWidget);
   });
 
-  testWidgets('profile detail failure can retry without losing content links', (
-    tester,
-  ) async {
-    final artists = _Artists()
-      ..failure = const AppFailure(AppFailureKind.network);
-    await _mount(tester, artists: artists);
-    expect(find.text('资料加载失败，重试'), findsOneWidget);
-    expect(find.text('我的收藏'), findsOneWidget);
-    expect(find.text('私密收藏'), findsOneWidget);
-    artists.failure = null;
-    await tester.tap(find.text('资料加载失败，重试'));
-    await tester.pumpAndSettle();
-    expect(find.text('合成个人资料'), findsOneWidget);
-    expect(find.text('资料加载失败，重试'), findsNothing);
-    expect(artists.detailCalls, [_userId, _userId]);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'profile detail failure stays quiet without losing content links',
+    (tester) async {
+      final artists = _Artists()
+        ..failure = const AppFailure(AppFailureKind.network);
+      await _mount(tester, artists: artists);
+      expect(find.text('资料加载失败，重试'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text('我的收藏'), findsOneWidget);
+      expect(find.text('私密收藏'), findsOneWidget);
+      expect(artists.detailCalls, [_userId]);
+      artists.failure = null;
+      await tester.fling(
+        find.byType(CustomScrollView),
+        const Offset(0, 300),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('合成个人资料'), findsOneWidget);
+      expect(artists.detailCalls, [_userId, _userId]);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('an expired session removes previous profile and relationships', (
     tester,

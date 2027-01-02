@@ -104,16 +104,6 @@ class ProfilePage extends ConsumerWidget {
                         onEdit: () => go('/profile/edit'),
                         onOpenStat: openStat,
                       ),
-                      if (profile!.isLoading)
-                        LinearProgressIndicator(
-                          semanticsLabel:
-                              context.l10n.profilePageSemanticsLabel,
-                        ),
-                      if (profile.hasError)
-                        TextButton(
-                          onPressed: () => _refresh(ref, userId),
-                          child: Text(context.l10n.profilePageChild),
-                        ),
                       ProfileSection(
                         title: context.l10n.profileCollectionSection,
                         children: [
@@ -256,7 +246,7 @@ class _SignedInPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppSurface.frosted(
     key: const ValueKey('profile-identity-panel'),
-    emphasized: true,
+    shadow: profilePanelShadow(context, emphasized: true),
     child: Column(
       children: [
         ConstrainedBox(
@@ -312,7 +302,7 @@ class _SignedOutPanel extends ConsumerWidget {
     );
     return AppSurface.frosted(
       key: ValueKey(guest ? 'profile-guest-panel' : 'profile-signed-out-panel'),
-      emphasized: true,
+      shadow: profilePanelShadow(context, emphasized: true),
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 20, 20, guest ? 20 : 18),
         child: LayoutBuilder(

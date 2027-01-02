@@ -67,13 +67,16 @@ class SearchFailure extends ConsumerWidget {
     }
     final failure = error;
     final kind = failure is AppFailure ? failure.kind : null;
-    final label = switch (kind) {
-      AppFailureKind.permissionDenied => l.mangaLabelsMangaFailureLabel,
-      AppFailureKind.notFound => l.mangaLabelsMangaFailureLabel2,
-      AppFailureKind.serviceUnavailable => l.commentLabelsCommentFailureLabel7,
-      AppFailureKind.timeout => l.serviceNovelTimeoutTitle,
-      _ => title,
-    };
+    final label =
+        l.authorizationRejection(failure) ??
+        switch (kind) {
+          AppFailureKind.permissionDenied => l.mangaLabelsMangaFailureLabel,
+          AppFailureKind.notFound => l.mangaLabelsMangaFailureLabel2,
+          AppFailureKind.serviceUnavailable =>
+            l.commentLabelsCommentFailureLabel7,
+          AppFailureKind.timeout => l.serviceNovelTimeoutTitle,
+          _ => title,
+        };
     final denied =
         kind == AppFailureKind.permissionDenied ||
         kind == AppFailureKind.notFound;
